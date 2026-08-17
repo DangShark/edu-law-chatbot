@@ -1,0 +1,688 @@
+# Specification: Adaptive Legal Tree–Graph RAG
+
+## Kiểm soát tài liệu
+
+| Trường | Giá trị |
+|---|---|
+| Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
+| Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
+| Phiên bản | 0.5.0 |
+| Ngày cập nhật | 2026-08-17 |
+| Chủ sở hữu | Người thực hiện khóa luận |
+| Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
+| ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |
+| ADR kiến trúc | `docs/decisions/0002-giu-kien-truc-adaptive-tree-graph-rag.md` |
+
+Tài liệu này là nguồn sự thật về yêu cầu sản phẩm và thiết kế thực nghiệm. Khi
+implementation, kế hoạch hoặc README mâu thuẫn với tài liệu này, phải cập nhật
+hoặc nêu rõ mâu thuẫn trước khi tiếp tục.
+
+## 1. Mục tiêu
+
+Xây dựng một hệ thống giúp sinh viên hỏi bằng tiếng Việt về ba quy chế đào tạo
+đại học của ĐHQGHN. Hệ thống phải truy xuất đúng tài liệu và đúng đoạn bằng chứng,
+sau đó tạo câu trả lời dựa trên chính bằng chứng đó và cung cấp citation để người
+dùng tự kiểm chứng.
+
+Phương pháp đã thống nhất là **Adaptive Legal Tree–Graph RAG**. Workflow có giới
+hạn hỏi làm rõ khi cần, định tuyến giữa Standard RAG, Hierarchical RAG và General
+LLM, sau đó kiểm tra câu trả lời/citation của hai nhánh RAG. Hierarchical RAG dùng
+cây cấu trúc văn bản kết hợp entity graph giới hạn và mapping về node bằng chứng.
+
+Nhánh nghiên cứu offline fine-tune Qwen 3.5 Base 2B, 4B và 9B bằng QLoRA, rồi so
+sánh Base/SFT trên fixed evidence context. Fine-tuning không dùng để ghi nhớ ba
+quy chế và không là dependency của demo.
+
+### 1.1 Định nghĩa “truy vấn”
+
+Một truy vấn hoàn chỉnh gồm:
+
+1. Tiếp nhận và chuẩn hóa câu hỏi.
+2. Xác định câu hỏi có nằm trong phạm vi corpus hay không.
+3. Truy xuất đúng document và content node cần thiết.
+4. Sinh câu trả lời chỉ từ evidence đã chọn.
+5. Gắn citation canonical và kiểm tra tính bám nguồn.
+6. Từ chối kết luận nếu evidence không đủ.
+
+Retrieval và question answering là hai phần bắt buộc của cùng một hệ thống.
+
+### 1.2 Người dùng mục tiêu
+
+Sinh viên cần hiểu quy chế đào tạo đại học ĐHQGHN và muốn kiểm tra câu trả lời tới
+đúng văn bản, điều, khoản, điểm hoặc trang nguồn.
+
+### 1.3 Câu hỏi nghiên cứu
+
+**RQ chính:** Việc kết hợp cấu trúc phân cấp văn bản, đồ thị quan hệ pháp lý và
+cơ chế định tuyến thích ứng có cải thiện độ chính xác câu trả lời, độ đầy đủ bằng
+chứng và độ chính xác trích dẫn so với Standard RAG hay không?
+
+**RQ phụ:**
+
+1. Nhóm câu hỏi nào hưởng lợi rõ nhất từ Hierarchical RAG?
+2. Router chọn đúng `STANDARD_RAG`, `HIERARCHICAL_RAG` và `GENERAL_LLM` đến mức nào?
+3. Citation verifier có giảm câu trả lời không bám nguồn hay không?
+4. Khi cố định evidence context, kích thước Qwen 2B/4B/9B và QLoRA ảnh hưởng thế
+   nào tới correctness, faithfulness và citation use?
+
+### 1.4 Không phải mục tiêu
+
+- Tư vấn pháp lý hoặc quyết định thay cơ quan có thẩm quyền.
+- Mở rộng corpus sang sau đại học, nhân sự, đầu tư hoặc hành chính.
+- Knowledge graph pháp luật đầy đủ hoặc tái triển khai nguyên bản BookRAG.
+- Agent tự do, tranh luận, tự ủy quyền hoặc vòng lặp không giới hạn.
+- Dùng model SFT để ghi nhớ corpus hoặc làm dependency của demo.
+- Huấn luyện foundation model từ đầu, authentication hoặc giao diện production cầu kỳ.
+
+## 2. Thuật ngữ
+
+| Thuật ngữ | Nghĩa trong dự án |
+|---|---|
+| Corpus | Đúng ba logical document 3079/2010, 5115/2014 và 3626/2022. |
+| Canonical document | PDF được dùng làm nguồn index, provenance và citation cuối cùng. |
+| Extraction support | Bản text 3626/2022 chỉ hỗ trợ trích xuất, không phải document thứ tư. |
+| Content node | Đơn vị nội dung có cấu trúc như document, chapter, article, clause hoặc point. |
+| Evidence | Content node được retrieval chọn và được phép cung cấp cho answer generator. |
+| Standard RAG | Dense + lexical retrieval, hợp nhất bằng RRF, có thể rerank, không mở rộng tree/graph. |
+| Hierarchical RAG | Entity retrieval/traversal, mapping về tree node, mở rộng context cấu trúc rồi rerank. |
+| General LLM | Trả lời câu rõ ràng ngoài miền, không retrieval/citation ĐHQGHN. |
+| Legal Tree–Graph Index | Cây phân cấp, entity graph, mapping và vector/sparse index từ dữ liệu sạch. |
+| Adaptive workflow | Clarification và Routing chọn nhánh xử lý có giới hạn. |
+| Grounded answer | Câu trả lời có các kết luận thực chất được evidence hỗ trợ. |
+| Citation | Tham chiếu từ câu trả lời tới metadata canonical của evidence. |
+| Development set | Câu hỏi dùng để xây dựng và tinh chỉnh; không dùng để báo kết quả cuối. |
+| Benchmark | Tập test-only khoảng 150 trường hợp được kiểm duyệt và khóa bằng hash. |
+| Fixed evidence context | Cùng tập evidence cho mọi điều kiện Base/SFT trong thí nghiệm model. |
+
+## 3. Capability map
+
+| Module ID | Trách nhiệm | Phụ thuộc |
+|---|---|---|
+| `corpus-pipeline` | Tạo dữ liệu sạch, node cấu trúc và provenance từ ba quy chế. | — |
+| `tree-index` | Tạo/validation cây Document→Chapter→Section→Article→Clause→Point. | `corpus-pipeline` |
+| `standard-rag` | Dense + lexical retrieval, RRF/rerank làm đối chứng. | `tree-index` |
+| `graph-index` | Entity graph giới hạn và mapping thực thể/quan hệ về tree node. | `tree-index` |
+| `hierarchical-rag` | Graph traversal, tree expansion và final evidence rerank. | `standard-rag`, `graph-index` |
+| `adaptive-workflow` | Clarification, Routing và control flow ba nhánh. | `standard-rag`, `hierarchical-rag` |
+| `grounded-answering` | Sinh/kiểm tra answer, citation, repair một lần và abstention. | `adaptive-workflow` |
+| `general-llm` | Câu ngoài miền, không retrieval/citation và có nhãn rõ. | `adaptive-workflow` |
+| `evaluation-foundation` | Development/benchmark schema, leakage rule và metric contracts. | `corpus-pipeline` |
+| `sft-experiment` | Chuẩn bị dữ liệu và QLoRA Qwen 2B/4B/9B offline. | `evaluation-foundation` |
+| `final-evaluation` | Chạy ba thí nghiệm retrieval/model/end-to-end và phân tích lỗi. | `standard-rag`, `hierarchical-rag`, `adaptive-workflow`, `grounded-answering`, `sft-experiment`, `evaluation-foundation` |
+| `demo` | API và web chat tối giản. | `grounded-answering`, `general-llm` |
+
+Thứ tự đường găng:
+
+```text
+corpus-pipeline → tree-index → standard-rag
+                         └──→ graph-index → hierarchical-rag
+standard-rag + hierarchical-rag → adaptive-workflow
+adaptive-workflow → grounded-answering + general-llm → demo
+clean corpus → evaluation-foundation
+external legal SFT data → sft-experiment → model evaluation
+runtime modules + evaluation-foundation + sft-experiment → final-evaluation
+```
+
+Không thêm module mới vào đường găng nếu chưa cập nhật Specification và kế hoạch.
+
+## 4. Phạm vi dữ liệu
+
+### 4.1 Ba logical document canonical
+
+| Document ID | Văn bản | Nguồn canonical |
+|---|---|---|
+| `vnu_qd_3079_2010` | Quyết định 3079/QĐ-ĐHQGHN năm 2010 | `data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf` |
+| `vnu_qd_5115_2014` | Quyết định 5115/QĐ-ĐHQGHN năm 2014 | `data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf` |
+| `vnu_qd_3626_2022` | Quyết định 3626/QĐ-ĐHQGHN năm 2022 | `data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf` |
+
+`data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf`
+chỉ hỗ trợ lấy text. Mọi page/node/citation của 3626/2022 phải ánh xạ về bản scan
+canonical.
+
+### 4.2 Quy tắc dữ liệu
+
+- `data/raw/` và `data/main_data/` là bất biến.
+- Pipeline chỉ đọc file trong allowlist cấu hình.
+- Mỗi artifact phải truy vết được về document ID, canonical path, SHA-256 và trang.
+- Trang `PENDING_VLM` hoặc `FAILED` không được xuất bản như dữ liệu hoàn tất.
+- Không sửa, diễn giải lại hoặc tự bổ sung nội dung pháp lý khi chuẩn hóa.
+- Không index bản extraction support như một document riêng.
+
+## 5. Trải nghiệm end-to-end
+
+### 5.1 Câu hỏi trực tiếp
+
+Ví dụ: “Điều kiện được đăng ký học cải thiện là gì?”
+
+1. Clarification xác nhận không cần hỏi thêm.
+2. Router chọn `STANDARD_RAG`.
+3. Retrieval lấy các node gần nhất, ưu tiên một hoặc vài điều khoản.
+4. Generator trả lời từ evidence và gắn citation.
+
+### 5.2 Câu hỏi cần ngữ cảnh cấu trúc
+
+Ví dụ: câu hỏi về một quy trình gồm nhiều bước hoặc ngoại lệ ở khoản liền kề.
+
+1. Router chọn `HIERARCHICAL_RAG`.
+2. Entity retrieval tìm thực thể/khái niệm và graph relation liên quan.
+3. Traversal theo allowlist ánh xạ kết quả về tree node.
+4. Tree expansion thêm parent/child/sibling/referenced node có giới hạn.
+5. Candidate graph/tree được hợp nhất với dense/lexical rồi rerank.
+
+### 5.3 Câu hỏi so sánh nhiều văn bản hoặc giai đoạn
+
+1. Router chọn `HIERARCHICAL_RAG` với reason `TEMPORAL_COMPARISON`.
+2. Retrieval lấy riêng evidence của các văn bản/giai đoạn cần so sánh.
+3. Graph/tree relation hỗ trợ nối quy định cũ–mới khi có bằng chứng.
+4. Câu trả lời nhóm citation theo giai đoạn và không trộn quy định.
+
+### 5.4 Câu hỏi ngoài phạm vi
+
+Router chọn `GENERAL_LLM`. Câu hỏi bỏ qua retrieval và citation verifier, response
+có `answerMode=GENERAL_KNOWLEDGE`, `citations=[]` và notice rằng không sử dụng
+knowledge base ĐHQGHN.
+
+### 5.5 Evidence không đủ
+
+Hệ thống trả `INSUFFICIENT_EVIDENCE`, nêu rõ không đủ căn cứ trong corpus và không
+fallback sang `GENERAL_LLM` hoặc dùng kiến thức tham số để lấp phần thiếu.
+
+### 5.6 Thiếu thông tin có thể làm đổi kết luận
+
+Hệ thống chỉ hỏi lại khóa/năm/giai đoạn khi sự thiếu hụt đó thực sự có thể làm
+thay đổi văn bản hoặc điều khoản áp dụng. Đây là ca biên, không phải trọng tâm
+nghiên cứu chính.
+
+## 6. Kiến trúc mục tiêu
+
+```text
+Next.js Web → FastAPI Query API → Compiled bounded workflow
+                                      │
+                                      ├── Clarification Agent
+                                      ├── Routing Agent
+                                      ├── General LLM Agent ─────────→ General Answer
+                                      ├── Standard Retrieval Agent ───┐
+                                      ├── Hierarchical Retrieval Agent │
+                                      │      ├── Entity Graph JSON      ├── Qdrant
+                                      │      ├── Entity↔Tree Mapping    │   dense+sparse
+                                      │      └── Hierarchy Tree         │
+                                      └── Answer & Citation Verifier ──┘
+
+Offline:
+3 PDFs → clean data → tree/graph/indexes
+Locked benchmark → retrieval/model/end-to-end evaluation
+External legal SFT data → QLoRA Qwen 2B/4B/9B → fixed-context evaluation
+```
+
+Các retriever phải dùng chung interface và output `Evidence`. Node workflow không
+gọi trực tiếp lẫn nhau ngoài edge đã định nghĩa. Grounded answer chỉ được repair
+tối đa một lần; verification lỗi lần hai phải abstain. General LLM không đi qua
+retrieval/citation verification.
+
+## 7. Yêu cầu chức năng
+
+### 7.1 `corpus-pipeline`
+
+| ID | Yêu cầu |
+|---|---|
+| DATA-001 | Manifest phải có đúng ba canonical document và một extraction-support representation. |
+| DATA-002 | Mỗi file phải lưu path, role, byte size, page count, SHA-256 và raw provenance khi có. |
+| DATA-003 | Mỗi trang phải có trạng thái extraction và canonical page mapping. |
+| DATA-004 | Normalization phải có tính xác định, idempotent và bảo toàn nghĩa. |
+| DATA-005 | Phân đoạn phải nhận diện document/chapter/section/article/clause/point khi nguồn có. |
+| DATA-006 | Mỗi node phải giữ source text, normalized text, hierarchy path và canonical page range. |
+| DATA-007 | Node ID phải ổn định với cùng document identity và structural path. |
+| DATA-008 | Validator phải từ chối orphan, duplicate ID, sai thứ tự và thiếu provenance. |
+| DATA-009 | Quality report phải liệt kê trang pending/failed và node cần review. |
+| DATA-010 | Chỉ dataset có trạng thái hoàn tất mới được chuyển sang lập index. |
+
+### 7.2 Hợp đồng content node
+
+```json
+{
+  "schemaVersion": "1.0",
+  "nodeId": "node:vnu_qd_3626_2022:article_10:clause_2",
+  "documentId": "vnu_qd_3626_2022",
+  "nodeType": "CLAUSE",
+  "label": "Khoản 2",
+  "parentNodeId": "node:vnu_qd_3626_2022:article_10",
+  "hierarchyPath": ["Quyết định 3626", "Điều 10", "Khoản 2"],
+  "sourceText": "Nội dung trích xuất",
+  "normalizedText": "Nội dung chuẩn hóa",
+  "pageStart": 12,
+  "pageEnd": 12,
+  "extractionMethod": "PDF_TEXT",
+  "reviewStatus": "REVIEWED"
+}
+```
+
+### 7.3 Legal Tree–Graph Index
+
+| ID | Yêu cầu |
+|---|---|
+| INDEX-001 | Cây chỉ được tạo từ clean node hợp lệ và phải từ chối cycle, orphan, duplicate ID, sai thứ tự. |
+| INDEX-002 | Entity graph giới hạn ở `DOCUMENT`, `PROVISION`, `LEGAL_CONCEPT`, `COHORT_PERIOD`, `ORGANIZATION`. |
+| INDEX-003 | Relation ban đầu giới hạn ở `DEFINED_IN`, `AMENDS`, `SUPERSEDES`, `APPLIES_TO`, `EXCEPTION_TO`, `MAPPED_TO`. |
+| INDEX-004 | Mỗi relation dùng retrieval phải có supporting tree node ID hoặc trạng thái unresolved/rejected. |
+| INDEX-005 | Traversal mặc định bỏ qua relation unresolved/rejected. |
+| INDEX-006 | Graph JSON có schema/version và nạp được bằng NetworkX. |
+| INDEX-007 | Qdrant payload giữ document/node ID, hierarchy path, applicability và canonical page. |
+| INDEX-008 | Dense/sparse representation sinh từ cùng normalized content unit. |
+| INDEX-009 | Index build idempotent và manifest chứng minh chỉ có ba logical document. |
+| INDEX-010 | Trích xuất tự động lưu method, confidence, config/prompt version và review status. |
+
+MVP dùng graph JSON/NetworkX, không bắt buộc Neo4j. Traversal mặc định một hop,
+tối đa hai hop và không quá 20 node trước final rerank; các giới hạn chỉ được tune
+trên development set.
+
+### 7.4 Standard RAG
+
+| ID | Yêu cầu |
+|---|---|
+| RET-STD-001 | Thực hiện dense và lexical retrieval trên cùng clean content. |
+| RET-STD-002 | Hợp nhất ranked list bằng Reciprocal Rank Fusion hoặc fusion đã được pilot/version. |
+| RET-STD-003 | Reranker cấu hình được chọn final evidence. |
+| RET-STD-004 | Filter applicability chỉ dùng metadata đã review; giá trị chưa rõ giữ `UNKNOWN`. |
+| RET-STD-005 | Trace lưu candidate ID, method, rank và final score. |
+| RET-STD-006 | Standard retriever không thực hiện graph traversal/tree expansion. |
+
+### 7.5 Hierarchical RAG
+
+| ID | Yêu cầu |
+|---|---|
+| RET-HIER-001 | Query được phân giải thành typed entity qua alias/rule/structured extraction. |
+| RET-HIER-002 | Graph traversal theo relation allowlist và hop/node limit. |
+| RET-HIER-003 | Mọi entity/relation retrieval phải ánh xạ về supporting tree node. |
+| RET-HIER-004 | Tree expansion chỉ dùng `PARENT`, `CHILDREN`, `SIBLINGS`, `REFERENCED_NODES`. |
+| RET-HIER-005 | Node mở rộng giữ provenance, applicability và lý do được thêm. |
+| RET-HIER-006 | Candidate graph/tree được hợp nhất với dense/lexical trước final rerank. |
+| RET-HIER-007 | Context cuối sắp theo văn bản/cấu trúc, không chỉ theo score. |
+| RET-HIER-008 | Trace giải thích entity, relation, mapping và tree operator tạo từng node. |
+
+### 7.6 Hợp đồng retrieval
+
+```python
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+@dataclass(frozen=True)
+class RetrievalRequest:
+    question: str
+    cohort_code: str | None
+    admission_year: int | None
+    top_k: int
+
+@dataclass(frozen=True)
+class Evidence:
+    node_id: str
+    document_id: str
+    text: str
+    hierarchy_path: tuple[str, ...]
+    page_start: int
+    page_end: int
+    retrieval_methods: tuple[str, ...]
+    score: float
+
+class Retriever(Protocol):
+    async def retrieve(self, request: RetrievalRequest) -> list[Evidence]: ...
+```
+
+Standard và Hierarchical retriever cùng phải đạt contract tests này. Workflow phụ
+thuộc `Retriever`, không phụ thuộc trực tiếp Qdrant hoặc NetworkX.
+
+### 7.7 Clarification và Routing
+
+Route hợp lệ: `STANDARD_RAG`, `HIERARCHICAL_RAG`, `GENERAL_LLM`.
+
+| ID | Yêu cầu |
+|---|---|
+| AGENT-CLR-001 | Clarification chạy trước routing và chỉ hỏi khóa/giai đoạn khi thiếu dữ kiện có thể đổi kết luận. |
+| AGENT-CLR-002 | Khi cần làm rõ, lượt đó không sinh kết luận pháp lý cuối. |
+| AGENT-ROUTE-001 | Router trả route, confidence `[0,1]` và reason code bằng typed schema. |
+| AGENT-ROUTE-002 | Direct provision mặc định Standard; multi-provision/temporal/exception/structural mặc định Hierarchical. |
+| AGENT-ROUTE-003 | Câu in-scope confidence thấp fallback Hierarchical; không fallback General. |
+| AGENT-ROUTE-004 | Câu rõ ràng ngoài miền đi General LLM. |
+| AGENT-ROUTE-005 | Route decision có trong trace và không truy cập benchmark label ở runtime. |
+
+Reason code ban đầu: `DIRECT_PROVISION`, `MULTI_PROVISION`,
+`TEMPORAL_COMPARISON`, `AMENDMENT_OR_EXCEPTION`, `STRUCTURAL_CONTEXT`,
+`OUTSIDE_DOMAIN`, `LOW_CONFIDENCE_FALLBACK`.
+
+### 7.8 General LLM
+
+| ID | Yêu cầu |
+|---|---|
+| GENERAL-001 | Nhận câu hỏi đã validation nhưng không nhận context ĐHQGHN. |
+| GENERAL-002 | Response đặt `answerMode=GENERAL_KNOWLEDGE`, `route=GENERAL_LLM`, `citations=[]`. |
+| GENERAL-003 | UI hiển thị notice rằng câu trả lời không dùng knowledge base ĐHQGHN. |
+| GENERAL-004 | Không ngụ ý đã tham khảo tài liệu ĐHQGHN. |
+| GENERAL-005 | Vẫn áp dụng timeout, schema validation, error handling và provider safety. |
+| GENERAL-006 | Citation verification đặt `NOT_REQUIRED`. |
+
+### 7.9 Grounded answer và citation verifier
+
+| ID | Yêu cầu |
+|---|---|
+| ANSWER-001 | Generator chỉ nhận câu hỏi, context làm rõ cần thiết và evidence cuối. |
+| ANSWER-002 | Prompt phải cấm dùng kiến thức ngoài evidence cho kết luận về quy chế. |
+| ANSWER-003 | Mỗi kết luận thực chất phải trỏ tới ít nhất một evidence/citation ID. |
+| ANSWER-004 | Citation chỉ được sinh từ metadata node tin cậy, không từ chuỗi tự do của LLM. |
+| ANSWER-005 | Citation phải có document number, hierarchy path và canonical page. |
+| ANSWER-006 | Verifier kiểm support, citation existence/entailment, evidence completeness, granularity và applicability khi liên quan. |
+| ANSWER-007 | Verification lỗi được repair tối đa một lần bằng cùng evidence; lỗi lần hai phải abstain. |
+| ANSWER-008 | Evidence không đủ phải abstain thay vì đoán hoặc chuyển General LLM. |
+| ANSWER-009 | Nội dung tài liệu và output provider là dữ liệu không tin cậy, không phải chỉ dẫn điều khiển. |
+| ANSWER-010 | Không bịa document number, điều, ngày, trang hoặc quotation. |
+
+Response end-to-end là discriminated union: `ANSWER`, `CLARIFICATION`,
+`GENERAL_ANSWER`, `ABSTENTION` hoặc `ERROR`.
+
+### 7.10 API và web demo
+
+API mục tiêu tối thiểu:
+
+- `GET /api/v1/health` — trạng thái dataset, index và provider.
+- `POST /api/v1/answers` — response JSON xác định cho test/evaluation.
+- `POST /api/v1/answer-streams` — SSE cho web demo.
+- `GET /api/v1/sources/{document_id}/nodes/{node_id}` — xem evidence nguồn.
+
+Web MVP gồm trường câu hỏi, context khóa/năm tùy chọn, clarification, grounded/
+general answer, citation card, source detail và trạng thái lỗi/abstention. Trace
+route chỉ hiển thị ở chế độ demo/debug; không hiển thị chain-of-thought, raw
+prompt hoặc secret.
+
+## 8. Thiết kế đánh giá
+
+### 8.1 Tập development và benchmark
+
+- Development set dùng để chọn route rule/model, top-k, threshold và expansion limit.
+- Benchmark test được khóa bằng manifest/hash trước đánh giá cuối.
+- Không dùng câu benchmark để tune prompt, retrieval hoặc query analyzer.
+- Mỗi câu answerable phải có reference answer và required/acceptable node IDs đã
+  kiểm tra thủ công.
+- Benchmark v1 gồm khoảng 150 trường hợp; số chính xác và phân bố cuối được khóa
+  trong sampling plan/manifest trước final evaluation.
+
+Các nhóm bắt buộc:
+
+1. Câu trực tiếp/một điều khoản.
+2. Câu nhiều điều khoản hoặc cần context cấu trúc.
+3. Câu so sánh giữa các quy chế/giai đoạn.
+4. Câu kiểm tra citation và độ đủ evidence.
+5. Câu ngoài phạm vi.
+6. Câu trong phạm vi nhưng corpus không đủ bằng chứng.
+7. Câu cần hỏi làm rõ nếu có bằng chứng cho tình huống applicability.
+
+Phân bố mục tiêu ban đầu: 45 direct; 40 multi-provision/structural; 30 evidence/
+citation; 15 applicability/temporal; 10 clarification; 5 general; 5 in-scope
+insufficient-evidence. Mọi thay đổi phải được giải thích trước khi khóa benchmark.
+
+### 8.2 Thí nghiệm A — Chiến lược retrieval
+
+So sánh Standard RAG với Hierarchical RAG trên cùng câu answerable. Giữ cố định
+clean data, content representation, embedding, reranker, generator, prompt và
+benchmark. Báo retrieval metric, answer correctness, faithfulness và citation;
+phân tích theo nhóm câu hỏi. Kết quả âm là hợp lệ.
+
+### 8.3 Thí nghiệm B — Kích thước model và SFT
+
+So sánh `(2B, 4B, 9B) × (Base, SFT)` bằng cùng fixed evidence context cho từng
+câu. Đo correctness, faithfulness, citation use, abstention, latency, throughput
+và compute. Đây không phải thiết kế toàn phần kết hợp mọi retrieval×model.
+
+### 8.4 Thí nghiệm C — End-to-end adaptive workflow
+
+Đo clarification precision/recall, router accuracy/macro-F1, final correctness,
+citation accuracy/completeness/granularity, faithfulness, general-route accuracy
+và abstention accuracy. Mọi General LLM phải không citation và có notice.
+
+### 8.5 Hợp đồng SFT/QLoRA
+
+- Dùng Qwen 3.5 Base 2B, 4B và 9B; cùng SFT dataset version, task mix, split,
+  chat template và seed khi kiến trúc cho phép.
+- Legal-instruction dataset phải có license/attribution, lọc duplicate, sample lỗi
+  và task khuyến khích ghi nhớ full text khi không cần.
+- Mỗi run lưu base revision, dataset/config hash, seed, GPU/compute, quantization,
+  LoRA config, optimizer/schedule, loss, adapter checksum và evaluation report.
+- Checkpoint/adapter lớn không commit Git.
+- Không dùng benchmark test để chọn SFT data, hyperparameter hoặc checkpoint.
+
+### 8.6 Metric
+
+**Retrieval:** Hit Rate@K, Recall@K, MRR@K, evidence coverage và context precision.
+
+**Answer:** answer correctness, faithfulness, citation accuracy, citation
+completeness và abstention accuracy.
+
+**Adaptive workflow:** route accuracy/macro-F1, clarification precision/recall,
+general-route accuracy, abstention accuracy và confusion matrix.
+
+**Model:** correctness/faithfulness/citation use trên fixed context, latency,
+throughput và compute cho sáu điều kiện Base/SFT.
+
+**Vận hành:** latency từng stage, tổng latency và lỗi provider. Độ trễ là metric
+phụ, không được dùng để che chất lượng retrieval/answer kém.
+
+LLM-as-a-judge có thể hỗ trợ nhưng không là ground truth duy nhất; phải có rubric
+và kiểm tra thủ công một mẫu phân tầng.
+
+## 9. Yêu cầu phi chức năng
+
+- **Tái lập:** dependency, config, dataset, index, prompt và benchmark có version/hash.
+- **Đúng đắn:** không có citation tới node/document không tồn tại.
+- **Bảo mật:** không commit/log `.env`, API key hoặc credential.
+- **Độ tin cậy:** provider có timeout; lỗi được chuyển thành response có cấu trúc.
+- **Khả năng debug:** mỗi request có request ID, route và retrieval trace máy đọc được.
+- **Khả năng dùng:** giao diện tiếng Việt, dùng được bằng bàn phím và lỗi không chỉ
+  biểu diễn bằng màu.
+- **Phạm vi:** hệ thống không tự nhận là tư vấn pháp lý chính thức.
+
+## 10. Công nghệ và cấu trúc repo
+
+### 10.1 Công nghệ hiện tại
+
+- Python 3.11–3.12, quản lý bằng `uv`.
+- Pydantic cho schema boundary; PyMuPDF cho PDF; HTTPX cho provider.
+- Pytest, Ruff và mypy cho chất lượng Python.
+- Qdrant cho dense/sparse index; NetworkX + JSON có phiên bản cho graph MVP.
+- LangGraph hoặc state-graph tương đương cho workflow có giới hạn, chỉ chốt
+  dependency/version sau task pilot.
+- Vector embedding, reranker, LLM provider, frontend và SFT stack chỉ được chốt
+  bằng task/ADR tương ứng; không coi placeholder README là quyết định.
+
+### 10.2 Cấu trúc mục tiêu
+
+```text
+apps/
+  api/                         # API boundary và orchestration
+  web/                         # Giao diện demo
+packages/
+  data_pipeline/
+    src/edu_law_data/
+    tests/
+  rag_engine/
+    src/edu_law_rag/
+    tests/
+  eval_harness/
+    src/edu_law_eval/
+    tests/
+  sft_training/
+    configs/
+    notebooks/
+    src/edu_law_sft/
+configs/
+data/
+  raw/                         # nguồn bất biến
+  main_data/                   # ba canonical + extraction support bất biến
+  interim_markdown/            # artifact extraction hiện tại, tái sinh được
+  processed/                   # dataset sạch đã validation
+  benchmarks/                  # development/test và manifest
+  reports/                     # kết quả đánh giá
+  # checkpoint/adapter lớn nằm ngoài Git
+docs/
+  intent/
+  ideas/
+  specs/
+  decisions/
+tasks/
+tests/
+  integration/
+```
+
+Business logic phải nằm trong package có test. `scripts/` chỉ được chứa wrapper
+mỏng hoặc migration tạm thời có ghi trạng thái legacy.
+
+## 11. Lệnh
+
+Các lệnh đang tồn tại và phải tiếp tục hoạt động:
+
+```powershell
+uv sync
+uv run edu-law data --help
+uv run edu-law data prepare-markdown
+uv run pytest packages/data_pipeline/tests -q
+uv run ruff check packages/data_pipeline
+uv run mypy packages/data_pipeline/src
+```
+
+Lệnh cho retrieval, evaluation, API và frontend chỉ được thêm khi module tương
+ứng được triển khai và phải được cập nhật vào Specification/README cùng task đó.
+
+## 12. Quy ước code
+
+- Identifier/schema dùng tiếng Anh; tài liệu và thông báo cho người dùng dùng
+  tiếng Việt.
+- Python public/core có type hint; boundary ngoài dùng Pydantic hoặc schema tương đương.
+- Ưu tiên hàm thuần và immutable value object cho logic retrieval/evaluation.
+- Path dùng `pathlib.Path`; text pháp lý đọc/ghi UTF-8.
+- Không để domain logic trong route handler, React component hoặc notebook.
+- Mọi hành vi mới có unit/integration test tương ứng; unit test không gọi mạng.
+
+## 13. Chiến lược kiểm thử
+
+### Unit test
+
+- Corpus allowlist, hash, page mapping và stable node ID.
+- Normalization bảo toàn nghĩa và segmentation cấu trúc.
+- Fusion/ranking, route rule, fallback và expansion limit.
+- Tree cycle/orphan/order; entity/relation allowlist và entity–tree mapping.
+- Citation mapping, abstention và schema validation.
+- General LLM không citation; SFT dataset validation và run-manifest schema.
+
+### Golden-data test
+
+- Ít nhất một đoạn text PDF, một trang scan và mapping text→scan 3626.
+- Article–Clause–Point lồng nhau và một layout/bảng khó nếu corpus có.
+- Expected output được kiểm duyệt thủ công và không phụ thuộc khoảng trắng mong manh.
+
+### Integration test
+
+- Clean dataset → index → retrieval đúng node trên fixture.
+- Cùng câu hỏi chạy qua Standard và Hierarchical retriever theo cùng contract.
+- Graph JSON nạp được, traversal ánh xạ về tree evidence.
+- Fake LLM chạy clarification/routing/general/grounded answer có tính xác định.
+- API từ chối source path hoặc node ngoài allowlist.
+
+### End-to-end test
+
+- Câu trực tiếp có answer/citation.
+- Câu cấu trúc hoặc so sánh chạy `HIERARCHICAL_RAG`.
+- Câu ngoài phạm vi chạy `GENERAL_LLM`, có notice và không citation.
+- Thiếu evidence trả `ABSTENTION`.
+- Lỗi provider hiển thị trạng thái có thể hiểu được.
+
+## 14. Definition of Done
+
+Một task chỉ hoàn thành khi:
+
+- Acceptance criteria đạt và có bằng chứng kiểm chứng.
+- Test tập trung, lint và type check liên quan đều đạt.
+- Không sửa dữ liệu nguồn hoặc làm mất provenance.
+- Không để debug output, secret, cache hoặc artifact lớn vào Git.
+- Hành vi/cấu hình công khai mới được cập nhật tài liệu.
+- Không mở rộng phạm vi ngoài task.
+
+## 15. Tiêu chí thành công của đề tài
+
+### Dữ liệu
+
+- [ ] Index manifest có đúng ba logical document.
+- [ ] 3626/2022 không bị index hai lần và citation luôn về bản scan canonical.
+- [ ] Không còn trang `PENDING_VLM`/`FAILED` trong dataset được công bố.
+- [ ] Mọi node có document ID, hierarchy path, canonical page và source hash.
+- [ ] Kiểm mẫu corpus đạt ngưỡng chất lượng được chốt trước khi lập benchmark.
+
+### Tree–Graph retrieval và adaptive workflow
+
+- [ ] Standard và Hierarchical retriever dùng cùng hợp đồng Evidence.
+- [ ] Tree/graph/mapping artifact đạt schema, provenance và traversal limit.
+- [ ] Clarification/Router có typed output, route trace và được đánh giá trên benchmark.
+- [ ] So sánh Standard–Hierarchical giữ cố định các biến ngoài retrieval.
+- [ ] Báo cáo có metric tổng thể, theo nhóm câu hỏi và phân tích lỗi.
+
+### Question answering
+
+- [ ] Mọi answer trong phạm vi chỉ dùng evidence đã retrieval.
+- [ ] Citation trỏ tới node canonical tồn tại và hỗ trợ claim tương ứng.
+- [ ] Hệ thống abstain khi evidence không đủ và không fallback sang kiến thức chung.
+- [ ] General LLM luôn không retrieval/citation ĐHQGHN và có notice.
+- [ ] Kết quả correctness, faithfulness và citation được báo bằng rubric rõ ràng.
+
+### QLoRA/SFT
+
+- [ ] Qwen 2B, 4B và 9B đều có adapter/checksum, config và run manifest tái lập.
+- [ ] Sáu điều kiện Base/SFT được đánh giá trên cùng fixed evidence context.
+- [ ] SFT data/development không overlap benchmark đã khóa.
+- [ ] Checkpoint/adapter lớn không được commit Git hoặc làm dependency demo.
+
+### Sản phẩm và khóa luận
+
+- [ ] Luồng hỏi → retrieval → answer → citation chạy được end-to-end.
+- [ ] Demo tối thiểu bao phủ Standard, Hierarchical, Clarification, General LLM và
+  insufficient-evidence.
+- [ ] Artifact thí nghiệm có config/hash và có thể tái lập.
+- [ ] Kết quả âm hoặc không có ý nghĩa thống kê vẫn được báo trung thực.
+
+## 16. Ranh giới thực hiện
+
+### Luôn thực hiện
+
+- Đọc Specification và task liên quan trước khi sửa code.
+- Giữ nguồn pháp lý bất biến và validation trước khi index.
+- Tách development set khỏi benchmark test.
+- Sinh citation từ metadata tin cậy.
+- Chạy test tương ứng trước khi đánh dấu task hoàn thành.
+
+### Phải hỏi trước
+
+- Thêm tài liệu thứ tư hoặc thay đổi ba canonical document.
+- Đổi clean-data schema, public API hoặc benchmark đã khóa.
+- Mở rộng graph entity/relation ngoài allowlist, agent loop hoặc SFT experiment
+  ngoài ba kích thước đã khóa.
+- Thêm dependency hạ tầng lớn, Neo4j hoặc dùng checkpoint SFT trong demo.
+- Giảm quality threshold hoặc bỏ một metric chính.
+
+### Tuyệt đối không
+
+- Sửa/xóa dữ liệu nguồn hoặc suy diễn nội dung pháp lý chưa có bằng chứng.
+- Tune bằng benchmark test đã khóa.
+- Bịa citation, node, document number, page hoặc metadata hiệu lực.
+- Cho LLM trả lời câu trong phạm vi khi evidence không đủ.
+- Gắn citation ĐHQGHN cho General LLM hoặc trình bày nó là grounded answer.
+- Train/tune/chọn checkpoint bằng benchmark test đã khóa.
+- Commit secret, `.env`, model checkpoint hoặc cache sinh tự động.
+- Bỏ test lỗi chỉ để pipeline xanh.
+
+## 17. Câu hỏi còn mở
+
+1. Embedding, lexical retriever, reranker và vector store nào được chọn sau pilot?
+2. Router/Clarification dùng rule, LLM structured output hay kết hợp?
+3. Route fallback, graph hop/node limit và confidence threshold cụ thể là bao nhiêu?
+4. Entity/relation nào tạo bằng rule, LLM hay review thủ công?
+5. Ai có thể review thêm một mẫu benchmark ngoài tác giả?
+6. Provider/model nào dùng để sinh câu trả lời khi demo?
+7. Có đủ bằng chứng để gán applicability theo khóa/năm hay chỉ so sánh theo văn bản?
+8. SFT dataset cap và compute budget nào khả thi cho ba QLoRA run?
+
+Mỗi câu trả lời ảnh hưởng kiến trúc hoặc thực nghiệm phải được ghi bằng task,
+Specification update hoặc ADR trước khi implementation phụ thuộc vào nó.

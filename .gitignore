@@ -1,0 +1,41 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.log
+.ipynb_checkpoints/
+tmp/
+
+# Derived data and large model artifacts
+data/interim_markdown/
+data/manifests/*.generated.json
+data/reports/
+data/processed/
+data/indexes/
+*.safetensors
+*.ckpt
+*.gguf
+checkpoints/
+runs/
+wandb/
+mlruns/
+
+# Research PDFs are kept locally under references/papers/.
+references/papers/*.pdf
+
+# Frontend/build artifacts
+node_modules/
+.next/
+dist/
+build/

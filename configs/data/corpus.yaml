@@ -1,0 +1,50 @@
+schema_version: "1.0"
+documents:
+  - document_id: vnu_qd_3079_2010
+    document_number: 3079/QĐ-ĐHQGHN
+    title: Quy chế đào tạo đại học ở Đại học Quốc gia Hà Nội
+    canonical_path: data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf
+    raw_provenance:
+      path: data/raw/Phan I.pdf
+      page_start: 49
+      page_end: 103
+    expected_pages: 55
+    issued_date: 2010-10-26
+    strip_page_numbers: true
+    repeated_header_patterns:
+      - '^Phần I\. HỆ THỐNG VĂN BẢN QUY PHẠM Ở ĐẠI HỌC QUỐC GIA HÀ NỘI$'
+      - '^HỆ THỐNG VĂN BẢN QUY PHẠM VÀ MỘT SỐ THỦ TỤC HÀNH CHÍNH Ở ĐHQGHN$'
+
+  - document_id: vnu_qd_5115_2014
+    document_number: 5115/QĐ-ĐHQGHN
+    title: Quy chế đào tạo đại học
+    canonical_path: data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf
+    raw_provenance:
+      path: data/raw/Van ban phap quy ve dao tao/2014.12.25_QD so 5115 QD-DHQGHN ngay 25.12.2014 vv Ban hanh Quy che DT DH.pdf
+    expected_pages: 50
+    issued_date: 2014-12-25
+    strip_page_numbers: true
+
+  - document_id: vnu_qd_3626_2022
+    document_number: 3626/QĐ-ĐHQGHN
+    title: Quy chế đào tạo đại học tại Đại học Quốc gia Hà Nội
+    canonical_path: data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf
+    raw_provenance:
+      path: data/raw/Van ban phap quy ve dao tao/2022.10.21_QD so 3626 QD-DHQGHN ngay 21.10.2022 vv ban hanh qche dtao dai hoc tai DHQGHN.pdf
+    expected_pages: 53
+    issued_date: 2022-10-21
+    strip_page_numbers: true
+    extraction_support:
+      path: data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf
+      expected_pages: 52
+      canonical_page_offset: 1
+      validation_anchors:
+        - support_page: 1
+          canonical_page: 2
+          contains: Điều 1
+        - support_page: 26
+          canonical_page: 27
+          contains: Tăng cường tự học
+        - support_page: 52
+          canonical_page: 53
+          contains: Điều 51
