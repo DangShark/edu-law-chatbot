@@ -1,0 +1,95 @@
+# Quy chuẩn tổ chức repository
+
+Tài liệu này mô tả nơi một file **đang dùng** phải được đặt. Cấu trúc đầy đủ của
+hệ thống tương lai nằm trong Specification; không tạo trước các thư mục rỗng chỉ
+để giống sơ đồ đích.
+
+## Nguyên tắc
+
+1. Tổ chức theo capability/package, không theo loại file chung chung.
+2. Business logic có API rõ ràng nằm trong package; CLI và app chỉ wiring.
+3. Test đi cùng package sở hữu hành vi đó.
+4. Dữ liệu nguồn, dữ liệu dẫn xuất, cache và model artifact có vòng đời khác
+   nhau nên không trộn chung.
+5. Một khái niệm chỉ có một implementation đang hoạt động. Mã cũ đã được package
+   thay thế phải xóa, không để hai pipeline song song.
+
+## Cấu trúc hiện tại
+
+```text
+edu-law-chatbot/
+├── configs/
+│   └── data/                       # allowlist/cấu hình pipeline dữ liệu
+├── data/
+│   ├── main_data/
+│   │   ├── canonical/              # ba nguồn canonical bất biến
+│   │   └── extraction_support/     # representation hỗ trợ, không tăng corpus
+│   └── interim_markdown/           # output dẫn xuất, local/ignored
+├── docs/
+│   ├── architecture/               # quy chuẩn và sơ đồ kiến trúc
+│   ├── decisions/                  # ADR đã chấp thuận
+│   ├── ideas/                      # giả thuyết nghiên cứu
+│   ├── intent/                     # mục tiêu và phạm vi
+│   ├── specs/                      # yêu cầu/contract đích
+│   └── status/                     # snapshot triển khai có thể thay đổi
+├── packages/
+│   └── data_pipeline/
+│       ├── src/edu_law_data/       # implementation
+│       └── tests/                  # unit/integration test của package
+├── references/
+│   └── papers/                     # bài báo tham khảo local, PDF không track Git
+├── tasks/                          # plan và backlog
+├── AGENTS.md
+├── README.md
+└── pyproject.toml
+```
+
+## Quy tắc đặt file
+
+| File hoặc hành vi | Vị trí sở hữu |
+| --- | --- |
+| Inventory, routing, extraction PDF/Markdown, VLM batch | `packages/data_pipeline/` |
+| Allowlist và tham số pipeline dữ liệu | `configs/data/` |
+| Tài liệu gốc đã khóa | `data/main_data/` |
+| Markdown, ảnh render, manifest và report dẫn xuất | `data/interim_markdown/` |
+| Quyết định kiến trúc đã chấp thuận | `docs/decisions/` |
+| Trạng thái và bước tiếp theo | `docs/status/current.md`, `tasks/` |
+| Bài báo dùng cho tổng quan nghiên cứu | `references/papers/` |
+
+Không tạo `helpers.py`, `common.py` hay `utils.py` để gom hành vi không liên
+quan. Tên module phải diễn đạt capability như `routing.py`, `inventory.py` hoặc
+`citation_verifier.py`.
+
+## Module tương lai
+
+Các capability sau vẫn thuộc thiết kế nhưng chưa có implementation:
+
+- `packages/rag_engine/`: contract retrieval, Standard RAG, Legal Tree–Graph,
+  adaptive workflow và citation verification.
+- `packages/eval_harness/`: benchmark, metrics và experiment runner.
+- `packages/sft_training/`: chuẩn bị dữ liệu và QLoRA Qwen 2B/4B/9B.
+- `apps/api/` và `apps/web/`: chỉ tạo sau khi workflow core ổn định.
+- `docker/`: chỉ tạo khi có service thực cần môi trường chạy tái lập.
+
+Mỗi thư mục được tạo cùng task đầu tiên sở hữu code/test thật; README placeholder
+không phải implementation.
+
+## Vòng đời file và chính sách dọn
+
+| Nhóm | Ví dụ | Chính sách |
+| --- | --- | --- |
+| Nguồn | `data/main_data/` | Giữ, bất biến, track Git |
+| Kết quả đang dùng | `data/interim_markdown/` | Giữ local; chỉ tái tạo khi pipeline đã kiểm chứng |
+| Code/config/docs/test | `packages/`, `configs/`, `docs/`, `tasks/` | Track Git và review |
+| Cache/build metadata | `__pycache__/`, `.pytest_cache/`, `*.egg-info/` | Xóa tự do, không track |
+| Tạm thời | `tmp/`, ảnh review sinh lại được | Xóa sau khi kiểm tra, không track |
+| Model/run artifact | checkpoint, adapter, log huấn luyện | Lưu ngoài Git, chỉ track manifest/hash |
+| Bài báo PDF | `references/papers/*.pdf` | Giữ local/Zotero; chỉ track danh mục |
+
+## Dependency mong muốn
+
+`apps` được phép phụ thuộc vào public contract của `packages`; package không
+được import ngược từ app. `rag_engine` có thể dùng clean-data contract nhưng
+không được ghi vào nguồn. Evaluation và training gọi API công khai của package,
+không copy implementation riêng.
+
