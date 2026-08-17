@@ -24,24 +24,27 @@
 - **Depends:** T01.
 - **Files:** docs README, Specification, plan, todo.
 
-### T03 [ ] — Dọn quy ước repo
+### T03 [x] — Dọn quy ước repo
 
-- **Acceptance:** root README/AGENTS đúng mục tiêu; `.gitignore` bỏ cache, `tmp/`, `*.egg-info/`; scripts legacy được ghi rõ.
-- **Verify:** `git status --short --ignored` và link check.
+- **Acceptance:** root README/AGENTS đúng mục tiêu; `.gitignore` bỏ cache, `tmp/`,
+  `*.egg-info/`; script cũ và placeholder chưa có implementation được loại bỏ.
+- **Verify:** `git status --short --ignored`, link check và đối chiếu legacy script
+  với public CLI/package hiện tại.
 - **Depends:** T02.
-- **Files:** `.gitignore`, `README.md`, `AGENTS.md`, `scripts/README.md`.
+- **Files:** `.gitignore`, `README.md`, `AGENTS.md`, repository layout/status.
 
-### T04 [ ] — Ghi baseline pipeline hiện có
+### T04 [x] — Ghi baseline pipeline hiện có
 
 - **Acceptance:** test/lint/type xanh; prepare report rõ completed/pending/failed; không gọi mạng khi thiếu cấu hình.
-- **Verify:** `uv run pytest packages/data_pipeline/tests -q`; Ruff; mypy; CLI dry run.
+- **Verify:** 27 test; Ruff; mypy; CLI dry run `--no-render-vlm` vào `tmp/` và
+  report hiện tại của ba document.
 - **Depends:** T03.
 - **Files:** chỉ test/config/report cần sửa sau khi tái hiện lỗi.
 
 ### Checkpoint F0
 
-- [ ] T01–T04 đạt Definition of Done và có checkpoint Git không chứa secret.
-- [ ] Người thực hiện duyệt Specification/plan trước khi triển khai mới.
+- [x] T01–T04 đạt Definition of Done và có checkpoint Git không chứa secret.
+- [x] Người thực hiện đã cập nhật/duyệt Specification và plan trước khi triển khai mới.
 
 ## Giai đoạn 1 — Clean corpus và hierarchy tree
 

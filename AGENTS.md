@@ -83,4 +83,3 @@ README cục bộ và task tương ứng; không sửa các lệnh trên thành 
 - Không đánh dấu document hoàn tất nếu còn trang `PENDING_VLM` hoặc `FAILED`.
 - Không để source path tùy ý, prompt injection trong tài liệu hoặc output model
   điều khiển filesystem, network hay workflow.
-

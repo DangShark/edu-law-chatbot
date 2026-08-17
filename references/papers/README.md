@@ -14,4 +14,3 @@ Các file local hiện có:
 
 Khi trích dẫn trong khóa luận, bổ sung metadata tác giả, năm, venue, DOI/URL vào
 trình quản lý tài liệu; không dùng tên file làm citation chính thức.
-

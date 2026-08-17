@@ -16,6 +16,8 @@ Cập nhật: 2026-08-17.
   extraction/routing, VLM client/batch có validation và ghép Markdown.
 - CLI `uv run edu-law data ...` gọi package thay vì script rời.
 - Kết quả hiện có tại `data/interim_markdown/` được giữ nguyên và không track Git.
+- Report hiện tại đánh dấu đủ ba document/158 trang là `complete`, không còn
+  `PENDING_VLM`, `FAILED` hay trang cần review.
 - Baseline kiểm tra: 27 test, Ruff và mypy đều đạt trong lần dọn repo ngày
   2026-08-17.
 
@@ -34,4 +36,3 @@ Không tạo placeholder cho các phần này. Specification mô tả thiết k�
 Sau khi baseline pipeline được xác nhận, thực hiện T05: clean-data schema và
 golden fixture. Không bắt đầu index/graph trước khi clean dataset và provenance
 qua checkpoint F1.
-

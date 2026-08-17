@@ -74,6 +74,21 @@ Các capability sau vẫn thuộc thiết kế nhưng chưa có implementation:
 Mỗi thư mục được tạo cùng task đầu tiên sở hữu code/test thật; README placeholder
 không phải implementation.
 
+## Kết quả hợp nhất pipeline cũ
+
+Trong đợt dọn 2026-08-17, không có logic in-scope nào cần giữ trong `scripts/`:
+
+| Script cũ | Nơi thay thế hoặc quyết định |
+| --- | --- |
+| Router/render PDF | `edu_law_data.routing` và `edu_law_data.pipeline` |
+| Qwen-VL extraction | `edu_law_data.vlm` và `edu_law_data.vlm_batch` |
+| Ghép/sanitize Markdown | `edu_law_data.markdown` và pipeline có provenance |
+| DOC→DOCX, quét tự do `data/raw` | Loại bỏ vì ghi cạnh nguồn hoặc vượt allowlist |
+| Tạo/validate schema `data/final` cũ | Loại bỏ; clean-data schema mới thuộc T05–T12 |
+
+Do CLI `edu-law data` đã gọi trực tiếp package, toàn bộ script cũ được xóa để
+tránh hai implementation có hành vi khác nhau.
+
 ## Vòng đời file và chính sách dọn
 
 | Nhóm | Ví dụ | Chính sách |
@@ -92,4 +107,3 @@ không phải implementation.
 được import ngược từ app. `rag_engine` có thể dùng clean-data contract nhưng
 không được ghi vào nguồn. Evaluation và training gọi API công khai của package,
 không copy implementation riêng.
-

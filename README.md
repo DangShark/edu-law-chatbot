@@ -79,4 +79,3 @@ lệnh pipeline hoạt động.
 2. [Các quyết định kiến trúc](docs/decisions/)
 3. [Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md)
 4. [Kế hoạch](tasks/plan.md) và [backlog](tasks/todo.md)
-
