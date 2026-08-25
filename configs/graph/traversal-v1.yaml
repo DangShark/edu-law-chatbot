@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+graphPath: data/processed/clean-graph.json
+allowedRelations:
+  - MAPPED_TO
+  - DEFINED_IN
+  - REFERS_TO
+  - APPLIES_TO
+  - SUPERSEDES
+direction: BOTH
+maxHops: 1
+maxNodes: 20

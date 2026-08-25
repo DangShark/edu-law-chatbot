@@ -23,6 +23,8 @@ data/manifests/*.generated.json
 data/reports/
 data/processed/
 data/indexes/
+data/graph_extraction/
+data/model_cache/
 *.safetensors
 *.ckpt
 *.gguf

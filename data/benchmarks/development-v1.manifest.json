@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "datasetId": "edu-law-development-v1",
+  "version": "1.0.0",
+  "split": "DEVELOPMENT",
+  "dataSha256": "e07be417f5450d00c35ac1a3fcdf0ee5c6ab8bdfe3e9b740ff364072004ea819",
+  "cleanTreeSha256": "81f58a9ddb0a22f61e57859b7b4491f91fcc82feb8275ad45471923d232db452",
+  "caseCount": 22,
+  "reviewStatus": "REVIEWED",
+  "routeCounts": {
+    "STANDARD_RAG": 12,
+    "HIERARCHICAL_RAG": 4,
+    "GENERAL_LLM": 2,
+    "NONE": 4
+  },
+  "behaviorCounts": {
+    "GROUNDED_ANSWER": 16,
+    "GENERAL_ANSWER": 2,
+    "CLARIFICATION": 2,
+    "ABSTENTION": 2
+  }
+}

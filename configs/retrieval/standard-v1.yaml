@@ -1,0 +1,16 @@
+schemaVersion: "1.0"
+storage: QDRANT_LOCAL
+collectionName: edu_law_standard_v1
+cleanTreePath: data/processed/clean-tree.json
+indexPath: data/indexes/standard-v1/qdrant
+manifestPath: data/indexes/standard-v1/manifest.json
+modelCachePath: data/model_cache/fastembed
+contentStrategy: ARTICLE_ONLY
+denseModel: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+sparseModel: Qdrant/bm25
+candidateLimit: 20
+topK: 5
+denseRrfWeight: 1.0
+lexicalRrfWeight: 10.0
+# Pilot ADR-0008: token-overlap reranker did not improve quality.
+reranker: DISABLED

@@ -1,0 +1,18 @@
+schemaVersion: "1.0"
+cleanTreePath: data/processed/clean-tree.json
+entityCandidatesPath: data/graph_extraction/entity-candidates-v3.json
+batchPath: data/graph_extraction/relation-contexts-v5.jsonl
+manifestPath: data/graph_extraction/relation-contexts-v5.manifest.json
+smokeReportPath: data/graph_extraction/relation-smoke-v5.json
+smokeContextIds:
+  - relation-context:vnu_qd_3079_2010:attached_regulation:article_9
+  - relation-context:vnu_qd_5115_2014:decision_body
+  - relation-context:vnu_qd_3626_2022:decision_body
+  - relation-context:vnu_qd_5115_2014:attached_regulation:article_5
+  - relation-context:vnu_qd_3626_2022:attached_regulation:article_51
+provider: FPT_MARKETPLACE
+model: DeepSeek-V4-Flash
+promptVersion: relation-extraction-v5-deepseek-json
+maxContextCharacters: 450000
+maxOutputTokens: 16384
+timeoutSeconds: 600

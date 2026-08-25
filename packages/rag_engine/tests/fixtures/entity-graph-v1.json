@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "cleanTreeSha256": "81f58a9ddb0a22f61e57859b7b4491f91fcc82feb8275ad45471923d232db452",
+  "entities": [
+    {
+      "entityId": "entity:document:3626-2022",
+      "entityType": "DOCUMENT",
+      "canonicalName": "Quyết định 3626/QĐ-ĐHQGHN năm 2022",
+      "aliases": ["Quyết định 3626"],
+      "evidence": [{"nodeId": "node:vnu_qd_3626_2022", "quote": "Quy chế đào tạo đại học"}],
+      "confidence": 0.99,
+      "reviewStatus": "UNREVIEWED",
+      "extractionMethod": "LLM",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "entityId": "entity:provision:3626:article-23",
+      "entityType": "PROVISION",
+      "canonicalName": "Điều 23 Quyết định 3626",
+      "aliases": [],
+      "evidence": [{"nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23", "quote": "Rút bớt học phần đã đăng ký"}],
+      "confidence": 0.98,
+      "reviewStatus": "UNREVIEWED",
+      "extractionMethod": "LLM",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    }
+  ],
+  "relations": [
+    {
+      "relationId": "relation:article-23:mapped-to:3626",
+      "relationType": "MAPPED_TO",
+      "sourceEntityId": "entity:provision:3626:article-23",
+      "targetEntityId": "entity:document:3626-2022",
+      "evidence": [{"nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23", "quote": "Điều 23"}],
+      "confidence": 0.99,
+      "reviewStatus": "UNREVIEWED",
+      "extractionMethod": "LLM",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "relationId": "relation:3626:refers-to:article-23",
+      "relationType": "REFERS_TO",
+      "sourceEntityId": "entity:document:3626-2022",
+      "targetEntityId": "entity:provision:3626:article-23",
+      "evidence": [{"nodeId": "node:vnu_qd_3626_2022", "quote": "ban hành kèm theo"}],
+      "confidence": 0.9,
+      "reviewStatus": "UNREVIEWED",
+      "extractionMethod": "LLM",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    }
+  ]
+}

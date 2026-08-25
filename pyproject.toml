@@ -5,11 +5,13 @@ description = "Adaptive RAG chatbot for Vietnamese undergraduate academic regula
 requires-python = ">=3.11,<3.13"
 dependencies = [
   "httpx>=0.28,<1",
+  "networkx>=3.4,<4",
   "pillow>=11,<13",
   "pydantic>=2.11,<3",
   "pymupdf>=1.26,<2",
   "python-dotenv>=1.1,<2",
   "pyyaml>=6,<7",
+  "qdrant-client[fastembed]>=1.14.2,<2",
 ]
 
 [dependency-groups]
@@ -23,16 +25,26 @@ dev = [
 
 [project.scripts]
 edu-law = "edu_law_data.cli:main"
+edu-law-rag = "edu_law_rag.cli:main"
+edu-law-eval = "edu_law_eval.cli:main"
 
 [build-system]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-where = ["packages/data_pipeline/src"]
+where = [
+  "packages/data_pipeline/src",
+  "packages/rag_engine/src",
+  "packages/eval_harness/src",
+]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/data_pipeline/tests"]
+testpaths = [
+  "packages/data_pipeline/tests",
+  "packages/rag_engine/tests",
+  "packages/eval_harness/tests",
+]
 addopts = "--strict-markers --strict-config --basetemp=.pytest_tmp"
 
 [tool.ruff]
@@ -45,8 +57,12 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["edu_law_data"]
-mypy_path = "packages/data_pipeline/src"
+packages = ["edu_law_data", "edu_law_rag", "edu_law_eval"]
+mypy_path = [
+  "packages/data_pipeline/src",
+  "packages/rag_engine/src",
+  "packages/eval_harness/src",
+]
 
 [tool.coverage.run]
 source = ["edu_law_data"]
@@ -55,3 +71,21 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 fail_under = 80
+
+[[tool.mypy.overrides]]
+module = [
+  "fastembed",
+  "fastembed.*",
+  "numpy",
+  "numpy.*",
+  "networkx",
+  "networkx.*",
+  "pymupdf",
+  "pymupdf.*",
+  "PIL",
+  "PIL.*",
+  "qdrant_client",
+  "qdrant_client.*",
+]
+follow_imports = "skip"
+ignore_missing_imports = true

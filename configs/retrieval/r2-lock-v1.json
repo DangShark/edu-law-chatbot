@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "status": "LOCKED",
+  "lockedAt": "2026-08-25",
+  "reviewer": "codex-human-review-proxy",
+  "resultSignatureSha256": "290522e6cd3d1af4f81b6698a94ff2332aef4b303d00fce5a11319e1c9983072",
+  "implementationSha256": "80d9a4da90be6bd070ab2de71116e4718d3c0695f061667783ee5b253c1ee5c4",
+  "artifacts": {
+    "cleanTreeSha256": "81f58a9ddb0a22f61e57859b7b4491f91fcc82feb8275ad45471923d232db452",
+    "developmentDataSha256": "e07be417f5450d00c35ac1a3fcdf0ee5c6ab8bdfe3e9b740ff364072004ea819",
+    "developmentManifestSha256": "ec7428a633fba05a05bacd93d15320dd3a201a84340862af48b8173462d2d5c1",
+    "standardConfigSha256": "8b43bb0d2a30aa4b3adbc548a12fb797bc5a643c25b064f06b41842b4666f6bb",
+    "hierarchicalConfigSha256": "65500810cd0a1ca2e069e129a4b5b9364057474a7b9456de9794becf1bf911f1",
+    "traversalConfigSha256": "4f539a823dd65666ea3bcaf7636181af1571ec1f8ebf4c3a522bbcbcd3555931",
+    "treeExpansionConfigSha256": "7ae3934336514c9a758ff9cce6cdb889ef4b0d3c712a30a14174121d51b8da1e",
+    "graphSha256": "8727f4a03133cba7fd1e90bcd57eaf36804dc41208ee67ed6b92bcaf65f9fd95",
+    "mappingSha256": "1ef21c7a3bc9cc5babb472cc4423deac6ef0f578ad9f24b006e8372ff7732657",
+    "indexManifestSha256": "b93bda378abbd9cc213ca15f3020faf63de9f0b66ca82af662f74a76119b0e70",
+    "pilotReportSha256": "1192a42eecee54e6e3fc9b8d037e484000603a5a97898abdb6ffc2861527e0a0",
+    "pilotReviewSha256": "c6abd542ac0246ad2f326e2d7e639512bacc5bb8f33ee3783ae11a971cb67f11"
+  },
+  "benchmarkPolicy": "TEST_ONLY_NO_TUNING_AFTER_R2"
+}

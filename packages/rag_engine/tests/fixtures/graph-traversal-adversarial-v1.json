@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "1.0",
+  "cleanTreeSha256": "81f58a9ddb0a22f61e57859b7b4491f91fcc82feb8275ad45471923d232db452",
+  "entities": [
+    {
+      "entityId": "entity:provision:a",
+      "entityType": "PROVISION",
+      "canonicalName": "Điều A",
+      "evidence": [{"nodeId": "node:a", "quote": "Điều A"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "entityId": "entity:provision:b",
+      "entityType": "PROVISION",
+      "canonicalName": "Điều B",
+      "evidence": [{"nodeId": "node:b", "quote": "Điều B"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "entityId": "entity:provision:c",
+      "entityType": "PROVISION",
+      "canonicalName": "Điều C",
+      "evidence": [{"nodeId": "node:c", "quote": "Điều C"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "entityId": "entity:provision:d",
+      "entityType": "PROVISION",
+      "canonicalName": "Điều D",
+      "evidence": [{"nodeId": "node:d", "quote": "Điều D"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "entityId": "entity:document:e",
+      "entityType": "DOCUMENT",
+      "canonicalName": "Văn bản E",
+      "evidence": [{"nodeId": "node:e", "quote": "Văn bản E"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "entityId": "entity:provision:rejected",
+      "entityType": "PROVISION",
+      "canonicalName": "Điều bị loại",
+      "evidence": [{"nodeId": "node:rejected", "quote": "Điều bị loại"}],
+      "confidence": 0.5,
+      "reviewStatus": "REJECTED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    }
+  ],
+  "relations": [
+    {
+      "relationId": "relation:01:a-refers-b",
+      "relationType": "REFERS_TO",
+      "sourceEntityId": "entity:provision:a",
+      "targetEntityId": "entity:provision:b",
+      "evidence": [{"nodeId": "node:a", "quote": "theo Điều B"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "relationId": "relation:02:b-refers-c",
+      "relationType": "REFERS_TO",
+      "sourceEntityId": "entity:provision:b",
+      "targetEntityId": "entity:provision:c",
+      "evidence": [{"nodeId": "node:b", "quote": "theo Điều C"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "relationId": "relation:03:c-refers-a",
+      "relationType": "REFERS_TO",
+      "sourceEntityId": "entity:provision:c",
+      "targetEntityId": "entity:provision:a",
+      "evidence": [{"nodeId": "node:c", "quote": "theo Điều A"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "relationId": "relation:04:a-refers-d-rejected",
+      "relationType": "REFERS_TO",
+      "sourceEntityId": "entity:provision:a",
+      "targetEntityId": "entity:provision:d",
+      "evidence": [{"nodeId": "node:a", "quote": "theo Điều D"}],
+      "confidence": 0.4,
+      "reviewStatus": "REJECTED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "relationId": "relation:05:a-mapped-e",
+      "relationType": "MAPPED_TO",
+      "sourceEntityId": "entity:provision:a",
+      "targetEntityId": "entity:document:e",
+      "evidence": [{"nodeId": "node:a", "quote": "thuộc văn bản E"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    },
+    {
+      "relationId": "relation:06:a-refers-rejected-entity",
+      "relationType": "REFERS_TO",
+      "sourceEntityId": "entity:provision:a",
+      "targetEntityId": "entity:provision:rejected",
+      "evidence": [{"nodeId": "node:a", "quote": "theo điều bị loại"}],
+      "confidence": 1.0,
+      "reviewStatus": "APPROVED",
+      "modelName": "fixture-llm",
+      "promptVersion": "fixture-v1"
+    }
+  ]
+}
