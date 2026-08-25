@@ -19,12 +19,17 @@ hệ thống tương lai nằm trong Specification; không tạo trước các t
 ```text
 edu-law-chatbot/
 ├── configs/
-│   └── data/                       # allowlist/cấu hình pipeline dữ liệu
+│   ├── data/                       # allowlist/cấu hình pipeline dữ liệu
+│   ├── evaluation/                 # rubric/config development evaluation
+│   ├── retrieval/                  # cấu hình retrieval đã khóa
+│   └── graph/                      # cấu hình extraction/build entity graph
 ├── data/
 │   ├── main_data/
 │   │   ├── canonical/              # ba nguồn canonical bất biến
 │   │   └── extraction_support/     # representation hỗ trợ, không tăng corpus
-│   └── interim_markdown/           # output dẫn xuất, local/ignored
+│   ├── interim_markdown/           # output dẫn xuất, local/ignored
+│   ├── processed/                  # clean Tree đã publish, local/ignored
+│   └── indexes/                    # vector index/manifest dẫn xuất, local/ignored
 ├── docs/
 │   ├── architecture/               # quy chuẩn và sơ đồ kiến trúc
 │   ├── decisions/                  # ADR đã chấp thuận
@@ -33,9 +38,15 @@ edu-law-chatbot/
 │   ├── specs/                      # yêu cầu/contract đích
 │   └── status/                     # snapshot triển khai có thể thay đổi
 ├── packages/
-│   └── data_pipeline/
-│       ├── src/edu_law_data/       # implementation
-│       └── tests/                  # unit/integration test của package
+│   ├── data_pipeline/
+│   │   ├── src/edu_law_data/       # implementation
+│   │   └── tests/                  # unit/integration test của package
+│   ├── rag_engine/
+│   │   ├── src/edu_law_rag/        # retrieval contracts và RAG implementation
+│   │   └── tests/                  # contract/unit/integration tests
+│   └── eval_harness/
+│       ├── src/edu_law_eval/       # evaluation schema và leakage validation
+│       └── tests/                  # schema/dataset tests
 ├── references/
 │   └── papers/                     # bài báo tham khảo local, PDF không track Git
 ├── tasks/                          # plan và backlog
@@ -49,9 +60,15 @@ edu-law-chatbot/
 | File hoặc hành vi | Vị trí sở hữu |
 | --- | --- |
 | Inventory, routing, extraction PDF/Markdown, VLM batch | `packages/data_pipeline/` |
+| Normalization, segmentation, Tree validator, Qwen audit/review-assistance workflow và clean publisher | `packages/data_pipeline/` |
 | Allowlist và tham số pipeline dữ liệu | `configs/data/` |
 | Tài liệu gốc đã khóa | `data/main_data/` |
-| Markdown, ảnh render, manifest và report dẫn xuất | `data/interim_markdown/` |
+| Markdown, ảnh render, candidate chưa duyệt, audit manifest/report, review suggestions và human review | `data/interim_markdown/` |
+| Clean Tree/clean graph/mapping/manifest đã qua gate và quality/unresolved report | `data/processed/`, `data/reports/` |
+| Standard/Hierarchical RAG config, R2 lock, index và report | `configs/retrieval/`, `data/indexes/`, `data/reports/` |
+| Retrieval/index/source/graph contracts, extraction, review gate, mapping, bounded traversal, Tree expansion và Hierarchical Retriever | `packages/rag_engine/` |
+| Config, checkpoint, candidate/proposal/final review của graph | `configs/graph/`, `data/graph_extraction/` |
+| Development evaluation, paired pilot và report runner | `packages/eval_harness/` |
 | Quyết định kiến trúc đã chấp thuận | `docs/decisions/` |
 | Trạng thái và bước tiếp theo | `docs/status/current.md`, `tasks/` |
 | Bài báo dùng cho tổng quan nghiên cứu | `references/papers/` |
@@ -64,9 +81,10 @@ quan. Tên module phải diễn đạt capability như `routing.py`, `inventory.
 
 Các capability sau vẫn thuộc thiết kế nhưng chưa có implementation:
 
-- `packages/rag_engine/`: contract retrieval, Standard RAG, Legal Tree–Graph,
-  adaptive workflow và citation verification.
-- `packages/eval_harness/`: benchmark, metrics và experiment runner.
+- `packages/rag_engine/`: đã có retrieval contract; Standard RAG, Legal
+  Tree–Graph, adaptive workflow và citation verification được bổ sung theo task.
+- `packages/eval_harness/`: đã có evaluation contract, leakage validator và
+  development dataset loader; metrics/experiment runner bổ sung theo task.
 - `packages/sft_training/`: chuẩn bị dữ liệu và QLoRA Qwen 2B/4B/9B.
 - `apps/api/` và `apps/web/`: chỉ tạo sau khi workflow core ổn định.
 - `docker/`: chỉ tạo khi có service thực cần môi trường chạy tái lập.

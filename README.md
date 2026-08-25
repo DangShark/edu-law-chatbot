@@ -19,9 +19,14 @@ thiết và trả lời câu hỏi dựa trên bằng chứng đã lấy đượ
 
 ## Trạng thái hiện tại
 
-Repo mới triển khai pipeline dữ liệu PDF → Markdown. Chưa có RAG engine, graph,
-API, web app hay pipeline QLoRA. Kết quả trích xuất hiện tại được giữ cục bộ tại
-`data/interim_markdown/` và có thể tái tạo từ nguồn.
+Repo đã publish clean Tree 1.513 node và clean graph gồm 854 entity/869 relation từ
+đúng ba logical document. Standard RAG hybrid, graph traversal, Tree expansion và
+Hierarchical RAG đã hoàn tất đến Checkpoint R2; pilot trên development set đạt
+Recall@5 `1,0000` cho Hierarchical RAG so với `0,7708` cho Standard RAG. Cấu hình
+retrieval/graph đã được khóa trước khi biên soạn benchmark chính thức. Adaptive
+workflow, API, web app và pipeline QLoRA chưa được triển khai. Artifact dẫn xuất
+được giữ cục bộ trong `data/interim_markdown/`, `data/processed/`, `data/indexes/`,
+`data/graph_extraction/` và `data/reports/`.
 
 Xem [trạng thái hiện tại](docs/status/current.md) trước khi bắt đầu task mới và
 [Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md) để biết thiết
@@ -31,20 +36,23 @@ kế đích.
 
 ```text
 edu-law-chatbot/
-├── configs/data/             # allowlist và cấu hình corpus
+├── configs/                  # cấu hình data, evaluation, retrieval và graph
 ├── data/
 │   ├── main_data/            # nguồn đã khóa, không sửa
-│   └── interim_markdown/     # artifact PDF → Markdown, không track Git
+│   ├── interim_markdown/     # Markdown/candidate/report dữ liệu dẫn xuất
+│   ├── processed/            # clean Tree đã publish
+│   ├── indexes/              # local Standard RAG index
+│   └── graph_extraction/     # batch/report/candidate T25–T26, local
 ├── docs/                     # intent, ADR, spec, kiến trúc và trạng thái
-├── packages/data_pipeline/   # code pipeline đang hoạt động và test
+├── packages/                 # data_pipeline, rag_engine và eval_harness
 ├── references/papers/        # bài báo tham khảo lưu cục bộ
 ├── tasks/                    # kế hoạch và backlog có acceptance criteria
 ├── AGENTS.md                 # quy tắc cho người và coding agent
 └── pyproject.toml            # dependency, CLI và cấu hình công cụ
 ```
 
-Các thư mục cho API, web, RAG, evaluation và QLoRA chỉ được tạo khi task tương
-ứng bắt đầu có code/test thật. Quy tắc đặt file chi tiết nằm tại
+Các thư mục cho API, web và QLoRA chỉ được tạo khi task tương ứng bắt đầu có
+code/test thật. Quy tắc đặt file chi tiết nằm tại
 [Repository layout](docs/architecture/repository-layout.md).
 
 ## Chạy pipeline và kiểm tra
@@ -55,9 +63,14 @@ Yêu cầu Python 3.11–3.12 và `uv`.
 uv sync
 uv run edu-law data --help
 uv run edu-law data prepare-markdown
+uv run edu-law data build-tree-candidates
+uv run edu-law data prepare-tree-audit
 uv run pytest packages/data_pipeline/tests -q
 uv run ruff check packages/data_pipeline
 uv run mypy packages/data_pipeline/src
+uv run pytest packages/rag_engine/tests -q
+uv run ruff check packages/rag_engine
+uv run mypy packages/rag_engine/src
 ```
 
 Lệnh VLM cần cấu hình hợp lệ và phải được chủ động cho phép; unit test không gọi

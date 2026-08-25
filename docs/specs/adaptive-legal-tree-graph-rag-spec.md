@@ -6,12 +6,19 @@
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.5.0 |
-| Ngày cập nhật | 2026-08-17 |
+| Phiên bản | 0.9.1 |
+| Ngày cập nhật | 2026-08-23 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
 | ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |
 | ADR kiến trúc | `docs/decisions/0002-giu-kien-truc-adaptive-tree-graph-rag.md` |
+| ADR ontology MVP | `docs/decisions/0003-gioi-han-ontology-legal-tree-graph-mvp.md` |
+| ADR LLM audit dữ liệu sạch | `docs/decisions/0004-dung-llm-phat-hien-ca-dang-ngo-truoc-khi-publish.md` |
+| ADR thứ tự retrieval/benchmark | `docs/decisions/0005-uu-tien-retrieval-graph-truoc-benchmark-day-du.md` |
+| ADR model rotation khi audit | `docs/decisions/0006-cho-phep-luan-chuyen-model-khi-resume-qwen-audit.md` |
+| ADR LLM extraction graph | `docs/decisions/0007-dung-llm-tao-toan-bo-candidate-entity-relation.md` |
+| ADR provider graph extraction | `docs/decisions/0009-dung-deepseek-v4-flash-qua-fpt-cho-graph-extraction.md` |
+| ADR ngữ nghĩa relation/ngân sách T26 | `docs/decisions/0010-khoa-ngu-nghia-relation-va-ngan-sach-context-t26.md` |
 
 Tài liệu này là nguồn sự thật về yêu cầu sản phẩm và thiết kế thực nghiệm. Khi
 implementation, kế hoạch hoặc README mâu thuẫn với tài liệu này, phải cập nhật
@@ -81,7 +88,7 @@ chứng và độ chính xác trích dẫn so với Standard RAG hay không?
 | Corpus | Đúng ba logical document 3079/2010, 5115/2014 và 3626/2022. |
 | Canonical document | PDF được dùng làm nguồn index, provenance và citation cuối cùng. |
 | Extraction support | Bản text 3626/2022 chỉ hỗ trợ trích xuất, không phải document thứ tư. |
-| Content node | Đơn vị nội dung có cấu trúc như document, chapter, article, clause hoặc point. |
+| Content node | Đơn vị nội dung có cấu trúc như document, document part, chapter, article, clause hoặc point. |
 | Evidence | Content node được retrieval chọn và được phép cung cấp cho answer generator. |
 | Standard RAG | Dense + lexical retrieval, hợp nhất bằng RRF, có thể rerank, không mở rộng tree/graph. |
 | Hierarchical RAG | Entity retrieval/traversal, mapping về tree node, mở rộng context cấu trúc rồi rerank. |
@@ -99,7 +106,7 @@ chứng và độ chính xác trích dẫn so với Standard RAG hay không?
 | Module ID | Trách nhiệm | Phụ thuộc |
 |---|---|---|
 | `corpus-pipeline` | Tạo dữ liệu sạch, node cấu trúc và provenance từ ba quy chế. | — |
-| `tree-index` | Tạo/validation cây Document→Chapter→Section→Article→Clause→Point. | `corpus-pipeline` |
+| `tree-index` | Tạo/validation cây Document→DocumentPart→Chapter→Section→Article→Clause→Point. | `corpus-pipeline` |
 | `standard-rag` | Dense + lexical retrieval, RRF/rerank làm đối chứng. | `tree-index` |
 | `graph-index` | Entity graph giới hạn và mapping thực thể/quan hệ về tree node. | `tree-index` |
 | `hierarchical-rag` | Graph traversal, tree expansion và final evidence rerank. | `standard-rag`, `graph-index` |
@@ -114,13 +121,13 @@ chứng và độ chính xác trích dẫn so với Standard RAG hay không?
 Thứ tự đường găng:
 
 ```text
-corpus-pipeline → tree-index → standard-rag
-                         └──→ graph-index → hierarchical-rag
+corpus-pipeline → tree-index → retrieval contracts
+              → evaluation schema/development set → standard-rag
+              → graph-index → hierarchical-rag → benchmark authoring/lock
 standard-rag + hierarchical-rag → adaptive-workflow
 adaptive-workflow → grounded-answering + general-llm → demo
-clean corpus → evaluation-foundation
 external legal SFT data → sft-experiment → model evaluation
-runtime modules + evaluation-foundation + sft-experiment → final-evaluation
+runtime modules + locked benchmark + sft-experiment → final-evaluation
 ```
 
 Không thêm module mới vào đường găng nếu chưa cập nhật Specification và kế hoạch.
@@ -229,40 +236,60 @@ retrieval/citation verification.
 | DATA-002 | Mỗi file phải lưu path, role, byte size, page count, SHA-256 và raw provenance khi có. |
 | DATA-003 | Mỗi trang phải có trạng thái extraction và canonical page mapping. |
 | DATA-004 | Normalization phải có tính xác định, idempotent và bảo toàn nghĩa. |
-| DATA-005 | Phân đoạn phải nhận diện document/chapter/section/article/clause/point khi nguồn có. |
+| DATA-005 | Phân đoạn phải nhận diện document/document-part/chapter/section/article/clause/point khi nguồn có; mục lục và header/footer không tạo node nội dung trùng. |
 | DATA-006 | Mỗi node phải giữ source text, normalized text, hierarchy path và canonical page range. |
 | DATA-007 | Node ID phải ổn định với cùng document identity và structural path. |
 | DATA-008 | Validator phải từ chối orphan, duplicate ID, sai thứ tự và thiếu provenance. |
 | DATA-009 | Quality report phải liệt kê trang pending/failed và node cần review. |
-| DATA-010 | Chỉ dataset có trạng thái hoàn tất mới được chuyển sang lập index. |
+| DATA-010 | Sau deterministic validation, Qwen text LLM được phép phát hiện ca đáng ngờ nhưng không được sửa text, hierarchy hoặc provenance; mỗi finding phải có category, severity, confidence, evidence quote/node, model, prompt version và trạng thái `UNREVIEWED`. Audit được phép luân chuyển model khi resume nếu candidate/manifest/prompt không đổi; batch lưu danh sách model và từng node/failure lưu đúng model thực tế. |
+| DATA-011 | Output LLM sai schema hoặc không có evidence nguyên văn bị từ chối; không finding/confidence cao không tự động phê duyệt node. |
+| DATA-012 | Chỉ dataset hoàn tất deterministic gate và human-review gate mới được chuyển sang lập index. |
+| DATA-013 | LLM hoặc luật offline được phép tạo `review-suggestions` để rút gọn công việc rà soát, nhưng artifact phải ghi rõ không có thẩm quyền, khóa bằng hash candidate/audit/human-review, giữ provenance model/phương pháp theo từng node, từ chối evidence không nguyên văn và không được tự ghi quyết định vào `human-review.json`. |
+| DATA-014 | Đoạn không có số hiệu chỉ được chuyển khỏi node sâu nhất bằng annotation `TREE_SCOPE: ARTICLE/CLAUSE` đã đối chiếu. Mỗi annotation phải khớp SHA-256 của `canonical page + scope + dòng nội dung kế tiếp` trong allowlist `reviewed_tree_scope_annotations_sha256` ở front matter; annotation chưa được duyệt phải làm parser dừng. Annotation không được xuất hiện trong `sourceText` và không được sửa câu chữ nguồn. |
+| DATA-015 | Kết quả audit chỉ được tái dùng khi context không đổi; context thay đổi sau hiệu đính phải mang failure `CONTEXT_INVALIDATED_AFTER_CORRECTION` và qua review gate. Quality report phải tách failure này khỏi `INVALID_MODEL_OUTPUT`. |
 
 ### 7.2 Hợp đồng content node
 
 ```json
 {
   "schemaVersion": "1.0",
-  "nodeId": "node:vnu_qd_3626_2022:article_10:clause_2",
+  "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_10:clause_2",
   "documentId": "vnu_qd_3626_2022",
   "nodeType": "CLAUSE",
+  "documentPartType": null,
   "label": "Khoản 2",
-  "parentNodeId": "node:vnu_qd_3626_2022:article_10",
-  "hierarchyPath": ["Quyết định 3626", "Điều 10", "Khoản 2"],
+  "parentNodeId": "node:vnu_qd_3626_2022:attached_regulation:article_10",
+  "order": 2,
+  "hierarchyPath": ["Quyết định 3626", "Quy chế đính kèm", "Điều 10", "Khoản 2"],
   "sourceText": "Nội dung trích xuất",
   "normalizedText": "Nội dung chuẩn hóa",
-  "pageStart": 12,
-  "pageEnd": 12,
-  "extractionMethod": "PDF_TEXT",
+  "provenance": {
+    "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalSha256": "<sha256-pdf-canonical>",
+    "canonicalPageStart": 12,
+    "canonicalPageEnd": 12,
+    "sourceTextSha256": "<sha256-source-text>",
+    "extractionMethod": "SUPPORT_TEXT",
+    "supportPath": "data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf",
+    "supportSha256": "<sha256-pdf-support>",
+    "supportPageStart": 11,
+    "supportPageEnd": 11
+  },
   "reviewStatus": "REVIEWED"
 }
 ```
+
+Public JSON dùng camelCase; code Python dùng snake_case. Với `SUPPORT_TEXT`, bốn
+trường support là bắt buộc và page range phải ánh xạ về canonical scan. Schema
+boundary được triển khai bằng Pydantic trong `edu_law_data.schemas`.
 
 ### 7.3 Legal Tree–Graph Index
 
 | ID | Yêu cầu |
 |---|---|
 | INDEX-001 | Cây chỉ được tạo từ clean node hợp lệ và phải từ chối cycle, orphan, duplicate ID, sai thứ tự. |
-| INDEX-002 | Entity graph giới hạn ở `DOCUMENT`, `PROVISION`, `LEGAL_CONCEPT`, `COHORT_PERIOD`, `ORGANIZATION`. |
-| INDEX-003 | Relation ban đầu giới hạn ở `DEFINED_IN`, `AMENDS`, `SUPERSEDES`, `APPLIES_TO`, `EXCEPTION_TO`, `MAPPED_TO`. |
+| INDEX-002 | Entity graph MVP chỉ kích hoạt `DOCUMENT`, `PROVISION`, `LEGAL_CONCEPT`, `COHORT_PERIOD`; `ORGANIZATION` để sau MVP. |
+| INDEX-003 | Relation MVP chỉ gồm `MAPPED_TO`, `DEFINED_IN`, `REFERS_TO`, `APPLIES_TO`, `SUPERSEDES`; `AMENDS` và `EXCEPTION_TO` để sau MVP. |
 | INDEX-004 | Mỗi relation dùng retrieval phải có supporting tree node ID hoặc trạng thái unresolved/rejected. |
 | INDEX-005 | Traversal mặc định bỏ qua relation unresolved/rejected. |
 | INDEX-006 | Graph JSON có schema/version và nạp được bằng NetworkX. |
@@ -270,10 +297,33 @@ retrieval/citation verification.
 | INDEX-008 | Dense/sparse representation sinh từ cùng normalized content unit. |
 | INDEX-009 | Index build idempotent và manifest chứng minh chỉ có ba logical document. |
 | INDEX-010 | Trích xuất tự động lưu method, confidence, config/prompt version và review status. |
+| INDEX-011 | Toàn bộ candidate entity/relation phải do LLM sinh từ context clean Tree có giới hạn; rule/metadata không được tự tạo candidate. Output chỉ được dùng sau schema/allowlist/evidence validation và review `APPROVED`. |
+| INDEX-012 | Graph extraction qua provider phải non-streaming, giới hạn context/token, validate cấu hình trước network và coi toàn bộ model output là dữ liệu không tin cậy. |
+| INDEX-013 | Lượt LLM phản biện chỉ tạo proposal và phải phủ chính xác toàn bộ candidate, có checkpoint/failure report; final review cần reviewer xác nhận và mọi override phải khóa bằng hash proposal. |
+| INDEX-014 | Graph builder phải kiểm hash clean Tree/candidate/review, kiểm evidence nguyên văn và endpoint; chỉ publish candidate `APPROVED`, loại relation có endpoint không được duyệt và xuất unresolved report. |
+| INDEX-015 | Clean graph, entity–tree mapping, unresolved report và build manifest phải tái lập theo byte/hash; manifest ghi đúng ba logical document và hash toàn bộ input/output. |
+
+Hướng cạnh và kiểu endpoint của năm relation, chiến lược một Điều/context, catalog
+tham chiếu cùng logical document, ngân sách 450.000 ký tự/16.384 output token/600
+giây và evidence quote nguyên văn tối đa 2.000 ký tự tuân theo ADR-0010. Dung lượng
+500K context/200K output của model là trần năng lực, không phải ngân sách mặc định
+cho mỗi request. Candidate hợp nhất vẫn `UNREVIEWED`; sample review không đồng nghĩa
+phê duyệt toàn bộ tập. Review gate và quy trình publish clean graph tuân theo
+ADR-0011. Candidate artifact gốc tiếp tục giữ `UNREVIEWED`; chỉ bản sao đã được
+duyệt trong clean graph mang `APPROVED`.
+
+Cây chỉ lưu cạnh vật lý `CONTAINS`. `PARENT`, `CHILDREN` và `SIBLINGS` là toán
+tử suy ra từ `parent_id`/`order`; `REFERENCED_NODES` duyệt relation `REFERS_TO`
+trong graph. Các cấp hierarchy không xuất hiện trong nguồn được bỏ qua, không tạo
+node giả. Entity/relation tuân theo ADR-0003; audit ca đáng ngờ trước khi publish
+tuân theo ADR-0004.
 
 MVP dùng graph JSON/NetworkX, không bắt buộc Neo4j. Traversal mặc định một hop,
 tối đa hai hop và không quá 20 node trước final rerank; các giới hạn chỉ được tune
-trên development set.
+trên development set. Giới hạn node tính cả seed. Traversal dùng BFS với thứ tự
+xác định, không thăm lại entity trong cycle, chỉ đi qua entity/relation `APPROVED`
+thuộc allowlist. Mỗi hit giữ đường đi gồm relation ID/type, hướng duyệt, hop và
+supporting tree node; chạm node limit phải trả cờ `NODE_LIMIT` thay vì cắt âm thầm.
 
 ### 7.4 Standard RAG
 
@@ -281,10 +331,14 @@ trên development set.
 |---|---|
 | RET-STD-001 | Thực hiện dense và lexical retrieval trên cùng clean content. |
 | RET-STD-002 | Hợp nhất ranked list bằng Reciprocal Rank Fusion hoặc fusion đã được pilot/version. |
-| RET-STD-003 | Reranker cấu hình được chọn final evidence. |
+| RET-STD-003 | Reranker phải được pilot; cấu hình khóa có thể bật một reranker cụ thể hoặc ghi rõ `DISABLED` khi reranker không cải thiện chất lượng. |
 | RET-STD-004 | Filter applicability chỉ dùng metadata đã review; giá trị chưa rõ giữ `UNKNOWN`. |
 | RET-STD-005 | Trace lưu candidate ID, method, rank và final score. |
 | RET-STD-006 | Standard retriever không thực hiện graph traversal/tree expansion. |
+
+Theo ADR-0008, Standard RAG v1 dùng 164 chunk cấp Điều đã aggregate Khoản/Điểm,
+multilingual MiniLM + `Qdrant/bm25`, weighted RRF dense 1/lexical 10 và không bật
+reranker. Cấu hình khóa nằm tại `configs/retrieval/standard-v1.yaml`.
 
 ### 7.5 Hierarchical RAG
 
@@ -293,11 +347,18 @@ trên development set.
 | RET-HIER-001 | Query được phân giải thành typed entity qua alias/rule/structured extraction. |
 | RET-HIER-002 | Graph traversal theo relation allowlist và hop/node limit. |
 | RET-HIER-003 | Mọi entity/relation retrieval phải ánh xạ về supporting tree node. |
-| RET-HIER-004 | Tree expansion chỉ dùng `PARENT`, `CHILDREN`, `SIBLINGS`, `REFERENCED_NODES`. |
+| RET-HIER-004 | Tree expansion chỉ dùng `PARENT`, `CHILDREN`, `SIBLINGS`; `REFERENCED_NODES` được resolve qua relation `REFERS_TO`. |
 | RET-HIER-005 | Node mở rộng giữ provenance, applicability và lý do được thêm. |
 | RET-HIER-006 | Candidate graph/tree được hợp nhất với dense/lexical trước final rerank. |
 | RET-HIER-007 | Context cuối sắp theo văn bản/cấu trúc, không chỉ theo score. |
 | RET-HIER-008 | Trace giải thích entity, relation, mapping và tree operator tạo từng node. |
+
+Theo ADR-0012, cấu hình R2 dùng pool Standard 10 candidate, weighted RRF
+Standard/Graph/Tree `1,0/2,0/0,5`, token-overlap `0,15`, graph tối đa 1 hop/20
+entity và Tree expansion tối đa 20 node. Candidate được chọn theo relevance trước
+khi sắp context theo văn bản/cấu trúc. Pilot/evaluator phải tách relevance MRR khỏi
+structural-context MRR, chỉ chấp nhận split `DEVELOPMENT` và khóa hash của mọi input
+hành vi trong `configs/retrieval/r2-lock-v1.json`.
 
 ### 7.6 Hợp đồng retrieval
 
@@ -396,12 +457,18 @@ prompt hoặc secret.
 ### 8.1 Tập development và benchmark
 
 - Development set dùng để chọn route rule/model, top-k, threshold và expansion limit.
+- Trước pilot retrieval phải có evaluation schema/leakage validator và development
+  set nhỏ khoảng 20–30 câu; không cần hoàn thành benchmark 150 câu ở thời điểm này.
+- Standard RAG được khóa trước Hierarchical RAG; content representation và
+  retrieval/graph config được khóa tại R2 trước khi biên soạn benchmark đầy đủ.
 - Benchmark test được khóa bằng manifest/hash trước đánh giá cuối.
 - Không dùng câu benchmark để tune prompt, retrieval hoặc query analyzer.
 - Mỗi câu answerable phải có reference answer và required/acceptable node IDs đã
   kiểm tra thủ công.
 - Benchmark v1 gồm khoảng 150 trường hợp; số chính xác và phân bố cuối được khóa
   trong sampling plan/manifest trước final evaluation.
+- Việc biên soạn benchmark sau implementation phải tuân theo sampling/rubric đã
+  định trước và không được dùng kết quả test để thay đổi cấu hình đã khóa.
 
 Các nhóm bắt buộc:
 
@@ -675,10 +742,13 @@ Một task chỉ hoàn thành khi:
 
 ## 17. Câu hỏi còn mở
 
-1. Embedding, lexical retriever, reranker và vector store nào được chọn sau pilot?
+1. Standard RAG stack đã được khóa theo ADR-0008; chỉ mở lại nếu có ADR mới và
+   tuyệt đối không dùng benchmark test để tune.
 2. Router/Clarification dùng rule, LLM structured output hay kết hợp?
 3. Route fallback, graph hop/node limit và confidence threshold cụ thể là bao nhiêu?
-4. Entity/relation nào tạo bằng rule, LLM hay review thủ công?
+4. T25–T26 đã chạy full bằng DeepSeek-V4-Flash qua FPT; tỷ lệ coverage sau retry,
+   phân bố candidate và sample quality được ghi trong ADR-0010/status. Chi phí token
+   thực tế vẫn cần lấy từ dashboard FPT nếu dùng làm số liệu báo cáo.
 5. Ai có thể review thêm một mẫu benchmark ngoài tác giả?
 6. Provider/model nào dùng để sinh câu trả lời khi demo?
 7. Có đủ bằng chứng để gán applicability theo khóa/năm hay chỉ so sánh theo văn bản?

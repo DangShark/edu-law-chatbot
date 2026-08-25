@@ -4,10 +4,10 @@
 
 | Trường | Giá trị |
 |---|---|
-| Trạng thái | Đề xuất cập nhật — chờ người thực hiện duyệt |
+| Trạng thái | Đã được người thực hiện duyệt |
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
-| Đặc tả | `docs/specs/adaptive-legal-tree-graph-rag-spec.md` v0.5.0 |
-| Ngày cập nhật | 2026-08-17 |
+| Đặc tả | `docs/specs/adaptive-legal-tree-graph-rag-spec.md` v0.9.0 |
+| Ngày cập nhật | 2026-08-24 |
 | Thời gian | 16 tuần, khoảng 32 ngày làm việc |
 | Task chi tiết | `tasks/todo.md` |
 
@@ -40,14 +40,18 @@ offline. Demo dùng LLM API, không phụ thuộc checkpoint fine-tune.
 - General LLM chỉ cho câu rõ ràng ngoài miền, không retrieval/citation ĐHQGHN.
 - Câu trong phạm vi thiếu evidence phải abstain, không chuyển General LLM.
 - Development set dùng để tune; benchmark test khoảng 150 câu chỉ dùng đánh giá.
+- Chỉ evaluation contract và development set 20–30 câu đi trước retrieval; benchmark
+  đầy đủ được biên soạn sau R2, khi Standard/Hierarchical config đã khóa.
 - Thí nghiệm retrieval và thí nghiệm model tách nhau để quy nguyên nhân.
 - Mỗi task hoàn thành trong một phiên tập trung và chạm tối đa khoảng năm file.
 
 ## Quyết định kiến trúc
 
 1. **Corpus khóa:** đúng ba canonical document; text 3626 chỉ hỗ trợ extraction.
-2. **Cây phân cấp:** Document→Chapter→Section→Article→Clause→Point với stable ID.
-3. **Entity graph giới hạn:** JSON/NetworkX, không Neo4j trong MVP.
+2. **Cây phân cấp:** Document→DocumentPart→Chapter→Section→Article→Clause→Point,
+   chỉ lưu cạnh `CONTAINS`; toán tử parent/children/siblings được suy ra.
+3. **Entity graph giới hạn:** bốn entity và năm relation theo ADR-0003,
+   JSON/NetworkX, không Neo4j trong MVP.
 4. **Standard RAG:** dense + lexical retrieval, RRF/fusion và optional reranker.
 5. **Hierarchical RAG:** entity graph traversal, entity–tree mapping, tree expansion
    và hợp nhất candidate trước final rerank.
@@ -58,6 +62,13 @@ offline. Demo dùng LLM API, không phụ thuộc checkpoint fine-tune.
 10. **Demo API:** provider adapter có validation; checkpoint SFT không là dependency.
 11. **Benchmark test-only:** khóa bằng hash và kiểm leakage.
 12. **Kết quả âm hợp lệ:** không đổi benchmark/rubric để che kết quả.
+13. **Thứ tự thực hiện:** T12 → T19 → T13–T14 → T20–T23 → T24–T30
+    → T15–T18 theo ADR-0005.
+14. **LLM extraction graph:** toàn bộ candidate entity/relation ở T25–T26 do LLM
+    sinh; deterministic validator và human-review gate vẫn bắt buộc theo ADR-0007.
+15. **Graph review/publish:** LLM vòng hai chỉ đề xuất; final decision và override
+    được reviewer proxy xác nhận, khóa bằng hash. Chỉ candidate `APPROVED` với
+    evidence/endpoint hợp lệ được publish theo ADR-0011.
 
 ## Sơ đồ phụ thuộc
 
@@ -67,33 +78,33 @@ T01–T04  Phạm vi, repo, baseline pipeline
     ▼
 T05–T12  Ba PDF → clean nodes → hierarchy tree → quality gate
     │
-    ├──────────────┬──────────────────────────┐
-    ▼              ▼                          ▼
-T13–T18         T19–T23                    T39–T44
-Benchmark       Standard RAG               QLoRA/SFT branch
-contract/dev    + source resolver          (offline)
-                   │
-                   ▼
-                T24–T30
-                Entity graph + mapping
-                + Hierarchical RAG
-                   │
-                   ▼
-                T31–T38
-                Provider + Clarification + Routing
-                + General + grounded verifier
-                   │
-                   ▼
-                T45–T49
-                API + web + browser E2E
-                   │
-    ┌──────────────┴───────────────┐
-    ▼                              ▼
-Locked benchmark + retrievers   Qwen Base/SFT artifacts
-    └──────────────┬───────────────┘
-                   ▼
-                T50–T55
-                Experiments + thesis + defense
+    ▼
+T19       Retrieval contracts
+    │
+    ▼
+T13–T14   Evaluation contract + development set 20–30 câu
+    │
+    ├──────────────────────────────► T39–T44 QLoRA/SFT branch
+    ▼
+T20–T23   Standard RAG + source resolver
+    │
+    ▼
+T24–T30   Entity graph + mapping + Hierarchical RAG
+    │
+    ├──────────────► T15–T18 Benchmark khoảng 150 câu + lock B1
+    ▼
+T31–T38   Provider + Clarification + Routing + verifier
+    │
+    ▼
+T45–T49   API + web + browser E2E
+    │
+    └──────────────┬──────────────────────────┐
+                   ▼                          ▼
+        Locked benchmark + runtime    Qwen Base/SFT artifacts
+                   └──────────┬───────────────┘
+                              ▼
+                           T50–T55
+                           Experiments + thesis + defense
 ```
 
 ## Lát cắt dọc
@@ -141,21 +152,35 @@ tại có test/lint/typecheck xanh và không lộ secret.
 ### Giai đoạn 1 — Corpus sạch và hierarchy tree (`T05–T12`)
 
 - Clean schema/golden fixture, inventory và extraction/VLM.
-- Normalization, segmentation, stable ID, applicability review.
+- Normalization, segmentation, stable ID và deterministic validation.
+- Qwen text LLM phát hiện ca đáng ngờ sau candidate Tree; finding có bằng chứng được
+  human review trước quality gate/publish.
+- Sinh `review-suggestions.json` bằng một lượt adjudication độc lập để gom bằng
+  chứng, gợi ý quyết định và hàng đợi rủi ro; artifact này không có quyền sửa
+  `human-review.json` hoặc mở quality gate.
 - Publish clean dataset và tree artifact có quality gate.
 
 **Checkpoint F1:** đúng ba document, 3626 không duplicate, không pending/failed,
 mọi node/tree path truy vết được tới canonical page.
 
-### Giai đoạn 2A — Benchmark foundation (`T13–T18`)
+### Giai đoạn 2A — Retrieval contract (`T19`)
 
-- Benchmark schema, development set, sampling plan và leakage validator.
-- Biên soạn/review theo lô nhỏ rồi khóa benchmark khoảng 150 trường hợp.
+- Khóa `RetrievalRequest`, `Evidence`, trace và `Retriever` protocol dùng chung
+  cho Standard/Hierarchical mà chưa phụ thuộc backend.
 
-**Checkpoint B1:** manifest/hash benchmark khóa, route/evidence/citation rubric đủ
-và không overlap development/SFT.
+**Checkpoint C1:** fake Standard/Hierarchical retriever cùng đạt contract tests và
+public types qua mypy strict.
 
-### Giai đoạn 2B — Standard RAG (`T19–T23`)
+### Giai đoạn 2B — Evaluation contract và development set (`T13–T14`)
+
+- Benchmark schema, sampling/rubric, leakage validator và development set nhỏ
+  khoảng 20–30 câu.
+- Chưa biên soạn hoặc chạy benchmark test khoảng 150 câu ở giai đoạn này.
+
+**Checkpoint D1:** development set được review, đủ nhóm route/evidence cần cho
+pilot và được tách khỏi benchmark/SFT.
+
+### Giai đoạn 2C — Standard RAG (`T20–T23`)
 
 - Retrieval contracts, pilot embedding/reranker, index idempotent.
 - Dense+lexical/RRF baseline và source resolver.
@@ -165,12 +190,22 @@ giải được; Standard config được khóa làm đối chứng.
 
 ### Giai đoạn 3 — Entity graph và Hierarchical RAG (`T24–T30`)
 
-- Graph schema/serialization, entity/relation extraction và review.
-- Entity–tree mapping, traversal allowlist, tree expansion và final rerank.
-- Pilot fail-fast trên development set.
+- T24–T30 đã hoàn tất và khóa theo ADR-0012: clean graph/mapping đi qua bounded
+  traversal, Tree expansion, hybrid fusion và final rerank có trace.
+- Paired pilot development đạt Hierarchical Recall@5 `1,0000` so với Standard
+  `0,7708`; review mẫu đã chấp nhận, benchmark chưa được dùng để tune.
 
-**Checkpoint R2:** mọi hierarchical evidence có supporting tree node và trace;
-hop/node limit được thực thi; lỗi pilot được phân tích.
+**Checkpoint R2 — đạt:** mọi hierarchical evidence có supporting tree node và trace;
+hop/node limit được thực thi; lỗi pilot được phân tích và config/hash đã khóa.
+
+### Giai đoạn 3B — Biên soạn và khóa benchmark (`T15–T18`)
+
+- Giữ nguyên sampling/rubric đã định ở T13, biên soạn/review khoảng 150 trường hợp.
+- Không dùng benchmark để thay đổi content representation, retrieval, graph,
+  traversal hoặc prompt/config đã khóa tại R2.
+
+**Checkpoint B1:** manifest/hash benchmark khóa, route/evidence/citation rubric đủ,
+không overlap development/SFT và chưa chạy final evaluation.
 
 ### Giai đoạn 4 — Adaptive workflow (`T31–T38`)
 
@@ -215,12 +250,14 @@ thực; demo có phương án provider/offline dự phòng.
 | Tuần | Công việc | Ngày dự kiến |
 |---|---|---:|
 | 1 | Phạm vi, repo, baseline hiện trạng | 2 |
-| 2–4 | Corpus sạch và hierarchy tree | 6 |
-| 5–7 | Benchmark foundation + Standard RAG | 6 |
-| 5–8 | SFT preparation/pilot chạy xen kẽ | 3 |
-| 8–10 | Entity graph + Hierarchical RAG | 6 |
-| 11–12 | Adaptive workflow | 4 |
-| 13–14 | API/web và QLoRA runs xen kẽ | 3 |
+| 2–4 | Corpus sạch, Qwen audit và hierarchy tree | 6 |
+| 5 | Retrieval contract + evaluation schema/development set nhỏ | 1 |
+| 6–8 | Standard RAG | 3 |
+| 5–9 | SFT preparation/pilot chạy xen kẽ | 3 |
+| 9–11 | Entity graph + Hierarchical RAG | 6 |
+| 12 | Biên soạn/review/khóa benchmark đầy đủ | 2 |
+| 12–13 | Adaptive workflow | 4 |
+| 14–15 | API/web và QLoRA runs xen kẽ | 3 |
 | 15 | Ba thí nghiệm và report | 1 |
 | 16 | Tái lập, tài liệu, diễn tập | 1 |
 | **Tổng phiên chủ động** |  | **32** |
@@ -236,12 +273,13 @@ không bỏ ba model cuối, provenance, benchmark, verifier hoặc thí nghiệ
 - Clean schema → clean dataset → tree/index.
 - Tree/graph contracts → mapping → traversal/expansion.
 - Retriever contracts → workflow → API → frontend.
-- Benchmark schema/review → khóa benchmark → final evaluation.
+- Evaluation schema → development set nhỏ → Standard/Hierarchical pilot.
+- Khóa retrieval/graph config tại R2 → biên soạn/review → khóa benchmark → final evaluation.
 - SFT data → 2B pilot → final 2B/4B/9B runs.
 
 ### Có thể xen kẽ
 
-- Biên soạn benchmark sau khi clean nodes ổn định trong lúc làm retrieval.
+- Chuẩn bị sampling/rubric ở T13–T14; biên soạn benchmark đầy đủ sau R2.
 - SFT preparation/training sau leakage contract, song song runtime development.
 - Frontend static states sau khi public response union được khóa.
 - Thesis notes/figures sau khi report schema ổn định.
@@ -277,7 +315,10 @@ không bỏ ba model cuối, provenance, benchmark, verifier hoặc thí nghiệ
 
 ### Có thể đơn giản hóa
 
-- Entity/relation extraction ưu tiên rule + manual review thay vì automation lớn.
+- Toàn bộ candidate entity/relation ở T25–T26 do LLM sinh từ clean Tree có giới
+  hạn; alias normalization/deduplication chỉ xử lý candidate, không tự tạo graph.
+- LLM không tự sửa Tree hoặc phê duyệt graph; schema, evidence và human review
+  quyết định candidate nào được dùng cho retrieval.
 - Graph một hop mặc định; không Neo4j.
 - Rule-based router fallback nếu LLM router không ổn định.
 - Dataset SFT nhỏ hơn và ít hyperparameter trial hơn sau pilot.
@@ -292,15 +333,16 @@ không bỏ ba model cuối, provenance, benchmark, verifier hoặc thí nghiệ
 
 | Rủi ro | Giảm thiểu |
 |---|---|
-| OCR/page map sai | Golden fixture, review đầu/giữa/cuối, chặn publish khi failed. |
+| OCR/page map hoặc phân đoạn Tree sai | Golden fixture, deterministic validator, Qwen audit có evidence, human review và chặn publish khi failed/unresolved. |
 | Graph relation sai | Allowlist, supporting node, confidence/review, hop limit. |
 | Hierarchical không hơn Standard | Pilot fail-fast, phân tích theo nhóm, báo âm trung thực. |
 | Router/agent không ổn định | Typed schema, fake provider, fallback, bounded graph. |
 | General gây hiểu nhầm | Notice bắt buộc, citations rỗng, benchmark riêng. |
 | QLoRA vượt compute | Pilot 2B, cap dataset, ít trial, log compute. |
 | SFT/benchmark leakage | Tách manifest/hash và validator overlap. |
+| Benchmark biên soạn sau implementation gây confirmation bias | Định trước sampling/rubric, khóa config tại R2, review nguồn 100% và cấm tune bằng test. |
 | Provider lỗi lúc bảo vệ | Timeout, fake/offline scenario và kịch bản dự phòng. |
-| Scope phình | ADR-0001/0002, allowlist và cut line. |
+| Scope phình | ADR-0001/0002/0003, allowlist và cut line. |
 
 ## Quy tắc thay đổi phạm vi
 
