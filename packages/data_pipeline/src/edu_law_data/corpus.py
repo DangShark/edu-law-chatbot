@@ -115,7 +115,7 @@ def _verify_pdf(path: Path, expected_pages: int, label: str) -> None:
     if not path.is_file():
         raise ValueError(f"{label} does not exist: {path}")
     try:
-        with pymupdf.open(path) as document:  # type: ignore[no-untyped-call]
+        with pymupdf.open(path) as document:
             actual_pages = document.page_count
     except (pymupdf.FileDataError, RuntimeError) as exc:
         raise ValueError(f"{label} is not a readable PDF: {path}") from exc

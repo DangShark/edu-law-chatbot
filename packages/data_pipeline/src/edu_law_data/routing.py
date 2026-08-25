@@ -26,7 +26,7 @@ def _dominant_image_ratio(page: pymupdf.Page) -> float:
     page_area = max(page.rect.width * page.rect.height, 1.0)
     ratios: list[float] = []
     for image in page.get_image_info():
-        bbox = pymupdf.Rect(image["bbox"])  # type: ignore[no-untyped-call]
+        bbox = pymupdf.Rect(image["bbox"])
         clipped = bbox & page.rect
         ratios.append(max(clipped.width * clipped.height, 0.0) / page_area)
     return min(max(ratios, default=0.0), 1.0)
@@ -38,7 +38,7 @@ def classify_page(
     minimum_text_characters: int = 100,
     dominant_image_threshold: float = 0.65,
 ) -> PageClassification:
-    text = page.get_text("text")  # type: ignore[no-untyped-call]
+    text = page.get_text("text")
     text_characters = len("".join(text.split()))
     image_ratio = _dominant_image_ratio(page)
 

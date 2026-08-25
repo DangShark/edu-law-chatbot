@@ -1,0 +1,252 @@
+{
+  "schemaVersion": "1.0",
+  "documents": [
+    {
+      "schemaVersion": "1.0",
+      "documentId": "vnu_qd_3079_2010",
+      "documentNumber": "3079/QĐ-ĐHQGHN",
+      "title": "Quy chế đào tạo đại học ở Đại học Quốc gia Hà Nội",
+      "canonicalPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+      "canonicalSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+      "totalPages": 55,
+      "nodes": [
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3079_2010",
+          "documentId": "vnu_qd_3079_2010",
+          "nodeType": "DOCUMENT",
+          "documentPartType": null,
+          "label": "3079/QĐ-ĐHQGHN",
+          "parentNodeId": null,
+          "order": 0,
+          "hierarchyPath": ["3079/QĐ-ĐHQGHN"],
+          "sourceText": "Quy chế đào tạo đại học ở Đại học Quốc gia Hà Nội",
+          "normalizedText": "Quy chế đào tạo đại học ở Đại học Quốc gia Hà Nội",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+            "canonicalSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+            "canonicalPageStart": 1,
+            "canonicalPageEnd": 1,
+            "sourceTextSha256": "3460bddba3127e1ee4ec38e6f696ed599fd321e7a31c047e40565991a4cfff3f",
+            "extractionMethod": "PDF_TEXT"
+          },
+          "reviewStatus": "REVIEWED"
+        },
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3079_2010:decision_body",
+          "documentId": "vnu_qd_3079_2010",
+          "nodeType": "DOCUMENT_PART",
+          "documentPartType": "DECISION_BODY",
+          "label": "Quyết định ban hành",
+          "parentNodeId": "node:vnu_qd_3079_2010",
+          "order": 1,
+          "hierarchyPath": ["3079/QĐ-ĐHQGHN", "Quyết định ban hành"],
+          "sourceText": "QUYẾT ĐỊNH:\nĐiều 1. Ban hành kèm theo Quyết định này bản “Quy chế đào tạo đại học ở Đại học Quốc gia Hà Nội”.",
+          "normalizedText": "QUYẾT ĐỊNH:\nĐiều 1. Ban hành kèm theo Quyết định này bản “Quy chế đào tạo đại học ở Đại học Quốc gia Hà Nội”.",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+            "canonicalSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+            "canonicalPageStart": 1,
+            "canonicalPageEnd": 1,
+            "sourceTextSha256": "3460bddba3127e1ee4ec38e6f696ed599fd321e7a31c047e40565991a4cfff3f",
+            "extractionMethod": "PDF_TEXT"
+          },
+          "reviewStatus": "REVIEWED"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "1.0",
+      "documentId": "vnu_qd_5115_2014",
+      "documentNumber": "5115/QĐ-ĐHQGHN",
+      "title": "Quy chế đào tạo đại học",
+      "canonicalPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+      "canonicalSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+      "totalPages": 50,
+      "nodes": [
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_5115_2014",
+          "documentId": "vnu_qd_5115_2014",
+          "nodeType": "DOCUMENT",
+          "documentPartType": null,
+          "label": "5115/QĐ-ĐHQGHN",
+          "parentNodeId": null,
+          "order": 0,
+          "hierarchyPath": ["5115/QĐ-ĐHQGHN"],
+          "sourceText": "Quy chế đào tạo đại học",
+          "normalizedText": "Quy chế đào tạo đại học",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+            "canonicalSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+            "canonicalPageStart": 1,
+            "canonicalPageEnd": 1,
+            "sourceTextSha256": "161bc1c14e1a0d6e34e09f388a357c65c24f1700dcff2725d32a39c7491ca6e4",
+            "extractionMethod": "QWEN_VL"
+          },
+          "reviewStatus": "REVIEWED"
+        },
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_5115_2014:decision_body",
+          "documentId": "vnu_qd_5115_2014",
+          "nodeType": "DOCUMENT_PART",
+          "documentPartType": "DECISION_BODY",
+          "label": "Quyết định ban hành",
+          "parentNodeId": "node:vnu_qd_5115_2014",
+          "order": 1,
+          "hierarchyPath": ["5115/QĐ-ĐHQGHN", "Quyết định ban hành"],
+          "sourceText": "QUYẾT ĐỊNH:\nĐiều 1. Ban hành kèm theo Quyết định này Quy chế đào tạo đại học.",
+          "normalizedText": "QUYẾT ĐỊNH:\nĐiều 1. Ban hành kèm theo Quyết định này Quy chế đào tạo đại học.",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+            "canonicalSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+            "canonicalPageStart": 1,
+            "canonicalPageEnd": 1,
+            "sourceTextSha256": "161bc1c14e1a0d6e34e09f388a357c65c24f1700dcff2725d32a39c7491ca6e4",
+            "extractionMethod": "QWEN_VL"
+          },
+          "reviewStatus": "REVIEWED"
+        }
+      ]
+    },
+    {
+      "schemaVersion": "1.0",
+      "documentId": "vnu_qd_3626_2022",
+      "documentNumber": "3626/QĐ-ĐHQGHN",
+      "title": "Quy chế đào tạo đại học tại Đại học Quốc gia Hà Nội",
+      "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+      "canonicalSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+      "totalPages": 53,
+      "nodes": [
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3626_2022",
+          "documentId": "vnu_qd_3626_2022",
+          "nodeType": "DOCUMENT",
+          "documentPartType": null,
+          "label": "3626/QĐ-ĐHQGHN",
+          "parentNodeId": null,
+          "order": 0,
+          "hierarchyPath": ["3626/QĐ-ĐHQGHN"],
+          "sourceText": "Quy chế đào tạo đại học tại Đại học Quốc gia Hà Nội",
+          "normalizedText": "Quy chế đào tạo đại học tại Đại học Quốc gia Hà Nội",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+            "canonicalSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+            "canonicalPageStart": 1,
+            "canonicalPageEnd": 1,
+            "sourceTextSha256": "ee09995baeea6dcdfb80c5bf40d924db9988bdfeac0ed9a7c535da5b2ffdff1c",
+            "extractionMethod": "QWEN_VL"
+          },
+          "reviewStatus": "REVIEWED"
+        },
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation",
+          "documentId": "vnu_qd_3626_2022",
+          "nodeType": "DOCUMENT_PART",
+          "documentPartType": "ATTACHED_REGULATION",
+          "label": "Quy chế đính kèm",
+          "parentNodeId": "node:vnu_qd_3626_2022",
+          "order": 2,
+          "hierarchyPath": ["3626/QĐ-ĐHQGHN", "Quy chế đính kèm"],
+          "sourceText": "QUY CHẾ ĐÀO TẠO ĐẠI HỌC TẠI ĐẠI HỌC QUỐC GIA HÀ NỘI",
+          "normalizedText": "QUY CHẾ ĐÀO TẠO ĐẠI HỌC TẠI ĐẠI HỌC QUỐC GIA HÀ NỘI",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+            "canonicalSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+            "canonicalPageStart": 2,
+            "canonicalPageEnd": 2,
+            "sourceTextSha256": "7cf56dd2452ab236cc74911a2db2b191de6c3a77c4940e89c8d3cbd7c1b10bad",
+            "extractionMethod": "SUPPORT_TEXT",
+            "supportPath": "data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf",
+            "supportSha256": "244addf2f614dec7a8804264a5ac966c3785bc7a49d8f23daf1069df05298f93",
+            "supportPageStart": 1,
+            "supportPageEnd": 1
+          },
+          "reviewStatus": "REVIEWED"
+        },
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_2",
+          "documentId": "vnu_qd_3626_2022",
+          "nodeType": "ARTICLE",
+          "documentPartType": null,
+          "label": "Điều 2",
+          "parentNodeId": "node:vnu_qd_3626_2022:attached_regulation",
+          "order": 2,
+          "hierarchyPath": ["3626/QĐ-ĐHQGHN", "Quy chế đính kèm", "Điều 2"],
+          "sourceText": "Điều 2. Phân cấp tổ chức và quản lý đào tạo",
+          "normalizedText": "Điều 2. Phân cấp tổ chức và quản lý đào tạo",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+            "canonicalSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+            "canonicalPageStart": 2,
+            "canonicalPageEnd": 2,
+            "sourceTextSha256": "7cf56dd2452ab236cc74911a2db2b191de6c3a77c4940e89c8d3cbd7c1b10bad",
+            "extractionMethod": "SUPPORT_TEXT",
+            "supportPath": "data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf",
+            "supportSha256": "244addf2f614dec7a8804264a5ac966c3785bc7a49d8f23daf1069df05298f93",
+            "supportPageStart": 1,
+            "supportPageEnd": 1
+          },
+          "reviewStatus": "REVIEWED"
+        },
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_2:clause_1",
+          "documentId": "vnu_qd_3626_2022",
+          "nodeType": "CLAUSE",
+          "documentPartType": null,
+          "label": "Khoản 1",
+          "parentNodeId": "node:vnu_qd_3626_2022:attached_regulation:article_2",
+          "order": 1,
+          "hierarchyPath": ["3626/QĐ-ĐHQGHN", "Quy chế đính kèm", "Điều 2", "Khoản 1"],
+          "sourceText": "1. Hệ thống tổ chức và quản lý đào tạo đại học gồm hai cấp: cấp Đại học\nQuốc gia Hà Nội và cấp đơn vị đào tạo.",
+          "normalizedText": "1. Hệ thống tổ chức và quản lý đào tạo đại học gồm hai cấp: cấp Đại học Quốc gia Hà Nội và cấp đơn vị đào tạo.",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+            "canonicalSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+            "canonicalPageStart": 2,
+            "canonicalPageEnd": 2,
+            "sourceTextSha256": "7cf56dd2452ab236cc74911a2db2b191de6c3a77c4940e89c8d3cbd7c1b10bad",
+            "extractionMethod": "SUPPORT_TEXT",
+            "supportPath": "data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf",
+            "supportSha256": "244addf2f614dec7a8804264a5ac966c3785bc7a49d8f23daf1069df05298f93",
+            "supportPageStart": 1,
+            "supportPageEnd": 1
+          },
+          "reviewStatus": "REVIEWED"
+        },
+        {
+          "schemaVersion": "1.0",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_2:clause_1:point_a",
+          "documentId": "vnu_qd_3626_2022",
+          "nodeType": "POINT",
+          "documentPartType": null,
+          "label": "Điểm a",
+          "parentNodeId": "node:vnu_qd_3626_2022:attached_regulation:article_2:clause_1",
+          "order": 1,
+          "hierarchyPath": ["3626/QĐ-ĐHQGHN", "Quy chế đính kèm", "Điều 2", "Khoản 1", "Điểm a"],
+          "sourceText": "a) Đại học Quốc gia Hà Nội\n- Chỉ đạo và điều hành thống nhất công tác tổ chức và quản lý đào tạo theo\ncơ chế mở, liên thông, liên kết và hợp tác giữa các đơn vị đào tạo.\n- Điều phối sử dụng các nguồn lực chung (nhân lực, cơ sở vật chất - kỹ thuật)\nphục vụ đào tạo.\n- Quản lý toàn diện công tác tổ chức và quản lý đào tạo của các trường/khoa\ntrực thuộc.",
+          "normalizedText": "a) Đại học Quốc gia Hà Nội\n- Chỉ đạo và điều hành thống nhất công tác tổ chức và quản lý đào tạo theo cơ chế mở, liên thông, liên kết và hợp tác giữa các đơn vị đào tạo.\n- Điều phối sử dụng các nguồn lực chung (nhân lực, cơ sở vật chất - kỹ thuật) phục vụ đào tạo.\n- Quản lý toàn diện công tác tổ chức và quản lý đào tạo của các trường/khoa trực thuộc.",
+          "provenance": {
+            "canonicalPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+            "canonicalSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+            "canonicalPageStart": 2,
+            "canonicalPageEnd": 2,
+            "sourceTextSha256": "7cf56dd2452ab236cc74911a2db2b191de6c3a77c4940e89c8d3cbd7c1b10bad",
+            "extractionMethod": "SUPPORT_TEXT",
+            "supportPath": "data/main_data/extraction_support/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.pdf",
+            "supportSha256": "244addf2f614dec7a8804264a5ac966c3785bc7a49d8f23daf1069df05298f93",
+            "supportPageStart": 1,
+            "supportPageEnd": 1
+          },
+          "reviewStatus": "REVIEWED"
+        }
+      ]
+    }
+  ]
+}

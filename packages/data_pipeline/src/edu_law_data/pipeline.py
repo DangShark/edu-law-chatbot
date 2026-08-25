@@ -125,7 +125,7 @@ def _validate_support(document: DocumentSpec, support_pdf: pymupdf.Document) -> 
                 f"canonical {anchor.canonical_page}, support {anchor.support_page}"
             )
         text = normalize_extracted_text(
-            support_pdf[anchor.support_page - 1].get_text("text")  # type: ignore[no-untyped-call]
+            support_pdf[anchor.support_page - 1].get_text("text")
         )
         if anchor.contains not in text:
             raise ValueError(
@@ -138,7 +138,7 @@ def _validate_support(document: DocumentSpec, support_pdf: pymupdf.Document) -> 
 def _render_page(page: pymupdf.Page, target: Path, dpi: int) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     pixmap = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
-    pixmap.save(target)  # type: ignore[no-untyped-call]
+    pixmap.save(target)
 
 
 def _page_fragment(page: MarkdownPage) -> str:
@@ -171,11 +171,11 @@ def _extract_document(
         resolve_repo_path(repo_root, support_spec.path) if support_spec is not None else None
     )
     support_pdf = (
-        pymupdf.open(support_path)  # type: ignore[no-untyped-call]
+        pymupdf.open(support_path)
         if support_path is not None
         else None
     )
-    canonical_pdf = pymupdf.open(canonical_path)  # type: ignore[no-untyped-call]
+    canonical_pdf = pymupdf.open(canonical_path)
 
     try:
         support_mapping = _validate_support(document, support_pdf) if support_pdf else {}
@@ -222,7 +222,7 @@ def _extract_document(
                     method = "QWEN_VL"
                 markdown_text = raw_text
             elif support_page is not None and support_pdf is not None:
-                raw_text = support_pdf[support_page - 1].get_text(  # type: ignore[no-untyped-call]
+                raw_text = support_pdf[support_page - 1].get_text(
                     "text"
                 )
                 method = "SUPPORT_TEXT"
@@ -242,7 +242,7 @@ def _extract_document(
                     )
                 markdown_text = to_legal_markdown(normalized)
             elif classification.kind.value == "TEXT":
-                raw_text = page.get_text("text")  # type: ignore[no-untyped-call]
+                raw_text = page.get_text("text")
                 method = "PDF_TEXT"
                 normalized = normalize_extracted_text(
                     raw_text,
@@ -365,9 +365,9 @@ def _extract_document(
             vlm_queue,
         )
     finally:
-        canonical_pdf.close()  # type: ignore[no-untyped-call]
+        canonical_pdf.close()
         if support_pdf is not None:
-            support_pdf.close()  # type: ignore[no-untyped-call]
+            support_pdf.close()
 
 
 def _canonical_hash(inventory: CorpusInventory, document_id: str) -> str:

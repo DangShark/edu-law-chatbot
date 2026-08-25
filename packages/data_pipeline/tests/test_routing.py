@@ -23,6 +23,26 @@ def test_classifies_text_and_full_page_image_without_using_filename_heuristics()
     assert classify_page(document[1]).kind is PageKind.SCAN
 
 
+def test_classifies_mixed_and_failed_pages_with_an_explicit_reason() -> None:
+    document = pymupdf.open()
+    mixed_page = document.new_page(width=595, height=842)
+    mixed_page.insert_image(mixed_page.rect, stream=ONE_PIXEL_PNG)
+    mixed_page.insert_textbox(
+        pymupdf.Rect(72, 72, 520, 300),
+        "Nội dung có cả ảnh và lớp chữ " * 12,
+        fontsize=12,
+    )
+    document.new_page(width=595, height=842)
+
+    mixed = classify_page(document[0])
+    failed = classify_page(document[1])
+
+    assert mixed.kind is PageKind.MIXED
+    assert mixed.reason
+    assert failed.kind is PageKind.FAILED
+    assert failed.reason
+
+
 def test_support_page_mapping_is_explicit_and_one_based() -> None:
     mapping = build_page_mapping(canonical_pages=53, support_pages=52, offset=1)
 

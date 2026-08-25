@@ -45,6 +45,34 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
     return digest.hexdigest()
 
 
+def validate_data_allowlist(config: CorpusConfig, repo_root: Path) -> None:
+    """Reject unconfigured files beside the locked canonical/support corpus."""
+    allowed_paths = {
+        resolve_repo_path(repo_root, document.canonical_path)
+        for document in config.documents
+    }
+    allowed_paths.update(
+        resolve_repo_path(repo_root, document.extraction_support.path)
+        for document in config.documents
+        if document.extraction_support is not None
+    )
+    locked_directories = {path.parent for path in allowed_paths}
+    unexpected_paths = sorted(
+        path
+        for directory in locked_directories
+        if directory.is_dir()
+        for path in directory.rglob("*")
+        if path.is_file() and path not in allowed_paths
+    )
+    if unexpected_paths:
+        relative_paths = [
+            path.relative_to(repo_root).as_posix() for path in unexpected_paths
+        ]
+        raise ValueError(
+            "files outside the corpus allowlist: " + ", ".join(relative_paths)
+        )
+
+
 def _entry(
     *,
     config_path: str,
@@ -56,7 +84,7 @@ def _entry(
     repo_root: Path,
 ) -> InventoryEntry:
     absolute_path = resolve_repo_path(repo_root, config_path)
-    with pymupdf.open(absolute_path) as pdf:  # type: ignore[no-untyped-call]
+    with pymupdf.open(absolute_path) as pdf:
         page_count = pdf.page_count
     return InventoryEntry(
         logical_document_id=document_id,
@@ -73,6 +101,7 @@ def _entry(
 
 
 def build_inventory(config: CorpusConfig, repo_root: Path) -> CorpusInventory:
+    validate_data_allowlist(config, repo_root)
     entries: list[InventoryEntry] = []
     for document in config.documents:
         entries.append(
