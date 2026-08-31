@@ -1,6 +1,6 @@
 # Trạng thái hiện tại
 
-Cập nhật: 2026-08-30.
+Cập nhật: 2026-08-31.
 
 ## Đã khóa
 
@@ -252,9 +252,20 @@ Cập nhật: 2026-08-30.
 - Quality v4.1 `PASS`: Tree 1.513 node/0 isolate, ownership 1.250/1.250 `PROVISION`,
   3 full isolate và 209 semantic isolate (206 structural-only). Topology `CONVERGENT`,
   giant component 99,82%; HTML tại `data/reports/clean-graph-v4-1-visualization.html`.
-- Hai paired pilot v4.1 giữ cùng signature `528e1d59…`, Recall@5 `1,0000`, MRR
+- Hai paired pilot v4.1 trước refactor giữ cùng signature `528e1d59…`, Recall@5 `1,0000`, MRR
   `0,6406`, không regression so với v4. R2 lock đã trỏ tới đầy đủ artifact v4.1 và
   đang chờ người thực hiện phê duyệt.
+- T56 đã hoàn tất theo ADR-0018. `rag_engine` được tổ chức theo `providers`,
+  `retrieval`, `graph` và `cli`; Graph tách tiếp entity/relation/review/publication/
+  quality, còn test phản chiếu cùng capability. Entity v1, relation context v1 và
+  graph publisher v1–v3 đã bị loại khỏi code; Graph v4/v4.1 là implementation
+  canonical. CLI giữ entry point cũ nhưng `main.py` chỉ còn wiring, command
+  registration/dispatch nằm trong module capability. Toàn repo đạt 297 test, Ruff
+  và mypy. SHA-256 Clean Tree, Graph v4.1, mapping và redirect giữ nguyên.
+- Paired pilot được chạy lại hai lần sau refactor và cùng result signature
+  `7a200d02…`; Recall@5 `0,7708/1,0000`, MRR `0,4885/0,6406`, 0 regression so với
+  v4. `r2-lock-v2.json` đã cập nhật implementation/report/comparison/review hash,
+  vẫn giữ `READY_FOR_USER_APPROVAL` và không mở benchmark gate.
 
 ## Chưa triển khai
 

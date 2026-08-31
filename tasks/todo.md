@@ -585,7 +585,7 @@ R2-v2 trước khi biên soạn benchmark.
 - [x] Relation/provenance trace có thể giải thích trước hội đồng.
 - [ ] Người thực hiện duyệt R2-v2 trước T15–T18.
 
-### T56 [~] — Tổ chức lại `rag_engine` theo capability
+### T56 [x] — Tổ chức lại `rag_engine` theo capability
 
 - **Acceptance:** source/test được chia thành `providers`, `retrieval`, `graph` và
   `cli`; Graph v4/v4.1 là implementation canonical; không còn module/command entity
@@ -593,7 +593,8 @@ R2-v2 trước khi biên soạn benchmark.
 - **Bất biến:** không sửa/xóa artifact trong `data/processed`; SHA-256 Clean Tree,
   Graph v4.1, mapping v4.1 và redirect v4.1 giữ nguyên.
 - **Verify:** toàn bộ pytest, Ruff, mypy và CLI help; zero-reference module cũ; paired
-  pilot giữ result signature rồi cập nhật `implementationSha256` của R2-v2.
+  pilot giữ nguyên evidence/metric theo case, signature mới ổn định qua hai lần chạy,
+  rồi cập nhật `implementationSha256` và `resultSignatureSha256` của R2-v2.
 - **Depends:** T30N và ADR-0018.
 - **Files:** `packages/rag_engine/`, consumer trong `eval_harness`, docs/tasks và R2 lock.
 

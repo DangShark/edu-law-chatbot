@@ -43,16 +43,20 @@ Development set có 16 câu, `topK = 5`:
 | Recall@5 | 0,7708 | **1,0000** |
 | Relevance MRR | 0,4885 | **0,6406** |
 | Context MRR | 0,4885 | 0,4156 |
-| Median latency | 80,9 ms | 161,6 ms |
+| Median latency | 101,3 ms | 194,4 ms |
 
 So với Graph v4:
 
 - Recall@5 delta: `0,0000`; 0 regression case.
 - Relevance MRR delta: `0,0000`.
 - Hai lần chạy v4.1 độc lập giữ cùng result signature
-  `528e1d5998cfa28b27cf1d1dd6a58248cd14201845f7d2171b8ffeeda3a86de0`.
+  `7a200d029d358c6e063bb586d478e447c4d06a14821c417c45fba67b50f0611d`.
 - Relation contribution quan sát được: `DEFINED_IN = 17`, `REGULATES = 122`;
   2 câu có ambiguity trace, không tie-break âm thầm.
+
+Pilot được chạy lại ngày 31/08/2026 sau refactor cấu trúc package theo ADR-0018.
+Implementation hash đổi do module/file canonical đổi vị trí; Recall, MRR, evidence
+theo từng case và contribution count giữ nguyên, còn latency không thuộc signature.
 
 ## Giải thích MRR thấp hơn R2-v1
 

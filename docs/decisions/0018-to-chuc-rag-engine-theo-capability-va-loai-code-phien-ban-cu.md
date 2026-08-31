@@ -33,7 +33,10 @@ không thể hiện phiên bản đang dùng.
 7. `edu-law-rag` giữ nguyên entry point; package `edu_law_rag.cli` cung cấp `main` và
    chia command registration/dispatch theo capability.
 8. Do R2-v2 khóa `implementationSha256`, sau refactor phải chạy lại paired pilot và
-   cập nhật technical lock. Artifact hash và result signature phải giữ nguyên.
+   cập nhật technical lock. Artifact hash, evidence và metric theo từng case phải
+   giữ nguyên. Vì `resultSignatureSha256` có bao gồm implementation hash, signature
+   mới phải ổn định qua hai lần chạy sau refactor thay vì bằng signature trước
+   refactor.
 
 ## Hệ quả
 
