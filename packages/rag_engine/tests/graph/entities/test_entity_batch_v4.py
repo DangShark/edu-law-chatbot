@@ -4,7 +4,9 @@ from pathlib import Path
 import yaml
 from edu_law_rag.graph.entities.batch import prepare_closed_entity_extraction_batch
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 def test_prepare_v4_batch_is_deterministic_and_reports_target_coverage(

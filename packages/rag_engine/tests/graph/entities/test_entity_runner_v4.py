@@ -22,7 +22,9 @@ from edu_law_rag.graph.entities.runner import (
 )
 from edu_law_rag.providers.chat import ProviderRequestError
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 class FakeExtractor:

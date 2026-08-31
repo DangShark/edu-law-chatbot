@@ -6,7 +6,9 @@ from edu_law_rag.graph.models import RelationType, load_entity_graph
 from edu_law_rag.graph.publication.builder import TreeMappingArtifact
 from edu_law_rag.graph.publication.selective_cleanup import publish_selective_isolate_cleanup
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 def _sha256(path: Path) -> str:

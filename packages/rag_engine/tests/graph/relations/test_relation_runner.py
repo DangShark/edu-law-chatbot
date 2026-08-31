@@ -25,12 +25,14 @@ def test_full_report_path_supports_targeted_repair_artifacts() -> None:
     assert _full_report_path(smoke) == Path("data/graph_extraction/relation-repair-full-v4.json")
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 SMOKE_CONTEXT_IDS = (
-    "relation-context:vnu_qd_3079_2010:attached_regulation:article_9",
+    "relation-context:vnu_qd_3079_2010:attached_regulation:article_9:part_01",
     "relation-context:vnu_qd_5115_2014:decision_body",
     "relation-context:vnu_qd_3626_2022:decision_body",
-    "relation-context:vnu_qd_5115_2014:attached_regulation:article_5",
+    "relation-context:vnu_qd_5115_2014:attached_regulation:article_5:part_03",
     "relation-context:vnu_qd_3626_2022:attached_regulation:article_51",
 )
 
@@ -48,7 +50,7 @@ class FakeExtractor:
         return RelationExtractionResult(
             context_id=context.context_id,
             model_name="DeepSeek-V4-Flash",
-            prompt_version="relation-extraction-v5-deepseek-json",
+            prompt_version="relation-extraction-v6-canonical-regulates-deepseek-json",
             relations=(),
         )
 
@@ -58,17 +60,21 @@ def _write_config(tmp_path: Path, *, max_concurrency: int = 1) -> Path:
     config_path.write_text(
         yaml.safe_dump(
             {
-                "schemaVersion": "1.0",
+                "schemaVersion": "2.0",
                 "cleanTreePath": "data/processed/clean-tree.json",
-                "entityCandidatesPath": ("data/graph_extraction/entity-candidates-v3.json"),
+                "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v4.json"),
                 "batchPath": str(tmp_path / "relation-contexts.jsonl"),
                 "manifestPath": str(tmp_path / "relation-contexts.manifest.json"),
                 "smokeReportPath": str(tmp_path / "relation-smoke-test.json"),
                 "smokeContextIds": list(SMOKE_CONTEXT_IDS),
                 "provider": "FPT_MARKETPLACE",
                 "model": "DeepSeek-V4-Flash",
-                "promptVersion": "relation-extraction-v5-deepseek-json",
+                "promptVersion": "relation-extraction-v6-canonical-regulates-deepseek-json",
                 "maxContextCharacters": 450_000,
+                "maxLocalEntitiesPerContext": 15,
+                "maxConceptProvisionPairsPerContext": 24,
+                "maxNodesPerContext": 8,
+                "maxNodeProvisionProductPerContext": 32,
                 "maxOutputTokens": 16_384,
                 "timeoutSeconds": 600,
                 "maxConcurrency": max_concurrency,
@@ -122,7 +128,7 @@ def test_relation_full_run_seeds_smoke_and_only_calls_remaining_contexts(
         limit=2,
     )
 
-    assert len(report.target_context_ids) == 167
+    assert len(report.target_context_ids) == 405
     assert report.seed_context_ids == SMOKE_CONTEXT_IDS
     assert report.processed_context_count == 7
     assert len(extractor.calls) == 2

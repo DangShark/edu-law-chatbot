@@ -8,7 +8,9 @@ from edu_law_rag.retrieval.ranking import (
     token_overlap_rerank,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 def _unit(node_id: str, text: str) -> ContentUnit:

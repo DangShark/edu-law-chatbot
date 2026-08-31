@@ -10,8 +10,8 @@ from typing import Protocol, Self
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from pydantic.alias_generators import to_camel
 
-from edu_law_rag.entity_extraction import ExtractionNode
 from edu_law_rag.graph.entities.canonicalization import CanonicalEntitySet
+from edu_law_rag.graph.entities.contracts import ExtractionNode
 from edu_law_rag.graph.models import EntityType, GraphEntity, ReviewStatus, SupportingEvidence
 from edu_law_rag.providers.chat import ChatMessage, JsonChatProvider
 from edu_law_rag.retrieval.contracts import ContractModel

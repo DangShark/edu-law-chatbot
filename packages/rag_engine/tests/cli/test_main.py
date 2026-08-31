@@ -5,7 +5,9 @@ from types import SimpleNamespace
 import pytest
 from edu_law_rag.cli import main
 
-cli_module = importlib.import_module("edu_law_rag.cli.main")
+entity_commands = importlib.import_module("edu_law_rag.cli.entity_commands")
+graph_commands = importlib.import_module("edu_law_rag.cli.graph_commands")
+relation_commands = importlib.import_module("edu_law_rag.cli.relation_commands")
 
 
 def test_entity_smoke_requires_explicit_live_confirmation(
@@ -32,25 +34,6 @@ def test_entity_failure_retry_requires_explicit_live_confirmation(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     exit_code = main(["retry-entity-failures"])
-
-    captured = capsys.readouterr()
-    assert exit_code == 2
-    assert "--confirm-live-api" in captured.err
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "extract-entity-smoke-v4",
-        "extract-entities-v4",
-        "retry-entity-failures-v4",
-    ],
-)
-def test_v4_entity_commands_require_explicit_live_confirmation(
-    command: str,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    exit_code = main([command])
 
     captured = capsys.readouterr()
     assert exit_code == 2
@@ -107,48 +90,7 @@ def test_ownership_repair_publication_requires_explicit_confirmation(
     assert "--confirm-publication" in captured.err
 
 
-def test_consolidate_entities_is_offline_and_reports_counts(
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    calls: list[tuple[Path, Path]] = []
-
-    def fake_build(
-        *,
-        extraction_report_path: Path,
-        output_path: Path,
-        repository_root: Path,
-    ) -> object:
-        assert repository_root == tmp_path.resolve()
-        calls.append((extraction_report_path, output_path))
-        return SimpleNamespace(
-            source_context_count=167,
-            raw_candidate_count=12,
-            candidate_count=10,
-        )
-
-    monkeypatch.setattr(cli_module, "build_entity_candidate_set", fake_build)
-
-    exit_code = main(
-        [
-            "consolidate-entities",
-            "--repository-root",
-            str(tmp_path),
-            "--report",
-            "full.json",
-            "--output",
-            "candidates.json",
-        ]
-    )
-
-    captured = capsys.readouterr()
-    assert exit_code == 0
-    assert calls == [((tmp_path / "full.json").resolve(), (tmp_path / "candidates.json").resolve())]
-    assert '"candidateCount": 10' in captured.out
-
-
-def test_consolidate_entities_v4_reports_candidates_and_closed_coverage(
+def test_consolidate_entities_reports_candidates_and_closed_coverage(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -162,11 +104,11 @@ def test_consolidate_entities_v4_reports_candidates_and_closed_coverage(
             SimpleNamespace(target_count=2950, decision_counts={"ENTITY_REVIEW": 4}),
         )
 
-    monkeypatch.setattr(cli_module, "build_closed_entity_candidate_set", fake_build)
+    monkeypatch.setattr(entity_commands, "build_closed_entity_candidate_set", fake_build)
 
     exit_code = main(
         [
-            "consolidate-entities-v4",
+            "consolidate-entities",
             "--repository-root",
             str(tmp_path),
         ]
@@ -200,7 +142,7 @@ def test_prepare_entity_identity_source_v4_is_offline(
             unresolved_disposition_count=16,
         )
 
-    monkeypatch.setattr(cli_module, "build_entity_identity_source_v4", fake_build)
+    monkeypatch.setattr(entity_commands, "build_entity_identity_source_v4", fake_build)
 
     exit_code = main(
         [
@@ -239,7 +181,7 @@ def test_consolidate_relations_is_offline_and_reports_counts(
             candidate_count=72,
         )
 
-    monkeypatch.setattr(cli_module, "build_relation_candidate_set", fake_build)
+    monkeypatch.setattr(relation_commands, "build_relation_candidate_set", fake_build)
 
     exit_code = main(
         [
@@ -268,7 +210,11 @@ def test_visualize_graph_is_offline_and_reports_topology(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    fixture = Path(__file__).parent / "fixtures/entity-graph-v1.json"
+    fixture = next(
+        parent / "fixtures/entity-graph-v1.json"
+        for parent in Path(__file__).resolve().parents
+        if (parent / "fixtures").is_dir()
+    )
     graph_path = tmp_path / "data/processed/clean-graph.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_text(fixture.read_text(encoding="utf-8"), encoding="utf-8")
@@ -305,7 +251,7 @@ def test_audit_graph_quality_is_offline_and_reports_layered_counts(
             integrity=SimpleNamespace(is_consistent=True),
         )
 
-    monkeypatch.setattr(cli_module, "build_processed_artifact_quality_report", fake_build)
+    monkeypatch.setattr(graph_commands, "build_processed_artifact_quality_report", fake_build)
 
     exit_code = main(["audit-graph-quality", "--repository-root", str(tmp_path)])
 
@@ -340,7 +286,7 @@ def test_finalize_entity_resolution_passes_explicit_review_gate(
             additional_alias_suppressions=(1,),
         )
 
-    monkeypatch.setattr(cli_module, "finalize_entity_resolution_review", fake_finalize)
+    monkeypatch.setattr(entity_commands, "finalize_entity_resolution_review", fake_finalize)
 
     exit_code = main(
         [
@@ -379,7 +325,7 @@ def test_publish_canonical_entities_reports_identity_counts(
             SimpleNamespace(redirects=tuple(range(12))),
         )
 
-    monkeypatch.setattr(cli_module, "publish_canonical_entity_set", fake_publish)
+    monkeypatch.setattr(entity_commands, "publish_canonical_entity_set", fake_publish)
 
     exit_code = main(["publish-canonical-entities", "--repository-root", str(tmp_path)])
 

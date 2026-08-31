@@ -1,4 +1,3 @@
-from edu_law_rag.entity_extraction import EntityExtractionContext, EntityExtractor
 from edu_law_rag.graph.entities.canonicalization import (
     CanonicalEntitySet,
     EntityRedirectMap,
@@ -43,8 +42,6 @@ __all__ = [
     "EntityGraph",
     "EntityRedirectMap",
     "EntityResolutionReviewManifest",
-    "EntityExtractionContext",
-    "EntityExtractor",
     "Evidence",
     "FptChatSettings",
     "FptOpenAIChatClient",

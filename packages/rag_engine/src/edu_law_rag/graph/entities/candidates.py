@@ -6,7 +6,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from edu_law_rag.entity_candidates import (
+from edu_law_rag.graph.entities.contracts import (
     ConsolidatedEntityCandidate,
     EntityCandidateSet,
     consolidate_entity_occurrences,

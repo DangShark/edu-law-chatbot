@@ -22,7 +22,9 @@ from edu_law_rag.retrieval.hierarchical.retriever import (
 )
 from edu_law_rag.retrieval.ranking import FusedHit
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 CONFIG_PATH = Path("configs/retrieval/hierarchical-v1.yaml")
 
 

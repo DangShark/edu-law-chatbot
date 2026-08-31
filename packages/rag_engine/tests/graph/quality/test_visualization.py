@@ -22,7 +22,11 @@ from edu_law_rag.graph.quality.visualization import (
     write_topology_report,
 )
 
-FIXTURE = Path(__file__).parent / "fixtures/entity-graph-v1.json"
+FIXTURE = next(
+    parent / "fixtures/entity-graph-v1.json"
+    for parent in Path(__file__).resolve().parents
+    if (parent / "fixtures").is_dir()
+)
 
 
 def _graph_with_isolated_concept() -> EntityGraph:

@@ -3,6 +3,12 @@
 Package sở hữu các contract và implementation retrieval của hệ thống. Package chỉ
 đọc clean Tree đã publish; không ghi hoặc sửa dữ liệu nguồn.
 
+Source được tổ chức theo capability: `providers/`, `retrieval/`, `graph/` và
+`cli/`. Bên trong `graph/` là `entities/`, `relations/`, `review/`, `publication/`
+và `quality/`; test phản chiếu cùng cấu trúc. Graph v4/v4.1 là implementation
+hiện hành. Hậu tố phiên bản chỉ còn ở schema, config, manifest và artifact để giữ
+khả năng đối chiếu kết quả cũ.
+
 ## Public contracts
 
 - `RetrievalRequest`: câu hỏi và tham số truy xuất bất biến.
@@ -25,56 +31,15 @@ Rebuild chỉ mục từ clean Tree:
 uv run edu-law-rag build-index --config configs/retrieval/standard-v1.yaml
 ```
 
-Graph contract hiện chỉ định nghĩa bốn entity, năm relation và serialization. Mọi
+Graph contract định nghĩa bốn entity, sáu relation và serialization. Mọi
 candidate entity/relation thật phải do LLM sinh từ T25–T26 và bắt đầu `UNREVIEWED`.
 
-## Chuẩn bị entity extraction
+## Entity Extraction — closed coverage
 
-T25 dùng `DeepSeek-V4-Flash` qua FPT Marketplace. Tạo batch context offline — lệnh
-này không đọc API key và không gửi request:
+Pipeline hiện hành dùng DeepSeek-V4-Flash qua FPT Marketplace và cấu hình
+`configs/graph/entity-extraction-v4.yaml`. Lệnh chuẩn không mang hậu tố phiên bản;
+phiên bản vẫn được ghi trong config, schema, manifest và artifact.
 
-```powershell
-uv run edu-law-rag prepare-entity-batch --config configs/graph/entity-extraction-v1.yaml
-```
-
-Khai báo secret cục bộ theo `.env.example`: `FPT_LLM_API_KEY`,
-`FPT_LLM_BASE_URL=https://mkp-api.fptcloud.com/v1` và
-`FPT_LLM_MODEL=DeepSeek-V4-Flash`. Adapter cố định HTTPS host/path, dùng
-non-streaming JSON response và kiểm tra evidence nguyên văn trước khi tạo candidate
-`UNREVIEWED`.
-
-Live smoke chỉ gọi đúng năm context đã khóa trong config, cần opt-in rõ ràng và có
-thể resume mà không gọi lại context đã xử lý:
-
-```powershell
-uv run edu-law-rag extract-entity-smoke --config configs/graph/entity-extraction-v1.yaml --env-file .env --confirm-live-api
-```
-
-Prompt v3 giới hạn tối đa tám entity cho mỗi Điều, không coi năm học/học kỳ thông
-thường là `COHORT_PERIOD`, và dùng trần 8.192 output token. Kết quả smoke nằm trong
-`data/graph_extraction/entity-smoke-v3.json` và không được commit.
-
-Sau khi smoke đạt, full runner xử lý tuần tự 167 context, ghi checkpoint sau từng
-response và không gọi lại context đã hoàn tất:
-
-```powershell
-uv run edu-law-rag extract-entities --config configs/graph/entity-extraction-v1.yaml --env-file .env --limit 10 --confirm-live-api
-uv run edu-law-rag retry-entity-failures --config configs/graph/entity-extraction-v1.yaml --env-file .env --confirm-live-api
-```
-
-Chỉ report full `COMPLETED` và không còn failure mới được hợp nhất offline. Lệnh sau
-chỉ gộp cùng `entityId`, union alias/evidence/source context, lấy confidence nhỏ nhất
-và không tạo entity mới hoặc tự đổi `UNREVIEWED` thành `APPROVED`:
-
-```powershell
-uv run edu-law-rag consolidate-entities
-```
-
-Artifact hiện tại là `data/graph_extraction/entity-full-v3.json` và
-`data/graph_extraction/entity-candidates-v3.json`; cả hai là output local, không được
-commit. Review gate vẫn bắt buộc trước khi candidate được dùng trong graph retrieval.
-
-### Entity Extraction v4 — closed coverage
 
 V4 bỏ trần tám entity/Điều bằng hai pass độc lập `PROVISION` và `CONCEPT`. Mỗi
 `ARTICLE`/`CLAUSE`/`POINT` là một target và phải nhận đúng một disposition:
@@ -83,11 +48,11 @@ V4 bỏ trần tám entity/Điều bằng hai pass độc lập `PROVISION` và 
 được bỏ target. Smoke lấy một context khó của mỗi văn bản cho từng pass.
 
 ```powershell
-uv run edu-law-rag prepare-entity-batch-v4
-uv run edu-law-rag extract-entity-smoke-v4 --env-file .env --confirm-live-api
-uv run edu-law-rag extract-entities-v4 --env-file .env --confirm-live-api
-uv run edu-law-rag retry-entity-failures-v4 --env-file .env --confirm-live-api
-uv run edu-law-rag consolidate-entities-v4
+uv run edu-law-rag prepare-entity-batch
+uv run edu-law-rag extract-entity-smoke --env-file .env --confirm-live-api
+uv run edu-law-rag extract-entities --env-file .env --confirm-live-api
+uv run edu-law-rag retry-entity-failures --env-file .env --confirm-live-api
+uv run edu-law-rag consolidate-entities
 ```
 
 Cấu hình hiện hành dùng tối đa 12 target/context, 32.768 output token và bốn
@@ -125,23 +90,9 @@ chưa giải quyết bằng 0.
 
 ## Trích xuất relation
 
-T26 dùng một Điều cùng toàn bộ Khoản/Điểm con cho mỗi request; phần quyết định có một
-context riêng cho mỗi văn bản. Catalog gồm ba `DOCUMENT`, các `PROVISION` của cùng
-logical document và entity cục bộ. Tạo batch offline:
-
-```powershell
-uv run edu-law-rag prepare-relation-batch --config configs/graph/relation-extraction-v1.yaml
-```
-
-Smoke và full run đều cần opt-in live API. Runner ghi checkpoint sau từng context và
-retry riêng failure. Retry giữ lỗi request theo từng context rồi tiếp tục các failure
-khác; rate-limit vẫn dừng batch để tránh gọi API ngoài kiểm soát:
-
-```powershell
-uv run edu-law-rag extract-relation-smoke --config configs/graph/relation-extraction-v1.yaml --env-file .env --confirm-live-api
-uv run edu-law-rag extract-relations --config configs/graph/relation-extraction-v1.yaml --env-file .env --confirm-live-api
-uv run edu-law-rag retry-relation-failures --config configs/graph/relation-extraction-v1.yaml --env-file .env --confirm-live-api
-```
+Pipeline hiện hành chỉ nhận canonical entity catalog và dùng
+`configs/graph/relation-extraction-v4.yaml`; relation context v1 không còn là đường
+chạy của package. Các artifact v1–v3 vẫn được giữ để so sánh kết quả khóa luận.
 
 Relation v4 dùng `configs/graph/relation-extraction-v4.yaml` và canonical entity v4.
 Catalog mỗi request chỉ chứa entity cục bộ, ba `DOCUMENT` và provision thuộc Điều
@@ -181,53 +132,33 @@ Artifact này chỉ được publish vào Clean Graph v2 sau review gate T30F.
 
 ## Review gate và clean graph
 
-T27 phản biện đủ 860 entity và 911 relation bằng batch có checkpoint. Lệnh live chỉ
-chạy khi có opt-in; proposal không có quyền tự publish:
+Đường chạy hiện hành review entity/relation của Graph v4 bằng batch có checkpoint.
+Lệnh live chỉ chạy khi có opt-in; proposal không có quyền tự publish:
 
 ```powershell
-uv run edu-law-rag review-graph-candidates --config configs/graph/graph-review-v1.yaml --env-file .env --confirm-live-api
+uv run edu-law-rag review-graph-candidates --config configs/graph/graph-review-v4.yaml --env-file .env --confirm-live-api
 ```
 
 Sau khi proposal hoàn tất 100% và không còn failure, reviewer xác nhận final
-manifest. File override riêng phải khớp SHA-256 của proposal report:
+manifest. File override riêng phải khớp SHA-256 của proposal report; publication
+còn bị chặn bởi precision gate của `REGULATES`:
 
 ```powershell
-uv run edu-law-rag finalize-graph-review --config configs/graph/graph-review-v1.yaml --confirm-review
-uv run edu-law-rag build-clean-graph --config configs/graph/graph-review-v1.yaml
+uv run edu-law-rag finalize-graph-review --config configs/graph/graph-review-v4.yaml --confirm-review
+uv run edu-law-rag prepare-regulates-precision-sample --config configs/graph/graph-review-v4.yaml
+uv run edu-law-rag finalize-regulates-precision-review --config configs/graph/graph-review-v4.yaml --confirm-review
+uv run edu-law-rag build-clean-graph --config configs/graph/graph-review-v4.yaml
 ```
 
 Builder kiểm hash nguồn, exact decision coverage, evidence nguyên văn, relation
-policy và endpoint được duyệt. Artifact T25–T26 vẫn giữ `UNREVIEWED`; chỉ
-`data/processed/clean-graph.json` chứa bản sao `APPROVED` dùng cho retrieval.
-`data/reports/graph-unresolved.json` lưu mọi candidate bị loại.
+policy và endpoint được duyệt. Precision dưới 95% làm `build-clean-graph` dừng.
+Artifact extraction/review vẫn giữ `UNREVIEWED` cho đến khi qua gate; chỉ Graph đã
+publish chứa bản sao `APPROVED` dùng cho retrieval.
 
-Kết quả hiện tại: proposal 104/104 batch, 0 failure; clean graph có 854 entity và
-869 relation, unresolved có 6 entity và 42 relation. Graph nạp được bằng NetworkX,
-không có dangling endpoint và rebuild giữ nguyên byte/hash.
-
-Graph v2 review lại riêng toàn bộ relation v6 trên canonical entity set; 839 entity
-đã qua identity gate không bị gửi lại cho LLM. Sau khi reviewer-proxy khóa final
-manifest, publication còn bị chặn bởi mẫu `REGULATES` phân tầng theo ba văn bản và
-ba dải confidence. Mẫu và kết quả review đều khóa SHA-256 với candidate/final review;
-precision dưới 95% làm `build-clean-graph` dừng:
-
-```powershell
-uv run edu-law-rag review-graph-candidates --config configs/graph/graph-review-v2.yaml --env-file .env --confirm-live-api
-uv run edu-law-rag finalize-graph-review --config configs/graph/graph-review-v2.yaml --confirm-review
-uv run edu-law-rag prepare-regulates-precision-sample --config configs/graph/graph-review-v2.yaml
-uv run edu-law-rag finalize-regulates-precision-review --config configs/graph/graph-review-v2.yaml --confirm-review
-uv run edu-law-rag build-clean-graph --config configs/graph/graph-review-v2.yaml
-```
-
-Reviewer điền đủ candidate trong
-`data/graph_extraction/regulates-precision-judgments-v1.json`; không được mặc định
-approve hoặc bỏ qua mẫu khó. Output v2 dùng tên riêng (`clean-graph-v2.json`,
-`entity-tree-mapping-v2.json`, `graph-unresolved-v2.json`) nên không ghi đè baseline
-v1.
-
-Kết quả T30F: review 79/79 batch, 0 failure; precision sample 60/60 = 100%; Graph
-v2 có 839 entity và 1.171 relation, gồm 400 `REGULATES`. Audit xác nhận 0 dangling,
-0 self-loop, mapping phủ 100% và rebuild giữ nguyên byte/hash.
+Graph/Mapping v1–v3 và các config tương ứng được giữ làm bằng chứng so sánh của khóa
+luận, nhưng publisher source v1–v3 đã bị loại theo ADR-0018. Không dùng các config
+lịch sử đó để tạo lại Graph bằng CLI hiện hành. Graph v4.1 là kết quả cuối sau bước
+selective isolate cleanup; đường dẫn và hash của nó được khóa trong R2-v2.
 
 ## Graph traversal
 

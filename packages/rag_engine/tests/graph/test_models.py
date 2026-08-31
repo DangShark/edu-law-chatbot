@@ -20,7 +20,11 @@ from edu_law_rag.graph.models import (
     write_entity_graph,
 )
 
-FIXTURE = Path(__file__).parent / "fixtures/entity-graph-v1.json"
+FIXTURE = next(
+    parent / "fixtures/entity-graph-v1.json"
+    for parent in Path(__file__).resolve().parents
+    if (parent / "fixtures").is_dir()
+)
 
 
 def test_graph_fixture_loads_and_networkx_preserves_cycles() -> None:

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from edu_law_rag.entity_extraction import ExtractionNode
+from edu_law_rag.graph.entities.contracts import ExtractionNode
 from edu_law_rag.graph.entities.extraction import (
     ENTITY_EXTRACTION_PROMPT_VERSION_V4,
     ClosedEntityExtractionContext,
@@ -19,7 +19,9 @@ from edu_law_rag.graph.entities.extraction import (
 from edu_law_rag.graph.models import EntityType, ReviewStatus
 from edu_law_rag.providers.chat import ChatMessage
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 class FakeJsonProvider:

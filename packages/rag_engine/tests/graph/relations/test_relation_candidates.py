@@ -9,7 +9,9 @@ from edu_law_rag.graph.relations.runner import (
     RelationRunKind,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 def _relation(*, node_id: str, quote: str, confidence: float) -> GraphRelation:

@@ -11,7 +11,11 @@ from edu_law_rag.retrieval.hierarchical.graph_traversal import (
 )
 from pydantic import ValidationError
 
-FIXTURE = Path(__file__).parent / "fixtures/graph-traversal-adversarial-v1.json"
+FIXTURE = next(
+    parent / "fixtures/graph-traversal-adversarial-v1.json"
+    for parent in Path(__file__).resolve().parents
+    if (parent / "fixtures").is_dir()
+)
 
 
 def _config(*, max_hops: int = 2, max_nodes: int = 20) -> GraphTraversalConfig:

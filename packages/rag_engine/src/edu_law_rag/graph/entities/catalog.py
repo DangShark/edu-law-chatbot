@@ -7,9 +7,9 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from edu_law_rag.entity_candidates import EntityCandidateSet
 from edu_law_rag.graph.entities.candidates import ClosedEntityDispositionSet
 from edu_law_rag.graph.entities.canonicalization import CanonicalEntitySet
+from edu_law_rag.graph.entities.contracts import EntityCandidateSet
 from edu_law_rag.graph.entities.disposition_review import (
     DispositionReviewDecision,
     DispositionReviewManifest,

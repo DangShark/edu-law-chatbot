@@ -47,13 +47,6 @@ class ReviewStatus(StrEnum):
     REJECTED = "REJECTED"
 
 
-V1_RELATION_TYPES = (
-    RelationType.MAPPED_TO,
-    RelationType.DEFINED_IN,
-    RelationType.REFERS_TO,
-    RelationType.APPLIES_TO,
-    RelationType.SUPERSEDES,
-)
 V2_RELATION_TYPES = tuple(RelationType)
 
 
@@ -185,7 +178,6 @@ __all__ = [
     "RelationLayer",
     "ReviewStatus",
     "SupportingEvidence",
-    "V1_RELATION_TYPES",
     "V2_RELATION_TYPES",
     "VirtualRelationType",
     "is_traversable_relation",

@@ -19,17 +19,17 @@ from edu_law_rag.retrieval.contracts import (
     RetrievalTraceStep,
     Retriever,
 )
-from edu_law_rag.retrieval.standard.embeddings import FastEmbedDenseEncoder, FastEmbedSparseEncoder
 from edu_law_rag.retrieval.hierarchical.graph_traversal import GraphTraverser
 from edu_law_rag.retrieval.hierarchical.retriever import (
     HierarchicalRetriever,
     load_hierarchical_config,
     load_hierarchical_retriever,
 )
-from edu_law_rag.retrieval.standard.index import load_index_config
-from edu_law_rag.retrieval.ranking import reciprocal_rank_fusion, token_overlap_rerank
-from edu_law_rag.retrieval.standard.retriever import StandardRetriever
 from edu_law_rag.retrieval.hierarchical.tree_expansion import TreeExpander
+from edu_law_rag.retrieval.ranking import reciprocal_rank_fusion, token_overlap_rerank
+from edu_law_rag.retrieval.standard.embeddings import FastEmbedDenseEncoder, FastEmbedSparseEncoder
+from edu_law_rag.retrieval.standard.index import load_index_config
+from edu_law_rag.retrieval.standard.retriever import StandardRetriever
 from pydantic import Field, model_validator
 from qdrant_client import QdrantClient
 

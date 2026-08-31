@@ -7,16 +7,14 @@ from typing import Literal, Self
 import yaml
 from pydantic import Field, model_validator
 
-from edu_law_rag.entity_batch import GraphExtractionProvider
+from edu_law_rag.graph.entities.contracts import GraphExtractionProvider
 from edu_law_rag.graph.models import load_entity_graph
 from edu_law_rag.graph.relations.extraction import (
-    RELATION_EXTRACTION_PROMPT_VERSION,
     RELATION_EXTRACTION_PROMPT_VERSION_V2,
     RELATION_EXTRACTION_PROMPT_VERSION_V3,
     SUPPORTED_RELATION_EXTRACTION_PROMPT_VERSIONS,
     RelationExtractionContext,
     build_relation_repair_contexts,
-    load_relation_extraction_contexts,
     load_relation_extraction_contexts_v2,
 )
 from edu_law_rag.graph.relations.selective_repair import (
@@ -27,10 +25,9 @@ from edu_law_rag.retrieval.contracts import ContractModel
 
 
 class RelationExtractionBatchConfig(ContractModel):
-    schema_version: str = "1.0"
+    schema_version: Literal["2.0"] = "2.0"
     clean_tree_path: Path
-    entity_candidates_path: Path | None = None
-    canonical_entity_set_path: Path | None = None
+    canonical_entity_set_path: Path
     source_graph_path: Path | None = None
     source_context_batch_path: Path | None = None
     selective_repair_cases_path: Path | None = None
@@ -56,48 +53,32 @@ class RelationExtractionBatchConfig(ContractModel):
 
     @property
     def entity_source_path(self) -> Path:
-        if self.canonical_entity_set_path is not None:
-            return self.canonical_entity_set_path
-        if self.entity_candidates_path is None:
-            raise ValueError("relation extraction requires one entity source path")
-        return self.entity_candidates_path
+        return self.canonical_entity_set_path
 
     @model_validator(mode="after")
     def validate_versioned_source(self) -> Self:
-        has_candidates = self.entity_candidates_path is not None
-        has_canonical = self.canonical_entity_set_path is not None
-        if has_candidates == has_canonical:
-            raise ValueError("relation extraction requires exactly one entity source")
         if self.prompt_version not in SUPPORTED_RELATION_EXTRACTION_PROMPT_VERSIONS:
             raise ValueError("relation extraction prompt version is not supported")
-        if self.schema_version == "1.0":
-            if not has_candidates or self.prompt_version != RELATION_EXTRACTION_PROMPT_VERSION:
-                raise ValueError("relation extraction v1 requires candidate entities and v1 prompt")
-        elif self.schema_version == "2.0":
-            if not has_canonical or self.prompt_version not in {
-                RELATION_EXTRACTION_PROMPT_VERSION_V2,
-                RELATION_EXTRACTION_PROMPT_VERSION_V3,
-            }:
-                raise ValueError("relation extraction v2 requires canonical entities")
-            is_repair = self.prompt_version == RELATION_EXTRACTION_PROMPT_VERSION_V3
-            is_selective = self.repair_target_mode == "SELECTIVE_CASES"
-            has_repair_sources = self.source_graph_path is not None and (
-                (is_selective and self.selective_repair_cases_path is not None)
-                or (not is_selective and self.source_context_batch_path is not None)
-            )
-            if is_repair != has_repair_sources:
-                raise ValueError("relation repair prompt requires graph and source context batch")
-            if not is_repair and self.repair_target_mode != "ALL_GAPS":
-                raise ValueError("repair target mode requires relation repair sources")
-            if is_selective:
-                if self.source_context_batch_path is not None or self.full_report_path is None:
-                    raise ValueError(
-                        "selective relation repair requires cases and full report only"
-                    )
-            elif self.selective_repair_cases_path is not None:
-                raise ValueError("selective repair cases require SELECTIVE_CASES mode")
-        else:
-            raise ValueError("unsupported relation extraction schema version")
+        if self.prompt_version not in {
+            RELATION_EXTRACTION_PROMPT_VERSION_V2,
+            RELATION_EXTRACTION_PROMPT_VERSION_V3,
+        }:
+            raise ValueError("relation extraction requires the canonical entity pipeline")
+        is_repair = self.prompt_version == RELATION_EXTRACTION_PROMPT_VERSION_V3
+        is_selective = self.repair_target_mode == "SELECTIVE_CASES"
+        has_repair_sources = self.source_graph_path is not None and (
+            (is_selective and self.selective_repair_cases_path is not None)
+            or (not is_selective and self.source_context_batch_path is not None)
+        )
+        if is_repair != has_repair_sources:
+            raise ValueError("relation repair prompt requires graph and source context batch")
+        if not is_repair and self.repair_target_mode != "ALL_GAPS":
+            raise ValueError("repair target mode requires relation repair sources")
+        if is_selective:
+            if self.source_context_batch_path is not None or self.full_report_path is None:
+                raise ValueError("selective relation repair requires cases and full report only")
+        elif self.selective_repair_cases_path is not None:
+            raise ValueError("selective repair cases require SELECTIVE_CASES mode")
         return self
 
 
@@ -189,19 +170,12 @@ def prepare_relation_extraction_batch(
     entity_source_path = _resolve(config.entity_source_path, repository_root)
     if clean_tree_path != (repository_root / "data/processed/clean-tree.json").resolve():
         raise ValueError("relation extraction must use data/processed/clean-tree.json")
-    if config.schema_version == "1.0":
-        expected_source = (
-            repository_root / "data/graph_extraction/entity-candidates-v3.json"
-        ).resolve()
-        if entity_source_path != expected_source:
-            raise ValueError("relation extraction v1 must use the validated T25 candidates")
-    else:
-        allowed_sources = {
-            (repository_root / "data/graph_extraction/canonical-entities-v2.json").resolve(),
-            (repository_root / "data/graph_extraction/canonical-entities-v4.json").resolve(),
-        }
-        if entity_source_path not in allowed_sources:
-            raise ValueError("canonical relation extraction must use a reviewed v2 or v4 catalog")
+    allowed_sources = {
+        (repository_root / "data/graph_extraction/canonical-entities-v2.json").resolve(),
+        (repository_root / "data/graph_extraction/canonical-entities-v4.json").resolve(),
+    }
+    if entity_source_path not in allowed_sources:
+        raise ValueError("relation extraction must use a reviewed v2 or v4 canonical catalog")
 
     batch_path = _resolve(config.batch_path, repository_root)
     manifest_path = _resolve(config.manifest_path, repository_root)
@@ -271,7 +245,7 @@ def prepare_relation_extraction_batch(
                 )
             source_graph_sha256 = _sha256_file(source_graph_path)
             source_context_batch_sha256 = _sha256_file(source_context_batch_path)
-    elif config.schema_version == "2.0":
+    else:
         contexts = load_relation_extraction_contexts_v2(
             clean_tree_path=clean_tree_path,
             canonical_entity_set_path=entity_source_path,
@@ -283,12 +257,6 @@ def prepare_relation_extraction_batch(
             max_nodes_per_context=config.max_nodes_per_context,
             max_node_provision_product_per_context=(config.max_node_provision_product_per_context),
         )
-    else:
-        contexts = load_relation_extraction_contexts(
-            clean_tree_path=clean_tree_path,
-            entity_candidates_path=entity_source_path,
-            max_context_characters=config.max_context_characters,
-        )
     batch_content = (
         "\n".join(context.model_dump_json(by_alias=True) for context in contexts) + "\n"
     ).encode()
@@ -297,10 +265,7 @@ def prepare_relation_extraction_batch(
     manifest = RelationExtractionBatchManifest(
         schema_version=config.schema_version,
         clean_tree_sha256=_sha256_file(clean_tree_path),
-        entity_candidates_sha256=(entity_source_sha256 if config.schema_version == "1.0" else None),
-        canonical_entity_set_sha256=(
-            entity_source_sha256 if config.schema_version == "2.0" else None
-        ),
+        canonical_entity_set_sha256=entity_source_sha256,
         source_graph_sha256=source_graph_sha256,
         source_context_batch_sha256=source_context_batch_sha256,
         selective_repair_cases_sha256=selective_repair_cases_sha256,

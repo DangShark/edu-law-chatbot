@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
 import yaml
 from pydantic import Field, model_validator
 
+from edu_law_rag.graph.entities.contracts import GraphExtractionProvider
 from edu_law_rag.graph.entities.extraction import (
     ENTITY_EXTRACTION_PROMPT_VERSION_V4,
     ClosedEntityExtractionContext,
@@ -15,10 +15,6 @@ from edu_law_rag.graph.entities.extraction import (
     load_closed_entity_extraction_contexts,
 )
 from edu_law_rag.retrieval.contracts import ContractModel
-
-
-class GraphExtractionProviderV4(StrEnum):
-    FPT_MARKETPLACE = "FPT_MARKETPLACE"
 
 
 class ClosedEntityBatchConfig(ContractModel):
@@ -29,7 +25,7 @@ class ClosedEntityBatchConfig(ContractModel):
     manifest_path: Path
     smoke_report_path: Path
     smoke_context_ids: tuple[str, ...] = ()
-    provider: GraphExtractionProviderV4
+    provider: GraphExtractionProvider
     model: Literal["DeepSeek-V4-Flash"]
     prompt_version: Literal["entity-extraction-v4-closed-coverage-deepseek-json"]
     max_targets_per_context: int = Field(default=12, ge=1, le=24)
@@ -51,7 +47,7 @@ class ClosedEntityBatchManifest(ContractModel):
     canonical_entity_set_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     batch_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    provider: GraphExtractionProviderV4
+    provider: GraphExtractionProvider
     model: str = Field(min_length=1)
     prompt_version: str = Field(min_length=1)
     context_count: int = Field(ge=2)

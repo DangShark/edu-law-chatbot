@@ -3,16 +3,16 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from edu_law_rag.entity_candidates import (
-    ConsolidatedEntityCandidate,
-    EntityCandidateSet,
-)
 from edu_law_rag.graph.entities.candidates import (
     ClosedEntityDisposition,
     ClosedEntityDispositionSet,
 )
 from edu_law_rag.graph.entities.canonicalization import CanonicalEntitySet
 from edu_law_rag.graph.entities.catalog import build_entity_identity_source_v4
+from edu_law_rag.graph.entities.contracts import (
+    ConsolidatedEntityCandidate,
+    EntityCandidateSet,
+)
 from edu_law_rag.graph.entities.extraction import (
     EntityDispositionDecision,
     EntityExtractionPass,

@@ -12,8 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from pydantic.alias_generators import to_camel
 from yaml import safe_load
 
-from edu_law_rag.entity_candidates import EntityCandidateSet
 from edu_law_rag.graph.entities.candidates import ClosedEntityDispositionSet
+from edu_law_rag.graph.entities.contracts import EntityCandidateSet
 from edu_law_rag.graph.entities.extraction import (
     EntityDispositionDecision,
     EntityExtractionPass,

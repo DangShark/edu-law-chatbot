@@ -44,8 +44,12 @@ edu-law-chatbot/
 │   │   ├── src/edu_law_data/       # implementation
 │   │   └── tests/                  # unit/integration test của package
 │   ├── rag_engine/
-│   │   ├── src/edu_law_rag/        # retrieval contracts và RAG implementation
-│   │   └── tests/                  # contract/unit/integration tests
+│   │   ├── src/edu_law_rag/
+│   │   │   ├── providers/          # adapter LLM/provider, không chứa graph policy
+│   │   │   ├── retrieval/          # contract, source, ranking, Standard/Hierarchical
+│   │   │   ├── graph/              # entity, relation, review, publication, quality
+│   │   │   └── cli/                # main và đăng ký command theo capability
+│   │   └── tests/                  # phản chiếu providers/retrieval/graph/cli
 │   └── eval_harness/
 │       ├── src/edu_law_eval/       # evaluation schema và leakage validation
 │       └── tests/                  # schema/dataset tests
@@ -68,7 +72,10 @@ edu-law-chatbot/
 | Markdown, ảnh render, candidate chưa duyệt, audit manifest/report, review suggestions và human review | `data/interim_markdown/` |
 | Clean Tree/clean graph/mapping/manifest đã qua gate; isolate/ownership/selective-cleanup publication, quality, unresolved và topology/HTML nhiều lớp | `data/processed/`, `data/reports/` |
 | Standard/Hierarchical RAG config, R2 lock, index và report | `configs/retrieval/`, `data/indexes/`, `data/reports/` |
-| Retrieval/index/source/graph contracts, closed-coverage entity extraction v4, disposition adjudication, retention-aware identity catalog, workload-aware/selective relation extraction, isolate/ownership/selective cleanup publisher, mapping, quality audit, bounded traversal, Tree expansion, Hierarchical Retriever và trực quan hóa Full/Semantic/Grounding | `packages/rag_engine/` |
+| Provider adapter | `packages/rag_engine/src/edu_law_rag/providers/` |
+| Retrieval contract, ranking, source resolver, Standard và Hierarchical RAG | `packages/rag_engine/src/edu_law_rag/retrieval/` |
+| Entity/relation extraction, review, publication, mapping, quality và trực quan hóa | `packages/rag_engine/src/edu_law_rag/graph/` |
+| CLI wiring theo capability; không đặt business logic ở đây | `packages/rag_engine/src/edu_law_rag/cli/` |
 | Config, checkpoint, candidate/proposal/final review, canonical entity set và redirect của graph | `configs/graph/`, `data/graph_extraction/` |
 | Development evaluation, paired pilot, v4–v4.1 comparison và R2 lock verification | `packages/eval_harness/` |
 | Quyết định kiến trúc đã chấp thuận | `docs/decisions/` |

@@ -7,7 +7,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from edu_law_rag.entity_extraction import ExtractionNode
+from edu_law_rag.graph.entities.contracts import ExtractionNode
 from edu_law_rag.graph.models import V2_RELATION_TYPES, EntityGraph, EntityType
 from edu_law_rag.graph.relations.extraction import (
     RelationEntityRef,

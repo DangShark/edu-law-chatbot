@@ -1,17 +1,25 @@
 from __future__ import annotations
 
-import hashlib
-from pathlib import Path
+from enum import StrEnum
 from typing import Self
 
 from pydantic import Field, model_validator
 
-from edu_law_rag.entity_smoke import (
-    EntityExtractionRunKind,
-    EntityExtractionSmokeReport,
-)
 from edu_law_rag.graph.models import GraphEntity, ReviewStatus
 from edu_law_rag.retrieval.contracts import ContractModel
+
+
+class GraphExtractionProvider(StrEnum):
+    FPT_MARKETPLACE = "FPT_MARKETPLACE"
+
+
+class ExtractionNode(ContractModel):
+    node_id: str = Field(min_length=1)
+    node_type: str = Field(min_length=1)
+    hierarchy_path: tuple[str, ...] = Field(min_length=1)
+    normalized_text: str = Field(min_length=1, max_length=20_000)
+    page_start: int = Field(ge=1)
+    page_end: int = Field(ge=1)
 
 
 class ConsolidatedEntityCandidate(ContractModel):
@@ -56,29 +64,6 @@ class EntityCandidateSet(ContractModel):
         ):
             raise ValueError("candidate provenance does not match the candidate set")
         return self
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _write_candidate_set(path: Path, candidates: EntityCandidateSet) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = path.with_suffix(path.suffix + ".tmp")
-    temporary_path.write_text(
-        candidates.model_dump_json(indent=2, by_alias=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary_path.replace(path)
-
-
-def _assert_output_path(path: Path, repository_root: Path) -> None:
-    approved_roots = (
-        (repository_root / "data/graph_extraction").resolve(),
-        (repository_root / "tmp").resolve(),
-    )
-    if not any(path.is_relative_to(root) for root in approved_roots):
-        raise ValueError("entity candidates must use an approved artifact directory")
 
 
 def consolidate_entity_occurrences(
@@ -127,55 +112,10 @@ def consolidate_entity_occurrences(
     )
 
 
-def build_entity_candidate_set(
-    *,
-    extraction_report_path: Path,
-    output_path: Path,
-    repository_root: Path,
-) -> EntityCandidateSet:
-    repository_root = repository_root.resolve()
-    extraction_report_path = extraction_report_path.resolve()
-    output_path = output_path.resolve()
-    _assert_output_path(output_path, repository_root)
-    if output_path == extraction_report_path:
-        raise ValueError("entity candidate output cannot overwrite the extraction report")
-    report = EntityExtractionSmokeReport.model_validate_json(
-        extraction_report_path.read_text(encoding="utf-8")
-    )
-    if (
-        report.run_kind is not EntityExtractionRunKind.FULL
-        or not report.completed
-        or report.failed_context_count
-    ):
-        raise ValueError("candidate consolidation requires a completed full extraction")
-
-    by_entity_id: dict[str, list[tuple[str, GraphEntity]]] = {}
-    raw_candidate_count = 0
-    for result in report.results:
-        raw_candidate_count += len(result.entities)
-        for entity in result.entities:
-            by_entity_id.setdefault(entity.entity_id, []).append((result.context_id, entity))
-    consolidated = tuple(
-        consolidate_entity_occurrences(by_entity_id[entity_id])
-        for entity_id in sorted(by_entity_id)
-    )
-    candidate_set = EntityCandidateSet(
-        clean_tree_sha256=report.clean_tree_sha256,
-        extraction_report_sha256=_sha256(extraction_report_path),
-        model_name=report.model_name,
-        prompt_version=report.prompt_version,
-        source_context_count=len(report.target_context_ids),
-        raw_candidate_count=raw_candidate_count,
-        candidate_count=len(consolidated),
-        candidates=consolidated,
-    )
-    _write_candidate_set(output_path, candidate_set)
-    return candidate_set
-
-
 __all__ = [
     "ConsolidatedEntityCandidate",
     "EntityCandidateSet",
-    "build_entity_candidate_set",
+    "ExtractionNode",
+    "GraphExtractionProvider",
     "consolidate_entity_occurrences",
 ]

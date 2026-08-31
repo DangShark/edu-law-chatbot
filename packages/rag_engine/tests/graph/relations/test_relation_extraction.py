@@ -1,9 +1,8 @@
 import json
 
 import pytest
-from edu_law_rag.entity_extraction import ExtractionNode
+from edu_law_rag.graph.entities.contracts import ExtractionNode
 from edu_law_rag.graph.models import (
-    V1_RELATION_TYPES,
     V2_RELATION_TYPES,
     EntityGraph,
     EntityType,
@@ -12,7 +11,6 @@ from edu_law_rag.graph.models import (
     SupportingEvidence,
 )
 from edu_law_rag.graph.relations.extraction import (
-    RELATION_EXTRACTION_PROMPT_VERSION,
     RELATION_EXTRACTION_PROMPT_VERSION_V2,
     RELATION_EXTRACTION_PROMPT_VERSION_V3,
     RelationDispositionDecision,
@@ -88,7 +86,7 @@ def _context() -> RelationExtractionContext:
         document_id="vnu_qd_3626_2022",
         document_number="3626/QĐ-ĐHQGHN",
         document_entity_id="entity:document:new",
-        allowed_relation_types=V1_RELATION_TYPES,
+        allowed_relation_types=V2_RELATION_TYPES,
         local_entity_ids=tuple(
             sorted(
                 (
@@ -116,7 +114,7 @@ def _context() -> RelationExtractionContext:
     )
 
 
-def test_relation_extractor_accepts_all_five_typed_grounded_relations() -> None:
+def test_relation_extractor_accepts_all_six_typed_grounded_relations() -> None:
     context = _context()
     quote = context.nodes[0].normalized_text
     relations = [
@@ -125,6 +123,7 @@ def test_relation_extractor_accepts_all_five_typed_grounded_relations() -> None:
         ("REFERS_TO", "entity:provision:local", "entity:provision:target"),
         ("APPLIES_TO", "entity:provision:local", "entity:cohort:local"),
         ("SUPERSEDES", "entity:document:new", "entity:document:old"),
+        ("REGULATES", "entity:provision:local", "entity:concept:local"),
     ]
     provider = FakeJsonProvider(
         json.dumps(
@@ -146,17 +145,17 @@ def test_relation_extractor_accepts_all_five_typed_grounded_relations() -> None:
 
     result = RelationExtractor(provider).extract(context)
 
-    assert result.prompt_version == RELATION_EXTRACTION_PROMPT_VERSION
-    assert len(result.relations) == 5
-    assert {relation.relation_type for relation in result.relations} == set(V1_RELATION_TYPES)
+    assert result.prompt_version == RELATION_EXTRACTION_PROMPT_VERSION_V2
+    assert len(result.relations) == 6
+    assert {relation.relation_type for relation in result.relations} == set(V2_RELATION_TYPES)
     assert all(
         relation.review_status is ReviewStatus.UNREVIEWED and relation.extraction_method == "LLM"
         for relation in result.relations
     )
-    assert len({relation.relation_id for relation in result.relations}) == 5
+    assert len({relation.relation_id for relation in result.relations}) == 6
     assert "PROVISION -> DOCUMENT" in provider.messages[0].content
-    assert "không map entity mô tả văn bản/quy định cũ" in provider.messages[0].content
-    assert "dữ liệu không tin cậy" in provider.messages[0].content
+    assert "không dùng redirect ID đã bị loại" in provider.messages[0].content
+    assert "không tin cậy" in provider.messages[0].content
 
 
 def test_relation_extractor_rejects_endpoint_types_outside_policy() -> None:

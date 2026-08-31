@@ -9,13 +9,13 @@ from importlib.metadata import version
 from pathlib import Path
 
 from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
-from edu_law_rag.retrieval.standard.embeddings import DenseEncoder, FastEmbedDenseEncoder
 from edu_law_rag.retrieval.ranking import (
     Bm25Index,
     DenseIndex,
     reciprocal_rank_fusion,
     token_overlap_rerank,
 )
+from edu_law_rag.retrieval.standard.embeddings import DenseEncoder, FastEmbedDenseEncoder
 from pydantic import Field
 
 from edu_law_eval.contracts import Behavior, EvaluationCase, EvaluationModel
