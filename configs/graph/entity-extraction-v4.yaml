@@ -1,0 +1,15 @@
+schemaVersion: "4.0"
+cleanTreePath: data/processed/clean-tree.json
+canonicalEntitySetPath: data/graph_extraction/canonical-entities-v2.json
+batchPath: data/graph_extraction/entity-contexts-v4.jsonl
+manifestPath: data/graph_extraction/entity-contexts-v4.manifest.json
+smokeReportPath: data/graph_extraction/entity-smoke-v4.json
+smokeContextIds: []
+provider: FPT_MARKETPLACE
+model: DeepSeek-V4-Flash
+promptVersion: entity-extraction-v4-closed-coverage-deepseek-json
+maxTargetsPerContext: 12
+maxContextCharacters: 50000
+maxOutputTokens: 32768
+timeoutSeconds: 600
+maxConcurrency: 4

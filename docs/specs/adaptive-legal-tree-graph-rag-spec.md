@@ -6,8 +6,8 @@
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.9.1 |
-| Ngày cập nhật | 2026-08-23 |
+| Phiên bản | 0.14.0 |
+| Ngày cập nhật | 2026-08-30 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
 | ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |
@@ -17,8 +17,16 @@
 | ADR thứ tự retrieval/benchmark | `docs/decisions/0005-uu-tien-retrieval-graph-truoc-benchmark-day-du.md` |
 | ADR model rotation khi audit | `docs/decisions/0006-cho-phep-luan-chuyen-model-khi-resume-qwen-audit.md` |
 | ADR LLM extraction graph | `docs/decisions/0007-dung-llm-tao-toan-bo-candidate-entity-relation.md` |
+| ADR Standard RAG | `docs/decisions/0008-khoa-standard-rag-hybrid-tren-article-chunk.md` |
 | ADR provider graph extraction | `docs/decisions/0009-dung-deepseek-v4-flash-qua-fpt-cho-graph-extraction.md` |
 | ADR ngữ nghĩa relation/ngân sách T26 | `docs/decisions/0010-khoa-ngu-nghia-relation-va-ngan-sach-context-t26.md` |
+| ADR review/publish graph | `docs/decisions/0011-khoa-review-gate-va-publish-clean-graph-t27.md` |
+| ADR Hierarchical RAG/R2 | `docs/decisions/0012-khoa-hierarchical-rag-va-checkpoint-r2.md` |
+| ADR ontology/quality Graph v2 | `docs/decisions/0013-cai-thien-ontology-va-chat-luong-tree-graph-v2.md` |
+| ADR coverage repair/Graph v3 | `docs/decisions/0014-sua-coverage-va-xuat-ban-graph-v3.md` |
+| ADR closed coverage/Graph v4 | `docs/decisions/0015-closed-coverage-entity-extraction-va-graph-v4.md` |
+| ADR publication Graph v4/retrieval so sánh | `docs/decisions/0016-khoa-publication-graph-v4-va-retrieval-so-sanh.md` |
+| ADR selective isolate cleanup/Graph v4.1 | `docs/decisions/0017-xu-ly-chon-loc-full-isolate-va-publish-graph-v4-1.md` |
 
 Tài liệu này là nguồn sự thật về yêu cầu sản phẩm và thiết kế thực nghiệm. Khi
 implementation, kế hoạch hoặc README mâu thuẫn với tài liệu này, phải cập nhật
@@ -289,7 +297,7 @@ boundary được triển khai bằng Pydantic trong `edu_law_data.schemas`.
 |---|---|
 | INDEX-001 | Cây chỉ được tạo từ clean node hợp lệ và phải từ chối cycle, orphan, duplicate ID, sai thứ tự. |
 | INDEX-002 | Entity graph MVP chỉ kích hoạt `DOCUMENT`, `PROVISION`, `LEGAL_CONCEPT`, `COHORT_PERIOD`; `ORGANIZATION` để sau MVP. |
-| INDEX-003 | Relation MVP chỉ gồm `MAPPED_TO`, `DEFINED_IN`, `REFERS_TO`, `APPLIES_TO`, `SUPERSEDES`; `AMENDS` và `EXCEPTION_TO` để sau MVP. |
+| INDEX-003 | Graph v2 gồm sáu relation vật lý `MAPPED_TO`, `DEFINED_IN`, `REFERS_TO`, `APPLIES_TO`, `SUPERSEDES`, `REGULATES`; `AMENDS`, `EXCEPTION_TO`, mention, co-occurrence và similarity edge nằm ngoài phạm vi. |
 | INDEX-004 | Mỗi relation dùng retrieval phải có supporting tree node ID hoặc trạng thái unresolved/rejected. |
 | INDEX-005 | Traversal mặc định bỏ qua relation unresolved/rejected. |
 | INDEX-006 | Graph JSON có schema/version và nạp được bằng NetworkX. |
@@ -302,20 +310,41 @@ boundary được triển khai bằng Pydantic trong `edu_law_data.schemas`.
 | INDEX-013 | Lượt LLM phản biện chỉ tạo proposal và phải phủ chính xác toàn bộ candidate, có checkpoint/failure report; final review cần reviewer xác nhận và mọi override phải khóa bằng hash proposal. |
 | INDEX-014 | Graph builder phải kiểm hash clean Tree/candidate/review, kiểm evidence nguyên văn và endpoint; chỉ publish candidate `APPROVED`, loại relation có endpoint không được duyệt và xuất unresolved report. |
 | INDEX-015 | Clean graph, entity–tree mapping, unresolved report và build manifest phải tái lập theo byte/hash; manifest ghi đúng ba logical document và hash toàn bộ input/output. |
+| INDEX-016 | `REGULATES` có hướng `PROVISION → LEGAL_CONCEPT` và chỉ hợp lệ khi evidence trực tiếp đặt ra quyền, nghĩa vụ, điều kiện, ngưỡng, thủ tục, thời hạn, cách tính hoặc hệ quả pháp lý; cùng xuất hiện/chủ đề/tương tự không đủ. |
+| INDEX-017 | Full view gồm sáu relation vật lý; semantic view loại `MAPPED_TO`; grounding view bổ sung `SUPPORTED_BY` suy từ mapping. `SUPPORTED_BY` không được persist như relation pháp lý, không dùng traversal và không tính vào semantic metrics. |
+| INDEX-018 | Entity đồng nghĩa chỉ được merge vào existing canonical ID qua redirect đã review, có evidence/provenance/hash và không cycle/dangling; không dùng `SAME_AS`. Alias mơ hồ phải tạo ambiguity/suppress decision, không tie-break theo thứ tự ID. |
+| INDEX-019 | Mỗi active entity v2 là `SEMANTIC_CONNECTED` hoặc `RETRIEVAL_ONLY`; item đã hợp nhất/loại ghi `MERGED`/`REJECTED` ngoài active graph. `RETRIEVAL_ONLY` chỉ resolve về Tree evidence, không mở rộng bằng cạnh cấu trúc. |
+| INDEX-020 | Quality audit hash-bound phải tách Tree orphan/isolate, full/semantic isolate/component, grounding/mapping integrity và alias collision; không xem Tree leaf là isolate. |
+| INDEX-021 | Lượt relation v2 phải để LLM sinh lại candidate của đủ sáu relation từ canonical entity set; validator không được tự tạo hoặc vá cạnh. `REGULATES` phải đạt precision review phân tầng tối thiểu 95% trước publish. |
+| INDEX-022 | Coverage repair phải tạo đúng một disposition cho mỗi audit target: `PROPOSED_RELATION`, `NO_VALID_RELATION` hoặc `ENTITY_REVIEW`; relation đề xuất phải chạm target và chỉ dùng canonical endpoint trong context. |
+| INDEX-023 | Mỗi active `PROVISION` phải có đúng một `MAPPED_TO` tới `DOCUMENT` cùng logical source; thiếu, nhiều hoặc lệch document phải chặn publication và quality audit. |
+| INDEX-024 | Graph v3 là additive repair của Graph v2: giữ nguyên entity/relation đã publish, chỉ thêm candidate repair `APPROVED`, giữ relation bị bác trong unresolved và khóa hash toàn bộ nguồn repair. |
+| INDEX-025 | HTML topology phải chuyển được `FULL`/`SEMANTIC`/`GROUNDING`, hiển thị participation/redirect; `PARENT_OF` và `SUPPORTED_BY` là cạnh ảo provenance, không persist/traversal/semantic metric. |
+| INDEX-026 | Entity Extraction v4 chạy hai pass `PROVISION` và `CONCEPT`; mỗi target Tree node phải có đúng một closed disposition, không giới hạn coverage bằng số entity tối đa trên Điều. |
+| INDEX-027 | Graph v4 được rebuild từ canonical entity v4 và relation đã review; Graph v3 là baseline bất biến, mapping/manifest/report v4 phải sinh đồng bộ. |
+| INDEX-028 | Isolate v4 phải được phân loại có chọn lọc; publication yêu cầu `unclassifiedIsolateCount = 0`, không yêu cầu tổng isolate bằng 0 và không dùng cạnh yếu để làm đẹp topology. |
+| INDEX-029 | Relation v4 được phép partition một Điều tại biên pháp lý để đáp ứng giới hạn provider, nhưng union các part phải phủ đúng toàn bộ node/local entity của context gốc. Catalog mỗi part chỉ gồm ba `DOCUMENT`, local entity và `PROVISION` được dẫn chiếu trực tiếp; rule không được sinh relation. Manifest phải khóa các ngưỡng workload và full extraction chỉ được consolidate khi đủ target, 0 failure. |
+| INDEX-030 | Graph v4 final chỉ được publish khi mọi active `PROVISION` có đúng một `MAPPED_TO` tới `DOCUMENT` cùng nguồn. Ownership gap phải qua LLM candidate, second-pass review và hash-bound publisher; rule không được tự sinh cạnh. |
+| INDEX-031 | Isolate đã được final là `JUSTIFIED_RETRIEVAL_ONLY` được giữ để resolve về Tree evidence nhưng không được semantic traversal. Publication yêu cầu không còn isolate chưa phân loại hoặc endpoint thiếu, không yêu cầu tổng isolate bằng 0. |
+| INDEX-032 | Final retrieval chỉ áp dụng document-coverage policy khi câu hỏi nêu trực tiếp ít nhất hai năm thuộc corpus; policy giữ evidence đại diện cho các năm được hỏi, không kích hoạt cho câu hỏi thường và không thay thế Clarification cho thời điểm mơ hồ. |
+| INDEX-033 | Full isolate cuối được tái phân xử bằng đúng một hành động `KEEP_RETRIEVAL_ONLY`, `MERGE`, `RETIRE_NOISE` hoặc `ADD_APPROVED_RELATION`. Cleanup plan phải phủ chính xác isolate nguồn và khóa hash; relation mới bắt buộc do LLM sinh và qua second-pass review. Relation bị bác không được phục hồi để làm đẹp topology; publisher phải sinh đồng bộ Graph, mapping, redirect, manifest rồi chạy lại quality và paired pilot. |
 
-Hướng cạnh và kiểu endpoint của năm relation, chiến lược một Điều/context, catalog
-tham chiếu cùng logical document, ngân sách 450.000 ký tự/16.384 output token/600
-giây và evidence quote nguyên văn tối đa 2.000 ký tự tuân theo ADR-0010. Dung lượng
-500K context/200K output của model là trần năng lực, không phải ngân sách mặc định
-cho mỗi request. Candidate hợp nhất vẫn `UNREVIEWED`; sample review không đồng nghĩa
-phê duyệt toàn bộ tập. Review gate và quy trình publish clean graph tuân theo
-ADR-0011. Candidate artifact gốc tiếp tục giữ `UNREVIEWED`; chỉ bản sao đã được
-duyệt trong clean graph mang `APPROVED`.
+Hướng cạnh và kiểu endpoint của năm relation v1, catalog tham chiếu cùng logical
+document, ngân sách context/output/timeout và evidence quote nguyên văn tối đa
+2.000 ký tự tuân theo ADR-0010. Riêng Relation v4, ADR-0015 thay chiến lược một
+Điều/context bằng partition bảo toàn coverage và catalog reference-aware để giảm
+workload/gateway timeout; đây không phải quyền cho rule tự sinh candidate.
+ADR-0013 bổ sung `REGULATES` và phân lớp Graph v2 nhưng không nới các giới hạn
+grounding/context này. Dung lượng 500K context/200K output của model là trần năng
+lực, không phải ngân sách mặc định cho mỗi request. Candidate hợp nhất vẫn
+`UNREVIEWED`; sample review không đồng nghĩa phê duyệt toàn bộ tập. Review gate và
+quy trình publish clean graph tuân theo ADR-0011. Candidate artifact gốc tiếp tục
+giữ `UNREVIEWED`; chỉ bản sao đã được duyệt trong clean graph mang `APPROVED`.
 
 Cây chỉ lưu cạnh vật lý `CONTAINS`. `PARENT`, `CHILDREN` và `SIBLINGS` là toán
 tử suy ra từ `parent_id`/`order`; `REFERENCED_NODES` duyệt relation `REFERS_TO`
 trong graph. Các cấp hierarchy không xuất hiện trong nguồn được bỏ qua, không tạo
-node giả. Entity/relation tuân theo ADR-0003; audit ca đáng ngờ trước khi publish
+node giả. Entity/relation v2 tuân theo ADR-0013; audit ca đáng ngờ trước khi publish
 tuân theo ADR-0004.
 
 MVP dùng graph JSON/NetworkX, không bắt buộc Neo4j. Traversal mặc định một hop,
@@ -352,13 +381,18 @@ reranker. Cấu hình khóa nằm tại `configs/retrieval/standard-v1.yaml`.
 | RET-HIER-006 | Candidate graph/tree được hợp nhất với dense/lexical trước final rerank. |
 | RET-HIER-007 | Context cuối sắp theo văn bản/cấu trúc, không chỉ theo score. |
 | RET-HIER-008 | Trace giải thích entity, relation, mapping và tree operator tạo từng node. |
+| RET-HIER-009 | Traversal v2 mặc định chỉ dùng `DEFINED_IN`, `REFERS_TO`, `APPLIES_TO`, `SUPERSEDES`, `REGULATES`; `MAPPED_TO` chỉ phục vụ ownership/filter/trace và `SUPPORTED_BY` chỉ phục vụ grounding. |
+| RET-HIER-010 | Resolver v2 phải áp dụng canonical redirect và trả ambiguity trace cho alias nhiều nghĩa; không nhận endpoint `MERGED`/`REJECTED`. |
 
 Theo ADR-0012, cấu hình R2 dùng pool Standard 10 candidate, weighted RRF
 Standard/Graph/Tree `1,0/2,0/0,5`, token-overlap `0,15`, graph tối đa 1 hop/20
 entity và Tree expansion tối đa 20 node. Candidate được chọn theo relevance trước
 khi sắp context theo văn bản/cấu trúc. Pilot/evaluator phải tách relevance MRR khỏi
 structural-context MRR, chỉ chấp nhận split `DEVELOPMENT` và khóa hash của mọi input
-hành vi trong `configs/retrieval/r2-lock-v1.json`.
+hành vi trong `configs/retrieval/r2-lock-v1.json`. Đây là baseline v1 và đã bị vô
+hiệu làm configuration lock cho benchmark từ khi schema/implementation Graph v2
+được đưa vào repository. Paired pilot và `r2-lock-v2` phải được review/khóa theo
+ADR-0013 trước T15–T18.
 
 ### 7.6 Hợp đồng retrieval
 
@@ -460,7 +494,11 @@ prompt hoặc secret.
 - Trước pilot retrieval phải có evaluation schema/leakage validator và development
   set nhỏ khoảng 20–30 câu; không cần hoàn thành benchmark 150 câu ở thời điểm này.
 - Standard RAG được khóa trước Hierarchical RAG; content representation và
-  retrieval/graph config được khóa tại R2 trước khi biên soạn benchmark đầy đủ.
+  retrieval/graph config v2 phải được khóa tại R2-v2 trước khi biên soạn benchmark
+  đầy đủ. R2-v1 chỉ là baseline lịch sử để paired comparison.
+- Khóa kỹ thuật R2-v2 mang trạng thái `READY_FOR_USER_APPROVAL` cho tới khi người
+  thực hiện phê duyệt. Chỉ sau phê duyệt mới chuyển sang benchmark test-only và
+  cấm tune graph/retrieval/query policy bằng output benchmark.
 - Benchmark test được khóa bằng manifest/hash trước đánh giá cuối.
 - Không dùng câu benchmark để tune prompt, retrieval hoặc query analyzer.
 - Mỗi câu answerable phải có reference answer và required/acceptable node IDs đã

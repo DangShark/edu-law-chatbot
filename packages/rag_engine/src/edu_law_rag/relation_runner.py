@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol, Self
@@ -19,7 +20,7 @@ from edu_law_rag.relation_batch import (
     load_relation_batch_config,
 )
 from edu_law_rag.relation_extraction import (
-    RELATION_EXTRACTION_PROMPT_VERSION,
+    SUPPORTED_RELATION_EXTRACTION_PROMPT_VERSIONS,
     RelationExtractionContext,
     RelationExtractionResponseError,
     RelationExtractionResult,
@@ -59,12 +60,14 @@ class RelationFailure(ContractModel):
 class RelationExtractionReport(ContractModel):
     schema_version: str = "1.0"
     clean_tree_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    entity_candidates_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    entity_candidates_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    canonical_entity_set_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     batch_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     manifest_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     model_name: str = Field(min_length=1)
     prompt_version: str = Field(min_length=1)
+    selective_repair: bool | None = None
     run_kind: RelationRunKind
     target_context_ids: tuple[str, ...] = Field(min_length=1)
     seed_context_ids: tuple[str, ...] = ()
@@ -73,6 +76,13 @@ class RelationExtractionReport(ContractModel):
     completed: bool
     results: tuple[RelationExtractionResult, ...] = ()
     failures: tuple[RelationFailure, ...] = ()
+
+    @property
+    def entity_source_sha256(self) -> str:
+        value = self.canonical_entity_set_sha256 or self.entity_candidates_sha256
+        if value is None:
+            raise ValueError("relation report requires one entity source hash")
+        return value
 
     @property
     def processed_context_count(self) -> int:
@@ -88,7 +98,24 @@ class RelationExtractionReport(ContractModel):
 
     @model_validator(mode="after")
     def validate_coverage_and_provenance(self) -> Self:
-        expected_minimum = 5 if self.run_kind is RelationRunKind.SMOKE else 6
+        has_candidates = self.entity_candidates_sha256 is not None
+        has_canonical = self.canonical_entity_set_sha256 is not None
+        if has_candidates == has_canonical:
+            raise ValueError("relation report requires exactly one entity source hash")
+        if self.schema_version == "1.0" and not has_candidates:
+            raise ValueError("relation report v1 requires entityCandidatesSha256")
+        if self.schema_version == "2.0" and not has_canonical:
+            raise ValueError("relation report v2 requires canonicalEntitySetSha256")
+        is_selective = self.selective_repair is True or (
+            self.selective_repair is None
+            and all(
+                context_id.startswith("relation-repair-selective:")
+                for context_id in self.target_context_ids
+            )
+        )
+        expected_minimum = (
+            5 if self.run_kind is RelationRunKind.SMOKE else (1 if is_selective else 6)
+        )
         if len(self.target_context_ids) < expected_minimum:
             raise ValueError("relation report has too few target contexts for its run kind")
         if self.run_kind is RelationRunKind.SMOKE and len(self.target_context_ids) != 5:
@@ -99,9 +126,7 @@ class RelationExtractionReport(ContractModel):
             raise ValueError("seed contexts must be a stable target prefix")
         result_ids = [result.context_id for result in self.results]
         failure_ids = [failure.context_id for failure in self.failures]
-        if len(result_ids) != len(set(result_ids)) or len(failure_ids) != len(
-            set(failure_ids)
-        ):
+        if len(result_ids) != len(set(result_ids)) or len(failure_ids) != len(set(failure_ids)):
             raise ValueError("relation report contains duplicate processed contexts")
         if set(result_ids).intersection(failure_ids):
             raise ValueError("a relation context cannot have both result and failure")
@@ -110,16 +135,12 @@ class RelationExtractionReport(ContractModel):
         if self.failed_context_count != len(self.failures):
             raise ValueError("failedContextCount does not match failures")
         processed_ids = {*result_ids, *failure_ids}
-        expected_ids = set(self.target_context_ids[: self.processed_context_count])
-        if processed_ids != expected_ids:
-            raise ValueError("relation report is not a stable target prefix")
-        if self.completed != (
-            self.processed_context_count == len(self.target_context_ids)
-        ):
+        if not processed_ids.issubset(self.target_context_ids):
+            raise ValueError("relation report references a context outside its targets")
+        if self.completed != (self.processed_context_count == len(self.target_context_ids)):
             raise ValueError("completed does not match relation target coverage")
         if any(
-            result.model_name != self.model_name
-            or result.prompt_version != self.prompt_version
+            result.model_name != self.model_name or result.prompt_version != self.prompt_version
             for result in self.results
         ):
             raise ValueError("relation result provenance does not match the run")
@@ -173,9 +194,7 @@ def run_relation_extraction_full(
     manifest_path = _resolve(config.manifest_path, repository_root)
     smoke_path = _resolve(config.smoke_report_path, repository_root)
     manifest = _load_manifest(manifest_path)
-    smoke = RelationExtractionReport.model_validate_json(
-        smoke_path.read_text(encoding="utf-8")
-    )
+    smoke = RelationExtractionReport.model_validate_json(smoke_path.read_text(encoding="utf-8"))
     if (
         smoke.run_kind is not RelationRunKind.SMOKE
         or not smoke.completed
@@ -212,6 +231,31 @@ def run_relation_extraction_full(
     )
 
 
+def run_selective_relation_extraction(
+    *,
+    config_path: Path,
+    repository_root: Path,
+    extractor: RelationCandidateExtractor,
+    limit: int | None = None,
+) -> RelationExtractionReport:
+    repository_root = repository_root.resolve()
+    config_path = _resolve(config_path, repository_root)
+    config = load_relation_batch_config(config_path)
+    if config.repair_target_mode != "SELECTIVE_CASES" or config.full_report_path is None:
+        raise ValueError("selective relation extraction requires SELECTIVE_CASES config")
+    contexts = _load_contexts(_resolve(config.batch_path, repository_root))
+    target_context_ids = tuple(context.context_id for context in contexts)
+    return _run_targets(
+        config_path=config_path,
+        repository_root=repository_root,
+        extractor=extractor,
+        target_context_ids=target_context_ids,
+        report_path=config.full_report_path,
+        run_kind=RelationRunKind.FULL,
+        limit=limit,
+    )
+
+
 def retry_relation_extraction_failures(
     *,
     config_path: Path,
@@ -224,23 +268,36 @@ def retry_relation_extraction_failures(
     repository_root = repository_root.resolve()
     config_path = _resolve(config_path, repository_root)
     config = load_relation_batch_config(config_path)
+    if config.repair_target_mode == "SELECTIVE_CASES":
+        if config.full_report_path is None:
+            raise ValueError("selective relation retry requires a full report path")
+        report_path = _resolve(config.full_report_path, repository_root)
+        manifest = _load_manifest(_resolve(config.manifest_path, repository_root))
+        current = RelationExtractionReport.model_validate_json(
+            report_path.read_text(encoding="utf-8")
+        )
+        if current.run_kind is not RelationRunKind.FULL:
+            raise ValueError("selective relation retry requires a full report")
+        return _retry_report_failures(
+            current=current,
+            report_path=report_path,
+            config_path=config_path,
+            repository_root=repository_root,
+            manifest=manifest,
+            extractor=extractor,
+            limit=limit,
+        )
     if config.smoke_report_path is None:
         raise ValueError("relation retry requires a smoke report path")
     batch_path = _resolve(config.batch_path, repository_root)
     manifest_path = _resolve(config.manifest_path, repository_root)
     smoke_report_path = _resolve(config.smoke_report_path, repository_root)
-    full_report_path = _resolve(
-        _full_report_path(config.smoke_report_path), repository_root
-    )
+    full_report_path = _resolve(_full_report_path(config.smoke_report_path), repository_root)
     report_path = full_report_path if full_report_path.exists() else smoke_report_path
     manifest = _load_manifest(manifest_path)
-    current = RelationExtractionReport.model_validate_json(
-        report_path.read_text(encoding="utf-8")
-    )
+    current = RelationExtractionReport.model_validate_json(report_path.read_text(encoding="utf-8"))
     expected_kind = (
-        RelationRunKind.FULL
-        if report_path == full_report_path
-        else RelationRunKind.SMOKE
+        RelationRunKind.FULL if report_path == full_report_path else RelationRunKind.SMOKE
     )
     if current.run_kind is not expected_kind or not _report_matches_manifest(
         current,
@@ -250,9 +307,61 @@ def retry_relation_extraction_failures(
         batch_path=batch_path,
     ):
         raise ValueError("existing relation report is incompatible with retry")
-    contexts_by_id = {
-        context.context_id: context for context in _load_contexts(batch_path)
-    }
+    return _retry_report_failures(
+        current=current,
+        report_path=report_path,
+        config_path=config_path,
+        repository_root=repository_root,
+        manifest=manifest,
+        extractor=extractor,
+        limit=limit,
+    )
+
+
+def _retry_report_failures(
+    *,
+    current: RelationExtractionReport,
+    report_path: Path,
+    config_path: Path,
+    repository_root: Path,
+    manifest: RelationExtractionBatchManifest,
+    extractor: RelationCandidateExtractor,
+    limit: int | None,
+) -> RelationExtractionReport:
+    config = load_relation_batch_config(config_path)
+    batch_path = _resolve(config.batch_path, repository_root)
+    manifest_path = _resolve(config.manifest_path, repository_root)
+    _assert_manifest_inputs(
+        manifest,
+        config_path=config_path,
+        batch_path=batch_path,
+        clean_tree_path=_resolve(config.clean_tree_path, repository_root),
+        entity_candidates_path=_resolve(config.entity_source_path, repository_root),
+        source_graph_path=(
+            _resolve(config.source_graph_path, repository_root)
+            if config.source_graph_path is not None
+            else None
+        ),
+        source_context_batch_path=(
+            _resolve(config.source_context_batch_path, repository_root)
+            if config.source_context_batch_path is not None
+            else None
+        ),
+        selective_repair_cases_path=(
+            _resolve(config.selective_repair_cases_path, repository_root)
+            if config.selective_repair_cases_path is not None
+            else None
+        ),
+    )
+    if not _report_matches_manifest(
+        current,
+        manifest=manifest,
+        manifest_path=manifest_path,
+        config_path=config_path,
+        batch_path=batch_path,
+    ):
+        raise ValueError("existing relation report is incompatible with retry")
+    contexts_by_id = {context.context_id: context for context in _load_contexts(batch_path)}
     failures_to_retry = current.failures[:limit] if limit else current.failures
     results = list(current.results)
     failures_by_id = {failure.context_id: failure for failure in current.failures}
@@ -313,7 +422,22 @@ def _run_targets(
         config_path=config_path,
         batch_path=batch_path,
         clean_tree_path=_resolve(config.clean_tree_path, repository_root),
-        entity_candidates_path=_resolve(config.entity_candidates_path, repository_root),
+        entity_candidates_path=_resolve(config.entity_source_path, repository_root),
+        source_graph_path=(
+            _resolve(config.source_graph_path, repository_root)
+            if config.source_graph_path is not None
+            else None
+        ),
+        source_context_batch_path=(
+            _resolve(config.source_context_batch_path, repository_root)
+            if config.source_context_batch_path is not None
+            else None
+        ),
+        selective_repair_cases_path=(
+            _resolve(config.selective_repair_cases_path, repository_root)
+            if config.selective_repair_cases_path is not None
+            else None
+        ),
     )
     contexts = _load_contexts(batch_path)
     contexts_by_id = {context.context_id: context for context in contexts}
@@ -355,34 +479,75 @@ def _run_targets(
         failures=failures,
     )
     _write_report(report_path, current)
-    remaining = target_context_ids[current.processed_context_count :]
+    processed_ids = {
+        *(result.context_id for result in current.results),
+        *(failure.context_id for failure in current.failures),
+    }
+    remaining = tuple(
+        context_id for context_id in target_context_ids if context_id not in processed_ids
+    )
     if limit is not None:
         remaining = remaining[:limit]
-    result_items = list(results)
-    failure_items = list(failures)
-    for context_id in remaining:
-        result, failure, stop = _attempt(
-            extractor=extractor,
-            context=contexts_by_id[context_id],
-            model_name=manifest.model,
-        )
+    results_by_id = {result.context_id: result for result in results}
+    failures_by_id = {failure.context_id: failure for failure in failures}
+
+    def record(
+        context_id: str,
+        result: RelationExtractionResult | None,
+        failure: RelationFailure | None,
+    ) -> None:
+        nonlocal current
         if result is not None:
             _assert_result_provenance(result, context_id, manifest)
-            result_items.append(result)
+            results_by_id[context_id] = result
+            failures_by_id.pop(context_id, None)
         elif failure is not None:
-            failure_items.append(failure)
+            failures_by_id[context_id] = failure
         current = _new_report(
             manifest=manifest,
             manifest_sha256=manifest_sha256,
             target_context_ids=target_context_ids,
             run_kind=run_kind,
             seed_context_ids=seed_context_ids,
-            results=tuple(result_items),
-            failures=tuple(failure_items),
+            results=tuple(
+                results_by_id[target_id]
+                for target_id in target_context_ids
+                if target_id in results_by_id
+            ),
+            failures=tuple(
+                failures_by_id[target_id]
+                for target_id in target_context_ids
+                if target_id in failures_by_id
+            ),
         )
         _write_report(report_path, current)
-        if stop:
-            break
+
+    if config.max_concurrency == 1:
+        for context_id in remaining:
+            result, failure, stop = _attempt(
+                extractor=extractor,
+                context=contexts_by_id[context_id],
+                model_name=manifest.model,
+            )
+            record(context_id, result, failure)
+            if stop:
+                break
+        return current
+
+    with ThreadPoolExecutor(max_workers=config.max_concurrency) as executor:
+        futures = {
+            executor.submit(
+                _attempt,
+                extractor=extractor,
+                context=contexts_by_id[context_id],
+                model_name=manifest.model,
+            ): context_id
+            for context_id in remaining
+        }
+        for future in as_completed(futures):
+            context_id = futures[future]
+            result, failure, _ = future.result()
+            record(context_id, result, failure)
     return current
 
 
@@ -395,27 +560,39 @@ def _attempt(
     try:
         return extractor.extract(context), None, False
     except RelationExtractionResponseError as exc:
-        return None, _failure(
-            context,
-            model_name,
-            RelationFailureCode.INVALID_MODEL_OUTPUT,
-            validation_code=exc.code,
-            validation_diagnostic=exc.diagnostic,
-        ), False
+        return (
+            None,
+            _failure(
+                context,
+                model_name,
+                RelationFailureCode.INVALID_MODEL_OUTPUT,
+                validation_code=exc.code,
+                validation_diagnostic=exc.diagnostic,
+            ),
+            False,
+        )
     except ProviderRateLimitError as exc:
-        return None, _failure(
-            context,
-            model_name,
-            RelationFailureCode.PROVIDER_RATE_LIMIT,
-            http_status=exc.status_code,
-        ), True
+        return (
+            None,
+            _failure(
+                context,
+                model_name,
+                RelationFailureCode.PROVIDER_RATE_LIMIT,
+                http_status=exc.status_code,
+            ),
+            True,
+        )
     except ProviderRequestError as exc:
-        return None, _failure(
-            context,
-            model_name,
-            RelationFailureCode.PROVIDER_REQUEST,
-            http_status=exc.status_code,
-        ), True
+        return (
+            None,
+            _failure(
+                context,
+                model_name,
+                RelationFailureCode.PROVIDER_REQUEST,
+                http_status=exc.status_code,
+            ),
+            False,
+        )
     except ProviderResponseError as exc:
         code = {
             ProviderResponseCode.INVALID_ENVELOPE: RelationFailureCode.PROVIDER_INVALID_ENVELOPE,
@@ -455,13 +632,16 @@ def _new_report(
     failures: tuple[RelationFailure, ...],
 ) -> RelationExtractionReport:
     return RelationExtractionReport(
+        schema_version=manifest.schema_version,
         clean_tree_sha256=manifest.clean_tree_sha256,
         entity_candidates_sha256=manifest.entity_candidates_sha256,
+        canonical_entity_set_sha256=manifest.canonical_entity_set_sha256,
         config_sha256=manifest.config_sha256,
         batch_sha256=manifest.batch_sha256,
         manifest_sha256=manifest_sha256,
         model_name=manifest.model,
         prompt_version=manifest.prompt_version,
+        selective_repair=(manifest.repair_target_mode == "SELECTIVE_CASES"),
         run_kind=run_kind,
         target_context_ids=target_context_ids,
         seed_context_ids=seed_context_ids,
@@ -480,13 +660,36 @@ def _assert_manifest_inputs(
     batch_path: Path,
     clean_tree_path: Path,
     entity_candidates_path: Path,
+    source_graph_path: Path | None,
+    source_context_batch_path: Path | None,
+    selective_repair_cases_path: Path | None,
 ) -> None:
     if (
         manifest.clean_tree_sha256 != _sha256(clean_tree_path)
-        or manifest.entity_candidates_sha256 != _sha256(entity_candidates_path)
+        or manifest.entity_source_sha256 != _sha256(entity_candidates_path)
         or manifest.config_sha256 != _sha256(config_path)
         or manifest.batch_sha256 != _sha256(batch_path)
-        or manifest.prompt_version != RELATION_EXTRACTION_PROMPT_VERSION
+        or manifest.prompt_version not in SUPPORTED_RELATION_EXTRACTION_PROMPT_VERSIONS
+        or (
+            manifest.source_graph_sha256
+            != (_sha256(source_graph_path) if source_graph_path is not None else None)
+        )
+        or (
+            manifest.source_context_batch_sha256
+            != (
+                _sha256(source_context_batch_path)
+                if source_context_batch_path is not None
+                else None
+            )
+        )
+        or (
+            manifest.selective_repair_cases_sha256
+            != (
+                _sha256(selective_repair_cases_path)
+                if selective_repair_cases_path is not None
+                else None
+            )
+        )
     ):
         raise ValueError("relation extraction inputs do not match the prepared manifest")
 
@@ -501,7 +704,7 @@ def _report_matches_manifest(
 ) -> bool:
     return (
         report.clean_tree_sha256 == manifest.clean_tree_sha256
-        and report.entity_candidates_sha256 == manifest.entity_candidates_sha256
+        and report.entity_source_sha256 == manifest.entity_source_sha256
         and report.config_sha256 == _sha256(config_path)
         and report.batch_sha256 == _sha256(batch_path)
         and report.manifest_sha256 == _sha256(manifest_path)
@@ -524,9 +727,7 @@ def _assert_result_provenance(
 
 
 def _load_manifest(path: Path) -> RelationExtractionBatchManifest:
-    return RelationExtractionBatchManifest.model_validate_json(
-        path.read_text(encoding="utf-8")
-    )
+    return RelationExtractionBatchManifest.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def _load_contexts(path: Path) -> tuple[RelationExtractionContext, ...]:
@@ -538,11 +739,14 @@ def _load_contexts(path: Path) -> tuple[RelationExtractionContext, ...]:
 
 
 def _full_report_path(smoke_path: Path) -> Path:
-    if not smoke_path.name.startswith("relation-smoke-"):
-        raise ValueError("relation smoke filename must start with relation-smoke-")
-    return smoke_path.with_name(
-        smoke_path.name.replace("relation-smoke-", "relation-full-", 1)
+    prefixes = (
+        ("relation-smoke-", "relation-full-"),
+        ("relation-repair-smoke-", "relation-repair-full-"),
     )
+    for smoke_prefix, full_prefix in prefixes:
+        if smoke_path.name.startswith(smoke_prefix):
+            return smoke_path.with_name(smoke_path.name.replace(smoke_prefix, full_prefix, 1))
+    raise ValueError("unsupported relation smoke report filename")
 
 
 def _resolve(path: Path, repository_root: Path) -> Path:
@@ -566,7 +770,8 @@ def _write_report(path: Path, report: RelationExtractionReport) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_suffix(path.suffix + ".tmp")
     temporary_path.write_text(
-        report.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
+        report.model_dump_json(indent=2, by_alias=True, exclude_none=True) + "\n",
+        encoding="utf-8",
     )
     temporary_path.replace(path)
 
@@ -580,4 +785,5 @@ __all__ = [
     "retry_relation_extraction_failures",
     "run_relation_extraction_full",
     "run_relation_extraction_smoke",
+    "run_selective_relation_extraction",
 ]

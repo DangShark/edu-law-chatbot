@@ -24,12 +24,63 @@ class RelationType(StrEnum):
     REFERS_TO = "REFERS_TO"
     APPLIES_TO = "APPLIES_TO"
     SUPERSEDES = "SUPERSEDES"
+    REGULATES = "REGULATES"
+
+
+class RelationLayer(StrEnum):
+    STRUCTURAL = "STRUCTURAL"
+    SEMANTIC = "SEMANTIC"
+
+
+class VirtualRelationType(StrEnum):
+    SUPPORTED_BY = "SUPPORTED_BY"
+
+
+class EntityParticipationStatus(StrEnum):
+    SEMANTIC_CONNECTED = "SEMANTIC_CONNECTED"
+    RETRIEVAL_ONLY = "RETRIEVAL_ONLY"
 
 
 class ReviewStatus(StrEnum):
     UNREVIEWED = "UNREVIEWED"
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
+
+
+V1_RELATION_TYPES = (
+    RelationType.MAPPED_TO,
+    RelationType.DEFINED_IN,
+    RelationType.REFERS_TO,
+    RelationType.APPLIES_TO,
+    RelationType.SUPERSEDES,
+)
+V2_RELATION_TYPES = tuple(RelationType)
+
+
+_RELATION_ENDPOINT_TYPES: dict[RelationType, tuple[EntityType, EntityType]] = {
+    RelationType.MAPPED_TO: (EntityType.PROVISION, EntityType.DOCUMENT),
+    RelationType.DEFINED_IN: (EntityType.LEGAL_CONCEPT, EntityType.PROVISION),
+    RelationType.REFERS_TO: (EntityType.PROVISION, EntityType.PROVISION),
+    RelationType.APPLIES_TO: (EntityType.PROVISION, EntityType.COHORT_PERIOD),
+    RelationType.SUPERSEDES: (EntityType.DOCUMENT, EntityType.DOCUMENT),
+    RelationType.REGULATES: (EntityType.PROVISION, EntityType.LEGAL_CONCEPT),
+}
+
+
+def relation_endpoint_types(
+    relation_type: RelationType,
+) -> tuple[EntityType, EntityType]:
+    return _RELATION_ENDPOINT_TYPES[relation_type]
+
+
+def relation_layer(relation_type: RelationType) -> RelationLayer:
+    if relation_type is RelationType.MAPPED_TO:
+        return RelationLayer.STRUCTURAL
+    return RelationLayer.SEMANTIC
+
+
+def is_traversable_relation(relation_type: RelationType) -> bool:
+    return relation_layer(relation_type) is RelationLayer.SEMANTIC
 
 
 class SupportingEvidence(ContractModel):
@@ -45,6 +96,7 @@ class GraphEntity(ContractModel):
     evidence: tuple[SupportingEvidence, ...] = Field(min_length=1)
     confidence: float = Field(ge=0, le=1)
     review_status: ReviewStatus = ReviewStatus.UNREVIEWED
+    participation_status: EntityParticipationStatus | None = None
     extraction_method: Literal["LLM"] = "LLM"
     model_name: str = Field(min_length=1)
     prompt_version: str = Field(min_length=1)
@@ -125,13 +177,21 @@ def load_entity_graph(path: Path) -> EntityGraph:
 
 __all__ = [
     "EntityGraph",
+    "EntityParticipationStatus",
     "EntityType",
     "GraphEntity",
     "GraphRelation",
     "RelationType",
+    "RelationLayer",
     "ReviewStatus",
     "SupportingEvidence",
+    "V1_RELATION_TYPES",
+    "V2_RELATION_TYPES",
+    "VirtualRelationType",
+    "is_traversable_relation",
     "load_entity_graph",
+    "relation_endpoint_types",
+    "relation_layer",
     "to_networkx",
     "write_entity_graph",
 ]

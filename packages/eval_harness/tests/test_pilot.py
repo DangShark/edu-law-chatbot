@@ -56,6 +56,4 @@ def test_pilot_can_require_a_hybrid_dense_lexical_variant() -> None:
     )
 
     assert select_variant(results) == "article_only_lexical"
-    assert select_variant(results, required_name_fragment="hybrid") == (
-        "article_only_hybrid_rrf"
-    )
+    assert select_variant(results, required_name_fragment="hybrid") == ("article_only_hybrid_rrf")

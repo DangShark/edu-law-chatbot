@@ -84,13 +84,9 @@ class EntityExtractionSmokeReport(ContractModel):
 
     @model_validator(mode="after")
     def validate_coverage_and_provenance(self) -> Self:
-        if self.run_kind is EntityExtractionRunKind.SMOKE and len(
-            self.target_context_ids
-        ) != 5:
+        if self.run_kind is EntityExtractionRunKind.SMOKE and len(self.target_context_ids) != 5:
             raise ValueError("smoke report requires exactly five target context IDs")
-        if self.run_kind is EntityExtractionRunKind.FULL and len(
-            self.target_context_ids
-        ) <= 5:
+        if self.run_kind is EntityExtractionRunKind.FULL and len(self.target_context_ids) <= 5:
             raise ValueError("full report requires more than five target context IDs")
         if len(self.target_context_ids) != len(set(self.target_context_ids)):
             raise ValueError("smoke report contains duplicate target context IDs")
@@ -100,9 +96,7 @@ class EntityExtractionSmokeReport(ContractModel):
             raise ValueError("seed contexts must be a stable target prefix")
         result_ids = [result.context_id for result in self.results]
         failure_ids = [failure.context_id for failure in self.failures]
-        if len(result_ids) != len(set(result_ids)) or len(failure_ids) != len(
-            set(failure_ids)
-        ):
+        if len(result_ids) != len(set(result_ids)) or len(failure_ids) != len(set(failure_ids)):
             raise ValueError("smoke report contains duplicate processed context IDs")
         if set(result_ids).intersection(failure_ids):
             raise ValueError("a smoke context cannot have both result and failure")
@@ -114,13 +108,10 @@ class EntityExtractionSmokeReport(ContractModel):
         expected_prefix = set(self.target_context_ids[: self.processed_context_count])
         if processed_ids != expected_prefix:
             raise ValueError("smoke report is not a stable target prefix")
-        if self.completed != (
-            self.processed_context_count == len(self.target_context_ids)
-        ):
+        if self.completed != (self.processed_context_count == len(self.target_context_ids)):
             raise ValueError("completed does not match smoke target coverage")
         if any(
-            result.model_name != self.model_name
-            or result.prompt_version != self.prompt_version
+            result.model_name != self.model_name or result.prompt_version != self.prompt_version
             for result in self.results
         ):
             raise ValueError("smoke result provenance does not match the run")
@@ -147,27 +138,35 @@ def _attempt_extraction(
         code = EntitySmokeFailureCode.INVALID_MODEL_OUTPUT
     except ProviderRateLimitError:
         code = EntitySmokeFailureCode.PROVIDER_RATE_LIMIT
-        return None, EntitySmokeFailure(
-            context_id=context.context_id, model_name=model_name, error_code=code
-        ), True
+        return (
+            None,
+            EntitySmokeFailure(
+                context_id=context.context_id, model_name=model_name, error_code=code
+            ),
+            True,
+        )
     except ProviderRequestError:
         code = EntitySmokeFailureCode.PROVIDER_REQUEST
-        return None, EntitySmokeFailure(
-            context_id=context.context_id, model_name=model_name, error_code=code
-        ), True
+        return (
+            None,
+            EntitySmokeFailure(
+                context_id=context.context_id, model_name=model_name, error_code=code
+            ),
+            True,
+        )
     except ProviderResponseError as exc:
         code = {
             ProviderResponseCode.INVALID_ENVELOPE: (
                 EntitySmokeFailureCode.PROVIDER_INVALID_ENVELOPE
             ),
-            ProviderResponseCode.EMPTY_CONTENT: (
-                EntitySmokeFailureCode.PROVIDER_EMPTY_CONTENT
-            ),
+            ProviderResponseCode.EMPTY_CONTENT: (EntitySmokeFailureCode.PROVIDER_EMPTY_CONTENT),
             ProviderResponseCode.TRUNCATED: EntitySmokeFailureCode.PROVIDER_TRUNCATED,
         }[exc.code]
-    return None, EntitySmokeFailure(
-        context_id=context.context_id, model_name=model_name, error_code=code
-    ), False
+    return (
+        None,
+        EntitySmokeFailure(context_id=context.context_id, model_name=model_name, error_code=code),
+        False,
+    )
 
 
 def _sha256(path: Path) -> str:
@@ -387,9 +386,7 @@ def retry_entity_extraction_failures(
         raise ValueError("failure retry requires a smoke report path")
     batch_path = _resolve(config.batch_path, repository_root)
     manifest_path = _resolve(config.manifest_path, repository_root)
-    full_report_path = _resolve(
-        _derive_full_report_path(config.smoke_report_path), repository_root
-    )
+    full_report_path = _resolve(_derive_full_report_path(config.smoke_report_path), repository_root)
     _assert_artifact_path(full_report_path, repository_root)
     manifest = EntityExtractionBatchManifest.model_validate_json(
         manifest_path.read_text(encoding="utf-8")
@@ -475,9 +472,7 @@ def run_entity_extraction_full(
     manifest = EntityExtractionBatchManifest.model_validate_json(
         manifest_path.read_text(encoding="utf-8")
     )
-    smoke = EntityExtractionSmokeReport.model_validate_json(
-        smoke_path.read_text(encoding="utf-8")
-    )
+    smoke = EntityExtractionSmokeReport.model_validate_json(smoke_path.read_text(encoding="utf-8"))
     if (
         smoke.run_kind is not EntityExtractionRunKind.SMOKE
         or not smoke.completed

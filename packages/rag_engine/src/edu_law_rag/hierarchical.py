@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable
@@ -19,7 +20,14 @@ from edu_law_rag.contracts import (
     RetrievalTraceStep,
     Retriever,
 )
-from edu_law_rag.graph import EntityGraph, EntityType, ReviewStatus, load_entity_graph
+from edu_law_rag.entity_canonicalization import EntityRedirectMap
+from edu_law_rag.graph import (
+    EntityGraph,
+    EntityType,
+    GraphEntity,
+    ReviewStatus,
+    load_entity_graph,
+)
 from edu_law_rag.graph_traversal import (
     GraphTraversalResult,
     GraphTraverser,
@@ -27,7 +35,12 @@ from edu_law_rag.graph_traversal import (
     load_graph_traverser,
 )
 from edu_law_rag.indexing import load_index_config
-from edu_law_rag.ranking import reciprocal_rank_fusion, token_overlap_rerank, tokenize
+from edu_law_rag.ranking import (
+    FusedHit,
+    reciprocal_rank_fusion,
+    token_overlap_rerank,
+    tokenize,
+)
 from edu_law_rag.tree_expansion import (
     TreeExpander,
     TreeExpansionResult,
@@ -67,6 +80,7 @@ class EntityResolutionMatch(ContractModel):
     matched_phrase: str = Field(min_length=1)
     method: EntityResolutionMethod
     score: float = Field(gt=0, le=2)
+    ambiguity_entity_ids: tuple[str, ...] = ()
 
 
 class HierarchicalRetrievalConfig(ContractModel):
@@ -74,6 +88,7 @@ class HierarchicalRetrievalConfig(ContractModel):
     clean_tree_path: Path
     graph_path: Path
     mapping_path: Path
+    entity_redirects_path: Path | None = None
     traversal_config_path: Path
     tree_expansion_config_path: Path
     standard_config_path: Path
@@ -93,6 +108,7 @@ class HierarchicalRetrievalConfig(ContractModel):
             self.clean_tree_path,
             self.graph_path,
             self.mapping_path,
+            *((self.entity_redirects_path,) if self.entity_redirects_path else ()),
             self.traversal_config_path,
             self.tree_expansion_config_path,
             self.standard_config_path,
@@ -101,6 +117,14 @@ class HierarchicalRetrievalConfig(ContractModel):
             raise ValueError("hierarchical retrieval paths must be repository-relative")
         if len(self.tree_operators) != len(set(self.tree_operators)):
             raise ValueError("treeOperators must not contain duplicates")
+        if self.schema_version == "1.0":
+            if self.entity_redirects_path is not None:
+                raise ValueError("hierarchical v1 must not use entity redirects")
+        elif self.schema_version == "2.0":
+            if self.entity_redirects_path is None:
+                raise ValueError("hierarchical v2 requires entity redirects")
+        else:
+            raise ValueError("hierarchical retrieval schema version is not supported")
         return self
 
 
@@ -108,15 +132,122 @@ def _normalize(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
+_PROVISION_HEADING_PREFIX = re.compile(
+    r"^(?:(?:điểm|khoản)\s+\S+\s+)*điều\s+\d+\s*(?:[-–:]\s*)?",
+    flags=re.IGNORECASE,
+)
+
+
+def _resolver_phrases(entity: GraphEntity) -> tuple[str, ...]:
+    phrases = [entity.canonical_name, *entity.aliases]
+    if entity.entity_type is EntityType.PROVISION:
+        heading = _PROVISION_HEADING_PREFIX.sub("", entity.canonical_name, count=1)
+        heading = re.split(r"\s+[-–]\s+", heading, maxsplit=1)[0].strip()
+        if len(tokenize(heading)) >= 2:
+            phrases.append(heading)
+    return tuple(dict.fromkeys(phrase for phrase in phrases if phrase.strip()))
+
+
+_LOCKED_CORPUS_YEARS = frozenset({"2010", "2014", "2022"})
+
+
+def _document_year(document_id: str) -> str | None:
+    match = re.search(r"_(\d{4})$", document_id)
+    return match.group(1) if match is not None else None
+
+
+def _select_comparative_document_coverage(
+    question: str,
+    candidates: tuple[FusedHit, ...],
+    units_by_id: dict[str, ContentUnit],
+    *,
+    limit: int,
+) -> tuple[FusedHit, ...]:
+    explicit_years = tuple(
+        dict.fromkeys(
+            year for year in re.findall(r"\b\d{4}\b", question) if year in _LOCKED_CORPUS_YEARS
+        )
+    )
+    if len(explicit_years) < 2 or limit < len(explicit_years):
+        return candidates[:limit]
+    selected_indices = list(range(min(limit, len(candidates))))
+
+    def year_at(index: int) -> str | None:
+        return _document_year(units_by_id[candidates[index].node_id].document_id)
+
+    for missing_year in (
+        year
+        for year in explicit_years
+        if year not in {year_at(index) for index in selected_indices}
+    ):
+        replacements = tuple(
+            index
+            for index in range(len(candidates))
+            if year_at(index) == missing_year and index not in selected_indices
+        )
+        replacement_index = next(
+            (index for index in replacements if "STANDARD" in candidates[index].methods),
+            replacements[0] if replacements else None,
+        )
+        if replacement_index is None:
+            continue
+        selected_years = [year_at(index) for index in selected_indices]
+        removable_positions = tuple(
+            position
+            for position in range(len(selected_indices))
+            if selected_years[position] not in explicit_years
+            or selected_years.count(selected_years[position]) > 1
+        )
+        removable_position = (
+            max(
+                removable_positions,
+                key=lambda position: (
+                    selected_years[position] not in explicit_years,
+                    selected_years.count(selected_years[position]),
+                    position,
+                ),
+            )
+            if removable_positions
+            else None
+        )
+        if removable_position is not None:
+            selected_indices[removable_position] = replacement_index
+    return tuple(candidates[index] for index in sorted(selected_indices))
+
+
 class EntityAliasResolver:
     """Resolve reviewed graph entities without another model or network call."""
 
-    def __init__(self, graph: EntityGraph) -> None:
+    def __init__(
+        self,
+        graph: EntityGraph,
+        *,
+        redirect_map: EntityRedirectMap | None = None,
+    ) -> None:
         self._entities = tuple(
-            entity
-            for entity in graph.entities
-            if entity.review_status is ReviewStatus.APPROVED
+            entity for entity in graph.entities if entity.review_status is ReviewStatus.APPROVED
         )
+        active_ids = {entity.entity_id for entity in self._entities}
+        redirects = {
+            redirect.source_entity_id: redirect.target_entity_id
+            for redirect in (redirect_map.redirects if redirect_map is not None else ())
+        }
+        if set(redirects) & active_ids:
+            raise ValueError("redirect source entities must not remain active")
+        if any(target not in active_ids or target in redirects for target in redirects.values()):
+            raise ValueError("redirect targets must be active canonical entities")
+        self._active_ids = frozenset(active_ids)
+        self._redirects = redirects
+        self._phrases_by_entity = {
+            entity.entity_id: _resolver_phrases(entity) for entity in self._entities
+        }
+        owners_by_phrase: dict[str, set[str]] = {}
+        for entity in self._entities:
+            for phrase in self._phrases_by_entity[entity.entity_id]:
+                owners_by_phrase.setdefault(_normalize(phrase), set()).add(entity.entity_id)
+        self._owners_by_phrase = {
+            phrase: frozenset(owner_ids) for phrase, owner_ids in owners_by_phrase.items()
+        }
 
     def resolve(self, question: str, *, limit: int) -> tuple[EntityResolutionMatch, ...]:
         if limit < 1:
@@ -126,7 +257,7 @@ class EntityAliasResolver:
         question_variants = self._question_variants(normalized_question)
         best_by_entity: dict[str, EntityResolutionMatch] = {}
         for entity in self._entities:
-            for phrase in (entity.canonical_name, *entity.aliases):
+            for phrase in self._phrases_by_entity[entity.entity_id]:
                 phrase_tokens = set(tokenize(phrase))
                 if not phrase_tokens:
                     continue
@@ -134,9 +265,7 @@ class EntityAliasResolver:
                 if normalized_phrase in normalized_question:
                     score = min(2.0, 1.0 + len(phrase_tokens) / 100)
                     method = EntityResolutionMethod.ALIAS_EXACT
-                elif any(
-                    normalized_phrase in variant for variant in question_variants[1:]
-                ):
+                elif any(normalized_phrase in variant for variant in question_variants[1:]):
                     score = min(2.0, 0.95 + len(phrase_tokens) / 100)
                     method = EntityResolutionMethod.REGULATORY_EQUIVALENCE
                 else:
@@ -164,16 +293,48 @@ class EntityAliasResolver:
             EntityType.PROVISION: 2,
             EntityType.DOCUMENT: 3,
         }
-        return tuple(
-            sorted(
-                best_by_entity.values(),
-                key=lambda item: (
-                    -item.score,
-                    type_order[item.entity_type],
-                    item.entity_id,
-                ),
-            )[:limit]
+        ranked = sorted(
+            best_by_entity.values(),
+            key=lambda item: (
+                -item.score,
+                type_order[item.entity_type],
+                item.entity_id,
+            ),
         )
+        selected: list[EntityResolutionMatch] = []
+        handled_ambiguous_phrases: set[str] = set()
+        for candidate in ranked:
+            phrase = _normalize(candidate.matched_phrase)
+            owners = self._owners_by_phrase.get(phrase, frozenset())
+            if len(owners) < 2:
+                if len(selected) < limit:
+                    selected.append(candidate)
+                continue
+            if phrase in handled_ambiguous_phrases:
+                continue
+            handled_ambiguous_phrases.add(phrase)
+            group = [
+                match
+                for match in ranked
+                if _normalize(match.matched_phrase) == phrase and match.entity_id in owners
+            ]
+            if {match.entity_id for match in group} != owners:
+                continue
+            if len(selected) + len(group) <= limit:
+                ambiguity_ids = tuple(sorted(owners))
+                selected.extend(
+                    match.model_copy(update={"ambiguity_entity_ids": ambiguity_ids})
+                    for match in group
+                )
+        return tuple(selected)
+
+    def canonicalize_entity_ids(self, entity_ids: tuple[str, ...]) -> tuple[str, ...]:
+        canonical: list[str] = []
+        for entity_id in entity_ids:
+            target_id = self._redirects.get(entity_id, entity_id)
+            if target_id in self._active_ids and target_id not in canonical:
+                canonical.append(target_id)
+        return tuple(canonical)
 
     @staticmethod
     def _question_variants(normalized_question: str) -> tuple[str, ...]:
@@ -206,9 +367,7 @@ class HierarchicalRetriever:
         self._resolver = entity_resolver
         self._config = config
         self._units = {unit.node_id: unit for unit in content_units}
-        self._positions = {
-            unit.node_id: position for position, unit in enumerate(content_units)
-        }
+        self._positions = {unit.node_id: position for position, unit in enumerate(content_units)}
 
     def has_supporting_tree_node(self, node_id: str) -> bool:
         return node_id in self._units
@@ -227,15 +386,17 @@ class HierarchicalRetriever:
         standard_by_id = {item.node_id: item for item in standard}
         standard_ids = tuple(standard_by_id)
 
-        resolution = self._resolver.resolve(
-            request.question, limit=self._config.entity_seed_limit
+        resolution = self._resolver.resolve(request.question, limit=self._config.entity_seed_limit)
+        mapped_seeds = (
+            self._tree.mapped_entity_ids(
+                tuple(node_id for node_id in standard_ids if self._is_tree_node(node_id)),
+                limit=self._config.entity_seed_limit,
+            )
+            if standard_ids
+            else ()
         )
-        mapped_seeds = self._tree.mapped_entity_ids(
-            tuple(node_id for node_id in standard_ids if self._is_tree_node(node_id)),
-            limit=self._config.entity_seed_limit,
-        ) if standard_ids else ()
-        seed_entity_ids = self._unique(
-            (*(match.entity_id for match in resolution), *mapped_seeds)
+        seed_entity_ids = self._resolver.canonicalize_entity_ids(
+            self._unique((*(match.entity_id for match in resolution), *mapped_seeds))
         )[: self._config.entity_seed_limit]
 
         graph_result: GraphTraversalResult | None = None
@@ -243,9 +404,7 @@ class HierarchicalRetriever:
             graph_result = self._graph.traverse(seed_entity_ids)
         graph_nodes, graph_trace = self._map_graph_hits(graph_result, resolution)
 
-        tree_sources = self._unique((*standard_ids, *graph_nodes))[
-            : self._config.tree_source_limit
-        ]
+        tree_sources = self._unique((*standard_ids, *graph_nodes))[: self._config.tree_source_limit]
         tree_nodes: tuple[str, ...] = ()
         tree_trace: dict[str, tuple[RetrievalTraceStep, ...]] = {}
         if tree_sources:
@@ -268,12 +427,18 @@ class HierarchicalRetriever:
             },
             limit=self._config.final_candidate_limit,
         )
-        reranked = token_overlap_rerank(
+        reranked_pool = token_overlap_rerank(
             request.question,
             fused,
             tuple(self._units.values()),
-            limit=min(request.top_k, self._config.final_candidate_limit),
+            limit=self._config.final_candidate_limit,
             overlap_weight=self._config.token_overlap_weight,
+        )
+        reranked = _select_comparative_document_coverage(
+            request.question,
+            reranked_pool,
+            self._units,
+            limit=min(request.top_k, self._config.final_candidate_limit),
         )
         graph_rank = {node_id: rank for rank, node_id in enumerate(graph_nodes, 1)}
         tree_rank = {node_id: rank for rank, node_id in enumerate(tree_nodes, 1)}
@@ -320,15 +485,13 @@ class HierarchicalRetriever:
                     ordered.append(node_id)
                 if hit.path:
                     relation_ids = ",".join(step.relation_id for step in hit.path)
+                    relation_types = ",".join(step.relation_type.value for step in hit.path)
                     evidence_ids = ",".join(
-                        self._unique(
-                            node
-                            for step in hit.path
-                            for node in step.supporting_node_ids
-                        )
+                        self._unique(node for step in hit.path for node in step.supporting_node_ids)
                     )
                     reason = (
                         f"entityId={hit.entity_id}; relationPath={relation_ids}; "
+                        f"relationTypes={relation_types}; "
                         f"mappedNode={raw_node_id}; supportingNodeIds={evidence_ids}; "
                         f"{bound}"
                     )
@@ -336,9 +499,14 @@ class HierarchicalRetriever:
                     match = resolution_by_id.get(hit.entity_id)
                     matched = match.matched_phrase if match is not None else "STANDARD_MAPPING"
                     method = match.method.value if match is not None else "STANDARD_MAPPING"
+                    ambiguity = (
+                        ",".join(match.ambiguity_entity_ids)
+                        if match is not None and match.ambiguity_entity_ids
+                        else "NONE"
+                    )
                     reason = (
                         f"entityId={hit.entity_id}; resolutionMethod={method}; "
-                        f"matched={matched}; "
+                        f"matched={matched}; ambiguityEntityIds={ambiguity}; "
                         f"mappedNode={raw_node_id}; {bound}"
                     )
                 step = RetrievalTraceStep(
@@ -514,9 +682,7 @@ def load_hierarchical_retriever(
     traversal_config = load_graph_traversal_config(
         _resolve(repository_root, config.traversal_config_path)
     )
-    standard_config = load_index_config(
-        _resolve(repository_root, config.standard_config_path)
-    )
+    standard_config = load_index_config(_resolve(repository_root, config.standard_config_path))
     if (
         tree_config.clean_tree_path != config.clean_tree_path
         or tree_config.graph_path != config.graph_path
@@ -526,6 +692,13 @@ def load_hierarchical_retriever(
     ):
         raise ValueError("hierarchical component configs reference different artifacts")
     graph = load_entity_graph(graph_path)
+    redirect_map = (
+        EntityRedirectMap.model_validate_json(
+            _resolve(repository_root, config.entity_redirects_path).read_text(encoding="utf-8")
+        )
+        if config.entity_redirects_path is not None
+        else None
+    )
     tree_expander = load_tree_expander(
         repository_root=repository_root,
         config_path=config.tree_expansion_config_path,
@@ -539,7 +712,7 @@ def load_hierarchical_retriever(
         standard_retriever=standard_retriever,
         graph_traverser=graph_traverser,
         tree_expander=tree_expander,
-        entity_resolver=EntityAliasResolver(graph),
+        entity_resolver=EntityAliasResolver(graph, redirect_map=redirect_map),
         content_units=units,
         config=config,
     )

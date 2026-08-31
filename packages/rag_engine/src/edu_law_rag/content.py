@@ -99,9 +99,7 @@ def _aggregate_articles(nodes: list[dict[str, Any]]) -> list[ContentUnit]:
     return units
 
 
-def _article_ancestor_id(
-    node: dict[str, Any], by_id: dict[str, dict[str, Any]]
-) -> str | None:
+def _article_ancestor_id(node: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> str | None:
     current = node
     while True:
         if current.get("nodeType") == "ARTICLE":

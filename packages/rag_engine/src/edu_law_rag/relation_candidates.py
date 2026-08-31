@@ -32,7 +32,8 @@ class ConsolidatedRelationCandidate(ContractModel):
 class RelationCandidateSet(ContractModel):
     schema_version: str = "1.0"
     clean_tree_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    entity_candidates_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    entity_candidates_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    canonical_entity_set_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     extraction_report_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     model_name: str = Field(min_length=1)
     prompt_version: str = Field(min_length=1)
@@ -41,16 +42,29 @@ class RelationCandidateSet(ContractModel):
     candidate_count: int = Field(ge=0)
     candidates: tuple[ConsolidatedRelationCandidate, ...] = ()
 
+    @property
+    def entity_source_sha256(self) -> str:
+        value = self.canonical_entity_set_sha256 or self.entity_candidates_sha256
+        if value is None:
+            raise ValueError("relation candidates require one entity source hash")
+        return value
+
     @model_validator(mode="after")
     def validate_counts_and_provenance(self) -> Self:
+        has_candidates = self.entity_candidates_sha256 is not None
+        has_canonical = self.canonical_entity_set_sha256 is not None
+        if has_candidates == has_canonical:
+            raise ValueError("relation candidates require exactly one entity source hash")
+        if self.schema_version == "1.0" and not has_candidates:
+            raise ValueError("relation candidates v1 require entityCandidatesSha256")
+        if self.schema_version == "2.0" and not has_canonical:
+            raise ValueError("relation candidates v2 require canonicalEntitySetSha256")
         if self.candidate_count != len(self.candidates):
             raise ValueError("candidateCount does not match candidates")
         if self.raw_candidate_count < self.candidate_count:
             raise ValueError("rawCandidateCount cannot be smaller than candidateCount")
         relation_ids = [candidate.relation.relation_id for candidate in self.candidates]
-        if relation_ids != sorted(relation_ids) or len(relation_ids) != len(
-            set(relation_ids)
-        ):
+        if relation_ids != sorted(relation_ids) or len(relation_ids) != len(set(relation_ids)):
             raise ValueError("candidate relation IDs must be unique and sorted")
         if any(
             candidate.relation.model_name != self.model_name
@@ -142,12 +156,17 @@ def build_relation_candidate_set(
                 (result.context_id, relation)
             )
     consolidated = tuple(
-        _consolidate_relation(by_relation_id[relation_id])
-        for relation_id in sorted(by_relation_id)
+        _consolidate_relation(by_relation_id[relation_id]) for relation_id in sorted(by_relation_id)
     )
     candidate_set = RelationCandidateSet(
+        schema_version=report.schema_version,
         clean_tree_sha256=report.clean_tree_sha256,
-        entity_candidates_sha256=report.entity_candidates_sha256,
+        entity_candidates_sha256=(
+            report.entity_source_sha256 if report.schema_version == "1.0" else None
+        ),
+        canonical_entity_set_sha256=(
+            report.entity_source_sha256 if report.schema_version == "2.0" else None
+        ),
         extraction_report_sha256=_sha256(extraction_report_path),
         model_name=report.model_name,
         prompt_version=report.prompt_version,
@@ -159,7 +178,7 @@ def build_relation_candidate_set(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
     temporary_path.write_text(
-        candidate_set.model_dump_json(indent=2, by_alias=True) + "\n",
+        candidate_set.model_dump_json(indent=2, by_alias=True, exclude_none=True) + "\n",
         encoding="utf-8",
     )
     temporary_path.replace(output_path)

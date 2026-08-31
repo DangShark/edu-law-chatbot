@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "2.0",
+  "status": "READY_FOR_USER_APPROVAL",
+  "technicalLock": true,
+  "preparedAt": "2026-08-30",
+  "reviewer": "codex-human-review-proxy",
+  "resultSignatureSha256": "528e1d5998cfa28b27cf1d1dd6a58248cd14201845f7d2171b8ffeeda3a86de0",
+  "implementationSha256": "e10f92d94a92872055a3375769cda471c3c55ff8e260a3b5ec54c4dbcee349f1",
+  "artifacts": {
+    "cleanTreeSha256": "81f58a9ddb0a22f61e57859b7b4491f91fcc82feb8275ad45471923d232db452",
+    "developmentDataSha256": "e07be417f5450d00c35ac1a3fcdf0ee5c6ab8bdfe3e9b740ff364072004ea819",
+    "developmentManifestSha256": "ec7428a633fba05a05bacd93d15320dd3a201a84340862af48b8173462d2d5c1",
+    "standardConfigSha256": "8b43bb0d2a30aa4b3adbc548a12fb797bc5a643c25b064f06b41842b4666f6bb",
+    "hierarchicalConfigSha256": "56c07c297b744d3ad884fca42d41b1a6a47c5a9b08dacdb048f93c708d8edacc",
+    "traversalConfigSha256": "2f6b5ac46e8dd441058a1faafb8be9c97e2350b4838b53fc299b209379d83828",
+    "treeExpansionConfigSha256": "e948ca3b2d6b81a72d77b8c62563e217c2d31e9253869f4d7fb3d1abff2a930c",
+    "graphSha256": "2a6e44fca31bc5ac2ebc8f36799635b7c133e86f3fb6f9f0c80fa98f0598fcd5",
+    "mappingSha256": "4904144b2cf6c4ccb1ea4c33a5211870d7573e42ddc09444263023d86f70d724",
+    "graphPublicationManifestSha256": "09201d457d18661aafdd7298aa7b57fe2626380f8a3a6f9d2d7081d6038e115d",
+    "redirectsSha256": "e406a302067c9c7c41d42694d7c494e61aae28c87a4e4c95bcae31e1290ee6b7",
+    "isolateAuditSha256": "55f881ec9c2b5e5fd2a476da37f3d7438cd3942f52bd3f665384bf289e7d5c91",
+    "qualityReportSha256": "83fe8ee8d6379cf7cb470143f112ed31f3a484841340009f89b7eaedf3c7604d",
+    "topologyReportSha256": "51f0f9bb16657352c32b81b13d2f0b0522c6c6dc2f645b55b254b00ea234b4eb",
+    "indexManifestSha256": "b93bda378abbd9cc213ca15f3020faf63de9f0b66ca82af662f74a76119b0e70",
+    "pilotReportSha256": "85f27b3247314a99b3fa3153def2698408f655f40cd113dd9105444289c97a0d",
+    "pilotComparisonSha256": "804f126bc583c4529de8367d656bb6036262d5780ae77155a5a7cae498109cdd",
+    "pilotReviewSha256": "c079deb71a131a923efdc640161142980a321176c03d4bebbcbb1cd79b271b89"
+  },
+  "benchmarkPolicy": "TEST_ONLY_NO_TUNING_AFTER_USER_APPROVAL"
+}

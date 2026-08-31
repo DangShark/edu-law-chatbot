@@ -15,6 +15,7 @@ from edu_law_eval.contracts import (
 from edu_law_eval.dataset import DatasetManifest
 from edu_law_eval.hierarchical_pilot import (
     PilotErrorCategory,
+    compare_pilot_reports,
     evaluate_paired_retrieval,
 )
 from edu_law_rag.contracts import (
@@ -38,7 +39,7 @@ class FixedRetriever:
         return self._evidence[: request.top_k]
 
 
-def _evidence(node_id: str, *, traced: bool = True) -> Evidence:
+def _evidence(node_id: str, *, traced: bool = True, trace_reason: str | None = None) -> Evidence:
     return Evidence(
         node_id=node_id,
         document_id="vnu_qd_3626_2022",
@@ -53,7 +54,7 @@ def _evidence(node_id: str, *, traced: bool = True) -> Evidence:
                 method=RetrievalMethod.TREE,
                 rank=1,
                 score=1.0,
-                reason=f"mappedNode={node_id}",
+                reason=trace_reason or f"mappedNode={node_id}",
             ),
         )
         if traced
@@ -92,9 +93,7 @@ def _development_fixture(
         behavior_counts={"GROUNDED_ANSWER": 1},
     )
     manifest_path = tmp_path / "development.manifest.json"
-    manifest_path.write_text(
-        manifest.model_dump_json(by_alias=True) + "\n", encoding="utf-8"
-    )
+    manifest_path.write_text(manifest.model_dump_json(by_alias=True) + "\n", encoding="utf-8")
     return data_path, manifest_path
 
 
@@ -104,28 +103,32 @@ def _run(
     traced: bool = True,
     split: EvaluationSplit = EvaluationSplit.DEVELOPMENT,
     hierarchical_evidence: tuple[Evidence, ...] | None = None,
+    lock_v2_artifacts: bool = False,
 ):
     data_path, manifest_path = _development_fixture(tmp_path, split=split)
+    redirects_path = tmp_path / "entity-redirects-v4.json"
+    isolate_audit_path = tmp_path / "isolate-audit-final-v4.json"
+    if lock_v2_artifacts:
+        redirects_path.write_text('{"schemaVersion":"4.0"}\n', encoding="utf-8")
+        isolate_audit_path.write_text('{"schemaVersion":"4.0"}\n', encoding="utf-8")
     return asyncio.run(
         evaluate_paired_retrieval(
             standard_retriever=FixedRetriever((_evidence(WRONG_NODE),)),
             hierarchical_retriever=FixedRetriever(
-                hierarchical_evidence
-                or (_evidence(CORRECT_NODE, traced=traced),)
+                hierarchical_evidence or (_evidence(CORRECT_NODE, traced=traced),)
             ),
             clean_tree_path=CLEAN_TREE,
             development_data_path=data_path,
             development_manifest_path=manifest_path,
             standard_config_path=REPO_ROOT / "configs/retrieval/standard-v1.yaml",
-            hierarchical_config_path=REPO_ROOT
-            / "configs/retrieval/hierarchical-v1.yaml",
+            hierarchical_config_path=REPO_ROOT / "configs/retrieval/hierarchical-v1.yaml",
             graph_path=REPO_ROOT / "data/processed/clean-graph.json",
             mapping_path=REPO_ROOT / "data/processed/entity-tree-mapping.json",
             traversal_config_path=REPO_ROOT / "configs/graph/traversal-v1.yaml",
-            tree_expansion_config_path=REPO_ROOT
-            / "configs/retrieval/tree-expansion-v1.yaml",
-            index_manifest_path=REPO_ROOT
-            / "data/indexes/standard-v1/manifest.json",
+            tree_expansion_config_path=REPO_ROOT / "configs/retrieval/tree-expansion-v1.yaml",
+            index_manifest_path=REPO_ROOT / "data/indexes/standard-v1/manifest.json",
+            redirects_path=redirects_path if lock_v2_artifacts else None,
+            isolate_audit_path=isolate_audit_path if lock_v2_artifacts else None,
             top_k=5,
         )
     )
@@ -159,12 +162,8 @@ def test_paired_pilot_rejects_benchmark_split(tmp_path: Path) -> None:
 def test_paired_pilot_reports_relevance_and_structural_mrr_separately(
     tmp_path: Path,
 ) -> None:
-    structurally_first_wrong = _evidence(WRONG_NODE).model_copy(
-        update={"score": 0.1}
-    )
-    structurally_second_correct = _evidence(CORRECT_NODE).model_copy(
-        update={"score": 0.9}
-    )
+    structurally_first_wrong = _evidence(WRONG_NODE).model_copy(update={"score": 0.1})
+    structurally_second_correct = _evidence(CORRECT_NODE).model_copy(update={"score": 0.9})
 
     report = _run(
         tmp_path,
@@ -176,3 +175,78 @@ def test_paired_pilot_reports_relevance_and_structural_mrr_separately(
 
     assert report.hierarchical.mean_reciprocal_rank == 1
     assert report.hierarchical.mean_context_reciprocal_rank == 0.5
+
+
+def test_paired_pilot_reports_relation_contribution_and_ambiguity(
+    tmp_path: Path,
+) -> None:
+    traced = _evidence(
+        CORRECT_NODE,
+        trace_reason=(
+            "entityId=entity:concept:1; relationPath=relation:regulates:1; "
+            "relationTypes=REGULATES; ambiguityEntityIds=entity:concept:1,"
+            "entity:concept:2; mappedNode=" + CORRECT_NODE
+        ),
+    ).model_copy(
+        update={
+            "trace": (
+                RetrievalTraceStep(
+                    method=RetrievalMethod.GRAPH,
+                    rank=1,
+                    score=1.0,
+                    reason=(
+                        "entityId=entity:concept:1; "
+                        "relationPath=relation:regulates:1; "
+                        "relationTypes=REGULATES; "
+                        "ambiguityEntityIds=entity:concept:1,entity:concept:2; "
+                        f"mappedNode={CORRECT_NODE}"
+                    ),
+                ),
+            )
+        }
+    )
+
+    report = _run(tmp_path, hierarchical_evidence=(traced,))
+
+    assert report.relation_contribution_counts == {"REGULATES": 1}
+    assert report.ambiguity_case_count == 1
+
+
+def test_r2_v2_pilot_locks_redirect_and_isolate_audit_hashes(tmp_path: Path) -> None:
+    report = _run(tmp_path, lock_v2_artifacts=True)
+
+    assert report.schema_version == "2.0"
+    assert report.redirects_sha256 is not None
+    assert report.isolate_audit_sha256 is not None
+
+
+def test_pilot_comparison_reports_recovery_and_regression_by_case(tmp_path: Path) -> None:
+    baseline = _run(tmp_path / "baseline")
+    candidate = _run(tmp_path / "candidate", lock_v2_artifacts=True)
+    regressed_case = candidate.cases[0].model_copy(update={"hierarchical_recall_at_k": 0.0})
+    candidate = candidate.model_copy(
+        update={
+            "hierarchical": candidate.hierarchical.model_copy(update={"recall_at_k": 0.0}),
+            "cases": (regressed_case,),
+        }
+    )
+    baseline_path = tmp_path / "baseline.json"
+    candidate_path = tmp_path / "candidate.json"
+    output_path = tmp_path / "comparison.json"
+    baseline_path.write_text(
+        baseline.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
+    )
+    candidate_path.write_text(
+        candidate.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
+    )
+
+    comparison = compare_pilot_reports(
+        baseline_path=baseline_path,
+        candidate_path=candidate_path,
+        output_path=output_path,
+    )
+
+    assert comparison.status == "REVIEW_REQUIRED"
+    assert comparison.regression_case_ids == (candidate.cases[0].case_id,)
+    assert comparison.recovered_case_ids == ()
+    assert comparison.recall_at_k_delta == -1.0

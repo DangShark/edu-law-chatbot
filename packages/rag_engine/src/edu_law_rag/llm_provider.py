@@ -106,9 +106,7 @@ class FptChatSettings(BaseModel):
             or self.base_url.host != "mkp-api.fptcloud.com"
             or (self.base_url.path or "").rstrip("/") != "/v1"
         ):
-            raise ProviderSettingsError(
-                "FPT_LLM_BASE_URL must be https://mkp-api.fptcloud.com/v1"
-            )
+            raise ProviderSettingsError("FPT_LLM_BASE_URL must be https://mkp-api.fptcloud.com/v1")
         if self.model != "DeepSeek-V4-Flash":
             raise ProviderSettingsError(
                 "FPT_LLM_MODEL must be DeepSeek-V4-Flash for graph extraction"
@@ -132,9 +130,7 @@ def _safe_provider_error_code(response: httpx.Response) -> str | None:
 class FptOpenAIChatClient:
     """Non-streaming JSON client for the FPT OpenAI-compatible endpoint."""
 
-    def __init__(
-        self, settings: FptChatSettings, client: httpx.Client | None = None
-    ) -> None:
+    def __init__(self, settings: FptChatSettings, client: httpx.Client | None = None) -> None:
         settings._validate_fixed_provider()
         self._settings = settings
         self._client = client or httpx.Client(timeout=settings.timeout_seconds)
@@ -161,9 +157,7 @@ class FptOpenAIChatClient:
             response = self._client.post(
                 endpoint,
                 headers={
-                    "Authorization": (
-                        f"Bearer {self._settings.api_key.get_secret_value()}"
-                    ),
+                    "Authorization": (f"Bearer {self._settings.api_key.get_secret_value()}"),
                     "Content-Type": "application/json",
                 },
                 json=payload,
@@ -171,9 +165,7 @@ class FptOpenAIChatClient:
         except httpx.HTTPError as exc:
             raise ProviderRequestError("FPT LLM request failed") from exc
         if response.status_code == 429:
-            raise ProviderRateLimitError(
-                "FPT LLM request failed with HTTP 429", status_code=429
-            )
+            raise ProviderRateLimitError("FPT LLM request failed with HTTP 429", status_code=429)
         if response.status_code != 200:
             provider_code = _safe_provider_error_code(response)
             suffix = f" (code={provider_code})" if provider_code else ""

@@ -29,9 +29,7 @@ def validate_no_leakage(
 ) -> None:
     if not 0 < near_duplicate_threshold <= 1:
         raise ValueError("near_duplicate_threshold must be in (0, 1]")
-    normalized = [
-        (case, normalize_question(case.question)) for split in splits for case in split
-    ]
+    normalized = [(case, normalize_question(case.question)) for split in splits for case in split]
     for position, (left, left_question) in enumerate(normalized):
         for right, right_question in normalized[position + 1 :]:
             if left.split is right.split:

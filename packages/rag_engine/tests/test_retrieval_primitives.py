@@ -104,9 +104,7 @@ def test_token_overlap_reranker_only_reorders_supplied_candidates() -> None:
         _unit("node:graduate", "Điều kiện tốt nghiệp"),
         _unit("node:withdraw", "Rút bớt học phần"),
     )
-    fused = reciprocal_rank_fusion(
-        {"DENSE": ("node:graduate", "node:withdraw")}, limit=2
-    )
+    fused = reciprocal_rank_fusion({"DENSE": ("node:graduate", "node:withdraw")}, limit=2)
 
     reranked = token_overlap_rerank(
         "Khi nào được rút học phần?", fused, units, limit=2, overlap_weight=0.8

@@ -5,9 +5,11 @@ import inspect
 import json
 import statistics
 import time
+from collections import Counter
 from enum import StrEnum
 from importlib.metadata import version
 from pathlib import Path
+from typing import Literal, Self
 
 from edu_law_rag.content import load_content_units
 from edu_law_rag.contracts import (
@@ -28,7 +30,7 @@ from edu_law_rag.indexing import load_index_config
 from edu_law_rag.ranking import reciprocal_rank_fusion, token_overlap_rerank
 from edu_law_rag.standard import StandardRetriever
 from edu_law_rag.tree_expansion import TreeExpander
-from pydantic import Field
+from pydantic import Field, model_validator
 from qdrant_client import QdrantClient
 
 from edu_law_eval.contracts import Behavior, EvaluationModel, EvaluationSplit
@@ -87,6 +89,8 @@ class PairedHierarchicalPilotReport(EvaluationModel):
     hierarchical_config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     graph_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     mapping_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    redirects_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    isolate_audit_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     traversal_config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     tree_expansion_config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     index_manifest_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -99,8 +103,38 @@ class PairedHierarchicalPilotReport(EvaluationModel):
     standard: RetrievalPilotMetrics
     hierarchical: RetrievalPilotMetrics
     category_counts: dict[str, int]
+    relation_contribution_counts: dict[str, int] = Field(default_factory=dict)
+    ambiguity_case_count: int = Field(default=0, ge=0)
     result_signature_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     cases: tuple[PairedRetrievalCaseResult, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_versioned_artifacts(self) -> Self:
+        if self.schema_version == "1.0":
+            if self.redirects_sha256 is not None or self.isolate_audit_sha256 is not None:
+                raise ValueError("pilot schema 1.0 cannot lock v2 artifacts")
+        elif self.schema_version == "2.0":
+            if self.redirects_sha256 is None or self.isolate_audit_sha256 is None:
+                raise ValueError("pilot schema 2.0 requires redirect and isolate audit hashes")
+        else:
+            raise ValueError("unsupported paired pilot schema version")
+        return self
+
+
+class PairedPilotComparisonReport(EvaluationModel):
+    schema_version: str = "1.0"
+    status: Literal["PASS", "REVIEW_REQUIRED"]
+    baseline_report_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    candidate_report_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    baseline_result_signature_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    candidate_result_signature_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    evaluated_case_count: int = Field(ge=1)
+    recall_at_k_delta: float = Field(ge=-1, le=1)
+    mean_reciprocal_rank_delta: float = Field(ge=-1, le=1)
+    recovered_case_ids: tuple[str, ...]
+    regression_case_ids: tuple[str, ...]
+    relation_contribution_counts: dict[str, int]
+    ambiguity_case_count: int = Field(ge=0)
 
 
 def _sha256(path: Path) -> str:
@@ -176,6 +210,54 @@ def _categories(
     return tuple(result)
 
 
+def _trace_fields(reason: str | None) -> dict[str, str]:
+    if not reason:
+        return {}
+    fields: dict[str, str] = {}
+    for part in reason.split(";"):
+        key, separator, value = part.strip().partition("=")
+        if separator and key:
+            fields[key] = value
+    return fields
+
+
+def _case_relation_contributions(
+    evidence: tuple[EvidenceTraceRecord, ...],
+) -> tuple[str, ...]:
+    relation_type_by_id: dict[str, str] = {}
+    for item in evidence:
+        for step in item.trace:
+            if step.method is not RetrievalMethod.GRAPH:
+                continue
+            fields = _trace_fields(step.reason)
+            relation_ids = tuple(
+                value for value in fields.get("relationPath", "").split(",") if value
+            )
+            relation_types = tuple(
+                value for value in fields.get("relationTypes", "").split(",") if value
+            )
+            if not relation_ids:
+                continue
+            if len(relation_ids) != len(relation_types):
+                raise ValueError("graph trace relationPath and relationTypes differ")
+            for relation_id, relation_type in zip(relation_ids, relation_types, strict=True):
+                previous = relation_type_by_id.setdefault(relation_id, relation_type)
+                if previous != relation_type:
+                    raise ValueError("graph trace relation type is inconsistent")
+    return tuple(relation_type_by_id[key] for key in sorted(relation_type_by_id))
+
+
+def _case_has_ambiguity(evidence: tuple[EvidenceTraceRecord, ...]) -> bool:
+    for item in evidence:
+        for step in item.trace:
+            if step.method is not RetrievalMethod.GRAPH:
+                continue
+            ambiguity = _trace_fields(step.reason).get("ambiguityEntityIds")
+            if ambiguity and ambiguity != "NONE":
+                return True
+    return False
+
+
 def _result_signature(
     *,
     hashes: dict[str, str],
@@ -212,6 +294,8 @@ async def evaluate_paired_retrieval(
     tree_expansion_config_path: Path,
     index_manifest_path: Path,
     top_k: int,
+    redirects_path: Path | None = None,
+    isolate_audit_path: Path | None = None,
 ) -> PairedHierarchicalPilotReport:
     if not 1 <= top_k <= 20:
         raise ValueError("hierarchical pilot topK must be between 1 and 20")
@@ -222,16 +306,14 @@ async def evaluate_paired_retrieval(
     )
     if dataset.manifest.split is not EvaluationSplit.DEVELOPMENT:
         raise ValueError("hierarchical pilot only accepts the DEVELOPMENT split")
-    cases = tuple(
-        case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER
-    )
+    cases = tuple(case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER)
     if not cases:
         raise ValueError("hierarchical pilot requires at least one grounded case")
+    if (redirects_path is None) != (isolate_audit_path is None):
+        raise ValueError("R2-v2 pilot requires both redirect and isolate audit artifacts")
     known_nodes = {
         node["nodeId"]
-        for document in json.loads(clean_tree_path.read_text(encoding="utf-8"))[
-            "documents"
-        ]
+        for document in json.loads(clean_tree_path.read_text(encoding="utf-8"))["documents"]
         for node in document["nodes"]
     }
     results: list[PairedRetrievalCaseResult] = []
@@ -305,11 +387,20 @@ async def evaluate_paired_retrieval(
         "indexManifest": _sha256(index_manifest_path),
         "implementation": _implementation_sha256(),
     }
+    if redirects_path is not None and isolate_audit_path is not None:
+        hashes["redirects"] = _sha256(redirects_path)
+        hashes["isolateAudit"] = _sha256(isolate_audit_path)
     counts = {
         category.value: sum(category in case.categories for case in paired)
         for category in PilotErrorCategory
     }
+    relation_contributions = Counter(
+        relation_type
+        for case in paired
+        for relation_type in _case_relation_contributions(case.hierarchical_evidence)
+    )
     return PairedHierarchicalPilotReport(
+        schema_version="2.0" if redirects_path is not None else "1.0",
         clean_tree_sha256=hashes["cleanTree"],
         development_data_sha256=hashes["developmentData"],
         development_manifest_sha256=hashes["developmentManifest"],
@@ -317,6 +408,8 @@ async def evaluate_paired_retrieval(
         hierarchical_config_sha256=hashes["hierarchicalConfig"],
         graph_sha256=hashes["graph"],
         mapping_sha256=hashes["mapping"],
+        redirects_sha256=hashes.get("redirects"),
+        isolate_audit_sha256=hashes.get("isolateAudit"),
         traversal_config_sha256=hashes["traversalConfig"],
         tree_expansion_config_sha256=hashes["treeExpansionConfig"],
         index_manifest_sha256=hashes["indexManifest"],
@@ -341,29 +434,24 @@ async def evaluate_paired_retrieval(
             mean_context_reciprocal_rank=(
                 sum(item.standard_reciprocal_rank for item in paired) / len(paired)
             ),
-            median_latency_ms=statistics.median(
-                item.standard_latency_ms for item in paired
-            ),
+            median_latency_ms=statistics.median(item.standard_latency_ms for item in paired),
         ),
         hierarchical=RetrievalPilotMetrics(
-            recall_at_k=(
-                sum(item.hierarchical_recall_at_k for item in paired) / len(paired)
-            ),
+            recall_at_k=(sum(item.hierarchical_recall_at_k for item in paired) / len(paired)),
             mean_reciprocal_rank=(
                 sum(item.hierarchical_reciprocal_rank for item in paired) / len(paired)
             ),
             mean_context_reciprocal_rank=(
-                sum(item.hierarchical_context_reciprocal_rank for item in paired)
-                / len(paired)
+                sum(item.hierarchical_context_reciprocal_rank for item in paired) / len(paired)
             ),
-            median_latency_ms=statistics.median(
-                item.hierarchical_latency_ms for item in paired
-            ),
+            median_latency_ms=statistics.median(item.hierarchical_latency_ms for item in paired),
         ),
         category_counts=counts,
-        result_signature_sha256=_result_signature(
-            hashes=hashes, top_k=top_k, cases=paired
+        relation_contribution_counts=dict(sorted(relation_contributions.items())),
+        ambiguity_case_count=sum(
+            _case_has_ambiguity(case.hierarchical_evidence) for case in paired
         ),
+        result_signature_sha256=_result_signature(hashes=hashes, top_k=top_k, cases=paired),
         cases=paired,
     )
 
@@ -377,6 +465,8 @@ async def run_local_hierarchical_pilot(
     development_manifest_path: Path,
     graph_path: Path,
     mapping_path: Path,
+    redirects_path: Path | None = None,
+    isolate_audit_path: Path | None = None,
     top_k: int = 5,
 ) -> PairedHierarchicalPilotReport:
     standard_config = load_index_config(standard_config_path)
@@ -417,37 +507,94 @@ async def run_local_hierarchical_pilot(
             hierarchical_config_path=hierarchical_config_path,
             graph_path=graph_path,
             mapping_path=mapping_path,
-            traversal_config_path=resolve(
-                hierarchical_config.traversal_config_path
-            ),
-            tree_expansion_config_path=resolve(
-                hierarchical_config.tree_expansion_config_path
-            ),
+            traversal_config_path=resolve(hierarchical_config.traversal_config_path),
+            tree_expansion_config_path=resolve(hierarchical_config.tree_expansion_config_path),
             index_manifest_path=resolve(standard_config.manifest_path),
+            redirects_path=redirects_path,
+            isolate_audit_path=isolate_audit_path,
             top_k=top_k,
         )
     finally:
         client.close()
 
 
-def write_hierarchical_pilot_report(
-    path: Path, report: PairedHierarchicalPilotReport
-) -> None:
+def write_hierarchical_pilot_report(path: Path, report: PairedHierarchicalPilotReport) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        report.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
-    )
+    temporary.write_text(report.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8")
     temporary.replace(path)
+
+
+def compare_pilot_reports(
+    *, baseline_path: Path, candidate_path: Path, output_path: Path
+) -> PairedPilotComparisonReport:
+    baseline = PairedHierarchicalPilotReport.model_validate_json(
+        baseline_path.read_text(encoding="utf-8")
+    )
+    candidate = PairedHierarchicalPilotReport.model_validate_json(
+        candidate_path.read_text(encoding="utf-8")
+    )
+    invariant_pairs = (
+        (baseline.clean_tree_sha256, candidate.clean_tree_sha256),
+        (baseline.development_data_sha256, candidate.development_data_sha256),
+        (
+            baseline.development_manifest_sha256,
+            candidate.development_manifest_sha256,
+        ),
+        (baseline.standard_config_sha256, candidate.standard_config_sha256),
+        (baseline.index_manifest_sha256, candidate.index_manifest_sha256),
+        (str(baseline.top_k), str(candidate.top_k)),
+    )
+    if any(left != right for left, right in invariant_pairs):
+        raise ValueError("pilot comparison behavioral invariants differ")
+    baseline_by_id = {case.case_id: case for case in baseline.cases}
+    candidate_by_id = {case.case_id: case for case in candidate.cases}
+    if set(baseline_by_id) != set(candidate_by_id):
+        raise ValueError("pilot comparison case coverage differs")
+    recovered = tuple(
+        case_id
+        for case_id in sorted(baseline_by_id)
+        if candidate_by_id[case_id].hierarchical_recall_at_k
+        > baseline_by_id[case_id].hierarchical_recall_at_k
+    )
+    regressed = tuple(
+        case_id
+        for case_id in sorted(baseline_by_id)
+        if candidate_by_id[case_id].hierarchical_recall_at_k
+        < baseline_by_id[case_id].hierarchical_recall_at_k
+    )
+    report = PairedPilotComparisonReport(
+        status="REVIEW_REQUIRED" if regressed else "PASS",
+        baseline_report_sha256=_sha256(baseline_path),
+        candidate_report_sha256=_sha256(candidate_path),
+        baseline_result_signature_sha256=baseline.result_signature_sha256,
+        candidate_result_signature_sha256=candidate.result_signature_sha256,
+        evaluated_case_count=len(baseline_by_id),
+        recall_at_k_delta=(candidate.hierarchical.recall_at_k - baseline.hierarchical.recall_at_k),
+        mean_reciprocal_rank_delta=(
+            candidate.hierarchical.mean_reciprocal_rank - baseline.hierarchical.mean_reciprocal_rank
+        ),
+        recovered_case_ids=recovered,
+        regression_case_ids=regressed,
+        relation_contribution_counts=candidate.relation_contribution_counts,
+        ambiguity_case_count=candidate.ambiguity_case_count,
+    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output_path.with_suffix(output_path.suffix + ".tmp")
+    temporary.write_text(report.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8")
+    temporary.replace(output_path)
+    return report
 
 
 __all__ = [
     "EvidenceTraceRecord",
     "PairedHierarchicalPilotReport",
+    "PairedPilotComparisonReport",
     "PairedRetrievalCaseResult",
     "PilotErrorCategory",
     "RetrievalPilotMetrics",
     "evaluate_paired_retrieval",
+    "compare_pilot_reports",
     "run_local_hierarchical_pilot",
     "write_hierarchical_pilot_report",
 ]

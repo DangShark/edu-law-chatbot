@@ -65,9 +65,7 @@ def _write_config(tmp_path: Path) -> Path:
         ),
         encoding="utf-8",
     )
-    prepare_entity_extraction_batch(
-        config_path=config_path, repository_root=REPO_ROOT
-    )
+    prepare_entity_extraction_batch(config_path=config_path, repository_root=REPO_ROOT)
     return config_path
 
 
@@ -122,9 +120,7 @@ def test_smoke_run_records_invalid_model_output_and_continues(tmp_path: Path) ->
 
 def test_smoke_run_stops_after_provider_request_failure(tmp_path: Path) -> None:
     config_path = _write_config(tmp_path)
-    extractor = FakeExtractor(
-        {SMOKE_CONTEXT_IDS[0]: ProviderRequestError("secret provider body")}
-    )
+    extractor = FakeExtractor({SMOKE_CONTEXT_IDS[0]: ProviderRequestError("secret provider body")})
 
     report = run_entity_extraction_smoke(
         config_path=config_path,
@@ -211,9 +207,7 @@ def test_retry_full_failures_replaces_only_failed_context_with_valid_result(
     failed = run_entity_extraction_full(
         config_path=config_path,
         repository_root=REPO_ROOT,
-        extractor=FakeExtractor(
-            {failed_context_id: EntityExtractionResponseError("bad output")}
-        ),
+        extractor=FakeExtractor({failed_context_id: EntityExtractionResponseError("bad output")}),
         limit=1,
     )
     retry_extractor = FakeExtractor()

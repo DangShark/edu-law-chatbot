@@ -70,18 +70,14 @@ def test_index_rebuild_is_idempotent_and_standard_retriever_has_trace() -> None:
     stored, _ = client.scroll(
         collection_name="standard_test", limit=3, with_payload=True, with_vectors=False
     )
-    assert {point.payload["applicability"] for point in stored if point.payload} == {
-        "UNKNOWN"
-    }
+    assert {point.payload["applicability"] for point in stored if point.payload} == {"UNKNOWN"}
     retriever = StandardRetriever(
         client=client,
         collection_name="standard_test",
         dense_encoder=FakeDenseEncoder(),
         sparse_encoder=FakeSparseEncoder(),
     )
-    evidence = asyncio.run(
-        retriever.retrieve(RetrievalRequest(question="học phí", top_k=2))
-    )
+    evidence = asyncio.run(retriever.retrieve(RetrievalRequest(question="học phí", top_k=2)))
 
     assert evidence[0].node_id == "node:vnu_qd_3079_2010:article_1"
     assert evidence[0].retrieval_methods == (

@@ -68,9 +68,7 @@ def _clean_tree_node_ids(clean_tree_path: Path) -> set[str]:
 def load_reviewed_dataset(
     *, data_path: Path, manifest_path: Path, clean_tree_path: Path
 ) -> ReviewedDataset:
-    manifest = DatasetManifest.model_validate_json(
-        manifest_path.read_text(encoding="utf-8")
-    )
+    manifest = DatasetManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
     if _sha256(data_path) != manifest.data_sha256:
         raise ValueError("development data SHA-256 does not match manifest")
     if _sha256(clean_tree_path) != manifest.clean_tree_sha256:
@@ -106,8 +104,7 @@ def load_reviewed_dataset(
         raise ValueError(f"development evidence references unknown nodes: {unknown_nodes}")
 
     route_counts = Counter(
-        case.expected_route.value if case.expected_route is not None else "NONE"
-        for case in cases
+        case.expected_route.value if case.expected_route is not None else "NONE" for case in cases
     )
     behavior_counts = Counter(case.behavior.value for case in cases)
     if dict(route_counts) != manifest.route_counts:

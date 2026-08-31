@@ -63,15 +63,11 @@ async def evaluate_direct_retrieval(
         manifest_path=development_manifest_path,
         clean_tree_path=clean_tree_path,
     )
-    grounded = tuple(
-        case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER
-    )
+    grounded = tuple(case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER)
     results: list[DirectRetrievalCaseResult] = []
     for case in grounded:
         started = time.perf_counter()
-        evidence = await retriever.retrieve(
-            RetrievalRequest(question=case.question, top_k=top_k)
-        )
+        evidence = await retriever.retrieve(RetrievalRequest(question=case.question, top_k=top_k))
         latency_ms = (time.perf_counter() - started) * 1000
         retrieved = tuple(item.node_id for item in evidence)
         results.append(
@@ -83,9 +79,7 @@ async def evaluate_direct_retrieval(
                     required_node_ids=case.required_evidence_node_ids,
                     k=top_k,
                 ),
-                reciprocal_rank=_reciprocal_rank(
-                    retrieved, case.required_evidence_node_ids
-                ),
+                reciprocal_rank=_reciprocal_rank(retrieved, case.required_evidence_node_ids),
                 latency_ms=latency_ms,
             )
         )
@@ -96,9 +90,7 @@ async def evaluate_direct_retrieval(
         evaluated_case_count=len(results),
         top_k=top_k,
         recall_at_k=sum(result.recall_at_k for result in results) / len(results),
-        mean_reciprocal_rank=(
-            sum(result.reciprocal_rank for result in results) / len(results)
-        ),
+        mean_reciprocal_rank=(sum(result.reciprocal_rank for result in results) / len(results)),
         median_latency_ms=statistics.median(result.latency_ms for result in results),
         cases=tuple(results),
     )

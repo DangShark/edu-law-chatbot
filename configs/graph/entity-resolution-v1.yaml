@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+cleanTreePath: data/processed/clean-tree.json
+sourceGraphPath: data/processed/clean-graph.json
+caseManifestPath: data/graph_extraction/entity-identity-cases-v1.json
+proposalReportPath: data/graph_extraction/entity-resolution-proposals-v6.json
+seedProposalReportPath: data/graph_extraction/entity-resolution-proposals-v5.json
+provider: FPT_MARKETPLACE
+model: DeepSeek-V4-Flash
+promptVersion: entity-resolution-v4-deepseek-json-repair1
+nearDuplicateThreshold: 0.92
+batchSize: 4
+maxContextCharacters: 30000
+maxOutputTokens: 32768
+timeoutSeconds: 600
+maxConcurrency: 1

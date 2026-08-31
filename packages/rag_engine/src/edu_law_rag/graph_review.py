@@ -13,6 +13,7 @@ from yaml import safe_load
 
 from edu_law_rag.contracts import ContractModel
 from edu_law_rag.entity_candidates import EntityCandidateSet
+from edu_law_rag.entity_canonicalization import CanonicalEntitySet
 from edu_law_rag.graph import SupportingEvidence
 from edu_law_rag.graph_build import (
     CandidateDecision,
@@ -31,6 +32,11 @@ from edu_law_rag.llm_provider import (
 from edu_law_rag.relation_candidates import RelationCandidateSet
 
 GRAPH_REVIEW_PROMPT_VERSION = "graph-review-v1-deepseek-json"
+GRAPH_REVIEW_PROMPT_VERSION_V2 = "graph-review-v2-canonical-regulates-deepseek-json"
+SUPPORTED_GRAPH_REVIEW_PROMPT_VERSIONS = (
+    GRAPH_REVIEW_PROMPT_VERSION,
+    GRAPH_REVIEW_PROMPT_VERSION_V2,
+)
 
 
 class GraphReviewResponseError(RuntimeError):
@@ -40,7 +46,15 @@ class GraphReviewResponseError(RuntimeError):
 class GraphReviewConfig(ContractModel):
     schema_version: str = "1.0"
     clean_tree_path: Path
-    entity_candidates_path: Path
+    source_graph_path: Path | None = None
+    identity_source_manifest_path: Path | None = None
+    source_mapping_path: Path | None = None
+    source_unresolved_path: Path | None = None
+    repair_extraction_report_path: Path | None = None
+    repair_disposition_output_path: Path | None = None
+    entity_candidates_path: Path | None = None
+    canonical_entity_set_path: Path | None = None
+    entity_redirects_path: Path | None = None
     relation_candidates_path: Path
     proposal_report_path: Path
     seed_proposal_report_path: Path | None = None
@@ -50,6 +64,10 @@ class GraphReviewConfig(ContractModel):
     mapping_output_path: Path
     unresolved_output_path: Path
     build_manifest_output_path: Path
+    precision_sample_path: Path | None = None
+    precision_judgments_path: Path | None = None
+    precision_report_path: Path | None = None
+    precision_sample_size: int = Field(default=60, ge=1)
     provider: str = "FPT_MARKETPLACE"
     model: str = "DeepSeek-V4-Flash"
     prompt_version: str = GRAPH_REVIEW_PROMPT_VERSION
@@ -61,17 +79,90 @@ class GraphReviewConfig(ContractModel):
     max_concurrency: int = Field(default=3, ge=1, le=4)
     reviewer: str = Field(default="codex-human-review-proxy", min_length=1)
 
+    @property
+    def entity_source_path(self) -> Path:
+        value = self.canonical_entity_set_path or self.entity_candidates_path
+        if value is None:
+            raise ValueError("graph review config requires one entity source")
+        return value
+
     @model_validator(mode="after")
     def validate_locked_provider(self) -> Self:
         if self.provider != "FPT_MARKETPLACE":
             raise ValueError("graph review provider must be FPT_MARKETPLACE")
         if self.model != "DeepSeek-V4-Flash":
             raise ValueError("graph review model must be DeepSeek-V4-Flash")
-        if self.prompt_version != GRAPH_REVIEW_PROMPT_VERSION:
-            raise ValueError("graph review prompt version is not supported")
+        has_candidates = self.entity_candidates_path is not None
+        has_canonical = self.canonical_entity_set_path is not None
+        if has_candidates == has_canonical:
+            raise ValueError("graph review config requires exactly one entity source")
+        if self.schema_version == "1.0":
+            if (
+                not has_candidates
+                or self.entity_redirects_path is not None
+                or self.source_graph_path is not None
+                or self.identity_source_manifest_path is not None
+            ):
+                raise ValueError("graph review v1 requires entity candidates only")
+            if self.prompt_version != GRAPH_REVIEW_PROMPT_VERSION:
+                raise ValueError("graph review v1 requires prompt v1")
+        elif self.schema_version == "2.0":
+            if (
+                not has_canonical
+                or self.entity_redirects_path is None
+                or self.source_graph_path is None
+                or self.identity_source_manifest_path is not None
+                or self.precision_sample_path is None
+                or self.precision_judgments_path is None
+                or self.precision_report_path is None
+            ):
+                raise ValueError(
+                    "graph review v2 requires graph, canonical, redirect, and precision paths"
+                )
+            if self.prompt_version != GRAPH_REVIEW_PROMPT_VERSION_V2:
+                raise ValueError("graph review v2 requires prompt v2")
+        elif self.schema_version == "3.0":
+            if (
+                not has_canonical
+                or self.source_graph_path is None
+                or self.source_mapping_path is None
+                or self.source_unresolved_path is None
+                or self.repair_extraction_report_path is None
+                or self.repair_disposition_output_path is None
+                or self.entity_redirects_path is not None
+                or self.identity_source_manifest_path is not None
+            ):
+                raise ValueError(
+                    "graph review v3 requires Graph v2, mapping, unresolved, "
+                    "canonical, and repair extraction paths"
+                )
+            if self.prompt_version != GRAPH_REVIEW_PROMPT_VERSION_V2:
+                raise ValueError("graph review v3 requires the relation review prompt v2")
+        elif self.schema_version == "4.0":
+            if (
+                not has_canonical
+                or self.source_graph_path is None
+                or self.identity_source_manifest_path is None
+                or self.entity_redirects_path is None
+                or self.precision_sample_path is None
+                or self.precision_judgments_path is None
+                or self.precision_report_path is None
+                or self.source_mapping_path is not None
+                or self.source_unresolved_path is not None
+                or self.repair_extraction_report_path is not None
+                or self.repair_disposition_output_path is not None
+            ):
+                raise ValueError(
+                    "graph review v4 requires identity source, canonical, redirect, "
+                    "and precision provenance"
+                )
+            if self.prompt_version != GRAPH_REVIEW_PROMPT_VERSION_V2:
+                raise ValueError("graph review v4 requires the relation review prompt v2")
+        else:
+            raise ValueError("graph review schema version is not supported")
         paths = (
             self.clean_tree_path,
-            self.entity_candidates_path,
+            self.entity_source_path,
             self.relation_candidates_path,
             self.proposal_report_path,
             self.final_review_path,
@@ -84,6 +175,20 @@ class GraphReviewConfig(ContractModel):
             *paths,
             *((self.seed_proposal_report_path,) if self.seed_proposal_report_path else ()),
             *((self.review_overrides_path,) if self.review_overrides_path else ()),
+            *((self.entity_redirects_path,) if self.entity_redirects_path else ()),
+            *((self.source_graph_path,) if self.source_graph_path else ()),
+            *((self.identity_source_manifest_path,) if self.identity_source_manifest_path else ()),
+            *((self.source_mapping_path,) if self.source_mapping_path else ()),
+            *((self.source_unresolved_path,) if self.source_unresolved_path else ()),
+            *((self.repair_extraction_report_path,) if self.repair_extraction_report_path else ()),
+            *(
+                (self.repair_disposition_output_path,)
+                if self.repair_disposition_output_path
+                else ()
+            ),
+            *((self.precision_sample_path,) if self.precision_sample_path else ()),
+            *((self.precision_judgments_path,) if self.precision_judgments_path else ()),
+            *((self.precision_report_path,) if self.precision_report_path else ()),
         )
         if any(path.is_absolute() or ".." in path.parts for path in optional_paths):
             raise ValueError("graph review config paths must be repository-relative")
@@ -168,7 +273,7 @@ class GraphReviewResult(ContractModel):
     schema_version: str = "1.0"
     batch_id: str = Field(min_length=1)
     model_name: str = Field(min_length=1)
-    prompt_version: str = GRAPH_REVIEW_PROMPT_VERSION
+    prompt_version: str = Field(min_length=1)
     decisions: tuple[GraphReviewProposal, ...] = Field(min_length=1)
 
 
@@ -189,11 +294,12 @@ class GraphReviewFailure(ContractModel):
 class GraphReviewRunReport(ContractModel):
     schema_version: str = "1.0"
     clean_tree_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    entity_candidates_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    entity_candidates_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    canonical_entity_set_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     relation_candidates_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     batch_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     model_name: str = Field(min_length=1)
-    prompt_version: str = GRAPH_REVIEW_PROMPT_VERSION
+    prompt_version: str = Field(default=GRAPH_REVIEW_PROMPT_VERSION, min_length=1)
     target_batch_ids: tuple[str, ...] = Field(min_length=1)
     successful_batch_count: int = Field(ge=0)
     failed_batch_count: int = Field(ge=0)
@@ -201,13 +307,28 @@ class GraphReviewRunReport(ContractModel):
     results: tuple[GraphReviewResult, ...] = ()
     failures: tuple[GraphReviewFailure, ...] = ()
 
+    @property
+    def entity_source_sha256(self) -> str:
+        value = self.canonical_entity_set_sha256 or self.entity_candidates_sha256
+        if value is None:
+            raise ValueError("graph review report requires one entity source hash")
+        return value
+
     @model_validator(mode="after")
     def validate_coverage(self) -> Self:
+        has_candidates = self.entity_candidates_sha256 is not None
+        has_canonical = self.canonical_entity_set_sha256 is not None
+        if has_candidates == has_canonical:
+            raise ValueError("graph review report requires exactly one entity source hash")
+        if self.schema_version == "1.0" and not has_candidates:
+            raise ValueError("graph review report v1 requires entityCandidatesSha256")
+        if self.schema_version == "2.0" and not has_canonical:
+            raise ValueError("graph review report v2 requires canonicalEntitySetSha256")
+        if self.prompt_version not in SUPPORTED_GRAPH_REVIEW_PROMPT_VERSIONS:
+            raise ValueError("graph review report prompt version is not supported")
         result_ids = [result.batch_id for result in self.results]
         failure_ids = [failure.batch_id for failure in self.failures]
-        if len(result_ids) != len(set(result_ids)) or len(failure_ids) != len(
-            set(failure_ids)
-        ):
+        if len(result_ids) != len(set(result_ids)) or len(failure_ids) != len(set(failure_ids)):
             raise ValueError("graph review report contains duplicate batch IDs")
         if set(result_ids).intersection(failure_ids):
             raise ValueError("a graph review batch cannot both succeed and fail")
@@ -221,8 +342,7 @@ class GraphReviewRunReport(ContractModel):
         if self.completed != (len(processed) == len(self.target_batch_ids)):
             raise ValueError("completed does not match graph review coverage")
         if any(
-            result.model_name != self.model_name
-            or result.prompt_version != self.prompt_version
+            result.model_name != self.model_name or result.prompt_version != self.prompt_version
             for result in self.results
         ):
             raise ValueError("graph review result provenance does not match report")
@@ -238,8 +358,7 @@ class GraphReviewOverrideSet(ContractModel):
     @model_validator(mode="after")
     def validate_override_identities(self) -> Self:
         identities = [
-            (override.candidate_kind.value, override.candidate_id)
-            for override in self.overrides
+            (override.candidate_kind.value, override.candidate_id) for override in self.overrides
         ]
         if identities != sorted(identities) or len(identities) != len(set(identities)):
             raise ValueError("graph review overrides must be unique and sorted")
@@ -275,6 +394,22 @@ Quy tắc relation:
   cách tổ chức lớp không đủ.
 - SUPERSEDES: text phải nói rõ văn bản nguồn thay thế văn bản đích; năm mới hơn không đủ.
 """
+
+
+SYSTEM_PROMPT_V2 = (
+    SYSTEM_PROMPT
+    + """
+
+Quy tắc bổ sung cho Graph v2:
+- Entity catalog trong request đã được canonical hóa và phê duyệt; chỉ đánh giá relation,
+  không đổi entity ID, alias hoặc đề xuất merge/redirect.
+- REGULATES: PROVISION -> LEGAL_CONCEPT chỉ APPROVED khi evidence trực tiếp cho thấy
+  provision đặt ra quyền, nghĩa vụ, điều kiện, ngưỡng, thủ tục, thời hạn, cách tính
+  hoặc hệ quả pháp lý đối với concept đích.
+- REJECTED REGULATES nếu evidence chỉ đồng xuất hiện, cùng chủ đề, nhắc tên, liệt kê
+  hoặc chỉ định nghĩa/giải thích khái niệm mà không tạo tác động pháp lý trực tiếp.
+"""
+)
 
 
 def _sha256(path: Path) -> str:
@@ -326,8 +461,9 @@ def _batch_id(index: int, items: list[GraphReviewItem]) -> str:
 def prepare_graph_review_batches(
     *,
     clean_tree_path: Path,
-    entity_candidates_path: Path,
     relation_candidates_path: Path,
+    entity_candidates_path: Path | None = None,
+    canonical_entity_set_path: Path | None = None,
     batch_size: int = 40,
     relation_batch_size: int | None = None,
     max_context_characters: int = 450_000,
@@ -342,38 +478,56 @@ def prepare_graph_review_batches(
         raise ValueError("graph review context budget is too small")
     nodes = _load_nodes(clean_tree_path)
     tree_hash = _sha256(clean_tree_path)
-    entity_set = EntityCandidateSet.model_validate_json(
-        entity_candidates_path.read_text(encoding="utf-8")
-    )
+    if (entity_candidates_path is None) == (canonical_entity_set_path is None):
+        raise ValueError("graph review requires exactly one entity source")
+    if entity_candidates_path is not None:
+        entity_set = EntityCandidateSet.model_validate_json(
+            entity_candidates_path.read_text(encoding="utf-8")
+        )
+        entities = {
+            candidate.entity.entity_id: candidate.entity for candidate in entity_set.candidates
+        }
+        entity_hash = _sha256(entity_candidates_path)
+        include_entity_items = True
+    else:
+        if canonical_entity_set_path is None:
+            raise AssertionError("canonical entity source must be present")
+        canonical_set = CanonicalEntitySet.model_validate_json(
+            canonical_entity_set_path.read_text(encoding="utf-8")
+        )
+        entities = {entity.entity_id: entity for entity in canonical_set.entities}
+        entity_hash = _sha256(canonical_entity_set_path)
+        include_entity_items = False
     relation_set = RelationCandidateSet.model_validate_json(
         relation_candidates_path.read_text(encoding="utf-8")
     )
-    entity_hash = _sha256(entity_candidates_path)
-    if entity_set.clean_tree_sha256 != tree_hash:
+    entity_tree_hash = (
+        entity_set.clean_tree_sha256
+        if entity_candidates_path is not None
+        else canonical_set.clean_tree_sha256
+    )
+    if entity_tree_hash != tree_hash:
         raise ValueError("entity candidates do not match clean Tree")
     if (
         relation_set.clean_tree_sha256 != tree_hash
-        or relation_set.entity_candidates_sha256 != entity_hash
+        or relation_set.entity_source_sha256 != entity_hash
     ):
         raise ValueError("relation candidates do not match graph review sources")
-    entities = {
-        candidate.entity.entity_id: candidate.entity
-        for candidate in entity_set.candidates
-    }
     items: list[GraphReviewItem] = []
-    for entity_id, entity in sorted(entities.items()):
-        items.append(
-            GraphReviewItem(
-                candidate_kind=CandidateKind.ENTITY,
-                candidate_id=entity_id,
-                candidate_type=entity.entity_type.value,
-                canonical_name=entity.canonical_name,
-                aliases=entity.aliases,
-                evidence=entity.evidence,
-                supporting_nodes=_supporting_nodes(entity.evidence, nodes),
-                extraction_confidence=entity.confidence,
+    if include_entity_items:
+        for entity_id, entity in sorted(entities.items()):
+            items.append(
+                GraphReviewItem(
+                    candidate_kind=CandidateKind.ENTITY,
+                    candidate_id=entity_id,
+                    candidate_type=entity.entity_type.value,
+                    canonical_name=entity.canonical_name,
+                    aliases=entity.aliases,
+                    evidence=entity.evidence,
+                    supporting_nodes=_supporting_nodes(entity.evidence, nodes),
+                    extraction_confidence=entity.confidence,
+                )
             )
-        )
     for relation_candidate in relation_set.candidates:
         relation = relation_candidate.relation
         source = entities.get(relation.source_entity_id)
@@ -405,17 +559,14 @@ def prepare_graph_review_batches(
     current: list[GraphReviewItem] = []
     for item in items:
         item_limit = (
-            batch_size
-            if item.candidate_kind is CandidateKind.ENTITY
-            else relation_batch_size
+            batch_size if item.candidate_kind is CandidateKind.ENTITY else relation_batch_size
         )
         candidate_items = [*current, item]
         serialized_size = len(
             json.dumps(
                 {
                     "items": [
-                        value.model_dump(mode="json", by_alias=True)
-                        for value in candidate_items
+                        value.model_dump(mode="json", by_alias=True) for value in candidate_items
                     ]
                 },
                 ensure_ascii=False,
@@ -428,6 +579,7 @@ def prepare_graph_review_batches(
         ):
             batches.append(
                 GraphReviewBatch(
+                    schema_version=relation_set.schema_version,
                     batch_id=_batch_id(len(batches), current),
                     clean_tree_sha256=tree_hash,
                     items=tuple(current),
@@ -441,6 +593,7 @@ def prepare_graph_review_batches(
     if current:
         batches.append(
             GraphReviewBatch(
+                schema_version=relation_set.schema_version,
                 batch_id=_batch_id(len(batches), current),
                 clean_tree_sha256=tree_hash,
                 items=tuple(current),
@@ -450,12 +603,29 @@ def prepare_graph_review_batches(
 
 
 class GraphReviewAssistant:
-    def __init__(self, provider: JsonChatProvider) -> None:
+    def __init__(
+        self,
+        provider: JsonChatProvider,
+        *,
+        prompt_version: str = GRAPH_REVIEW_PROMPT_VERSION,
+    ) -> None:
+        if prompt_version not in SUPPORTED_GRAPH_REVIEW_PROMPT_VERSIONS:
+            raise ValueError("graph review prompt version is not supported")
         self._provider = provider
+        self._prompt_version = prompt_version
+
+    @property
+    def prompt_version(self) -> str:
+        return self._prompt_version
 
     def review(self, batch: GraphReviewBatch) -> GraphReviewResult:
+        system_prompt = (
+            SYSTEM_PROMPT_V2
+            if self._prompt_version == GRAPH_REVIEW_PROMPT_VERSION_V2
+            else SYSTEM_PROMPT
+        )
         messages = (
-            ChatMessage(role="system", content=SYSTEM_PROMPT),
+            ChatMessage(role="system", content=system_prompt),
             ChatMessage(role="user", content=batch.model_dump_json(by_alias=True)),
         )
         try:
@@ -467,16 +637,11 @@ class GraphReviewAssistant:
                 "LLM graph review returned invalid JSON or schema"
             ) from exc
         identities = [
-            (decision.candidate_kind, decision.candidate_id)
-            for decision in response.decisions
+            (decision.candidate_kind, decision.candidate_id) for decision in response.decisions
         ]
-        expected = {
-            (item.candidate_kind, item.candidate_id) for item in batch.items
-        }
+        expected = {(item.candidate_kind, item.candidate_id) for item in batch.items}
         if len(identities) != len(set(identities)) or set(identities) != expected:
-            raise GraphReviewResponseError(
-                "LLM graph review must provide exact candidate coverage"
-            )
+            raise GraphReviewResponseError("LLM graph review must provide exact candidate coverage")
         by_identity = {
             (decision.candidate_kind, decision.candidate_id): decision
             for decision in response.decisions
@@ -484,17 +649,15 @@ class GraphReviewAssistant:
         return GraphReviewResult(
             batch_id=batch.batch_id,
             model_name=self._provider.model,
+            prompt_version=self._prompt_version,
             decisions=tuple(
-                by_identity[(item.candidate_kind, item.candidate_id)]
-                for item in batch.items
+                by_identity[(item.candidate_kind, item.candidate_id)] for item in batch.items
             ),
         )
 
 
 def _batch_sha256(batches: tuple[GraphReviewBatch, ...]) -> str:
-    serialized = "\n".join(
-        batch.model_dump_json(by_alias=True) for batch in batches
-    ).encode()
+    serialized = "\n".join(batch.model_dump_json(by_alias=True) for batch in batches).encode()
     return hashlib.sha256(serialized).hexdigest()
 
 
@@ -502,7 +665,8 @@ def _write_contract(path: Path, value: ContractModel) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(
-        value.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
+        value.model_dump_json(indent=2, by_alias=True, exclude_none=True) + "\n",
+        encoding="utf-8",
     )
     temporary.replace(path)
 
@@ -530,22 +694,36 @@ def _failure_from_exception(
     )
 
 
+def _entity_source_path(
+    *,
+    entity_candidates_path: Path | None,
+    canonical_entity_set_path: Path | None,
+) -> Path:
+    if (entity_candidates_path is None) == (canonical_entity_set_path is None):
+        raise ValueError("graph review requires exactly one entity source")
+    value = canonical_entity_set_path or entity_candidates_path
+    if value is None:
+        raise AssertionError("validated graph review entity source is missing")
+    return value
+
+
 def _report_matches_inputs(
     report: GraphReviewRunReport,
     *,
     batches: tuple[GraphReviewBatch, ...],
     clean_tree_path: Path,
-    entity_candidates_path: Path,
+    entity_source_path: Path,
     relation_candidates_path: Path,
     model_name: str,
+    prompt_version: str,
 ) -> bool:
     return (
         report.clean_tree_sha256 == _sha256(clean_tree_path)
-        and report.entity_candidates_sha256 == _sha256(entity_candidates_path)
+        and report.entity_source_sha256 == _sha256(entity_source_path)
         and report.relation_candidates_sha256 == _sha256(relation_candidates_path)
         and report.batch_sha256 == _batch_sha256(batches)
         and report.model_name == model_name
-        and report.prompt_version == GRAPH_REVIEW_PROMPT_VERSION
+        and report.prompt_version == prompt_version
         and report.target_batch_ids == tuple(batch.batch_id for batch in batches)
     )
 
@@ -555,19 +733,18 @@ def _seed_review_report(
     seed_report_path: Path,
     batches: tuple[GraphReviewBatch, ...],
     clean_tree_path: Path,
-    entity_candidates_path: Path,
+    entity_source_path: Path,
     relation_candidates_path: Path,
     model_name: str,
+    prompt_version: str,
 ) -> GraphReviewRunReport:
-    seed = GraphReviewRunReport.model_validate_json(
-        seed_report_path.read_text(encoding="utf-8")
-    )
+    seed = GraphReviewRunReport.model_validate_json(seed_report_path.read_text(encoding="utf-8"))
     if (
         seed.clean_tree_sha256 != _sha256(clean_tree_path)
-        or seed.entity_candidates_sha256 != _sha256(entity_candidates_path)
+        or seed.entity_source_sha256 != _sha256(entity_source_path)
         or seed.relation_candidates_sha256 != _sha256(relation_candidates_path)
         or seed.model_name != model_name
-        or seed.prompt_version != GRAPH_REVIEW_PROMPT_VERSION
+        or seed.prompt_version != prompt_version
     ):
         raise ValueError("seed graph review report does not match current sources")
     proposals = {
@@ -577,24 +754,30 @@ def _seed_review_report(
     }
     seeded_results: list[GraphReviewResult] = []
     for batch in batches:
-        identities = [
-            (item.candidate_kind, item.candidate_id) for item in batch.items
-        ]
+        identities = [(item.candidate_kind, item.candidate_id) for item in batch.items]
         if all(identity in proposals for identity in identities):
             seeded_results.append(
                 GraphReviewResult(
                     batch_id=batch.batch_id,
                     model_name=model_name,
+                    prompt_version=prompt_version,
                     decisions=tuple(proposals[identity] for identity in identities),
                 )
             )
     target_ids = tuple(batch.batch_id for batch in batches)
     return GraphReviewRunReport(
+        schema_version=batches[0].schema_version,
         clean_tree_sha256=_sha256(clean_tree_path),
-        entity_candidates_sha256=_sha256(entity_candidates_path),
+        entity_candidates_sha256=(
+            _sha256(entity_source_path) if batches[0].schema_version == "1.0" else None
+        ),
+        canonical_entity_set_sha256=(
+            _sha256(entity_source_path) if batches[0].schema_version == "2.0" else None
+        ),
         relation_candidates_sha256=_sha256(relation_candidates_path),
         batch_sha256=_batch_sha256(batches),
         model_name=model_name,
+        prompt_version=prompt_version,
         target_batch_ids=target_ids,
         successful_batch_count=len(seeded_results),
         failed_batch_count=0,
@@ -607,11 +790,13 @@ def run_graph_review(
     *,
     batches: tuple[GraphReviewBatch, ...],
     clean_tree_path: Path,
-    entity_candidates_path: Path,
     relation_candidates_path: Path,
     output_path: Path,
     assistant: GraphReviewAssistant,
     model_name: str,
+    entity_candidates_path: Path | None = None,
+    canonical_entity_set_path: Path | None = None,
+    prompt_version: str = GRAPH_REVIEW_PROMPT_VERSION,
     limit: int | None = None,
     retry_failures: bool = False,
     max_concurrency: int = 1,
@@ -623,20 +808,31 @@ def run_graph_review(
         raise ValueError("graph review limit must be at least one")
     if not 1 <= max_concurrency <= 4:
         raise ValueError("graph review concurrency must be between one and four")
+    if prompt_version not in SUPPORTED_GRAPH_REVIEW_PROMPT_VERSIONS:
+        raise ValueError("graph review prompt version is not supported")
+    if assistant.prompt_version != prompt_version:
+        raise ValueError("graph review assistant prompt does not match the run")
+    schema_versions = {batch.schema_version for batch in batches}
+    if len(schema_versions) != 1 or schema_versions.pop() not in {"1.0", "2.0"}:
+        raise ValueError("graph review batches must use one supported schema version")
+    entity_source_path = _entity_source_path(
+        entity_candidates_path=entity_candidates_path,
+        canonical_entity_set_path=canonical_entity_set_path,
+    )
+    schema_version = batches[0].schema_version
     target_ids = tuple(batch.batch_id for batch in batches)
     if len(target_ids) != len(set(target_ids)):
         raise ValueError("graph review batch IDs must be unique")
     if output_path.exists():
-        current = GraphReviewRunReport.model_validate_json(
-            output_path.read_text(encoding="utf-8")
-        )
+        current = GraphReviewRunReport.model_validate_json(output_path.read_text(encoding="utf-8"))
         if not _report_matches_inputs(
             current,
             batches=batches,
             clean_tree_path=clean_tree_path,
-            entity_candidates_path=entity_candidates_path,
+            entity_source_path=entity_source_path,
             relation_candidates_path=relation_candidates_path,
             model_name=model_name,
+            prompt_version=prompt_version,
         ):
             raise ValueError("existing graph review report does not match current inputs")
     elif seed_report_path is not None:
@@ -644,18 +840,26 @@ def run_graph_review(
             seed_report_path=seed_report_path,
             batches=batches,
             clean_tree_path=clean_tree_path,
-            entity_candidates_path=entity_candidates_path,
+            entity_source_path=entity_source_path,
             relation_candidates_path=relation_candidates_path,
             model_name=model_name,
+            prompt_version=prompt_version,
         )
         _write_contract(output_path, current)
     else:
         current = GraphReviewRunReport(
+            schema_version=schema_version,
             clean_tree_sha256=_sha256(clean_tree_path),
-            entity_candidates_sha256=_sha256(entity_candidates_path),
+            entity_candidates_sha256=(
+                _sha256(entity_source_path) if schema_version == "1.0" else None
+            ),
+            canonical_entity_set_sha256=(
+                _sha256(entity_source_path) if schema_version == "2.0" else None
+            ),
             relation_candidates_sha256=_sha256(relation_candidates_path),
             batch_sha256=_batch_sha256(batches),
             model_name=model_name,
+            prompt_version=prompt_version,
             target_batch_ids=target_ids,
             successful_batch_count=0,
             failed_batch_count=0,
@@ -665,9 +869,7 @@ def run_graph_review(
     results_by_id = {result.batch_id: result for result in current.results}
     failures_by_id = {failure.batch_id: failure for failure in current.failures}
     if retry_failures:
-        target_batches = [
-            batch for batch in batches if batch.batch_id in failures_by_id
-        ]
+        target_batches = [batch for batch in batches if batch.batch_id in failures_by_id]
     else:
         processed = {*results_by_id, *failures_by_id}
         target_batches = [batch for batch in batches if batch.batch_id not in processed]
@@ -692,11 +894,18 @@ def run_graph_review(
             failures_by_id.pop(batch.batch_id, None)
         processed_ids = {*results_by_id, *failures_by_id}
         current = GraphReviewRunReport(
+            schema_version=schema_version,
             clean_tree_sha256=_sha256(clean_tree_path),
-            entity_candidates_sha256=_sha256(entity_candidates_path),
+            entity_candidates_sha256=(
+                _sha256(entity_source_path) if schema_version == "1.0" else None
+            ),
+            canonical_entity_set_sha256=(
+                _sha256(entity_source_path) if schema_version == "2.0" else None
+            ),
             relation_candidates_sha256=_sha256(relation_candidates_path),
             batch_sha256=_batch_sha256(batches),
             model_name=model_name,
+            prompt_version=prompt_version,
             target_batch_ids=target_ids,
             successful_batch_count=len(results_by_id),
             failed_batch_count=len(failures_by_id),
@@ -723,9 +932,7 @@ def run_graph_review(
         return current
 
     with ThreadPoolExecutor(max_workers=max_concurrency) as executor:
-        futures = {
-            executor.submit(assistant.review, batch): batch for batch in target_batches
-        }
+        futures = {executor.submit(assistant.review, batch): batch for batch in target_batches}
         for future in as_completed(futures):
             batch = futures[future]
             try:
@@ -740,11 +947,12 @@ def run_graph_review(
 def finalize_graph_review(
     *,
     proposal_report_path: Path,
-    entity_candidates_path: Path,
     relation_candidates_path: Path,
     output_path: Path,
     reviewer: str,
     confirmed: bool,
+    entity_candidates_path: Path | None = None,
+    canonical_entity_set_path: Path | None = None,
     overrides: tuple[CandidateDecision, ...] = (),
     override_set_path: Path | None = None,
 ) -> GraphReviewManifest:
@@ -768,17 +976,33 @@ def finalize_graph_review(
             raise ValueError("inline and file graph review overrides cannot be combined")
         overrides = override_set.overrides
         review_overrides_sha256 = _sha256(override_set_path)
-    entity_set = EntityCandidateSet.model_validate_json(
-        entity_candidates_path.read_text(encoding="utf-8")
+    entity_source_path = _entity_source_path(
+        entity_candidates_path=entity_candidates_path,
+        canonical_entity_set_path=canonical_entity_set_path,
     )
+    if entity_candidates_path is not None:
+        entity_set = EntityCandidateSet.model_validate_json(
+            entity_candidates_path.read_text(encoding="utf-8")
+        )
+        entity_tree_hash = entity_set.clean_tree_sha256
+        entity_candidate_ids = {candidate.entity.entity_id for candidate in entity_set.candidates}
+    else:
+        if canonical_entity_set_path is None:
+            raise AssertionError("canonical entity source must be present")
+        canonical_set = CanonicalEntitySet.model_validate_json(
+            canonical_entity_set_path.read_text(encoding="utf-8")
+        )
+        entity_tree_hash = canonical_set.clean_tree_sha256
+        entity_candidate_ids = set()
     relation_set = RelationCandidateSet.model_validate_json(
         relation_candidates_path.read_text(encoding="utf-8")
     )
     if (
-        report.entity_candidates_sha256 != _sha256(entity_candidates_path)
+        report.entity_source_sha256 != _sha256(entity_source_path)
         or report.relation_candidates_sha256 != _sha256(relation_candidates_path)
-        or entity_set.clean_tree_sha256 != report.clean_tree_sha256
+        or entity_tree_hash != report.clean_tree_sha256
         or relation_set.clean_tree_sha256 != report.clean_tree_sha256
+        or relation_set.entity_source_sha256 != report.entity_source_sha256
     ):
         raise ValueError("proposal report does not match final review sources")
     proposal_decisions: dict[tuple[CandidateKind, str], CandidateDecision] = {}
@@ -800,27 +1024,25 @@ def finalize_graph_review(
             raise ValueError("review override references an unknown candidate")
         proposal_decisions[identity] = override
     manifest = GraphReviewManifest(
+        schema_version=report.schema_version,
         clean_tree_sha256=report.clean_tree_sha256,
         entity_candidates_sha256=report.entity_candidates_sha256,
+        canonical_entity_set_sha256=report.canonical_entity_set_sha256,
         relation_candidates_sha256=report.relation_candidates_sha256,
         assistant_report_sha256=_sha256(proposal_report_path),
         review_overrides_sha256=review_overrides_sha256,
         assistant_model_names=(report.model_name,),
         assistant_prompt_version=report.prompt_version,
-        review_policy_version="graph-review-v1",
+        review_policy_version=f"graph-review-v{report.schema_version.split('.')[0]}",
         reviewer=reviewer,
         decisions=tuple(
             proposal_decisions[key]
-            for key in sorted(
-                proposal_decisions, key=lambda item: (item[0].value, item[1])
-            )
+            for key in sorted(proposal_decisions, key=lambda item: (item[0].value, item[1]))
         ),
     )
     validate_review_coverage(
         manifest,
-        entity_candidate_ids={
-            candidate.entity.entity_id for candidate in entity_set.candidates
-        },
+        entity_candidate_ids=entity_candidate_ids,
         relation_candidate_ids={
             candidate.relation.relation_id for candidate in relation_set.candidates
         },
@@ -831,6 +1053,7 @@ def finalize_graph_review(
 
 __all__ = [
     "GRAPH_REVIEW_PROMPT_VERSION",
+    "GRAPH_REVIEW_PROMPT_VERSION_V2",
     "GraphReviewAssistant",
     "GraphReviewBatch",
     "GraphReviewConfig",

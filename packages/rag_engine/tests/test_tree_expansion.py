@@ -46,9 +46,7 @@ def test_referenced_nodes_only_follow_reviewed_refers_to_edges() -> None:
         if hit.node_id == "node:vnu_qd_3626_2022:attached_regulation:article_24"
     )
     assert reference.traces[0].relation_id == "relation:refers_to:31c7a8d4a37a3c3cc4725c5b"
-    assert reference.traces[0].supporting_node_ids == (
-        f"{source}:point_b",
-    )
+    assert reference.traces[0].supporting_node_ids == (f"{source}:point_b",)
 
 
 def test_tree_expansion_caps_fan_out_and_reports_truncation() -> None:

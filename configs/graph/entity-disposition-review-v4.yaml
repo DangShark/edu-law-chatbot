@@ -1,0 +1,17 @@
+schemaVersion: "1.0"
+cleanTreePath: data/processed/clean-tree.json
+candidateSetPath: data/graph_extraction/entity-candidates-v4-review.json
+dispositionSetPath: data/graph_extraction/entity-dispositions-v4.json
+semanticReviewPath: data/graph_extraction/entity-review-final-v4.json
+entitySourcePath: data/graph_extraction/entity-identity-source-v4.json
+caseManifestPath: data/graph_extraction/entity-disposition-cases-v4.json
+proposalOutputPath: data/graph_extraction/entity-disposition-proposals-v4-focused-b1.json
+reviewOverridesPath: data/graph_extraction/entity-disposition-overrides-v4.json
+finalReviewPath: data/graph_extraction/entity-disposition-final-v4.json
+provider: FPT_MARKETPLACE
+model: DeepSeek-V4-Flash
+promptVersion: entity-disposition-review-v4-deepseek-json
+batchSize: 1
+maxOutputTokens: 32768
+timeoutSeconds: 600
+reviewer: codex-human-review-proxy

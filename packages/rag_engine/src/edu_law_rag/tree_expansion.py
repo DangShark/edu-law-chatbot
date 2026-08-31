@@ -177,9 +177,7 @@ class TreeExpander:
                 return None
             current = self.node(current.parent_node_id)
 
-    def mapped_entity_ids(
-        self, node_ids: tuple[str, ...], *, limit: int
-    ) -> tuple[str, ...]:
+    def mapped_entity_ids(self, node_ids: tuple[str, ...], *, limit: int) -> tuple[str, ...]:
         if limit < 1:
             raise ValueError("entity mapping limit must be positive")
         for node_id in node_ids:
@@ -246,9 +244,7 @@ class TreeExpander:
             hits=hits,
             max_expanded_nodes=self._config.max_expanded_nodes,
             was_truncated=was_truncated,
-            limit_reason=(
-                TreeExpansionLimitReason.NODE_LIMIT if was_truncated else None
-            ),
+            limit_reason=(TreeExpansionLimitReason.NODE_LIMIT if was_truncated else None),
         )
 
     def _candidates(
@@ -299,9 +295,7 @@ class TreeExpander:
     ) -> tuple[tuple[str, TreeExpansionTrace], ...]:
         source_entities = tuple(
             entity_id
-            for entity_id in self.mapped_entity_ids(
-                (source_node_id,), limit=len(self._entities)
-            )
+            for entity_id in self.mapped_entity_ids((source_node_id,), limit=len(self._entities))
             if self._entities[entity_id].entity_type is EntityType.PROVISION
         )
         candidates: list[tuple[str, TreeExpansionTrace]] = []
@@ -326,9 +320,7 @@ class TreeExpander:
                             ),
                         )
                     )
-        return tuple(
-            sorted(candidates, key=lambda item: (item[1].relation_id or "", item[0]))
-        )
+        return tuple(sorted(candidates, key=lambda item: (item[1].relation_id or "", item[0])))
 
     def _nodes_are_related(self, left: str, right: str) -> bool:
         return left == right or self._is_ancestor(left, right) or self._is_ancestor(right, left)
@@ -381,9 +373,7 @@ def load_tree_expander(
     graph_path = _resolve(repository_root, active.graph_path)
     mapping_path = _resolve(repository_root, active.mapping_path)
     graph = load_entity_graph(graph_path)
-    mapping = TreeMappingArtifact.model_validate_json(
-        mapping_path.read_text(encoding="utf-8")
-    )
+    mapping = TreeMappingArtifact.model_validate_json(mapping_path.read_text(encoding="utf-8"))
     tree_hash = _sha256(clean_tree_path)
     if graph.clean_tree_sha256 != tree_hash or mapping.clean_tree_sha256 != tree_hash:
         raise ValueError("Tree, graph and entity mapping hashes do not match")
@@ -393,13 +383,15 @@ def load_tree_expander(
     known_relation_ids = {relation.relation_id for relation in graph.relations}
     mapped_entity_ids = [item.entity_id for item in mapping.entity_mappings]
     mapped_relation_ids = [item.relation_id for item in mapping.relation_mappings]
-    if len(mapped_entity_ids) != len(set(mapped_entity_ids)) or set(
-        mapped_entity_ids
-    ) != known_entity_ids:
+    if (
+        len(mapped_entity_ids) != len(set(mapped_entity_ids))
+        or set(mapped_entity_ids) != known_entity_ids
+    ):
         raise ValueError("entity-tree mapping must cover every clean graph entity exactly")
-    if len(mapped_relation_ids) != len(set(mapped_relation_ids)) or set(
-        mapped_relation_ids
-    ) != known_relation_ids:
+    if (
+        len(mapped_relation_ids) != len(set(mapped_relation_ids))
+        or set(mapped_relation_ids) != known_relation_ids
+    ):
         raise ValueError("relation-tree mapping must cover every clean graph relation exactly")
     if any(
         item.entity_id not in known_entity_ids

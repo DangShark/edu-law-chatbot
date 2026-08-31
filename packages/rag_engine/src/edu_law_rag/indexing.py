@@ -23,9 +23,7 @@ from edu_law_rag.embedding import (
 
 DENSE_VECTOR_NAME = "dense"
 LEXICAL_VECTOR_NAME = "lexical"
-LOCKED_DOCUMENT_IDS = frozenset(
-    {"vnu_qd_3079_2010", "vnu_qd_5115_2014", "vnu_qd_3626_2022"}
-)
+LOCKED_DOCUMENT_IDS = frozenset({"vnu_qd_3079_2010", "vnu_qd_5115_2014", "vnu_qd_3626_2022"})
 
 
 class IndexStorage(StrEnum):
@@ -92,9 +90,7 @@ def load_index_config(path: Path) -> StandardIndexConfig:
     return StandardIndexConfig.model_validate(payload)
 
 
-def build_local_index_from_config(
-    *, config_path: Path, repository_root: Path
-) -> IndexManifest:
+def build_local_index_from_config(*, config_path: Path, repository_root: Path) -> IndexManifest:
     config = load_index_config(config_path)
 
     def resolve(path: Path) -> Path:
@@ -112,12 +108,8 @@ def build_local_index_from_config(
             client=client,
             collection_name=config.collection_name,
             units=units,
-            dense_encoder=FastEmbedDenseEncoder(
-                config.dense_model, cache_dir=model_cache_path
-            ),
-            sparse_encoder=FastEmbedSparseEncoder(
-                config.sparse_model, cache_dir=model_cache_path
-            ),
+            dense_encoder=FastEmbedDenseEncoder(config.dense_model, cache_dir=model_cache_path),
+            sparse_encoder=FastEmbedSparseEncoder(config.sparse_model, cache_dir=model_cache_path),
             clean_tree_sha256=sha256_file(clean_tree_path),
             config_sha256=sha256_file(config_path),
         )

@@ -1,0 +1,22 @@
+schemaVersion: "2.0"
+cleanTreePath: data/processed/clean-tree.json
+canonicalEntitySetPath: data/graph_extraction/canonical-entities-v4.json
+sourceGraphPath: data/processed/clean-graph-v4-repaired.json
+sourceContextBatchPath: data/graph_extraction/relation-contexts-v4.jsonl
+repairTargetMode: MISSING_PROVISION_OWNERSHIP
+batchPath: data/graph_extraction/relation-ownership-repair-contexts-v4.jsonl
+manifestPath: data/graph_extraction/relation-ownership-repair-contexts-v4.manifest.json
+smokeReportPath: data/graph_extraction/relation-repair-smoke-ownership-v4.json
+smokeContextIds:
+  - relation-repair:86cb310da376a0fe
+  - relation-repair:e4f8f39b5724d59c
+  - relation-repair:9f2b6bc9fcb30907
+  - relation-repair:b2760200cd873e35
+  - relation-repair:b4b751916ba38d1e
+provider: FPT_MARKETPLACE
+model: DeepSeek-V4-Flash
+promptVersion: relation-extraction-v10-coverage-deepseek-json
+maxContextCharacters: 450000
+maxOutputTokens: 65536
+timeoutSeconds: 600
+maxConcurrency: 1

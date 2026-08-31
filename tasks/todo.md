@@ -333,6 +333,258 @@ case. Ba ca miss được giữ để đánh giá mức cải thiện của Hier
 - [x] Mọi hierarchical evidence có supporting tree node và bounded trace.
 - [x] Người thực hiện duyệt pilot trước khi khóa graph/route config.
 
+## Giai đoạn 3A — Cải thiện chất lượng Tree–Graph v4 (đã hoàn tất kỹ thuật)
+
+Không bắt đầu các task dưới đây trước Checkpoint GQ0. Clean Tree không được sửa chỉ
+để tăng connectivity; mọi thay đổi graph làm mất hiệu lực R2-v1 và phải khóa lại
+R2-v2 trước khi biên soạn benchmark.
+
+### T30A [x] — Quality audit tái lập cho Tree, Graph và mapping
+
+- **Acceptance:** report phân biệt Tree orphan/isolate, Graph degree-0, semantic
+  isolate khi bỏ structural edge, mapping dangling và alias collision; khóa input
+  hash cùng baseline 1.513 Tree node/854 entity/869 relation.
+- **Verify:** unit test fixture lỗi có chủ đích; CLI chạy hai lần cho cùng JSON/hash;
+  test/lint/type-check package `rag_engine` đạt.
+- **Depends:** T30 và phê duyệt Checkpoint GQ0.
+- **Files:** quality-audit module, CLI wiring, tests và report schema/artifact.
+- **Estimated scope:** M.
+
+### T30B [x] — ADR và contract ontology/layer Graph v2
+
+- **Acceptance:** ADR/spec khóa `REGULATES`, entity canonical redirect,
+  `RETRIEVAL_ONLY` và provenance ảo `SUPPORTED_BY`; định nghĩa rõ cạnh nào được
+  traversal và cạnh nào bị loại khỏi semantic metrics.
+- **Verify:** schema/endpoint-direction tests được viết trước implementation; docs
+  không mâu thuẫn ADR-0003/0007/0010/0012 và ghi rõ R2-v1 bị invalidated.
+- **Depends:** T30A.
+- **Files:** ADR mới, Specification, graph contract tests và task/status docs.
+- **Estimated scope:** M.
+
+### T30C [x] — Candidate entity-resolution và alias-collision review
+
+- **Acceptance:** tạo candidate merge/keep/suppress-alias cho duplicate chính xác,
+  near-duplicate và 248 phrase collision; LLM chỉ đề xuất, không tự publish và mỗi
+  quyết định giữ evidence/canonical IDs nguồn.
+- **Verify:** fake-provider/schema/coverage tests; full proposal phủ đúng candidate
+  manifest, không gọi mạng trong unit test.
+- **Depends:** T30B.
+- **Files:** entity-resolution contracts/runner, prompt/config, tests và manifest.
+- **Estimated scope:** M.
+
+### T30D [x] — Publish canonical entity set và resolver-safe aliases
+
+- **Acceptance:** chỉ merge entity thật sự đồng nghĩa vào một existing canonical
+  ID, xuất redirect map và gộp evidence; alias mơ hồ không còn chọn một entity chỉ
+  do thứ tự/entity ID.
+- **Verify:** deterministic rebuild/hash; adversarial resolver tests cho năm/văn
+  bản/điều-khoản và các cụm “học lực”, “GPA”, “chương trình đào tạo”.
+- **Depends:** T30C.
+- **Files:** canonical publisher/redirect model, resolver policy, tests và artifact.
+- **Estimated scope:** M.
+
+### Checkpoint GQ1 — Identity gate
+
+- [x] Merge/keep/suppress-alias sample có evidence và lý do kiểm tra được.
+- [x] Không merge quy định khác thế hệ chỉ vì tên gần giống.
+- [x] Ba entity document cũ bị gán nhầm `PROVISION` được reject hoặc chuẩn hóa đúng.
+
+### T30E [x] — LLM relation extraction v2 có `REGULATES`
+
+- **Acceptance:** LLM sinh lại toàn bộ candidate thuộc sáu relation từ canonical
+  entity set; `REGULATES` chỉ chấp nhận normative effect trực tiếp và evidence đủ
+  dài; rule không tự tạo cạnh hay vá sáu `MAPPED_TO` thiếu.
+- **Verify:** positive/negative policy tests, fake provider, live smoke opt-in rồi
+  resumable full run 167/167 context khi cấu hình API hợp lệ.
+- **Depends:** T30D.
+- **Files:** relation schema/prompt/policy, runner config, tests và candidate report.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-27:** live smoke v6 đạt 5/5; full report hoàn tất 167/167,
+  0 failure sau checkpoint/retry. Retry runner cô lập lỗi request theo context để
+  không chặn các failure phía sau, còn rate-limit vẫn dừng batch. Hợp nhất xác định
+  1.192 occurrence thành 1.183 candidate duy nhất, gồm 621 `MAPPED_TO`, 91
+  `DEFINED_IN`, 53 `REFERS_TO`, 5 `APPLIES_TO`, 2 `SUPERSEDES` và 411 `REGULATES`.
+  Artifact có 0 self-loop, 0 dangling endpoint, 0 evidence sai/thiếu; toàn bộ vẫn
+  là `LLM`/`UNREVIEWED` và phải qua T30F trước khi dùng cho retrieval.
+
+### T30F [x] — Review gate và publish Clean Graph v2
+
+- **Acceptance:** LLM vòng hai tạo proposal, reviewer proxy quyết định cuối; graph
+  v2 không dangling/self-loop, mapping phủ 100%, mọi isolate được gán nguyên nhân
+  `SEMANTIC_CONNECTED`/`RETRIEVAL_ONLY`/`MERGED`/`REJECTED`.
+- **Verify:** precision review phân tầng `REGULATES` tối thiểu 95%; rebuild graph,
+  mapping, unresolved, redirect và manifest giữ nguyên byte/hash.
+- **Depends:** T30E.
+- **Files:** review policy/overrides, graph builder, tests và processed artifacts.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-27:** second-pass review hoàn tất 79/79 batch, 0 failure sau
+  checkpoint/retry và phủ đúng 1.183 relation candidate. Reviewer proxy áp dụng 35
+  override có evidence/lý do (6 `DEFINED_IN`, 1 `MAPPED_TO`, 28 `REGULATES`), giữ
+  12 relation bị loại. Precision sample `REGULATES` phân tầng đạt 60/60 = 100%, vượt
+  gate 95%. Clean Graph v2 có 839 entity, 1.171 relation (400 `REGULATES`), 0
+  dangling/self-loop; mapping phủ 100%; participation gồm 514
+  `SEMANTIC_CONNECTED`, 325 `RETRIEVAL_ONLY`, cùng 12 `MERGED` và 3 `REJECTED` từ
+  identity gate. Audit PASS và rebuild giữ nguyên byte/hash của Tree, Graph,
+  mapping, unresolved, manifest, canonical và redirect.
+
+### Checkpoint GQ2 — Graph publication gate
+
+- [x] Clean Tree vẫn đúng ba component, 0 orphan/cycle/isolate và hash chỉ đổi nếu
+  có lỗi evidence được phê duyệt riêng.
+- [x] Graph/mapping v2 không dangling; isolate semantic có classification rõ.
+- [x] Không dùng `MENTIONED_IN`, co-occurrence hoặc similarity edge để làm đẹp số.
+
+### T30F-R [x] — Closed-coverage repair và publish Clean Graph v3
+
+- **Acceptance:** LLM xử lý toàn bộ provision thiếu ownership và concept full-isolate,
+  trả đúng một disposition/target; không bịa endpoint; second-pass review trước khi
+  chỉ cộng relation được duyệt vào Graph v2.
+- **Verify:** 30/30 context, 0 failure; mỗi active `PROVISION` có đúng một
+  `MAPPED_TO` cùng document; audit Graph/mapping/manifest v3 đạt `PASS`.
+- **Depends:** T30F.
+- **Files:** ADR-0014, relation repair config/report/candidate/review, Graph v3,
+  mapping/disposition/unresolved/quality report và tests.
+- **Kết quả 2026-08-27:** extraction đạt 30/30, gồm 10 `PROPOSED_RELATION`, 18
+  `NO_VALID_RELATION`, 2 `ENTITY_REVIEW`. Review vòng hai duyệt 8/11 relation, bác
+  3. Graph v3 có 839 entity/1.179 relation, ownership 624/624; full isolate giảm
+  22→17, component hai node được nối vào giant component 822/839 (98,0%). Không
+  thêm mention/co-occurrence/similarity edge và quality audit đạt `PASS`.
+
+### T30G [x] — Traversal và entity resolver cho Graph v4 final
+
+- **Acceptance:** traversal cho phép `REGULATES` với hop/node bound; seed
+  `RETRIEVAL_ONLY` chỉ ánh xạ evidence Tree, không mở rộng qua cạnh cấu trúc; resolver
+  ghi trace ambiguity thay vì tie-break âm thầm.
+- **Verify:** adversarial tests cho collision, fan-out, direction và provenance;
+  integration retrieval không nhận rejected/redirected endpoint.
+- **Depends:** T30F.
+- **Files:** traversal/resolver, config v2, integration tests và redirect loader.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-30:** traversal v4 chỉ đi qua semantic relation đã duyệt,
+  loại `MAPPED_TO` khỏi semantic expansion và không mở rộng seed
+  `JUSTIFIED_RETRIEVAL_ONLY`. Resolver dùng redirect v4, ghi ambiguity trace và
+  bổ sung heading rút gọn cho `PROVISION`; integration pilot không nhận endpoint
+  rejected/redirected.
+
+### T30H [x] — Trực quan hóa Graph nhiều lớp và quality report v3
+
+- **Acceptance:** HTML bật/tắt semantic/structural/grounding layer, hiển thị
+  `RETRIEVAL_ONLY` và redirect; report tách component/isolate/degree theo lớp và
+  không tính `SUPPORTED_BY` vào semantic convergence.
+- **Verify:** deterministic report tests và manual open/search ba ví dụ “Kiểm tra
+  đánh giá bộ phận”, “kinh phí khoán chi”, “Phụ lục văn bằng”.
+- **Depends:** T30F.
+- **Files:** visualization module, CLI, tests và HTML/report artifact.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-27:** HTML v3 chuyển được `FULL`/`SEMANTIC`/`GROUNDING`, hiển
+  thị `RETRIEVAL_ONLY`, redirect, Tree node và cạnh ảo `PARENT_OF`/`SUPPORTED_BY`.
+  Report lần lượt ghi Full `839 node/1.179 cạnh/17 isolate`, Semantic `839/555/320`
+  và Grounding `2.352/3.713/0`; 2.534 cạnh ảo chỉ xuất hiện trong Grounding. Mở
+  bằng Chrome headless không có console warning/error; ba cụm kiểm tra đều tìm
+  thấy lần lượt 2/1/1 node.
+
+### T30I [x] — Paired pilot và khóa kỹ thuật Checkpoint R2-v2
+
+- **Acceptance:** so sánh Graph/Retrieval v1–v2 trên development set, báo relation
+  contribution, Recall@5/MRR, regression và ambiguity; không đọc/tune bằng benchmark.
+- **Verify:** hai lần chạy cùng input giữ result signature; review sample và lock
+  manifest khóa Tree/Graph/mapping/redirect/config/implementation hash.
+- **Depends:** T30G, T30H.
+- **Files:** pilot runner/config, paired report, review note và R2-v2 lock.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-30:** hai lần chạy Graph v4 final giữ result signature
+  `66d102df…`; Hierarchical Recall@5 đạt `1,0000`, MRR `0,6406`, cứu 5 ca Standard
+  bỏ lỡ và không có regression top-5. So với R2-v1, Recall@5 không đổi, không có
+  case regression; MRR giảm `0,1010` đã được giải thích do catalog giàu hơn đưa
+  thêm evidence hợp lệ lên trước required node. Lock v2 đã khóa toàn bộ artifact,
+  config, implementation và review với trạng thái `READY_FOR_USER_APPROVAL`.
+
+### T30J [x] — Contract và batch Entity Extraction v4
+
+- **Acceptance:** hai pass `PROVISION`/`CONCEPT`; context chia theo target node nhỏ;
+  mỗi target có đúng một closed disposition; không còn trần tám entity/Điều.
+- **Verify:** test RED/GREEN cho split Điều dài, exact disposition coverage,
+  evidence ngoài target/context và output bỏ sót target.
+- **Depends:** T30H và phê duyệt ADR-0015.
+- **Files:** ADR-0015, entity extraction/batch v4, config, CLI và tests.
+- **Estimated scope:** M.
+
+### T30K [x] — Live Entity Extraction v4 và canonical review
+
+- **Trạng thái 28/08/2026:** full DeepSeek-V4-Flash đạt 406/406 sau retry/split
+  repair; tạo 945 candidate và đủ 2.950 target-pass disposition. Semantic review
+  duyệt 942 candidate, bác 3 candidate. Review disposition khóa đủ 20/20 ca còn
+  mở: 11 `COVERED_BY_ENTITY`, 9 `NO_ENTITY_REQUIRED`, 0 `REEXTRACTION_REQUIRED`.
+  Identity source cuối có 1.694 entity, giữ 823/839 entity v2 và retire 16 entity.
+  Identity review đạt 241/241 case (235 case tái sử dụng an toàn, 6 live call),
+  final review dùng 8 override để phá redirect cycle. Publisher xác định tạo
+  `canonical-entities-v4.json` gồm 1.667 entity và `entity-redirects-v4.json`
+  gồm 27 redirect; `unresolvedDispositionCount = 0`. T30K hoàn tất và T30L đã mở.
+
+- **Acceptance:** DeepSeek smoke đạt trước full run; mọi context thành công hoặc
+  retry rõ ràng; candidate `UNREVIEWED` qua identity/semantic review trước publish.
+- **Verify:** exact target disposition coverage, evidence nguyên văn, hash/rebuild
+  xác định và không còn target bị bỏ qua do output budget.
+- **Depends:** T30J.
+- **Files:** report/candidate/disposition, review/final canonical/redirect artifact.
+- **Estimated scope:** M.
+
+### T30L [x] — Relation v4 và full rebuild Clean Graph/Mapping v4
+
+- **Kết quả 2026-08-30:** batch reference/workload-aware đạt 405/405, 0 failure;
+  hợp nhất 2.406 candidate. Second-pass review duyệt 2.388 và bác 18 relation;
+  precision sample phân tầng đạt 60/60 = 100%. Build xác định tạo 1.667 entity,
+  2.388 relation trước repair; không dangling/self-loop và Graph/Mapping cùng
+  canonical catalog v4.
+
+- **Acceptance:** trích xuất/review lại sáu relation trên canonical entity v4;
+  Graph v4 không dangling/self-loop; mapping v4 phủ 100% entity/relation.
+- **Verify:** smoke/full/retry, second-pass review, precision sample tối thiểu 95%
+  và deterministic build hash.
+- **Depends:** T30K.
+- **Files:** relation/review config và artifact, Graph/Mapping/manifest v4, tests.
+- **Estimated scope:** M.
+
+### T30M [x] — Selective isolate audit và publication gate v4
+
+- **Acceptance:** mỗi full/semantic isolate thuộc đúng một disposition trong ADR-0015;
+  repair chỉ dành cho `MISSING_ENTITY_ENDPOINT`/`MISSED_RELATION`;
+  `unclassifiedIsolateCount = 0`.
+- **Verify:** adversarial audit tests, quality report/visualization v4 và paired
+  retrieval pilot so với Graph v3.
+- **Depends:** T30L.
+- **Files:** isolate audit/repair/review, quality/topology reports và R2 lock.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-30:** audit phân loại đủ 399 case thành 178
+  `MISSED_RELATION` và 221 `JUSTIFIED_RETRIEVAL_ONLY`, không còn case chưa phân
+  loại hoặc thiếu endpoint. Repair relation và ownership review bổ sung 178 cạnh
+  semantic cùng 10 `MAPPED_TO` đã duyệt. Graph final có 1.667 entity/2.576
+  relation, mapping phủ 1.250/1.250 `PROVISION`, còn 7 full isolate đều có lý do
+  retrieval-only; quality `PASS`, giant component đạt 99,58%.
+
+### T30N [x] — Tái phân xử bảy full isolate và publish Graph v4.1
+
+- **Acceptance:** cleanup plan phủ đúng 7/7 full isolate bằng `KEEP`, `MERGE`,
+  `RETIRE_NOISE` hoặc `ADD_APPROVED_RELATION`; relation repair chỉ được publish sau
+  LLM extraction và second-pass review; Graph/Mapping/redirect sinh đồng bộ.
+- **Verify:** contract/hash tests, quality/topology/visualization v4.1, paired pilot hai
+  lần và so sánh không regression với Graph v4.
+- **Depends:** T30M và ADR-0017.
+- **Files:** selective relation batch/review, cleanup plan/publisher, Graph/Mapping/
+  redirect/manifest v4.1, report và retrieval config v4.1.
+- **Estimated scope:** M.
+- **Kết quả 2026-08-30:** LLM đề xuất 2 relation; second-pass review duyệt
+  `REGULATES` cho “Tín chỉ không đạt” và bác `DEFINED_IN` cho “hình thức đào tạo”.
+  Publication giữ 3 retrieval-only, gộp 1, retire 2 và thêm 1 relation. Graph v4.1 có
+  1.664 entity/2.577 relation, 3 full isolate, 209 semantic isolate; quality `PASS`,
+  giant component 99,82%. Hai pilot có cùng signature, Recall@5 `1,0000`, 0 regression.
+
+### Checkpoint R2-v2
+
+- [x] Không regression không giải thích trên development set.
+- [x] Relation/provenance trace có thể giải thích trước hội đồng.
+- [ ] Người thực hiện duyệt R2-v2 trước T15–T18.
+
 ## Giai đoạn 3B — Biên soạn và khóa benchmark v1
 
 ### T15 [ ] — Benchmark batch direct
@@ -340,7 +592,7 @@ case. Ba ca miss được giữ để đánh giá mức cải thiện của Hier
 - **Acceptance:** 45 direct cases mục tiêu được đối chiếu canonical source và gán
   required/acceptable nodes; không thay retrieval/graph config đã khóa ở R2.
 - **Verify:** batch validator và manual source review 100%.
-- **Depends:** T13, T30.
+- **Depends:** T13, T30I.
 - **Files:** một JSONL batch, review note và validation report.
 
 ### T16 [ ] — Benchmark batch structural/temporal
@@ -348,7 +600,7 @@ case. Ba ca miss được giữ để đánh giá mức cải thiện của Hier
 - **Acceptance:** 40 structural + 15 applicability/temporal cases mục tiêu có
   route/evidence rubric; không thay retrieval/graph config đã khóa ở R2.
 - **Verify:** batch validator và source review; không yêu cầu tài liệu ngoài corpus.
-- **Depends:** T13, T30.
+- **Depends:** T13, T30I.
 - **Files:** tối đa một batch nhỏ mỗi phiên, review note/report.
 
 ### T17 [ ] — Benchmark batch citation/edge/general
@@ -356,7 +608,7 @@ case. Ba ca miss được giữ để đánh giá mức cải thiện của Hier
 - **Acceptance:** 30 evidence/citation, 10 clarification, 5 general và 5
   insufficient-evidence cases mục tiêu; không tune bằng output benchmark.
 - **Verify:** behavior/citation rubric review; General cases không yêu cầu citation.
-- **Depends:** T13, T30.
+- **Depends:** T13, T30I.
 - **Files:** chia batch nhỏ, mỗi phiên tối đa năm file.
 
 ### T18 [ ] — Merge, review và khóa benchmark v1

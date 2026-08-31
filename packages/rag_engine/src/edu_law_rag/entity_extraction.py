@@ -145,9 +145,7 @@ def _validate_candidate(
     model_name: str,
 ) -> GraphEntity:
     if candidate.entity_type not in context.allowed_entity_types:
-        raise EntityExtractionResponseError(
-            "LLM entity type is outside the context allowlist"
-        )
+        raise EntityExtractionResponseError("LLM entity type is outside the context allowlist")
     nodes_by_id = {node.node_id: node for node in context.nodes}
     evidence: list[SupportingEvidence] = []
     for item in candidate.evidence:
@@ -258,9 +256,7 @@ def load_entity_extraction_contexts(path: Path) -> tuple[EntityExtractionContext
     return tuple(contexts)
 
 
-def _article_ancestor_id(
-    node: dict[str, Any], by_id: dict[str, dict[str, Any]]
-) -> str | None:
+def _article_ancestor_id(node: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> str | None:
     current = node
     while True:
         if current.get("nodeType") == "ARTICLE":

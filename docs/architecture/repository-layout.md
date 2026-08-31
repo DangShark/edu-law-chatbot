@@ -28,7 +28,9 @@ edu-law-chatbot/
 │   │   ├── canonical/              # ba nguồn canonical bất biến
 │   │   └── extraction_support/     # representation hỗ trợ, không tăng corpus
 │   ├── interim_markdown/           # output dẫn xuất, local/ignored
-│   ├── processed/                  # clean Tree đã publish, local/ignored
+│   ├── processed/                  # clean Tree, Graph, mapping đã publish
+│   ├── graph_extraction/           # candidate/review/provenance và _archive
+│   ├── reports/                    # quality/pilot/visualization và _archive
 │   └── indexes/                    # vector index/manifest dẫn xuất, local/ignored
 ├── docs/
 │   ├── architecture/               # quy chuẩn và sơ đồ kiến trúc
@@ -64,11 +66,11 @@ edu-law-chatbot/
 | Allowlist và tham số pipeline dữ liệu | `configs/data/` |
 | Tài liệu gốc đã khóa | `data/main_data/` |
 | Markdown, ảnh render, candidate chưa duyệt, audit manifest/report, review suggestions và human review | `data/interim_markdown/` |
-| Clean Tree/clean graph/mapping/manifest đã qua gate và quality/unresolved report | `data/processed/`, `data/reports/` |
+| Clean Tree/clean graph/mapping/manifest đã qua gate; isolate/ownership/selective-cleanup publication, quality, unresolved và topology/HTML nhiều lớp | `data/processed/`, `data/reports/` |
 | Standard/Hierarchical RAG config, R2 lock, index và report | `configs/retrieval/`, `data/indexes/`, `data/reports/` |
-| Retrieval/index/source/graph contracts, extraction, review gate, mapping, bounded traversal, Tree expansion và Hierarchical Retriever | `packages/rag_engine/` |
-| Config, checkpoint, candidate/proposal/final review của graph | `configs/graph/`, `data/graph_extraction/` |
-| Development evaluation, paired pilot và report runner | `packages/eval_harness/` |
+| Retrieval/index/source/graph contracts, closed-coverage entity extraction v4, disposition adjudication, retention-aware identity catalog, workload-aware/selective relation extraction, isolate/ownership/selective cleanup publisher, mapping, quality audit, bounded traversal, Tree expansion, Hierarchical Retriever và trực quan hóa Full/Semantic/Grounding | `packages/rag_engine/` |
+| Config, checkpoint, candidate/proposal/final review, canonical entity set và redirect của graph | `configs/graph/`, `data/graph_extraction/` |
+| Development evaluation, paired pilot, v4–v4.1 comparison và R2 lock verification | `packages/eval_harness/` |
 | Quyết định kiến trúc đã chấp thuận | `docs/decisions/` |
 | Trạng thái và bước tiếp theo | `docs/status/current.md`, `tasks/` |
 | Bài báo dùng cho tổng quan nghiên cứu | `references/papers/` |
@@ -113,6 +115,9 @@ tránh hai implementation có hành vi khác nhau.
 | --- | --- | --- |
 | Nguồn | `data/main_data/` | Giữ, bất biến, track Git |
 | Kết quả đang dùng | `data/interim_markdown/` | Giữ local; chỉ tái tạo khi pipeline đã kiểm chứng |
+| Artifact Tree–Graph đang khóa | `clean-tree.json`, Graph/Mapping/Redirect v4.1, R2 lock | Giữ nguyên đường dẫn và hash; không dọn như cache |
+| Mốc so sánh | Graph/Mapping/manifest/report v1, v2, v3, v4-final | Giữ để đánh giá khóa luận |
+| Lịch sử không còn consumer | `data/**/_archive/` | Giữ kèm inventory/hash; không dùng làm input runtime |
 | Code/config/docs/test | `packages/`, `configs/`, `docs/`, `tasks/` | Track Git và review |
 | Cache/build metadata | `__pycache__/`, `.pytest_cache/`, `*.egg-info/` | Xóa tự do, không track |
 | Tạm thời | `tmp/`, ảnh review sinh lại được | Xóa sau khi kiểm tra, không track |

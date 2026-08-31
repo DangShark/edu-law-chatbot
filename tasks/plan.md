@@ -6,10 +6,11 @@
 |---|---|
 | Trạng thái | Đã được người thực hiện duyệt |
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
-| Đặc tả | `docs/specs/adaptive-legal-tree-graph-rag-spec.md` v0.9.0 |
-| Ngày cập nhật | 2026-08-24 |
+| Đặc tả | `docs/specs/adaptive-legal-tree-graph-rag-spec.md` v0.14.0 |
+| Ngày cập nhật | 2026-08-30 |
 | Thời gian | 16 tuần, khoảng 32 ngày làm việc |
 | Task chi tiết | `tasks/todo.md` |
+| Đề xuất đang chờ duyệt | Checkpoint R2-v2 trước khi biên soạn benchmark |
 
 ## Tổng quan
 
@@ -50,7 +51,7 @@ offline. Demo dùng LLM API, không phụ thuộc checkpoint fine-tune.
 1. **Corpus khóa:** đúng ba canonical document; text 3626 chỉ hỗ trợ extraction.
 2. **Cây phân cấp:** Document→DocumentPart→Chapter→Section→Article→Clause→Point,
    chỉ lưu cạnh `CONTAINS`; toán tử parent/children/siblings được suy ra.
-3. **Entity graph giới hạn:** bốn entity và năm relation theo ADR-0003,
+3. **Entity graph giới hạn:** bốn entity và sáu relation theo ADR-0013,
    JSON/NetworkX, không Neo4j trong MVP.
 4. **Standard RAG:** dense + lexical retrieval, RRF/fusion và optional reranker.
 5. **Hierarchical RAG:** entity graph traversal, entity–tree mapping, tree expansion
@@ -63,7 +64,8 @@ offline. Demo dùng LLM API, không phụ thuộc checkpoint fine-tune.
 11. **Benchmark test-only:** khóa bằng hash và kiểm leakage.
 12. **Kết quả âm hợp lệ:** không đổi benchmark/rubric để che kết quả.
 13. **Thứ tự thực hiện:** T12 → T19 → T13–T14 → T20–T23 → T24–T30
-    → T15–T18 theo ADR-0005.
+    → T30A–T30N → phê duyệt R2-v2 → T15–T18. Benchmark chưa được biên soạn;
+    Graph v4 final chỉ được đánh giá/tune bằng development set trước phê duyệt.
 14. **LLM extraction graph:** toàn bộ candidate entity/relation ở T25–T26 do LLM
     sinh; deterministic validator và human-review gate vẫn bắt buộc theo ADR-0007.
 15. **Graph review/publish:** LLM vòng hai chỉ đề xuất; final decision và override
@@ -90,6 +92,9 @@ T20–T23   Standard RAG + source resolver
     │
     ▼
 T24–T30   Entity graph + mapping + Hierarchical RAG
+    │
+    ▼
+T30A–T30N Graph-quality v4.1 + khóa kỹ thuật R2-v2 (xong, chờ phê duyệt)
     │
     ├──────────────► T15–T18 Benchmark khoảng 150 câu + lock B1
     ▼
@@ -197,6 +202,94 @@ giải được; Standard config được khóa làm đối chứng.
 
 **Checkpoint R2 — đạt:** mọi hierarchical evidence có supporting tree node và trace;
 hop/node limit được thực thi; lỗi pilot được phân tích và config/hash đã khóa.
+
+### Giai đoạn 3A — Cải thiện chất lượng Tree–Graph v4.1 (`T30A–T30N`, hoàn tất kỹ thuật)
+
+Audit read-only ngày 27/08/2026 xác nhận Clean Tree có 1.513 node thuộc đúng ba
+component văn bản, không orphan, cycle, node cô lập hoặc mapping dangling. Vì vậy
+không rebuild/sửa nội dung Tree nếu không xuất hiện lỗi evidence mới; Tree chỉ cần
+quality gate tái lập và lớp provenance để trực quan hóa.
+
+Điểm cần cải thiện nằm ở Entity Graph và entity resolution:
+
+- 111/854 entity có degree 0, gồm 106 `LEGAL_CONCEPT` và 5 `PROVISION`;
+- khi bỏ `MAPPED_TO`, 565 entity không có cạnh ngữ nghĩa; 454 `PROVISION` chỉ có
+  kết nối cấu trúc tới `DOCUMENT`;
+- 106/220 `LEGAL_CONCEPT` chưa có `DEFINED_IN`, trong khi nhiều điều khoản đang
+  quy định quyền/nghĩa vụ/điều kiện về khái niệm chứ không định nghĩa khái niệm;
+- có 248 phrase canonical/alias trỏ tới nhiều entity trong resolver hiện tại,
+  gồm 40 phrase trỏ tới nhiều `LEGAL_CONCEPT`; tie hiện có thể phụ thuộc entity ID;
+- sáu `PROVISION` không có `MAPPED_TO`: hai provision thật bị extraction bỏ sót,
+  một provision có candidate evidence sai và ba entity là nhắc tới document cũ
+  nhưng bị phân loại thành `PROVISION`.
+
+Hướng v2 đề xuất:
+
+1. Giữ `DEFINED_IN` nghiêm ngặt và bổ sung `REGULATES` theo hướng
+   `PROVISION → LEGAL_CONCEPT` chỉ khi evidence trực tiếp đặt ra quyền, nghĩa vụ,
+   điều kiện, ngưỡng, thủ tục, thời hạn, cách tính hoặc hệ quả pháp lý.
+2. Dùng LLM tạo toàn bộ candidate semantic relation v2; rule chỉ validate. Review
+   LLM vòng hai và reviewer proxy vẫn là gate trước publish.
+3. Hợp nhất `LEGAL_CONCEPT` đồng nghĩa bằng canonical existing ID, lưu redirect và
+   gộp evidence; không dùng cạnh `SAME_AS` để che duplicate.
+4. `SUPPORTED_BY` chỉ là cạnh provenance ảo suy từ `entity-tree-mapping.json`,
+   không phải relation pháp lý và không được tính vào semantic connectivity.
+5. Entity chưa có semantic relation vẫn được giữ làm `RETRIEVAL_ONLY` với lý do,
+   không bị xóa khỏi catalog và không được dùng để mở rộng graph tùy ý.
+6. Báo riêng full/semantic/grounding connectivity; không tối ưu giant component
+   bằng `MAPPED_TO`, provenance hoặc co-occurrence edge.
+7. Coverage repair dùng closed disposition, để LLM tạo candidate và review vòng
+   hai; publisher chỉ cộng relation `APPROVED` vào Graph v2 và bắt buộc ownership
+   `PROVISION → DOCUMENT` đúng một-một theo nguồn.
+
+**Checkpoint GQ0 — đạt ngày 27/08/2026:** người thực hiện đã duyệt ontology/lớp
+graph, task và quality gate. T30A đã khóa baseline hash-bound; ADR/spec được cập
+nhật ở T30B trước khi gọi LLM từ T30C.
+
+**Checkpoint GQ1 — đạt ngày 27/08/2026:** T30D đã review đủ 253 identity case,
+reconcile hai nhóm redirect xung đột, không merge ba cụm khác phạm vi và reject ba
+document mention bị gán nhầm `PROVISION`. Canonical set có 839 entity, 12 redirect
+đã flatten và gộp evidence. Năm phrase còn mơ hồ đều được khai báo tường minh;
+resolver chỉ nhận cả nhóm khi đủ ngân sách kết quả, không cắt lấy một entity theo
+thứ tự ID.
+
+**Checkpoint GQ2 — đạt:** Tree/mapping vẫn toàn vẹn; mọi isolate được phân loại;
+relation mới đạt precision review; graph/resolver không có ambiguity âm thầm hoặc
+regression top-5 trên development set.
+
+**Graph v3 repair — hoàn tất ngày 27/08/2026:** 30/30 coverage context được xử lý,
+8 relation mới qua review, quality audit `PASS`; full isolate giảm 22→17 nhưng 320
+semantic isolate được giữ trung thực. Trực quan hóa Full/Semantic/Grounding không
+dùng cạnh provenance để làm đẹp semantic metric. T30G và paired pilot T30I vẫn là
+gate tiếp theo trước benchmark.
+
+**Graph v4 closed coverage — đã duyệt ngày 28/08/2026:** thực hiện T30J–T30M trước
+T30G/T30I. Entity extraction chạy hai pass, chia context theo nhóm target Tree node
+nhỏ và bắt buộc đúng một disposition/target. Sau canonical review, sáu relation
+được trích xuất/review lại và Graph/Mapping v4 được full rebuild; Graph v3 giữ làm
+baseline. Isolate còn lại phải được phân loại có chọn lọc, với gate
+`unclassifiedIsolateCount = 0`, không ép tổng isolate về 0.
+
+**Graph v4 final — hoàn tất kỹ thuật ngày 30/08/2026:** Relation v4 đạt 405/405,
+2.388/2.406 candidate được duyệt và precision sample đạt 100%. Selective isolate
+audit phân loại đủ 399 case; 178 relation repair cùng 10 ownership edge đã qua
+LLM/review được publish. Graph final có 1.667 entity/2.576 relation, mapping phủ
+1.250/1.250 `PROVISION`, quality `PASS`; 7 full isolate còn lại đều có disposition
+`JUSTIFIED_RETRIEVAL_ONLY` và giant component đạt 99,58%.
+
+**Graph v4.1 selective cleanup — hoàn tất ngày 30/08/2026:** bảy full isolate được
+tái phân xử theo ADR-0017. Hai relation được DeepSeek-V4-Flash đề xuất; review vòng hai
+duyệt một `REGULATES` và bác một `DEFINED_IN`. Publisher giữ 3 retrieval-only, gộp 1,
+retire 2 và thêm 1 relation, tạo Graph 1.664 entity/2.577 relation cùng mapping/redirect
+đồng bộ. Quality `PASS`, còn 3 full isolate/209 semantic isolate và giant component
+99,82%. Paired pilot hai lần giữ cùng signature, Recall@5 `1,0000`, không regression
+so với v4.
+
+**Checkpoint R2-v2 — sẵn sàng phê duyệt ngày 30/08/2026:** paired pilot Graph v4.1
+final đạt Hierarchical Recall@5 `1,0000`, không regression top-5 và có cùng result
+signature qua hai lần chạy. Artifact/config/hash đã được khóa kỹ thuật trong
+`r2-lock-v2.json` ở trạng thái `READY_FOR_USER_APPROVAL`. Chưa bắt đầu T15–T18
+cho tới khi người thực hiện phê duyệt checkpoint.
 
 ### Giai đoạn 3B — Biên soạn và khóa benchmark (`T15–T18`)
 

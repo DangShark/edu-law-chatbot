@@ -145,17 +145,11 @@ def test_entity_extractor_rejects_quote_with_added_outer_whitespace() -> None:
 
 
 def test_clean_tree_produces_three_document_and_164_article_contexts() -> None:
-    contexts = load_entity_extraction_contexts(
-        REPO_ROOT / "data/processed/clean-tree.json"
-    )
+    contexts = load_entity_extraction_contexts(REPO_ROOT / "data/processed/clean-tree.json")
 
     assert len(contexts) == 167
-    assert sum(
-        context.context_kind is ExtractionContextKind.DOCUMENT for context in contexts
-    ) == 3
-    assert sum(
-        context.context_kind is ExtractionContextKind.ARTICLE for context in contexts
-    ) == 164
+    assert sum(context.context_kind is ExtractionContextKind.DOCUMENT for context in contexts) == 3
+    assert sum(context.context_kind is ExtractionContextKind.ARTICLE for context in contexts) == 164
     article_23 = next(
         context
         for context in contexts

@@ -39,9 +39,7 @@ class Bm25Index:
         self._tokens = tuple(tokenize(unit.text) for unit in units)
         self._term_frequencies = tuple(Counter(tokens) for tokens in self._tokens)
         self._average_length = sum(map(len, self._tokens)) / len(self._tokens)
-        self._document_frequency = Counter(
-            term for tokens in self._tokens for term in set(tokens)
-        )
+        self._document_frequency = Counter(term for tokens in self._tokens for term in set(tokens))
 
     def search(self, query: str, *, limit: int) -> tuple[RankedHit, ...]:
         if limit < 1:
@@ -62,9 +60,7 @@ class Bm25Index:
                 inverse_document_frequency = math.log(
                     1 + (document_count - document_frequency + 0.5) / (document_frequency + 0.5)
                 )
-                denominator = frequency + self._k1 * (
-                    1 - self._b + self._b * length_ratio
-                )
+                denominator = frequency + self._k1 * (1 - self._b + self._b * length_ratio)
                 score += inverse_document_frequency * frequency * (self._k1 + 1) / denominator
             if score > 0:
                 scores.append((unit.node_id, score))

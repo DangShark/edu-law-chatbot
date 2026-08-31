@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from edu_law_rag.graph import RelationType, load_entity_graph
+from edu_law_rag.graph import EntityParticipationStatus, RelationType, load_entity_graph
 from edu_law_rag.graph_traversal import (
     GraphTraversalConfig,
     GraphTraverser,
@@ -80,13 +80,9 @@ def test_traversal_caps_fan_out_deterministically() -> None:
 
 
 def test_traversal_can_follow_an_approved_edge_in_reverse_with_trace() -> None:
-    config = _config(max_hops=1).model_copy(
-        update={"direction": TraversalDirection.INCOMING}
-    )
+    config = _config(max_hops=1).model_copy(update={"direction": TraversalDirection.INCOMING})
 
-    result = GraphTraverser(load_entity_graph(FIXTURE), config).traverse(
-        ("entity:provision:b",)
-    )
+    result = GraphTraverser(load_entity_graph(FIXTURE), config).traverse(("entity:provision:b",))
 
     assert result.visited_entity_ids == (
         "entity:provision:b",
@@ -113,6 +109,27 @@ def test_traversal_preserves_deterministic_seed_priority() -> None:
 
     assert result.seed_entity_ids == ("entity:provision:b", "entity:provision:a")
     assert result.visited_entity_ids[:2] == result.seed_entity_ids
+
+
+def test_retrieval_only_seed_maps_without_graph_expansion() -> None:
+    graph = load_entity_graph(FIXTURE)
+    graph = graph.model_copy(
+        update={
+            "entities": tuple(
+                entity.model_copy(
+                    update={"participation_status": (EntityParticipationStatus.RETRIEVAL_ONLY)}
+                )
+                if entity.entity_id == "entity:provision:a"
+                else entity
+                for entity in graph.entities
+            )
+        }
+    )
+
+    result = GraphTraverser(graph, _config(max_hops=1)).traverse(("entity:provision:a",))
+
+    assert result.visited_entity_ids == ("entity:provision:a",)
+    assert result.hits[0].path == ()
 
 
 def test_traversal_config_enforces_spec_hard_limits_and_unique_allowlist() -> None:
@@ -151,6 +168,36 @@ def test_graph_traversal_config_loads_camel_case_yaml(tmp_path: Path) -> None:
     assert config.max_hops == 1
     assert config.max_nodes == 20
     assert config.direction is TraversalDirection.BOTH
+
+
+def test_graph_traversal_v2_uses_only_semantic_relation_allowlist() -> None:
+    semantic_relations = (
+        RelationType.DEFINED_IN,
+        RelationType.REFERS_TO,
+        RelationType.APPLIES_TO,
+        RelationType.SUPERSEDES,
+        RelationType.REGULATES,
+    )
+
+    config = GraphTraversalConfig(
+        schema_version="2.0",
+        graph_path=Path("data/processed/clean-graph-v4.json"),
+        allowed_relations=semantic_relations,
+        direction=TraversalDirection.BOTH,
+        max_hops=1,
+        max_nodes=20,
+    )
+
+    assert config.allowed_relations == semantic_relations
+    with pytest.raises(ValidationError, match="semantic relation allowlist"):
+        GraphTraversalConfig(
+            schema_version="2.0",
+            graph_path=Path("data/processed/clean-graph-v4.json"),
+            allowed_relations=(RelationType.MAPPED_TO, *semantic_relations),
+            direction=TraversalDirection.BOTH,
+            max_hops=1,
+            max_nodes=20,
+        )
 
 
 def test_graph_traverser_loader_resolves_only_repository_graph(tmp_path: Path) -> None:

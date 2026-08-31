@@ -2,7 +2,23 @@ from pathlib import Path
 
 import networkx as nx
 import pytest
-from edu_law_rag.graph import EntityGraph, load_entity_graph, to_networkx, write_entity_graph
+from edu_law_rag.graph import (
+    EntityGraph,
+    EntityParticipationStatus,
+    EntityType,
+    GraphEntity,
+    RelationLayer,
+    RelationType,
+    ReviewStatus,
+    SupportingEvidence,
+    VirtualRelationType,
+    is_traversable_relation,
+    load_entity_graph,
+    relation_endpoint_types,
+    relation_layer,
+    to_networkx,
+    write_entity_graph,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures/entity-graph-v1.json"
 
@@ -34,3 +50,31 @@ def test_graph_rejects_relation_with_unknown_endpoint() -> None:
 
     with pytest.raises(ValueError, match="known entity"):
         EntityGraph.model_validate(payload)
+
+
+def test_graph_v2_locks_relation_layers_endpoints_and_traversal() -> None:
+    assert relation_endpoint_types(RelationType.REGULATES) == (
+        EntityType.PROVISION,
+        EntityType.LEGAL_CONCEPT,
+    )
+    assert relation_layer(RelationType.MAPPED_TO) is RelationLayer.STRUCTURAL
+    assert relation_layer(RelationType.REGULATES) is RelationLayer.SEMANTIC
+    assert is_traversable_relation(RelationType.MAPPED_TO) is False
+    assert is_traversable_relation(RelationType.REGULATES) is True
+    assert VirtualRelationType.SUPPORTED_BY.value == "SUPPORTED_BY"
+
+
+def test_active_graph_entity_accepts_v2_participation_status() -> None:
+    entity = GraphEntity(
+        entity_id="entity:concept:retrieval-only",
+        entity_type=EntityType.LEGAL_CONCEPT,
+        canonical_name="KhÃ¡i niá»‡m chá»‰ dÃ¹ng truy xuáº¥t",
+        evidence=(SupportingEvidence(node_id="node:fixture", quote="Báº±ng chá»©ng"),),
+        confidence=1,
+        review_status=ReviewStatus.APPROVED,
+        model_name="fixture-model",
+        prompt_version="fixture-v2",
+        participation_status=EntityParticipationStatus.RETRIEVAL_ONLY,
+    )
+
+    assert entity.participation_status is EntityParticipationStatus.RETRIEVAL_ONLY

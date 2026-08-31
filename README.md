@@ -19,18 +19,22 @@ thiết và trả lời câu hỏi dựa trên bằng chứng đã lấy đượ
 
 ## Trạng thái hiện tại
 
-Repo đã publish clean Tree 1.513 node và clean graph gồm 854 entity/869 relation từ
-đúng ba logical document. Standard RAG hybrid, graph traversal, Tree expansion và
-Hierarchical RAG đã hoàn tất đến Checkpoint R2; pilot trên development set đạt
-Recall@5 `1,0000` cho Hierarchical RAG so với `0,7708` cho Standard RAG. Cấu hình
-retrieval/graph đã được khóa trước khi biên soạn benchmark chính thức. Adaptive
-workflow, API, web app và pipeline QLoRA chưa được triển khai. Artifact dẫn xuất
+Repo đã publish clean Tree 1.513 node và Graph v4.1 gồm 1.664 entity/2.577
+relation từ đúng ba logical document. Standard RAG hybrid, graph traversal, Tree
+expansion và Hierarchical RAG đã hoàn tất kỹ thuật đến Checkpoint R2-v2; pilot trên
+development set đạt Recall@5 `1,0000` cho Hierarchical RAG so với `0,7708` cho
+Standard RAG, không có regression top-5. Artifact/config đã được khóa kỹ thuật và
+đang chờ người thực hiện phê duyệt trước khi biên soạn benchmark chính thức.
+Adaptive workflow, API, web app và pipeline QLoRA chưa được triển khai. Artifact dẫn xuất
 được giữ cục bộ trong `data/interim_markdown/`, `data/processed/`, `data/indexes/`,
 `data/graph_extraction/` và `data/reports/`.
 
 Xem [trạng thái hiện tại](docs/status/current.md) trước khi bắt đầu task mới và
 [Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md) để biết thiết
 kế đích.
+
+Xem [bản đồ artifact dữ liệu](data/README.md) trước khi dùng hoặc dọn các file
+Tree–Graph cục bộ.
 
 ## Cấu trúc repo hiện có
 
@@ -40,9 +44,9 @@ edu-law-chatbot/
 ├── data/
 │   ├── main_data/            # nguồn đã khóa, không sửa
 │   ├── interim_markdown/     # Markdown/candidate/report dữ liệu dẫn xuất
-│   ├── processed/            # clean Tree đã publish
+│   ├── processed/            # clean Tree, Graph và mapping đã publish
 │   ├── indexes/              # local Standard RAG index
-│   └── graph_extraction/     # batch/report/candidate T25–T26, local
+│   └── graph_extraction/     # batch/review/provenance Graph; có _archive
 ├── docs/                     # intent, ADR, spec, kiến trúc và trạng thái
 ├── packages/                 # data_pipeline, rag_engine và eval_harness
 ├── references/papers/        # bài báo tham khảo lưu cục bộ
@@ -71,6 +75,8 @@ uv run mypy packages/data_pipeline/src
 uv run pytest packages/rag_engine/tests -q
 uv run ruff check packages/rag_engine
 uv run mypy packages/rag_engine/src
+uv run edu-law-rag visualize-graph --graph data/processed/clean-graph-v4-1.json --clean-tree data/processed/clean-tree.json --mapping data/processed/entity-tree-mapping-v4-1.json --redirects data/graph_extraction/entity-redirects-v4-1.json --report data/reports/clean-graph-v4-1-topology.json --html data/reports/clean-graph-v4-1-visualization.html
+uv run edu-law-eval hierarchical-pilot --hierarchical-config configs/retrieval/hierarchical-v4-1.yaml --graph data/processed/clean-graph-v4-1.json --mapping data/processed/entity-tree-mapping-v4-1.json --redirects data/graph_extraction/entity-redirects-v4-1.json --isolate-audit data/graph_extraction/selective-isolate-cleanup-plan-v4-1.json --output data/reports/hierarchical-rag-pilot-v4-1.json
 ```
 
 Lệnh VLM cần cấu hình hợp lệ và phải được chủ động cho phép; unit test không gọi

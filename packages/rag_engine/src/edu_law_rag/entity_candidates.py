@@ -81,7 +81,7 @@ def _assert_output_path(path: Path, repository_root: Path) -> None:
         raise ValueError("entity candidates must use an approved artifact directory")
 
 
-def _consolidate_entity(
+def consolidate_entity_occurrences(
     occurrences: list[tuple[str, GraphEntity]],
 ) -> ConsolidatedEntityCandidate:
     first = occurrences[0][1]
@@ -107,17 +107,13 @@ def _consolidate_entity(
                 if existing is None or alias < existing:
                     alias_by_key[alias.casefold()] = alias
     evidence = {
-        (item.node_id, item.quote): item
-        for _, entity in occurrences
-        for item in entity.evidence
+        (item.node_id, item.quote): item for _, entity in occurrences for item in entity.evidence
     }
     consolidated = GraphEntity(
         entity_id=first.entity_id,
         entity_type=first.entity_type,
         canonical_name=canonical_name,
-        aliases=tuple(
-            sorted(alias_by_key.values(), key=lambda value: (value.casefold(), value))
-        ),
+        aliases=tuple(sorted(alias_by_key.values(), key=lambda value: (value.casefold(), value))),
         evidence=tuple(evidence[key] for key in sorted(evidence)),
         confidence=min(entity.confidence for _, entity in occurrences),
         review_status=ReviewStatus.UNREVIEWED,
@@ -158,11 +154,9 @@ def build_entity_candidate_set(
     for result in report.results:
         raw_candidate_count += len(result.entities)
         for entity in result.entities:
-            by_entity_id.setdefault(entity.entity_id, []).append(
-                (result.context_id, entity)
-            )
+            by_entity_id.setdefault(entity.entity_id, []).append((result.context_id, entity))
     consolidated = tuple(
-        _consolidate_entity(by_entity_id[entity_id])
+        consolidate_entity_occurrences(by_entity_id[entity_id])
         for entity_id in sorted(by_entity_id)
     )
     candidate_set = EntityCandidateSet(
@@ -183,4 +177,5 @@ __all__ = [
     "ConsolidatedEntityCandidate",
     "EntityCandidateSet",
     "build_entity_candidate_set",
+    "consolidate_entity_occurrences",
 ]

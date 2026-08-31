@@ -17,9 +17,7 @@ def _case(case_id: str, question: str, split: EvaluationSplit) -> EvaluationCase
         question=question,
         behavior=Behavior.GROUNDED_ANSWER,
         expected_route=ExpectedRoute.STANDARD_RAG,
-        required_evidence_node_ids=(
-            "node:vnu_qd_3626_2022:attached_regulation:article_23",
-        ),
+        required_evidence_node_ids=("node:vnu_qd_3626_2022:attached_regulation:article_23",),
         citation_required=True,
         review_status=ReviewStatus.REVIEWED,
         tags=("direct",),

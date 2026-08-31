@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from edu_law_rag.contracts import ContractModel
 from edu_law_rag.graph import (
     EntityGraph,
+    EntityParticipationStatus,
     GraphRelation,
     RelationType,
     ReviewStatus,
@@ -43,6 +44,18 @@ class GraphTraversalConfig(ContractModel):
             raise ValueError("graphPath must be repository-relative without '..'")
         if self.graph_path.suffix.casefold() != ".json":
             raise ValueError("graphPath must identify a JSON artifact")
+        if self.schema_version == "2.0":
+            semantic_relations = {
+                RelationType.DEFINED_IN,
+                RelationType.REFERS_TO,
+                RelationType.APPLIES_TO,
+                RelationType.SUPERSEDES,
+                RelationType.REGULATES,
+            }
+            if set(self.allowed_relations) != semantic_relations:
+                raise ValueError("graph traversal v2 requires the semantic relation allowlist")
+        elif self.schema_version != "1.0":
+            raise ValueError("graph traversal schema version is not supported")
         return self
 
 
@@ -109,9 +122,7 @@ def _resolve_repository_path(repository_root: Path, path: Path) -> Path:
     return candidate
 
 
-def load_graph_traverser(
-    *, config_path: Path, repository_root: Path
-) -> GraphTraverser:
+def load_graph_traverser(*, config_path: Path, repository_root: Path) -> GraphTraverser:
     resolved_config = _resolve_repository_path(repository_root, config_path)
     config = load_graph_traversal_config(resolved_config)
     graph_path = _resolve_repository_path(repository_root, config.graph_path)
@@ -146,19 +157,19 @@ class GraphTraverser:
 
         allowed = set(self._config.allowed_relations)
         visited = set(seeds)
-        paths: dict[str, tuple[GraphTraversalStep, ...]] = {
-            entity_id: () for entity_id in seeds
-        }
-        hits = [
-            GraphTraversalHit(entity_id=entity_id, hop=0, path=())
-            for entity_id in seeds
-        ]
+        paths: dict[str, tuple[GraphTraversalStep, ...]] = {entity_id: () for entity_id in seeds}
+        hits = [GraphTraversalHit(entity_id=entity_id, hop=0, path=()) for entity_id in seeds]
         queue = deque((entity_id, 0) for entity_id in seeds)
         was_truncated = False
 
         while queue and not was_truncated:
             current_id, current_hop = queue.popleft()
             if current_hop >= self._config.max_hops:
+                continue
+            if (
+                self._entities[current_id].participation_status
+                is EntityParticipationStatus.RETRIEVAL_ONLY
+            ):
                 continue
             for relation, direction, neighbor_id in self._neighbors(current_id):
                 neighbor = self._entities[neighbor_id]

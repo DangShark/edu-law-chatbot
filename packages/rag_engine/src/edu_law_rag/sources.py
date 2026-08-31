@@ -41,9 +41,7 @@ class SourceResolver:
                 provenance = node["provenance"]
                 canonical_path = str(provenance["canonicalPath"])
                 if canonical_path != document_path:
-                    raise ValueError(
-                        "node canonical path differs from its locked document path"
-                    )
+                    raise ValueError("node canonical path differs from its locked document path")
                 metadata = CitationMetadata(
                     node_id=node["nodeId"],
                     document_id=document["documentId"],

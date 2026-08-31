@@ -30,13 +30,9 @@ def test_prepare_entity_batch_is_deterministic_and_makes_no_network_call(
         encoding="utf-8",
     )
 
-    first = prepare_entity_extraction_batch(
-        config_path=config_path, repository_root=REPO_ROOT
-    )
+    first = prepare_entity_extraction_batch(config_path=config_path, repository_root=REPO_ROOT)
     first_bytes = batch_path.read_bytes()
-    second = prepare_entity_extraction_batch(
-        config_path=config_path, repository_root=REPO_ROOT
-    )
+    second = prepare_entity_extraction_batch(config_path=config_path, repository_root=REPO_ROOT)
 
     assert first == second
     assert batch_path.read_bytes() == first_bytes
@@ -69,6 +65,4 @@ def test_prepare_entity_batch_rejects_output_that_could_overwrite_clean_tree(
     )
 
     with pytest.raises(ValueError, match="approved artifact directories"):
-        prepare_entity_extraction_batch(
-            config_path=config_path, repository_root=REPO_ROOT
-        )
+        prepare_entity_extraction_batch(config_path=config_path, repository_root=REPO_ROOT)

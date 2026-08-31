@@ -1,0 +1,21 @@
+schemaVersion: "2.0"
+cleanTreePath: data/processed/clean-tree.json
+canonicalEntitySetPath: data/graph_extraction/canonical-entities-v2.json
+sourceGraphPath: data/processed/clean-graph-v2.json
+sourceContextBatchPath: data/graph_extraction/relation-contexts-v6.jsonl
+batchPath: data/graph_extraction/relation-repair-contexts-v4.jsonl
+manifestPath: data/graph_extraction/relation-repair-contexts-v4.manifest.json
+smokeReportPath: data/graph_extraction/relation-repair-smoke-v4.json
+smokeContextIds:
+  - relation-repair:ee44766e524c07a0
+  - relation-repair:3076d699be9858ac
+  - relation-repair:d1a1fe94bfbc136e
+  - relation-repair:2432f99f69b7f986
+  - relation-repair:1aa4ce62ca644609
+provider: FPT_MARKETPLACE
+model: DeepSeek-V4-Flash
+promptVersion: relation-extraction-v10-coverage-deepseek-json
+maxContextCharacters: 450000
+maxOutputTokens: 65536
+timeoutSeconds: 600
+maxConcurrency: 2

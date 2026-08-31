@@ -187,21 +187,15 @@ def run_standard_retrieval_pilot(
         manifest_path=development_manifest_path,
         clean_tree_path=clean_tree_path,
     )
-    cases = tuple(
-        case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER
-    )
-    active_encoder = encoder or FastEmbedDenseEncoder(
-        dense_model, cache_dir=model_cache_dir
-    )
+    cases = tuple(case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER)
+    active_encoder = encoder or FastEmbedDenseEncoder(dense_model, cache_dir=model_cache_dir)
     results: list[PilotVariantResult] = []
     for strategy in (ContentStrategy.ARTICLE_ONLY, ContentStrategy.LEGAL_CONTENT):
         units = load_content_units(clean_tree_path, strategy)
         texts = tuple(unit.text for unit in units)
         dense_index = DenseIndex(
             units,
-            _cached_document_vectors(
-                active_encoder, texts, model_cache_dir / "pilot-vectors"
-            ),
+            _cached_document_vectors(active_encoder, texts, model_cache_dir / "pilot-vectors"),
         )
         lexical_index = Bm25Index(units)
         rankings: dict[str, list[tuple[str, ...]]] = {
@@ -248,24 +242,14 @@ def run_standard_retrieval_pilot(
             rankings["dense"].append(tuple(hit.node_id for hit in dense))
             rankings["lexical"].append(tuple(hit.node_id for hit in lexical))
             rankings["hybrid_rrf"].append(tuple(hit.node_id for hit in fused))
-            rankings["hybrid_weighted_rrf"].append(
-                tuple(hit.node_id for hit in weighted_fused)
-            )
-            rankings["hybrid_token_rerank"].append(
-                tuple(hit.node_id for hit in reranked)
-            )
+            rankings["hybrid_weighted_rrf"].append(tuple(hit.node_id for hit in weighted_fused))
+            rankings["hybrid_token_rerank"].append(tuple(hit.node_id for hit in reranked))
             encoding_ms = (encoded_at - started) * 1000
             latencies["dense"].append(encoding_ms + (dense_at - encoded_at) * 1000)
             latencies["lexical"].append((lexical_at - dense_at) * 1000)
-            latencies["hybrid_rrf"].append(
-                encoding_ms + (fused_at - encoded_at) * 1000
-            )
-            latencies["hybrid_weighted_rrf"].append(
-                encoding_ms + (weighted_at - encoded_at) * 1000
-            )
-            latencies["hybrid_token_rerank"].append(
-                encoding_ms + (reranked_at - encoded_at) * 1000
-            )
+            latencies["hybrid_rrf"].append(encoding_ms + (fused_at - encoded_at) * 1000)
+            latencies["hybrid_weighted_rrf"].append(encoding_ms + (weighted_at - encoded_at) * 1000)
+            latencies["hybrid_token_rerank"].append(encoding_ms + (reranked_at - encoded_at) * 1000)
         strategy_prefix = strategy.value.casefold()
         for name, complexity, dense_weight, lexical_weight, overlap_weight in (
             ("dense", 2, None, None, None),
@@ -303,15 +287,12 @@ def run_standard_retrieval_pilot(
         best_observed_variant=select_variant(results),
         selected_variant=select_variant(results, required_name_fragment="hybrid"),
         selection_constraint=(
-            "RET-STD-001 requires a Standard RAG baseline that combines dense and "
-            "lexical retrieval"
+            "RET-STD-001 requires a Standard RAG baseline that combines dense and lexical retrieval"
         ),
     )
 
 
-def write_standard_pilot_report(
-    output_path: Path, report: StandardRetrievalPilotReport
-) -> None:
+def write_standard_pilot_report(output_path: Path, report: StandardRetrievalPilotReport) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
     temporary_path.write_text(
