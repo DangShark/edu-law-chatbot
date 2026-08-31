@@ -4,14 +4,14 @@ import hashlib
 from pathlib import Path
 
 import pytest
-from edu_law_rag.entity_canonicalization import (
+from edu_law_rag.graph.entities.canonicalization import (
     EntityRejection,
     EntityResolutionOverrideSet,
     finalize_entity_resolution_review,
     publish_canonical_entity_set,
     write_canonical_target_overrides,
 )
-from edu_law_rag.entity_resolution import (
+from edu_law_rag.graph.entities.resolution import (
     ENTITY_RESOLUTION_PROMPT_VERSION,
     EntityIdentityCase,
     EntityIdentityCaseKind,
@@ -22,8 +22,8 @@ from edu_law_rag.entity_resolution import (
     IdentityCaseEntity,
     IdentitySupportingNode,
 )
-from edu_law_rag.entity_resolution_runner import EntityResolutionRunReport
-from edu_law_rag.graph import (
+from edu_law_rag.graph.entities.resolution_runner import EntityResolutionRunReport
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityType,
     GraphEntity,
@@ -31,7 +31,7 @@ from edu_law_rag.graph import (
     SupportingEvidence,
     write_entity_graph,
 )
-from edu_law_rag.hierarchical import EntityAliasResolver
+from edu_law_rag.retrieval.hierarchical.retriever import EntityAliasResolver
 
 SHA = "0" * 64
 NODE_ID = "node:vnu_qd_3626_2022:attached_regulation:article_1"

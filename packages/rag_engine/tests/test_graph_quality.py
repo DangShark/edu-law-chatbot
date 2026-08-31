@@ -2,7 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityType,
     GraphEntity,
@@ -11,12 +11,12 @@ from edu_law_rag.graph import (
     ReviewStatus,
     SupportingEvidence,
 )
-from edu_law_rag.graph_build import (
+from edu_law_rag.graph.publication.builder import (
     EntityTreeMapping,
     RelationTreeMapping,
     TreeMappingArtifact,
 )
-from edu_law_rag.graph_quality import (
+from edu_law_rag.graph.quality.audit import (
     analyze_clean_tree,
     analyze_entity_graph_quality,
     analyze_tree_mapping_quality,

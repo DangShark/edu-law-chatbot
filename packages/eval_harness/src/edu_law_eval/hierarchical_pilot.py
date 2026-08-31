@@ -11,25 +11,25 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Literal, Self
 
-from edu_law_rag.content import load_content_units
-from edu_law_rag.contracts import (
+from edu_law_rag.retrieval.content import load_content_units
+from edu_law_rag.retrieval.contracts import (
     Evidence,
     RetrievalMethod,
     RetrievalRequest,
     RetrievalTraceStep,
     Retriever,
 )
-from edu_law_rag.embedding import FastEmbedDenseEncoder, FastEmbedSparseEncoder
-from edu_law_rag.graph_traversal import GraphTraverser
-from edu_law_rag.hierarchical import (
+from edu_law_rag.retrieval.standard.embeddings import FastEmbedDenseEncoder, FastEmbedSparseEncoder
+from edu_law_rag.retrieval.hierarchical.graph_traversal import GraphTraverser
+from edu_law_rag.retrieval.hierarchical.retriever import (
     HierarchicalRetriever,
     load_hierarchical_config,
     load_hierarchical_retriever,
 )
-from edu_law_rag.indexing import load_index_config
-from edu_law_rag.ranking import reciprocal_rank_fusion, token_overlap_rerank
-from edu_law_rag.standard import StandardRetriever
-from edu_law_rag.tree_expansion import TreeExpander
+from edu_law_rag.retrieval.standard.index import load_index_config
+from edu_law_rag.retrieval.ranking import reciprocal_rank_fusion, token_overlap_rerank
+from edu_law_rag.retrieval.standard.retriever import StandardRetriever
+from edu_law_rag.retrieval.hierarchical.tree_expansion import TreeExpander
 from pydantic import Field, model_validator
 from qdrant_client import QdrantClient
 

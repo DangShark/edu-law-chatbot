@@ -3,20 +3,20 @@ import json
 from pathlib import Path
 
 import yaml
-from edu_law_rag.llm_provider import ProviderRequestError
-from edu_law_rag.relation_batch import prepare_relation_extraction_batch
-from edu_law_rag.relation_extraction import (
+from edu_law_rag.graph.relations.batch import prepare_relation_extraction_batch
+from edu_law_rag.graph.relations.extraction import (
     RelationExtractionContext,
     RelationExtractionResponseError,
     RelationExtractionResult,
 )
-from edu_law_rag.relation_runner import (
+from edu_law_rag.graph.relations.runner import (
     _full_report_path,
     retry_relation_extraction_failures,
     run_relation_extraction_full,
     run_relation_extraction_smoke,
     run_selective_relation_extraction,
 )
+from edu_law_rag.providers.chat import ProviderRequestError
 
 
 def test_full_report_path_supports_targeted_repair_artifacts() -> None:

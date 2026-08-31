@@ -1,8 +1,11 @@
+import importlib
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from edu_law_rag.cli import main
+
+cli_module = importlib.import_module("edu_law_rag.cli.main")
 
 
 def test_entity_smoke_requires_explicit_live_confirmation(
@@ -125,7 +128,7 @@ def test_consolidate_entities_is_offline_and_reports_counts(
             candidate_count=10,
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.build_entity_candidate_set", fake_build)
+    monkeypatch.setattr(cli_module, "build_entity_candidate_set", fake_build)
 
     exit_code = main(
         [
@@ -159,7 +162,7 @@ def test_consolidate_entities_v4_reports_candidates_and_closed_coverage(
             SimpleNamespace(target_count=2950, decision_counts={"ENTITY_REVIEW": 4}),
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.build_closed_entity_candidate_set", fake_build)
+    monkeypatch.setattr(cli_module, "build_closed_entity_candidate_set", fake_build)
 
     exit_code = main(
         [
@@ -197,7 +200,7 @@ def test_prepare_entity_identity_source_v4_is_offline(
             unresolved_disposition_count=16,
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.build_entity_identity_source_v4", fake_build)
+    monkeypatch.setattr(cli_module, "build_entity_identity_source_v4", fake_build)
 
     exit_code = main(
         [
@@ -236,7 +239,7 @@ def test_consolidate_relations_is_offline_and_reports_counts(
             candidate_count=72,
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.build_relation_candidate_set", fake_build)
+    monkeypatch.setattr(cli_module, "build_relation_candidate_set", fake_build)
 
     exit_code = main(
         [
@@ -302,7 +305,7 @@ def test_audit_graph_quality_is_offline_and_reports_layered_counts(
             integrity=SimpleNamespace(is_consistent=True),
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.build_processed_artifact_quality_report", fake_build)
+    monkeypatch.setattr(cli_module, "build_processed_artifact_quality_report", fake_build)
 
     exit_code = main(["audit-graph-quality", "--repository-root", str(tmp_path)])
 
@@ -337,7 +340,7 @@ def test_finalize_entity_resolution_passes_explicit_review_gate(
             additional_alias_suppressions=(1,),
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.finalize_entity_resolution_review", fake_finalize)
+    monkeypatch.setattr(cli_module, "finalize_entity_resolution_review", fake_finalize)
 
     exit_code = main(
         [
@@ -376,7 +379,7 @@ def test_publish_canonical_entities_reports_identity_counts(
             SimpleNamespace(redirects=tuple(range(12))),
         )
 
-    monkeypatch.setattr("edu_law_rag.cli.publish_canonical_entity_set", fake_publish)
+    monkeypatch.setattr(cli_module, "publish_canonical_entity_set", fake_publish)
 
     exit_code = main(["publish-canonical-entities", "--repository-root", str(tmp_path)])
 

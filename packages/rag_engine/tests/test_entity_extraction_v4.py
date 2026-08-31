@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 from edu_law_rag.entity_extraction import ExtractionNode
-from edu_law_rag.entity_extraction_v4 import (
+from edu_law_rag.graph.entities.extraction import (
     ENTITY_EXTRACTION_PROMPT_VERSION_V4,
     ClosedEntityExtractionContext,
     ClosedEntityExtractionResponseError,
@@ -16,8 +16,8 @@ from edu_law_rag.entity_extraction_v4 import (
     SplitClosedEntityExtractor,
     load_closed_entity_extraction_contexts,
 )
-from edu_law_rag.graph import EntityType, ReviewStatus
-from edu_law_rag.llm_provider import ChatMessage
+from edu_law_rag.graph.models import EntityType, ReviewStatus
+from edu_law_rag.providers.chat import ChatMessage
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

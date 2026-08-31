@@ -10,14 +10,14 @@ from typing import Any, Self
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from pydantic.alias_generators import to_camel
 
-from edu_law_rag.contracts import ContractModel
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityType,
     GraphEntity,
     ReviewStatus,
     SupportingEvidence,
 )
-from edu_law_rag.llm_provider import ChatMessage, JsonChatProvider
+from edu_law_rag.providers.chat import ChatMessage, JsonChatProvider
+from edu_law_rag.retrieval.contracts import ContractModel
 
 ENTITY_EXTRACTION_PROMPT_VERSION = "entity-extraction-v3-deepseek-json"
 

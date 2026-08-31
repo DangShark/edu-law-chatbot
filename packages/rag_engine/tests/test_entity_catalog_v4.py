@@ -7,24 +7,24 @@ from edu_law_rag.entity_candidates import (
     ConsolidatedEntityCandidate,
     EntityCandidateSet,
 )
-from edu_law_rag.entity_candidates_v4 import (
+from edu_law_rag.graph.entities.candidates import (
     ClosedEntityDisposition,
     ClosedEntityDispositionSet,
 )
-from edu_law_rag.entity_canonicalization import CanonicalEntitySet
-from edu_law_rag.entity_catalog_v4 import build_entity_identity_source_v4
-from edu_law_rag.entity_extraction_v4 import (
+from edu_law_rag.graph.entities.canonicalization import CanonicalEntitySet
+from edu_law_rag.graph.entities.catalog import build_entity_identity_source_v4
+from edu_law_rag.graph.entities.extraction import (
     EntityDispositionDecision,
     EntityExtractionPass,
 )
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityType,
     GraphEntity,
     ReviewStatus,
     SupportingEvidence,
     load_entity_graph,
 )
-from edu_law_rag.graph_build import (
+from edu_law_rag.graph.publication.builder import (
     CandidateDecision,
     CandidateKind,
     DecisionStatus,

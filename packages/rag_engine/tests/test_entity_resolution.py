@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
-from edu_law_rag.entity_resolution import (
+from edu_law_rag.graph.entities.resolution import (
     ENTITY_RESOLUTION_PROMPT_VERSION,
     EntityIdentityCaseKind,
     EntityResolutionAssistant,
@@ -14,15 +14,15 @@ from edu_law_rag.entity_resolution import (
     build_entity_identity_manifest,
     prepare_entity_resolution_batches,
 )
-from edu_law_rag.entity_resolution_runner import run_entity_resolution
-from edu_law_rag.graph import (
+from edu_law_rag.graph.entities.resolution_runner import run_entity_resolution
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityType,
     GraphEntity,
     ReviewStatus,
     SupportingEvidence,
 )
-from edu_law_rag.llm_provider import ChatMessage
+from edu_law_rag.providers.chat import ChatMessage
 
 
 class FakeJsonProvider:

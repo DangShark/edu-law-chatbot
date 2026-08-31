@@ -2,9 +2,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from edu_law_rag.graph import RelationType, load_entity_graph
-from edu_law_rag.graph_build import TreeMappingArtifact
-from edu_law_rag.selective_isolate_cleanup import publish_selective_isolate_cleanup
+from edu_law_rag.graph.models import RelationType, load_entity_graph
+from edu_law_rag.graph.publication.builder import TreeMappingArtifact
+from edu_law_rag.graph.publication.selective_cleanup import publish_selective_isolate_cleanup
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

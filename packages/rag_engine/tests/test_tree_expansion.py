@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from edu_law_rag.tree_expansion import (
+from edu_law_rag.retrieval.hierarchical.tree_expansion import (
     TreeExpansionConfig,
     TreeOperator,
     load_tree_expander,

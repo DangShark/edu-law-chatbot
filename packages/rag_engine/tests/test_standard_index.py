@@ -3,10 +3,10 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 
-from edu_law_rag.content import ContentUnit
-from edu_law_rag.contracts import RetrievalMethod, RetrievalRequest
-from edu_law_rag.indexing import build_content_index
-from edu_law_rag.standard import StandardRetriever
+from edu_law_rag.retrieval.content import ContentUnit
+from edu_law_rag.retrieval.contracts import RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.standard.index import build_content_index
+from edu_law_rag.retrieval.standard.retriever import StandardRetriever
 from qdrant_client import QdrantClient
 from qdrant_client.models import SparseVector
 

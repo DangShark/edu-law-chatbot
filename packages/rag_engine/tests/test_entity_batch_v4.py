@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 
 import yaml
-from edu_law_rag.entity_batch_v4 import prepare_closed_entity_extraction_batch
+from edu_law_rag.graph.entities.batch import prepare_closed_entity_extraction_batch
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

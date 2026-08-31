@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 
 import pytest
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityType,
     GraphEntity,
@@ -12,7 +12,7 @@ from edu_law_rag.graph import (
     SupportingEvidence,
     write_entity_graph,
 )
-from edu_law_rag.graph_build import (
+from edu_law_rag.graph.publication.builder import (
     CandidateDecision,
     CandidateKind,
     DecisionStatus,
@@ -20,9 +20,9 @@ from edu_law_rag.graph_build import (
     GraphReviewManifest,
     TreeMappingArtifact,
 )
-from edu_law_rag.isolate_repair import IsolateRepairPublicationManifest
-from edu_law_rag.ownership_repair import apply_reviewed_ownership_repairs
-from edu_law_rag.relation_candidates import (
+from edu_law_rag.graph.publication.isolate_repair import IsolateRepairPublicationManifest
+from edu_law_rag.graph.publication.ownership_repair import apply_reviewed_ownership_repairs
+from edu_law_rag.graph.relations.candidates import (
     ConsolidatedRelationCandidate,
     RelationCandidateSet,
 )

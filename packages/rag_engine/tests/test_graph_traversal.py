@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import pytest
-from edu_law_rag.graph import EntityParticipationStatus, RelationType, load_entity_graph
-from edu_law_rag.graph_traversal import (
+from edu_law_rag.graph.models import EntityParticipationStatus, RelationType, load_entity_graph
+from edu_law_rag.retrieval.hierarchical.graph_traversal import (
     GraphTraversalConfig,
     GraphTraverser,
     TraversalDirection,

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityParticipationStatus,
     EntityType,
@@ -15,12 +15,13 @@ from edu_law_rag.graph import (
     SupportingEvidence,
     write_entity_graph,
 )
-from edu_law_rag.graph_build import (
+from edu_law_rag.graph.publication.builder import (
     EntityTreeMapping,
     RelationTreeMapping,
     TreeMappingArtifact,
 )
-from edu_law_rag.isolate_audit import (
+from edu_law_rag.graph.publication.isolate_repair import apply_isolate_audit_repairs
+from edu_law_rag.graph.review.isolate_audit import (
     IsolateAuditAssistant,
     IsolateAuditDecision,
     IsolateAuditDisposition,
@@ -32,8 +33,7 @@ from edu_law_rag.isolate_audit import (
     prepare_isolate_audit_manifest,
     run_isolate_audit_review,
 )
-from edu_law_rag.isolate_repair import apply_isolate_audit_repairs
-from edu_law_rag.llm_provider import ChatMessage
+from edu_law_rag.providers.chat import ChatMessage
 
 
 class FakeJsonProvider:

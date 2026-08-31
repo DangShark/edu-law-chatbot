@@ -8,12 +8,12 @@ from typing import Literal
 import yaml
 from pydantic import Field
 
-from edu_law_rag.contracts import ContractModel
 from edu_law_rag.entity_extraction import (
     ENTITY_EXTRACTION_PROMPT_VERSION,
     ExtractionContextKind,
     load_entity_extraction_contexts,
 )
+from edu_law_rag.retrieval.contracts import ContractModel
 
 
 class GraphExtractionProvider(StrEnum):

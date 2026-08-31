@@ -15,7 +15,7 @@ from edu_law_rag.entity_smoke import (
     run_entity_extraction_full,
     run_entity_extraction_smoke,
 )
-from edu_law_rag.llm_provider import ProviderRequestError
+from edu_law_rag.providers.chat import ProviderRequestError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SMOKE_CONTEXT_IDS = (

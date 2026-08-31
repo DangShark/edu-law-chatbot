@@ -11,8 +11,8 @@ from edu_law_rag.entity_extraction import (
     ExtractionNode,
     load_entity_extraction_contexts,
 )
-from edu_law_rag.graph import EntityType, ReviewStatus
-from edu_law_rag.llm_provider import ChatMessage
+from edu_law_rag.graph.models import EntityType, ReviewStatus
+from edu_law_rag.providers.chat import ChatMessage
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

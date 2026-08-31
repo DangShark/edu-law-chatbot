@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityType,
     GraphEntity,
@@ -9,12 +9,12 @@ from edu_law_rag.graph import (
     SupportingEvidence,
     load_entity_graph,
 )
-from edu_law_rag.graph_build import (
+from edu_law_rag.graph.publication.builder import (
     EntityTreeMapping,
     RelationTreeMapping,
     TreeMappingArtifact,
 )
-from edu_law_rag.graph_visualization import (
+from edu_law_rag.graph.quality.visualization import (
     ConnectivityAssessment,
     analyze_entity_graph,
     build_graph_visualization,

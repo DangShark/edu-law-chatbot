@@ -1,10 +1,10 @@
 from pathlib import Path
 
 import pytest
-from edu_law_rag.graph import GraphRelation, RelationType, ReviewStatus, SupportingEvidence
-from edu_law_rag.relation_candidates import build_relation_candidate_set
-from edu_law_rag.relation_extraction import RelationExtractionResult
-from edu_law_rag.relation_runner import (
+from edu_law_rag.graph.models import GraphRelation, RelationType, ReviewStatus, SupportingEvidence
+from edu_law_rag.graph.relations.candidates import build_relation_candidate_set
+from edu_law_rag.graph.relations.extraction import RelationExtractionResult
+from edu_law_rag.graph.relations.runner import (
     RelationExtractionReport,
     RelationRunKind,
 )

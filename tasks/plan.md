@@ -6,8 +6,8 @@
 |---|---|
 | Trạng thái | Đã được người thực hiện duyệt |
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
-| Đặc tả | `docs/specs/adaptive-legal-tree-graph-rag-spec.md` v0.14.0 |
-| Ngày cập nhật | 2026-08-30 |
+| Đặc tả | `docs/specs/adaptive-legal-tree-graph-rag-spec.md` v0.15.0 |
+| Ngày cập nhật | 2026-08-31 |
 | Thời gian | 16 tuần, khoảng 32 ngày làm việc |
 | Task chi tiết | `tasks/todo.md` |
 | Đề xuất đang chờ duyệt | Checkpoint R2-v2 trước khi biên soạn benchmark |
@@ -71,6 +71,9 @@ offline. Demo dùng LLM API, không phụ thuộc checkpoint fine-tune.
 15. **Graph review/publish:** LLM vòng hai chỉ đề xuất; final decision và override
     được reviewer proxy xác nhận, khóa bằng hash. Chỉ candidate `APPROVED` với
     evidence/endpoint hợp lệ được publish theo ADR-0011.
+16. **Tổ chức source:** `rag_engine` là modular monolith theo capability; Graph v4.1
+    là implementation canonical, còn phiên bản cũ chỉ được giữ ở artifact/config và
+    Git history theo ADR-0018.
 
 ## Sơ đồ phụ thuộc
 

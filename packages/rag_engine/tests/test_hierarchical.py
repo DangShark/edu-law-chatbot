@@ -3,10 +3,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from edu_law_rag.content import ContentUnit
-from edu_law_rag.contracts import Evidence, RetrievalMethod, RetrievalRequest
-from edu_law_rag.entity_canonicalization import EntityRedirect, EntityRedirectMap
-from edu_law_rag.graph import (
+from edu_law_rag.graph.entities.canonicalization import EntityRedirect, EntityRedirectMap
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityType,
     GraphEntity,
@@ -14,13 +12,15 @@ from edu_law_rag.graph import (
     SupportingEvidence,
     load_entity_graph,
 )
-from edu_law_rag.hierarchical import (
+from edu_law_rag.retrieval.content import ContentUnit
+from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical.retriever import (
     EntityAliasResolver,
     HierarchicalRetrievalConfig,
     _select_comparative_document_coverage,
     load_hierarchical_retriever,
 )
-from edu_law_rag.ranking import FusedHit
+from edu_law_rag.retrieval.ranking import FusedHit
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = Path("configs/retrieval/hierarchical-v1.yaml")

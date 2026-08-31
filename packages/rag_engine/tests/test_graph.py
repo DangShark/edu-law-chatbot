@@ -2,7 +2,7 @@ from pathlib import Path
 
 import networkx as nx
 import pytest
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityParticipationStatus,
     EntityType,

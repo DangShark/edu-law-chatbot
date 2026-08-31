@@ -2,25 +2,25 @@ from pathlib import Path
 
 import pytest
 import yaml
-from edu_law_rag.entity_batch_v4 import (
+from edu_law_rag.graph.entities.batch import (
     ClosedEntityBatchManifest,
     prepare_closed_entity_extraction_batch,
 )
-from edu_law_rag.entity_extraction_v4 import (
+from edu_law_rag.graph.entities.extraction import (
     ClosedEntityExtractionContext,
     ClosedEntityExtractionResponseError,
     ClosedEntityExtractionResult,
     EntityDispositionDecision,
     EntityTargetDisposition,
 )
-from edu_law_rag.entity_runner_v4 import (
+from edu_law_rag.graph.entities.runner import (
     ClosedEntityFailureCode,
     ClosedEntityRunStatus,
     retry_closed_entity_extraction_failures,
     run_closed_entity_extraction_full,
     run_closed_entity_extraction_smoke,
 )
-from edu_law_rag.llm_provider import ProviderRequestError
+from edu_law_rag.providers.chat import ProviderRequestError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

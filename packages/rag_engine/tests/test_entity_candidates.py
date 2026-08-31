@@ -7,7 +7,7 @@ from edu_law_rag.entity_smoke import (
     EntityExtractionRunKind,
     EntityExtractionSmokeReport,
 )
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityType,
     GraphEntity,
     ReviewStatus,

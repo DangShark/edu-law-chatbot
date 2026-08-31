@@ -2,7 +2,7 @@ import json
 
 import httpx
 import pytest
-from edu_law_rag.llm_provider import (
+from edu_law_rag.providers.chat import (
     ChatMessage,
     FptChatSettings,
     FptOpenAIChatClient,

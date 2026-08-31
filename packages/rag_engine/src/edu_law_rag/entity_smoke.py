@@ -7,7 +7,6 @@ from typing import Protocol, Self
 
 from pydantic import Field, model_validator
 
-from edu_law_rag.contracts import ContractModel
 from edu_law_rag.entity_batch import (
     EntityExtractionBatchManifest,
     load_entity_batch_config,
@@ -18,12 +17,13 @@ from edu_law_rag.entity_extraction import (
     EntityExtractionResponseError,
     EntityExtractionResult,
 )
-from edu_law_rag.llm_provider import (
+from edu_law_rag.providers.chat import (
     ProviderRateLimitError,
     ProviderRequestError,
     ProviderResponseCode,
     ProviderResponseError,
 )
+from edu_law_rag.retrieval.contracts import ContractModel
 
 
 class EntitySmokeFailureCode(StrEnum):

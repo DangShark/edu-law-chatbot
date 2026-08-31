@@ -6,12 +6,12 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from edu_law_rag.contracts import ContractModel
 from edu_law_rag.entity_smoke import (
     EntityExtractionRunKind,
     EntityExtractionSmokeReport,
 )
-from edu_law_rag.graph import GraphEntity, ReviewStatus
+from edu_law_rag.graph.models import GraphEntity, ReviewStatus
+from edu_law_rag.retrieval.contracts import ContractModel
 
 
 class ConsolidatedEntityCandidate(ContractModel):

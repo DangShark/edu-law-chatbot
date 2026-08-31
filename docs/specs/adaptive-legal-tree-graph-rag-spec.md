@@ -6,8 +6,8 @@
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.14.0 |
-| Ngày cập nhật | 2026-08-30 |
+| Phiên bản | 0.15.0 |
+| Ngày cập nhật | 2026-08-31 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
 | ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |
@@ -27,6 +27,7 @@
 | ADR closed coverage/Graph v4 | `docs/decisions/0015-closed-coverage-entity-extraction-va-graph-v4.md` |
 | ADR publication Graph v4/retrieval so sánh | `docs/decisions/0016-khoa-publication-graph-v4-va-retrieval-so-sanh.md` |
 | ADR selective isolate cleanup/Graph v4.1 | `docs/decisions/0017-xu-ly-chon-loc-full-isolate-va-publish-graph-v4-1.md` |
+| ADR tổ chức `rag_engine` | `docs/decisions/0018-to-chuc-rag-engine-theo-capability-va-loai-code-phien-ban-cu.md` |
 
 Tài liệu này là nguồn sự thật về yêu cầu sản phẩm và thiết kế thực nghiệm. Khi
 implementation, kế hoạch hoặc README mâu thuẫn với tài liệu này, phải cập nhật

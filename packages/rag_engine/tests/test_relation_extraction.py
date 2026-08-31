@@ -2,7 +2,7 @@ import json
 
 import pytest
 from edu_law_rag.entity_extraction import ExtractionNode
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     V1_RELATION_TYPES,
     V2_RELATION_TYPES,
     EntityGraph,
@@ -11,8 +11,7 @@ from edu_law_rag.graph import (
     ReviewStatus,
     SupportingEvidence,
 )
-from edu_law_rag.llm_provider import ChatMessage
-from edu_law_rag.relation_extraction import (
+from edu_law_rag.graph.relations.extraction import (
     RELATION_EXTRACTION_PROMPT_VERSION,
     RELATION_EXTRACTION_PROMPT_VERSION_V2,
     RELATION_EXTRACTION_PROMPT_VERSION_V3,
@@ -23,6 +22,7 @@ from edu_law_rag.relation_extraction import (
     RelationExtractor,
     build_relation_repair_contexts,
 )
+from edu_law_rag.providers.chat import ChatMessage
 
 
 class FakeJsonProvider:

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from edu_law_rag.sources import SourceResolver
+from edu_law_rag.retrieval.sources import SourceResolver
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CLEAN_TREE = REPO_ROOT / "data/processed/clean-tree.json"

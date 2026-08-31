@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from edu_law_rag.entity_disposition_review_v4 import (
+from edu_law_rag.graph.entities.disposition_review import (
     DispositionCaseEntity,
     DispositionReviewCase,
     DispositionReviewDecision,
@@ -14,11 +14,11 @@ from edu_law_rag.entity_disposition_review_v4 import (
     ReviewTargetNode,
     run_entity_disposition_review,
 )
-from edu_law_rag.entity_extraction_v4 import (
+from edu_law_rag.graph.entities.extraction import (
     EntityDispositionDecision,
     EntityExtractionPass,
 )
-from edu_law_rag.graph import EntityType, SupportingEvidence
+from edu_law_rag.graph.models import EntityType, SupportingEvidence
 
 
 class FakeJsonProvider:

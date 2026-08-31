@@ -8,9 +8,9 @@ from edu_law_rag.entity_candidates import (
     ConsolidatedEntityCandidate,
     EntityCandidateSet,
 )
-from edu_law_rag.entity_canonicalization import CanonicalEntitySet, EntityRedirectMap
-from edu_law_rag.entity_catalog_v4 import EntityIdentitySourceManifestV4
-from edu_law_rag.graph import (
+from edu_law_rag.graph.entities.canonicalization import CanonicalEntitySet, EntityRedirectMap
+from edu_law_rag.graph.entities.catalog import EntityIdentitySourceManifestV4
+from edu_law_rag.graph.models import (
     EntityGraph,
     EntityParticipationStatus,
     EntityType,
@@ -22,7 +22,7 @@ from edu_law_rag.graph import (
     load_entity_graph,
     write_entity_graph,
 )
-from edu_law_rag.graph_build import (
+from edu_law_rag.graph.publication.builder import (
     CandidateDecision,
     CandidateKind,
     DecisionStatus,
@@ -36,14 +36,18 @@ from edu_law_rag.graph_build import (
     build_reviewed_graph_v4,
     validate_review_coverage,
 )
-from edu_law_rag.graph_precision import (
-    RegulatesPrecisionJudgment,
-    RegulatesPrecisionJudgmentSet,
-    RegulatesPrecisionReport,
-    finalize_regulates_precision_review,
-    prepare_regulates_precision_sample,
+from edu_law_rag.graph.relations.candidates import (
+    ConsolidatedRelationCandidate,
+    RelationCandidateSet,
 )
-from edu_law_rag.graph_review import (
+from edu_law_rag.graph.relations.extraction import (
+    RELATION_EXTRACTION_PROMPT_VERSION_V3,
+    RelationAuditDisposition,
+    RelationDispositionDecision,
+    RelationExtractionResult,
+)
+from edu_law_rag.graph.relations.runner import RelationExtractionReport, RelationRunKind
+from edu_law_rag.graph.review.candidate_review import (
     GRAPH_REVIEW_PROMPT_VERSION_V2,
     GraphReviewAssistant,
     GraphReviewConfig,
@@ -52,18 +56,14 @@ from edu_law_rag.graph_review import (
     prepare_graph_review_batches,
     run_graph_review,
 )
-from edu_law_rag.llm_provider import ChatMessage
-from edu_law_rag.relation_candidates import (
-    ConsolidatedRelationCandidate,
-    RelationCandidateSet,
+from edu_law_rag.graph.review.precision import (
+    RegulatesPrecisionJudgment,
+    RegulatesPrecisionJudgmentSet,
+    RegulatesPrecisionReport,
+    finalize_regulates_precision_review,
+    prepare_regulates_precision_sample,
 )
-from edu_law_rag.relation_extraction import (
-    RELATION_EXTRACTION_PROMPT_VERSION_V3,
-    RelationAuditDisposition,
-    RelationDispositionDecision,
-    RelationExtractionResult,
-)
-from edu_law_rag.relation_runner import RelationExtractionReport, RelationRunKind
+from edu_law_rag.providers.chat import ChatMessage
 
 
 def _sha256(path: Path) -> str:

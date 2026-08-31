@@ -18,7 +18,7 @@ from edu_law_eval.hierarchical_pilot import (
     compare_pilot_reports,
     evaluate_paired_retrieval,
 )
-from edu_law_rag.contracts import (
+from edu_law_rag.retrieval.contracts import (
     Evidence,
     RetrievalMethod,
     RetrievalRequest,

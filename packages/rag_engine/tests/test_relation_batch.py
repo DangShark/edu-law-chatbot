@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 import yaml
-from edu_law_rag.relation_batch import prepare_relation_extraction_batch
-from edu_law_rag.relation_extraction import (
+from edu_law_rag.graph.relations.batch import prepare_relation_extraction_batch
+from edu_law_rag.graph.relations.extraction import (
     RelationExtractionContext,
     load_relation_extraction_contexts,
     load_relation_extraction_contexts_v2,

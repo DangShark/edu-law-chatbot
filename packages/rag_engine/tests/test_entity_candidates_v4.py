@@ -1,22 +1,22 @@
 from pathlib import Path
 
 import pytest
-from edu_law_rag.entity_candidates_v4 import (
+from edu_law_rag.graph.entities.candidates import (
     build_closed_entity_candidate_set,
     build_entity_review_inputs_v4,
     scope_v4_entity_identity,
 )
-from edu_law_rag.entity_extraction_v4 import (
+from edu_law_rag.graph.entities.extraction import (
     ClosedEntityExtractionResult,
     EntityDispositionDecision,
     EntityExtractionPass,
     EntityTargetDisposition,
 )
-from edu_law_rag.entity_runner_v4 import (
+from edu_law_rag.graph.entities.runner import (
     ClosedEntityRunKind,
     ClosedEntityRunReport,
 )
-from edu_law_rag.graph import (
+from edu_law_rag.graph.models import (
     EntityType,
     GraphEntity,
     ReviewStatus,

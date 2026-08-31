@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from edu_law_rag.content import ContentStrategy, ContentUnit, load_content_units
-from edu_law_rag.ranking import (
+from edu_law_rag.retrieval.content import ContentStrategy, ContentUnit, load_content_units
+from edu_law_rag.retrieval.ranking import (
     Bm25Index,
     DenseIndex,
     reciprocal_rank_fusion,

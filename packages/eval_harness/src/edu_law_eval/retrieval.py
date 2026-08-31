@@ -5,10 +5,10 @@ import statistics
 import time
 from pathlib import Path
 
-from edu_law_rag.contracts import RetrievalRequest, Retriever
-from edu_law_rag.embedding import FastEmbedDenseEncoder, FastEmbedSparseEncoder
-from edu_law_rag.indexing import load_index_config
-from edu_law_rag.standard import StandardRetriever
+from edu_law_rag.retrieval.contracts import RetrievalRequest, Retriever
+from edu_law_rag.retrieval.standard.embeddings import FastEmbedDenseEncoder, FastEmbedSparseEncoder
+from edu_law_rag.retrieval.standard.index import load_index_config
+from edu_law_rag.retrieval.standard.retriever import StandardRetriever
 from pydantic import Field
 from qdrant_client import QdrantClient
 
