@@ -1,5 +1,34 @@
 # Edu-Law Chatbot
 
+## Prototype v0.1.0 (01/10/2026)
+
+Runtime grounded dùng BookRAG-style + `AITeamVN/Vietnamese_Embedding` 2.048,
+bundle `data/indexes/bookrag-aiteamvn-2048-v1/`. Luồng Hybrid/v4.2 cũ chỉ còn
+ở evaluation offline. Xem [plan](tasks/edu-law-bookrag-integration-plan.md),
+[ADR-0042](docs/decisions/0042-bookrag-retrieval-va-aiteamvn-2048.md) và
+[hướng dẫn vận hành](docs/operations/bookrag-integration-20261001.md).
+
+Clone mới: xem [hướng dẫn cài đặt và release asset](docs/operations/github-release-v0.1.0.md)
+để khôi phục bundle và tải embedding theo revision đã khóa trước khi chạy demo.
+
+```powershell
+uv sync --locked
+# Sau bước khôi phục bundle/model và cấu hình .env theo hướng dẫn:
+uv run edu-law-rag bookrag-verify
+uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Trong terminal thứ hai:
+
+```powershell
+cd apps/web
+npm ci --ignore-scripts
+npm run dev -- --hostname 127.0.0.1 --port 3000
+```
+
+Mở `http://127.0.0.1:3000`. Changelog: [CHANGELOG.md](CHANGELOG.md).
+
+
 Đề tài khóa luận: **Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa
 trên phương pháp RAG thích ứng**.
 
@@ -11,23 +40,24 @@ thiết và trả lời câu hỏi dựa trên bằng chứng đã lấy đượ
 - Corpus chỉ gồm ba quy chế: 3079/2010, 5115/2014 và 3626/2022.
 - Bản text của 3626/2022 chỉ hỗ trợ trích xuất; bản scan vẫn là nguồn canonical
   để đối chiếu trang và citation.
-- Kiến trúc nghiên cứu giữ nguyên luồng Adaptive Tree–Graph RAG:
-  `Clarification → Routing → Standard RAG | Hierarchical RAG | General LLM`.
-- Hai nhánh RAG phải sinh câu trả lời có bằng chứng và qua citation verifier.
-- Nhánh QLoRA so sánh Qwen 2B/4B/9B và nhánh `GENERAL_LLM` ngoài phạm vi quy
+- Runtime: `Clarification → Routing → BookRAG-style Hierarchical RAG → Answer → Verifier`.
+  Câu ngoài phạm vi đi `GENERAL_LLM` và nhận lời từ chối lịch sự.
+- Hybrid và Hierarchical v4.2 được giữ trong evaluation offline để đối chiếu.
+- Nhánh QLoRA so sánh Qwen 2B/4B và nhánh `GENERAL_LLM` ngoài phạm vi quy
   chế vẫn thuộc thiết kế đã thống nhất.
 
 ## Trạng thái hiện tại
 
-Repo đã publish clean Tree 1.513 node và Graph v4.1 gồm 1.664 entity/2.577
-relation từ đúng ba logical document. Standard RAG hybrid, graph traversal, Tree
-expansion và Hierarchical RAG đã hoàn tất kỹ thuật đến Checkpoint R2-v2; pilot trên
-development set đạt Recall@5 `1,0000` cho Hierarchical RAG so với `0,7708` cho
-Standard RAG, không có regression top-5. Artifact/config đã được khóa kỹ thuật và
-đang chờ người thực hiện phê duyệt trước khi biên soạn benchmark chính thức.
-Adaptive workflow, API, web app và pipeline QLoRA chưa được triển khai. Artifact dẫn xuất
-được giữ cục bộ trong `data/interim_markdown/`, `data/processed/`, `data/indexes/`,
-`data/graph_extraction/` và `data/reports/`.
+Runtime dùng bundle BookRAG tự chứa: 1.513 tree node, 3.667 graph node và 2.726
+semantic edge. Citation được chiếu về Clean Tree v1.1 và PDF canonical.
+Planner dùng DeepSeek-V4-Flash qua FPT; generator/verifier và judge dùng
+DeepSeek chính thức (`deepseek-flash`). Cấu hình key nằm trong `.env` cục bộ.
+Các bản graph v4.2/v5 phục vụ tái lập lịch sử. `data/processed/` chỉ
+còn 10 artifact v1.1/v4.2/v5. 22 bản Tree–Graph lịch sử giữ nguyên hash ở
+`output/archives/legacy-processed/` và ZIP dự phòng (đều bị Git bỏ qua).
+Report v1–v4.1 cũng được giữ nguyên hash ở `output/archives/legacy-reports/`;
+`data/reports/` chỉ giữ report v4.2/v5, route dev hiện hành và gold QC.
+Các kết quả pilot R2 là lịch sử, không phải benchmark gold đã khóa.
 
 Xem [trạng thái hiện tại](docs/status/current.md) trước khi bắt đầu task mới và
 [Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md) để biết thiết
@@ -45,18 +75,20 @@ edu-law-chatbot/
 │   ├── main_data/            # nguồn đã khóa, không sửa
 │   ├── interim_markdown/     # Markdown/candidate/report dữ liệu dẫn xuất
 │   ├── processed/            # clean Tree, Graph và mapping đã publish
-│   ├── indexes/              # local Standard RAG index
+│   ├── indexes/              # BookRAG serving bundle và index baseline local
 │   └── graph_extraction/     # batch/review/provenance Graph; có _archive
+├── output/archives/          # artifact v1–v4.1 + ZIP, local/ignored
 ├── docs/                     # intent, ADR, spec, kiến trúc và trạng thái
-├── packages/                 # data_pipeline, rag_engine và eval_harness
+├── packages/                 # data_pipeline, rag_engine, eval_harness, query_api
+├── apps/                     # FastAPI entrypoint và Next.js web demo
 ├── references/papers/        # bài báo tham khảo lưu cục bộ
 ├── tasks/                    # kế hoạch và backlog có acceptance criteria
 ├── AGENTS.md                 # quy tắc cho người và coding agent
 └── pyproject.toml            # dependency, CLI và cấu hình công cụ
 ```
 
-Các thư mục cho API, web và QLoRA chỉ được tạo khi task tương ứng bắt đầu có
-code/test thật. Quy tắc đặt file chi tiết nằm tại
+API/web đã nằm trong `apps/` và `packages/query_api/`; QLoRA chỉ tạo khi task
+tương ứng có code/test thật. Quy tắc đặt file chi tiết nằm tại
 [Repository layout](docs/architecture/repository-layout.md).
 
 ## Chạy pipeline và kiểm tra
@@ -75,8 +107,7 @@ uv run mypy packages/data_pipeline/src
 uv run pytest packages/rag_engine/tests -q
 uv run ruff check packages/rag_engine
 uv run mypy packages/rag_engine/src
-uv run edu-law-rag visualize-graph --graph data/processed/clean-graph-v4-1.json --clean-tree data/processed/clean-tree.json --mapping data/processed/entity-tree-mapping-v4-1.json --redirects data/graph_extraction/entity-redirects-v4-1.json --report data/reports/clean-graph-v4-1-topology.json --html data/reports/clean-graph-v4-1-visualization.html
-uv run edu-law-eval hierarchical-pilot --hierarchical-config configs/retrieval/hierarchical-v4-1.yaml --graph data/processed/clean-graph-v4-1.json --mapping data/processed/entity-tree-mapping-v4-1.json --redirects data/graph_extraction/entity-redirects-v4-1.json --isolate-audit data/graph_extraction/selective-isolate-cleanup-plan-v4-1.json --output data/reports/hierarchical-rag-pilot-v4-1.json
+uv run edu-law-rag visualize-graph --graph data/processed/clean-graph-v4-2.json --clean-tree data/processed/clean-tree-v1-1.json --mapping data/processed/entity-tree-mapping-v4-2.json --redirects data/graph_extraction/entity-redirects-v4-1.json --report data/reports/clean-graph-v4-2-topology.json --html data/reports/clean-graph-v4-2-visualization.html
 ```
 
 Lệnh VLM cần cấu hình hợp lệ và phải được chủ động cho phép; unit test không gọi
@@ -84,8 +115,9 @@ mạng.
 
 ## Dữ liệu nào được xóa?
 
-Có thể xóa bất cứ lúc nào: `__pycache__/`, `.pytest_cache/`, `.mypy_cache/`,
-`.ruff_cache/`, `*.egg-info/`, `.coverage` và `tmp/` vì chúng được sinh lại.
+Có thể dọn sau khi dừng tiến trình sử dụng: `__pycache__/`, `.pytest_cache/`,
+`.mypy_cache/`, `.ruff_cache/`, `*.egg-info/` và `.coverage`.
+`tmp/` có cả cache lẫn evidence nghiên cứu; rà từng thư mục trước khi xóa.
 
 Không xóa khi chưa có bản sao: `data/main_data/`. Không coi
 `data/interim_markdown/` là cache trong giai đoạn hiện tại vì đây là kết quả

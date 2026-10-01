@@ -92,9 +92,9 @@ embedding, reranker, LLM sinh câu trả lời, prompt và benchmark.
 
 ## Nhánh QLoRA
 
-Fine-tune các checkpoint Qwen 3.5 Base 2B, 4B và 9B bằng cùng một legal-instruction
+Fine-tune các checkpoint Qwen 3.5 Base 2B và 4B bằng cùng một legal-instruction
 dataset/config có version. SFT dạy cách trình bày câu trả lời pháp lý, không dạy
-model ghi nhớ ba quy chế. So sánh `(2B, 4B, 9B) × (Base, SFT)` trên fixed evidence
+model ghi nhớ ba quy chế. So sánh `(2B, 4B) × (Base, SFT)` trên fixed evidence
 context để tách ảnh hưởng của model khỏi retrieval.
 
 ## Phạm vi MVP
@@ -106,7 +106,7 @@ context để tách ảnh hưởng của model khỏi retrieval.
 - Có answer generator chỉ dùng evidence được cung cấp.
 - Có citation tới nguồn canonical và hành vi abstain khi evidence không đủ.
 - Có tập development riêng và benchmark khoảng 150 câu được khóa trước đánh giá cuối.
-- Có ba QLoRA run 2B/4B/9B và so sánh Base/SFT bằng fixed context.
+- Có hai QLoRA run 2B/4B và so sánh Base/SFT bằng fixed context.
 - Có API và giao diện chat tối giản để demo.
 
 ## Không thực hiện trong đề tài hiện tại

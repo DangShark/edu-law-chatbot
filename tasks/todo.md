@@ -1,5 +1,514 @@
 # Backlog: Adaptive Legal Tree–Graph RAG
 
+### T77 [ ] — Repository cleanup và GitHub prototype v0.1.0
+
+- [x] Xác nhận remote đích `DangShark/edu-law-chatbot`; đọc ADR-0042/runtime.
+- [x] Rà ignore/cache/file lớn/secret; giữ nguồn và artifact nghiên cứu.
+- [x] Đồng bộ README/API docs, changelog và hướng dẫn release asset/model setup.
+- [x] Pytest/Ruff/mypy/web/bundle verification; export sạch kiểm khả năng tái lập.
+- [ ] Commit logic; fast-forward main; push và tag `v0.1.0`; kiểm remote SHA.
+- [ ] Phân phối runtime/test data bằng release asset có SHA-256.
+- **Depends:** T76/ADR-0042, authorization push của người thực hiện.
+- **Acceptance:** GitHub chứa code/config/test/tài liệu; không chứa secret/model/
+  cache/output; có hướng dẫn clone, khôi phục bundle và chạy API/web.
+- **Verify:** full pytest với asset dữ liệu, Ruff, strict mypy Python 3.12,
+  web test/lint/typecheck/build, bookrag-verify, staged audit và remote refs.
+
+### T76 [x] — Tích hợp BookRAG-style làm retrieval runtime
+
+- **Plan/acceptance/verification:** [edu-law-bookrag-integration-plan.md](edu-law-bookrag-integration-plan.md).
+- M1–M8/M10 hoàn tất theo ADR-0042; M9 held-out bổ sung còn mở trong plan.
+- Bundle full corpus, encoder AITeamVN 2.048, question-only FPT planner và
+  một retriever grounded; giữ citation/generator/verifier và QLoRA offline.
+- Verification migration: 633 test, focused 22, Ruff/mypy; live/API evidence
+  nằm ở `docs/operations/bookrag-integration-20261001.md`.
+
+### T75 [x] — Chuyển dense embedding sang AITeamVN/Vietnamese_Embedding
+
+- [x] Khóa model/revision 40-hex, 1.024 chiều, normalized, no-prefix và max
+  sequence length 2.048 trong ADR/config/manifest.
+- [x] RED/GREEN adapter + manifest/runtime: không thêm khoảng trắng khi prefix
+  rỗng; model thật phải đúng dimension; index cũ phải fail closed.
+- [x] Tạo/dựng `standard-v1-3`; chuyển Adaptive Hybrid/Hierarchical sang
+  index mới, không sửa byte config/index/báo cáo lịch sử.
+- [x] Migrate Standard baseline và shared dense branch của Hybrid; rebuild exact
+  dense/BM25 binding. Xác nhận KG-RAG thuần graph không có consumer cần đổi.
+- [x] Migrate Gradient ER v5 model contract; không rebuild/publish Graph v5.
+- [x] Focused/full test, Ruff/mypy, model/index/retrieval smoke thật đạt; ghi hash
+  manifest và kết quả, không coi smoke là benchmark.
+- [x] Sau verification, xóa chính xác cache model
+  `bqbbao6/vietnamese-legal-embedding` trong cache repo và Hugging Face; báo dung
+  lượng giải phóng, không xóa model mới hay cache root.
+- **Depends:** T71/T73; không phụ thuộc T74 BookRAG draft.
+- **Verify:** unit tests không mạng; main index build + retrieval; Standard/Hybrid
+  build + retrieval; full pytest/Ruff/mypy theo repo; cache target resolved trước xóa.
+- **Files:** ADR-0041, config/index/embedding/runtime/tests, baseline Standard/Hybrid,
+  Gradient ER contract, README/spec/status/tasks. Không đọc/sửa `.env`.
+- **Kết quả:** main/Standard/Hybrid smoke top 3 đúng ba điều học cải
+  thiện; 693/35/21/67 test pass; main Ruff+mypy và baseline Ruff pass. Xóa
+  ba cache model cũ + một cache tải hỏng (~6,07 GiB). Gradient cache
+  config được version theo hash. Không gọi LLM API.
+
+### T74 [ ] — BookRAG Legal Index mới từ Markdown — DRAFT, chờ xem xét
+
+- **Nguồn:** yêu cầu ngày 27/09/2026, tiếp nối T73; `D:/BookRAG`, ba Markdown
+  trong `data/interim_markdown/documents`, paper arXiv 2512.03413.
+- **Kế hoạch/acceptance/dependencies/verify:**
+  [bookrag-legal-index-plan.md](bookrag-legal-index-plan.md), §5–8.
+- [ ] Người thực hiện xem xét kế hoạch và cap pilot trước code/live extraction.
+- [ ] T74.1–.4: contract/ADR, input preflight, MD→Tree/crosswalk, provider FPT.
+- [ ] T74.5–.8: legal extraction, directed raw store, BookRAG ER adaptation, export.
+- [ ] T74.9: pilot nguồn có phân tầng, source review, usage và dự toán full-run.
+- [ ] Người thực hiện xem pilot và duyệt full live budget.
+- [ ] T74.10–.12: full candidate, retrieval adapters và matched-condition ablation.
+- [ ] T74.13–.14: selection/answer evaluation, review/publication, opt-in integration.
+- **Giới hạn:** không đổi v4.2/source/benchmark; không tự thêm type/relation;
+  không tự chuyển GLM; không coi source_ids/weight là quote/confidence;
+  chưa công bố strategy tối ưu hoặc artifact mới đã hoàn tất.
+
+### T73 [x] — Sửa retrieval Tree–Graph v4.2 sau review BookRAG
+
+- **Nguồn/ủy quyền:** người thực hiện yêu cầu kế hoạch rồi sửa ngày 27/09/2026;
+  `tmp/bookrag-v4-2-review/review.md`; dependencies T72, bộ artifact v4.2 hiện hành.
+- [x] T73A: alias match theo boundary; alias một ký tự cần ngữ cảnh ký hiệu/điểm;
+  location ngắn cần scope Điều/Khoản phù hợp; scope trước seed limit và ambiguity.
+- [x] T73B: Tree seeds giữ relevance source, không dùng ancestor DOCUMENT;
+  graph entity/edge/mapping được scope trước quota; neighbor ưu tiên relevance,
+  vẫn approved/allowlist/bounded/path/deterministic.
+- [x] T73C: Article projection/dedup trước quota expansion; không tiêu quota cho
+  chapter/node con đã có trong aggregate; sibling gần source và REFERS_TO ưu tiên.
+- [x] T73D: focused/full offline pytest, Ruff/mypy; fresh audit/hash và paired
+  development pilot có report mới, không ghi đè output lịch sử; cập nhật tài liệu.
+- **Acceptance:** fixture tổng quát tái hiện từng lỗi phải RED trước sửa/GREEN
+  sau sửa; citation/provenance/ambiguity/limits giữ nguyên; artifact Tree/Graph/
+  mapping/index/config không đổi byte; không phát sinh API call live.
+- **Verify:** `uv run --offline pytest packages/rag_engine/tests/retrieval/hierarchical -q`,
+  `uv run --offline pytest -q --basetemp=tmp/t73-full -p no:cacheprovider`,
+  `uv run --offline ruff check packages`, `uv run --offline mypy`; pilot development
+  v4.2 dùng cached model/index, audit và so sánh hashes trước/sau.
+- **Files:** hierarchical retriever/traversal/expansion, graph evidence scope helper,
+  focused tests; spec/README/status/ADR cùng thay đổi. Không sửa benchmark/gold.
+- **Kết quả:** focused 56 pass; full 691 pass; Ruff pass; mypy 129 source files pass.
+  Paired 16 câu Recall@5 giữ 1.0, MRR giảm 0.0104; repeat signature giống nhau.
+  Probe 40 câu inside-word seeds 73 → 0; graph-only truncation vẫn 31/40.
+  Hash input/config/index manifest và artifact v4.2 không đổi. ADR-0040;
+  `tmp/bookrag-v4-2-review/t73-verification.md`. Không gọi model live.
+
+### T72 [x] — Hybrid route và quality fixes cho Adaptive RAG
+
+- [x] Contract mới chỉ xuất `HYBRID_RAG`/`HYBRID_ONLY`; input lịch sử
+  `STANDARD_RAG`/`STANDARD_ONLY` được chuẩn hóa tương thích, report cũ không sửa.
+- [x] Evidence focus không được xóa article/evidence đã chọn; regression tổng quát
+  tái hiện article đúng hạng cao và clause khớp giả ở article hạng thấp.
+- [x] Citation judge chấp nhận node con hiện diện theo aggregate coverage có cấu
+  trúc, đồng thời vẫn chặn sai document/page/evidence/source.
+- [x] Grounded generation retry output JSON/schema lỗi có giới hạn; ErrorResponse
+  giữ route/evidence trace và telemetry trước lỗi.
+- [x] Retrieval report giữ Recall@5 và bổ sung full-context coverage với mẫu số,
+  unit count và trạng thái riêng; không dùng metric mới để ghi đè kết quả lịch sử.
+- [x] ADR/Intent/Spec/API/status/README/web được đồng bộ; focused/full pytest,
+  Ruff, mypy, web test/typecheck/lint/build đạt. Không gọi live API trong test.
+- **Không hardcode/overfit:** không dùng case ID, câu hỏi, Điều, node hoặc đáp án
+  benchmark trong production rule; không sửa gold/corpus/Tree/Graph/mapping/index.
+- **Verification 25/09/2026:** focused workflow/eval/API 218 pass; full repo 665
+  pass (1 warning dependency); Ruff pass; mypy 111 source files pass; web 7 test,
+  typecheck/lint/build pass. Không gọi API live và không sửa artifact dữ liệu.
+
+### T71 [x] — Evidence selection và reasoning thích nghi
+
+- [x] RED/GREEN selector giữ coverage từng document, tách candidate khỏi selected context
+  và dùng ngân sách lớn hơn cho câu nhiều vế/rủi ro cao.
+- [x] Fast path dùng DeepSeek non-thinking `temperature=0`; deep path giữ thinking `high`;
+  verification/repair thất bại ở fast path phải nâng cấp sang deep path.
+- [x] Trace/API/web hiển thị candidate/selected/cited evidence, latency stage và token usage
+  khi provider cung cấp; không log prompt, response hoặc secret.
+- [x] Verifier chỉ rà selected answer context; holistic audit vẫn fail closed và không bị
+  tắt để lấy tốc độ.
+- [x] Focused/full pytest, Ruff, mypy, web test/build và live A/B pass; không sửa dữ liệu hay
+  artifact retrieval.
+- **Không hardcode:** không dùng câu hỏi, case ID, node ID, Điều hoặc đáp án benchmark trong
+  selector/policy; ngưỡng chỉ là mặc định vận hành và phải được kiểm bằng tập đánh giá.
+- **Verification 24/09/2026:** focused 184 pass; full repo 650 pass (1 warning
+  dependency); Ruff/mypy pass; web 7 test, typecheck/lint/build pass. Ba lượt live
+  câu trực tiếp: `ANSWER`/`PASS`, 101 candidate → 3 selected → 3 cited, `FAST`,
+  3 call, 9.093 token, 3,59–4,28 s. Live câu so sánh/liệt kê: `DEEP`, 118 → 36 →
+  12, một repair rồi `PASS`; 205,11 s/416.937 token, nên không coi deep path là
+  latency SLA. API đã restart và health `READY`.
+
+### T70 [x] — Evidence-first workflow, không dùng top-5 làm trần trả lời
+
+- [x] Scope nhận đủ năm/văn bản được nêu và không bị router thu hẹp.
+- [x] Facet fusion dùng relevance order thực; structural order không làm sai rank.
+- [x] Runtime giữ toàn bộ candidate evidence đã retrieval, không cắt top-5; coverage
+  đủ mọi văn bản trước generation.
+- [x] Focus chỉ thay parent/reorder, không xóa evidence khác; multi-document chạy
+  Standard + Hierarchical độc lập từng văn bản với candidate limit 100.
+- [x] Draft toàn `INSUFFICIENT_EVIDENCE` được repair khi verifier thấy evidence đủ;
+  ca corpus thực sự thiếu vẫn abstain.
+- [x] Verifier có audit holistic theo từng evidence, trả ID bị bỏ sót cho tối đa
+  hai repair; generator/verifier dùng DeepSeek thinking `high` riêng.
+- [x] Audit 200 candidate, focused/full pytest, Ruff, mypy và live `pilot-008` pass.
+- **Không hardcode:** không dùng câu hỏi, case ID, node ID, Điều hoặc đáp án gold
+  trong production logic/prompt; không sửa dữ liệu và artifact retrieval.
+- **Verification 24/09/2026:** 642 test pass (1 warning dependency), Ruff pass,
+  mypy 97 source pass. Scope audit 200/200; một mismatch `pilot-125` do question
+  không nêu năm nhưng metadata candidate ghi 2022, runtime giữ policy hỏi thiếu
+  năm thì đối chiếu ba bản. Live `pilot-008`: 118 evidence, draft đầu bị verifier
+  bác, repair cuối `PASS` và trả đủ nhóm 2010/2014/2022, kỹ năng bổ trợ, ngoại ngữ,
+  tự chọn tự do và loại P. Lượt accuracy-first thinking high mất 277,08 giây;
+  provider decision/reasoning đã được tách sau phép đo, cần profile latency riêng.
+
+### T69 [x] — Ngăn evidence focus làm sai thứ hạng retrieval
+
+- [x] RED: scope phrase không được chọn làm clause; candidate ngoài top-5 không
+  được focus nâng hạng.
+- [x] GREEN: focus chỉ chạy trên final evidence budget và bỏ phrase chỉ mô tả
+  quy chế/năm/văn bản.
+- [x] Focused/full pytest, Ruff, mypy và live API reproduction pass.
+- **Không hardcode:** câu hỏi, Điều 42, node ID hoặc đáp án 60%; không rebuild
+  corpus/index/Tree/Graph/mapping.
+- **Verification 24/09/2026:** evidence-focus 8 pass; workflow 122 pass; full repo
+  628 pass (1 warning dependency); Ruff pass; mypy 108 source files pass. Live API
+  trả `ANSWER`/`STANDARD_RAG` trong 7,666 giây, dẫn đúng Điều 42 trang 41 và cả hai
+  lượt verifier đều `PASS`.
+
+### T68 [x] — Chuyển toàn bộ LLM API sang DeepSeek‑V4.1‑Flash chính thức
+
+- [x] RED/GREEN provider contract: endpoint/model/key chính thức, JSON mode,
+  non-thinking, `temperature=0`, lỗi HTTP/timeout/envelope/finish reason.
+- [x] Migrate query-time, Graph extraction/review và LLM judge khỏi tên lớp/biến
+  môi trường FPT; không có fallback FPT âm thầm.
+- [x] Cập nhật config và tài liệu hiện hành; giữ nguyên provenance lịch sử và
+  không sửa corpus, Tree, Graph, mapping, benchmark hay prompt nghiệp vụ.
+- [x] Focused/full pytest, Ruff, mypy pass; live DeepSeek smoke là opt-in riêng.
+- **Nguồn chính thức:** DeepSeek API docs, model API `deepseek-flash`, base URL
+  `https://api.deepseek.com`; thinking phải tắt để temperature có hiệu lực.
+- **Verification 24/09/2026:** repo chính 626 test pass (1 warning dependency),
+  Ruff pass, mypy 108 source files pass; baseline Standard/Hybrid/Graph lần lượt
+  33/21/67 test pass. Chưa gọi live API và không đọc/sửa `.env` chứa secret.
+
+
+### T67 [x] — Chuẩn hóa ba luồng trả lời và câu hỏi nhiều vế
+
+- [x] Ngoài phạm vi trả từ chối cố định, không gọi General LLM hoặc retrieval.
+- [x] Grounded output có section theo từng câu hỏi con, verifier kiểm đủ vế và
+  cho phép thiếu căn cứ cục bộ thay vì xóa phần trả lời hợp lệ.
+- [x] Answer chỉ hiện `[E#]`; tên văn bản kèm năm được chuẩn hóa từ metadata;
+  citation card vẫn giữ Điều/Khoản/Điểm/trang.
+- [x] Giao diện dùng nhãn ngoài phạm vi; test workflow/API/web, Ruff/mypy và
+  live FPT smoke độc lập. Không dùng candidate QH-2022 làm prompt/rule.
+- **Depends:** T66. **Không đổi:** corpus, Tree/Graph/index, gold, model/provider,
+  `temperature=0`, public response union và giới hạn một repair.
+- **Verification 23/09/2026:** workflow/API 135 pass; web unit 7 pass, ESLint,
+  mypy và Next build pass; live FPT schema + section/verifier pass ở
+  `temperature=0`. Playwright bị Next dev server hiện hành giữ lock nên không
+  dừng tiến trình của người dùng để ép chạy E2E.
+
+
+### T66 [x] — Cải tiến prompt và cách diễn đạt grounded answer
+
+- [x] Rà và viết lại năm system prompt tiếng Việt, đồng bộ schema và semantics.
+- [x] Repair nhận bản nháp; verifier kiểm suy luận nhiều nguồn, điều kiện và
+  đủ ý; giữ kiểm số học/citation và một lần repair.
+- [x] Renderer thêm căn cứ đọc được từ metadata, giữ thứ tự claim/phép tính;
+  kiểm nguồn khác node nhưng cùng evidenceId.
+- [x] Tests, Ruff/mypy và live FPT smoke; ADR/README/status ghi kết quả thực tế.
+- **Kết quả:** full repo 619 pass; sau bổ sung guard nhãn Quyết định ban hành,
+  lượt cuối workflow/API 128 pass (bao gồm test mới). Ruff pass, mypy 96 files pass.
+  Chín kiểm tra live FPT đúng kỳ vọng; test âm tính bị bác, repair sửa đúng.
+  Test/nguồn giả lập không phải gold hoặc chứng minh độ chính xác toàn miền.
+- **Depends:** T65A. **Verify:** workflow/provider/API tests; kiểm tra package;
+  smoke development độc lập, không sửa gold/Tree/Graph/retrieval/model.
+
+
+### T65A [x] — Gỡ giới hạn local/OOM khỏi query-time FPT
+
+- [x] RED/GREEN cho evidence 21.000 ký tự phủ ba văn bản, grounded prompt lớn hơn
+  100.000 ký tự và output budget runtime 8.192 token.
+- [x] Bỏ `_MAX_EVIDENCE_CHARS=10000`, debug print, compact provider và đường
+  1.024/2.048; giữ một FPT provider, verifier và one-repair.
+- [x] Guard grounded prompt 400.000 ký tự chỉ từ chối trước network, không cắt
+  evidence; giữ `topK=5`/scope/dedup/rerank/coverage vì đây là ngân sách retrieval.
+- [x] Full pytest 615 pass (1 warning phụ thuộc Starlette/httpx), Ruff pass và
+  mypy 96 source files pass; tài liệu quyết định/trạng thái đã cập nhật.
+- **Depends:** T65 migration code đã có. **Files:** workflow runtime/engine/
+  grounded, tests, ADR/spec/README/status/tasks; không đổi `.env`, corpus, Tree,
+  Graph, index, judge hoặc Graph extraction.
+
+### T65 [ ] — Chuyển query-time và baseline về FPT API, gỡ model local
+
+- [x] Test RED/GREEN: workflow dùng FPT DeepSeek-V4-Flash, không cần llama.cpp; cả ba baseline từ chối provider local và dùng FPT.
+- [x] Migrate runtime/CLI, cấu hình mẫu, tài liệu vận hành và ADR; giữ nguyên retrieval, prompt tiếng Việt, Graph extraction và judge độc lập.
+- [ ] Đã kiểm đúng sáu thư mục model/runtime/source/download local (~30,9 GiB), nhưng môi trường chặn lệnh xóa; không đụng embedding cache hoặc corpus.
+- [x] Chạy focused/full test, Ruff và smoke live FPT; full repo 614 pass, ba baseline 33/21/67 pass. Mypy module migration qua; toàn package còn lỗi annotation ngoài phạm vi ở `workflow/engine.py`. Baseline `.env` riêng có key lỗi, nhưng cùng code trả lời được khi dùng cấu hình FPT hợp lệ từ repo chính.
+- **Depends:** T64; không phụ thuộc QLoRA. **Verify:** test offline + lint/type + smoke cấu hình/live. **Files:** rag_engine, query_api docs, baseline config/launcher/docs/tests, cache local đã kiểm kê.
+
+### T64 [x] — Qwen3 Legal 4B Q4_K_M local cho Adaptive workflow
+
+- [x] Test RED/GREEN settings/client llama.cpp loopback, JSON mode và lỗi miền.
+- [x] Runtime/API/CLI dùng llama.cpp cho toàn bộ node query-time; không đổi FPT
+  Graph extraction hoặc FPT LLM-as-a-judge độc lập.
+- [x] Việt hóa toàn bộ prompt query-time và thêm regression test chống sót chỉ
+  dẫn tiếng Anh.
+- [x] Có script chuẩn bị GGUF Q4_K_M và launcher Windows CUDA bind loopback cho
+  RTX 2050 4 GB; model/binary ở vùng Git-ignore.
+- [x] Focused/full test, Ruff, mypy và local health/structured smoke đạt; cập
+  nhật ADR/README/spec/status, không tuyên bố benchmark từ smoke.
+- **Depends:** T31–T38, T45–T49 đã hoàn tất; không phụ thuộc T39–T43 QLoRA.
+- **Files:** `providers/`, `workflow/`, CLI/tests, script vận hành và tài liệu.
+- **Kết quả 21/09:** Binary llama.cpp CUDA tag b11065 + checkpoint Hugging Face
+  `luanngo/Qwen3-4B-VietNamese-Legal-Chat` lượng tử hóa Q4_K_M (2,38 GB, SHA-256
+  `b9212e27...`). Chạy hoàn toàn local trên NVIDIA RTX 2050 4 GB; VRAM thực tế
+  ~2,37 GB / 4 GB (dư ~1,6 GB) với context 16.384, Flash Attention và KV cache Q8.
+  Toàn bộ prompt query-time (clarification, routing, general, grounded, verifier,
+  repair) chuyển sang tiếng Việt 100%. Live HTTP API: câu đơn văn bản trả 200 trong
+  14,41s, citation `Điều 21, Khoản 5`, verifier PASS; câu đa văn bản trả 200 trong
+  33,46s, trích dẫn chuẩn 3 quy chế 2010/2014/2022, verifier PASS. Full test 627 passed
+  (1 warning Starlette), Ruff passed, mypy 126 source files passed.
+
+
+### T63 [x] — Archive 38 báo cáo lịch sử khỏi `data/reports`
+
+- **Acceptance:** `data/reports` chỉ còn 17 report hiện hành/gold và nhánh
+  `bookrag-v5`; 38 bản lịch sử nguyên hash ở archive ngoài `data` (35 ở gốc,
+  3 từ `_archive`); R2 lock v1/v2 vẫn xác minh được.
+- **Verify:** SHA-256 38/38; RED/GREEN test layout, R2 lock, full pytest và
+  kiểm các báo cáo v4.2/v5 còn nguyên; Ruff/mypy nếu đổi source.
+- **Depends:** T62 đã hoàn tất; ZIP/archive local phải được tạo trước khi chuyển.
+- **Files:** `data/reports` gốc, `output/archives/legacy-reports`, test, ADR,
+  data map, repository layout và status. Chỉ giữ `bookrag-v5`.
+- **Kết quả 17/09:** 17 report ở gốc và một report v5 trong `bookrag-v5`;
+  38/38 file lịch sử khớp SHA-256 với ZIP archive. R2 lock v1/v2 pass;
+  CLI so sánh lịch sử chạy offline PASS, full pytest 587 pass (1 warning),
+  Ruff pass, mypy 122 source pass.
+
+### T62 [x] — Archive và migrate các Tree/Graph/mapping lịch sử
+
+- **Acceptance:** `data/processed` chỉ còn 10 artifact của Tree v1.1,
+  Graph/mapping v4.2 và bộ v5; 22 file cũ được giữ nguyên hash trong archive
+  ngoài `data`; mọi consumer lịch sử còn dùng được mà không trỏ nhầm phiên bản.
+- **Verify:** 22/22 SHA-256; RED/GREEN test layout và consumer; full pytest,
+  Ruff/mypy, quality/runtime check offline; không skip test, không sửa corpus,
+  gold hoặc artifact v4.2/v5.
+- **Depends:** bộ v4.2/v5 đã publish; backup 22 file đã kiểm hash.
+- **Files:** `data/processed`, archive local, legacy configs/code/tests, ADR,
+  README/status/repository layout.
+- **Kết quả 17/09:** 10 file hiện hành, 22 file lịch sử trong archive và ZIP
+  khớp SHA-256 22/22. Config/R2 lock giữ nguyên; fallback hẹp cho retrieval.
+  Full pytest 583 pass (1 warning), Ruff pass, mypy 122 source pass;
+  quality v4.1/v4.2/v5 PASS và loader v1/v4.1/v4.2/v5 nạp offline.
+
+## Nhánh Graph v5 — model và gradient đã chốt 08/09/2026, ADR-0023
+
+- [x] Chốt embedding `namnguyenba2003/Vietnamese_Law_Embedding_finetuned_v3_256dims`,
+  reranker `AITeamVN/Vietnamese_Reranker`, LLM `DeepSeek-V4-Flash` qua FPT.
+- [x] Chốt `current >= previous * g`, `g = 0.6`, previous cập nhật từng bước;
+  sửa so sánh hai độ dài để nhánh chọn hết→NEW hoạt động; đánh dấu bug fix.
+- Các dấu hoàn tất trên chỉ là quyết định thiết kế, không phải verification code.
+
+### T61A [x] — Khóa contract và đầu vào trước ER
+
+- **Kết quả 09/09:** contract `docs/specs/gradient-er-v5-contract.md`, validator
+  `gradient_contracts.py`, audit `gradient_preflight.py`; 19 focused tests đạt,
+  full suite sau T61A: 335 pass; Ruff ba package/mypy 83 source file đạt.
+  `data/reports/graph-v5-input-audit.json` ghi REEXTRACTION_REQUIRED: 406 context,
+  1.058 entity occurrence không có description, 919 target disposition dựa trên
+  canonical cũ; 405 context/2.729 relation occurrence gắn canonical endpoint.
+  Tree hash cũ khác v1.1; raw input mới cần phủ 1.513 node. Đây là kết luận nguồn
+  cần tạo lại, không phải đã có đủ raw input để full run.
+
+- **Acceptance:** dùng bộ model/gradient đã chốt; khóa input contract và manifest chứng minh
+  đầy đủ mention/subgraph trước ER, origin node, thứ tự và hash. Nếu không phục
+  hồi được từ extraction report thì ghi rõ phạm vi re-extraction cần thực hiện.
+  Không coi canonical v4 là raw source; giữ ontology/corpus và bảo vệ identity
+  của DOCUMENT/PROVISION. Đối chiếu exact-name/type shortcut, top-k, minimum
+  candidates, distance/score floor của tác giả; ghi rõ thích nghi với model mới.
+  Cập nhật ADR-0023/Specification trước code.
+- **Verify:** đối chiếu từng input contract với file thật; fixture kiểm duplicate
+  ID, thiếu node/quote, sai tree hash, coverage thiếu và input đã qua ER.
+- **Depends:** quyết định model/gradient đã đạt; còn kiểm input và contract chi tiết.
+- **Files:** contract/validator/test và ADR/spec; không quá khoảng năm file/lát.
+
+### T61B [ ] — Lõi incremental Gradient-based ER và provenance
+
+- [x] Lát B1: `gradient_selection.py` — sigmoid ổn định, distance/score gates,
+  prefix theo previous, sửa all-selected, singleton→LLM_SELECT; 18 focused tests.
+  Verification sau B1: full suite ba package 353 pass với
+  `uv run pytest packages/data_pipeline/tests packages/rag_engine/tests packages/eval_harness/tests -q --basetemp=tmp/gradient-final-full -p no:cacheprovider`;
+  Ruff ba package đạt, mypy 84 source file đạt; không gọi mạng trong tests.
+- [x] Lát B2: state/shortcut/alias/identity scope, vector retrieval, bootstrap,
+  unit-level index visibility và cập nhật representation sau merge.
+  Test state 11, vector 5 và backend 2 đạt; model/LLM dùng fake trong unit test.
+- [ ] Lát B3: LLM selection/merge contract, redirect/evidence union, relation
+  endpoint remap, trace/failure; không publish tự động. Test fake provider.
+
+- **Acceptance:** top-k/rerank/gradient prefix theo `current >= previous * 0.6`;
+  previous là score vừa chọn; rỗng hoặc chọn hết→NEW; prefix sau điểm cắt luôn
+  qua LLM selection (kể cả singleton), chỉ exact identity/alias shortcut merge
+  trực tiếp. Giữ bootstrap và unit-level index visibility theo contract T61A.
+  Cập nhật index sau merge; trace scores/selection/reason và redirect đầy đủ;
+  origin evidence được union, không sửa text. Marker `BOOKRAG_V5_EXPERIMENT`.
+- **Verify:** fake embedding/reranker/selector; test biên ngưỡng, tie, một candidate,
+  NaN/score không hợp lệ, invalid LLM ID, provider error, cập nhật index, nhiều lần
+  merge, bảo toàn provenance và không gộp sai type/document. Test lỗi trước code.
+- **Depends:** T61A. **Files:** module ER, contract/test; không gọi mạng.
+
+### T61C [x] — Runtime model, smoke và full extraction/ER có checkpoint
+
+- **Tiến độ 12/09:** extraction độc lập đủ 1.513 Tree node, 4.128 entity mention,
+  3.513 relation; ER run `a905a8c1afba79f1` đã tạo candidate 3.109 entity/
+  3.513 relation. Full run có hash/lineage. **Kiểm xong 13/09:** local model smoke
+  `MODEL_SMOKE_PASS` (embedding 1.024 chiều, reranker raw single logits),
+  candidate manifest `LIVE_PINNED_MODELS`, 1.513 source unit và config/raw hash;
+  full review/publication phía sau đã chạy trên đúng candidate này. Provider
+  không cung cấp chi phí để tổng hợp; không suy diễn chi phí bằng 0.
+
+- **Tiến độ 10/09:** live FPT được người thực hiện cho phép; smoke extraction v2
+  đạt 6/6, full 1.513 node đang chạy/resume. Có journal config/request/response
+  hash-bound, không ghi đè phản hồi và không bỏ node lỗi. Model local đang smoke;
+  bổ sung SentencePiece sau lỗi tokenizer. Full suite trước sửa dependency:
+  390 pass, mypy 92 file đạt; chưa đánh dấu runtime/full ER hoàn tất.
+
+- **Acceptance:** đúng ba model đã chốt trong ADR-0023; revision/config được khóa;
+  kiểm output dimension/truncation/normalization embedding và biến đổi score
+  reranker, device/dtype/batch/context bằng smoke. Preflight không in key;
+  explicit live opt-in, timeout/retry có giới hạn; resume cùng input/config/order.
+  Smoke đạt trước full, mọi failure còn lại chặn hoàn tất. Đánh dấu model thay
+  thế nếu không dùng cấu hình paper, không dùng lexical score giả làm reranker.
+- **Verify:** provider fake/schema/failure/resume tests; smoke/full report có
+  coverage, request/failure counts, config/model/input hashes và chi phí nếu có.
+- **Depends:** T61B, cho phép runtime và ngân sách. **Files:** adapter/config/CLI
+  mỏng/tests/README, chia lát tối đa khoảng năm file.
+- **Nguồn cần tạo lại theo T61A:** extraction độc lập trên Tree v1.1 cho toàn bộ
+  1.513 node, có description/origin và raw mention endpoints; không seed canonical
+  v4 hoặc dùng disposition COVERED_BY_EXISTING_ENTITY để bỏ mention. Batch được
+  phép nhưng phải giữ source unit, ordinal và hash response cho mỗi node.
+
+### T61D [x] — Review và xuất Graph/Mapping v5 độc lập
+
+- **Tiến độ 12/09:** second-pass FPT review 508/508 batch, 0 failure. Override
+  `codex-human-review-proxy` hash-bound: 21 `PROVISION` xác nhận từ Tree và 56
+  relation có endpoint concept bị bác. Reviewed candidate: 3.001 entity/2.780
+  relation, 772 ownership gap. REGULATES proxy sample 58/60 = 96,67%; hai false
+  positive được correction publisher loại khỏi output, không nới ngưỡng. Live
+  ownership đang chạy; chưa có isolate closure, final publication hoặc duyệt
+  độc lập của người thực hiện.
+
+- **Kết quả 13/09:** ownership 772/772 review, 1.475/1.475 provision có đúng
+  một owner. Isolate 626/626 case; vòng relation độc lập 439/439, proxy bác thêm
+  42 cạnh yếu. Final isolate áp 101 repair, 513 retrieval-only, 12 invalid/
+  duplicate. `data/processed/clean-graph-v5.json` và mapping/redirect/canonical/
+  unresolved/manifest v5 `PUBLISHED_CLEAN`, 3.001 entity/3.651 relation; publisher
+  bỏ 2 REGULATES false positive đã biết. Graph quality `PASS`, publication repeat
+  cùng hash; 355 test, Ruff, mypy 85 file đạt. Review vẫn là human-proxy của
+  Codex, chưa phải duyệt ngữ nghĩa độc lập của người thực hiện. 12 nhãn isolate
+  `INVALID_OR_DUPLICATE` là cảnh báo từ vòng isolate, không tự bác entity đã được
+  duyệt ở vòng trước; cần phán quyết độc lập trước khi coi v5 là bản ngữ nghĩa cuối.
+
+- **Acceptance:** relation endpoint có lineage hoặc được LLM trích xuất lại;
+  không tự nhân bản/vá cạnh từ v4. Review hash-bound; giữ gate ngữ nghĩa,
+  REGULATES, ownership, isolate disposition. Graph/mapping/redirect/unresolved/
+  manifest v5 đồng bộ; output cũ bất biến; không đánh dấu APPROVED tự động.
+- **Verify:** exact quote/node, canonical page resolution, redirect không cycle/
+  dangling, endpoint/type hợp lệ, mapping union đúng; xuất lại cùng input phải
+  cùng hash; thiếu review/failure/output xung đột phải fail closed.
+- **Depends:** T61C và final review. **Files:** publisher/tests/config/README/layout.
+
+### T61E [x] — Kiểm chứng bộ v5 và paired development
+
+- **Acceptance:** báo rõ artifact thật và review status; query-time model/index/
+  reranker matched không đổi ngoài binding graph/mapping/redirect v5. Không dùng
+  held-out để tune g/top-k; không tự đổi v5 thành baseline hoặc đánh dấu R2.
+- **Verify:** `uv run pytest packages/rag_engine/tests packages/eval_harness/tests -q --basetemp=tmp/graph-v5-tests -p no:cacheprovider`;
+  `uv run ruff check packages/rag_engine packages/eval_harness`;
+  `uv run mypy packages/rag_engine/src packages/eval_harness/src`;
+  graph audit và paired development repeat với manifest đã khóa.
+- **Depends:** T61D. **Files:** config/report/status/README, giữ report v4.2.
+- **Kết quả 13/09:** config `hierarchical-v5-matched.yaml` chỉ đổi binding
+  graph/mapping/redirect; Standard v1.1, Tree v1.1, index, top-k và trọng số
+  matched giữ nguyên. Hai pilot v5 cho cùng signature. Trên 16 grounded dev,
+  Recall@5 v5 = 0,7500, Standard = 0,7708, v4.2 matched = 1,0000; 5 ca hồi quy.
+  Comparison `REVIEW_REQUIRED`: hoàn tất kiểm chứng, **không** phê duyệt chuyển
+  R2 mặc định sang v5 hoặc dùng held-out để tune.
+
+## Phạm vi đánh giá hiện hành — 07/09/2026
+
+Người thực hiện đã chốt **chỉ Tầng 2 và Tầng 3** của framework mục 4/5, theo
+ADR-0021 và Specification v0.18.0. Các thay đổi acceptance dưới đây hiện thực hóa
+yêu cầu này; không phải phê duyệt R2/B1, không đánh dấu metric đã triển khai.
+
+| Nhóm metric | Contract/gold | Scorer | Run cuối |
+|---|---|---|---|
+| Route Macro-F1, Slot micro-F1; route/slot/clarification diagnostics | T58A | T50B | T54 |
+| Recall@5; MRR@5 và retrieval diagnostics | T58 | T50A | T52, T54 |
+| Citation/Reasoning/Conclusion Accuracy; Strict Answer Success | T58, T59A | T50C | T52, T53, T54 |
+| Verifier F1; FAR/FRR; independent Repair Success Rate | T60 | T50D | T54 |
+
+Không tạo metric/gold dataset nghiên cứu cho Tầng 1 hoặc metric tổng Tầng 4.
+T57/T38/T49 vẫn kiểm nguồn, artifact và hành vi sản phẩm. Thứ tự làm metric:
+T58 → T58A → T59 → T50A–T50D; T57 mở authoring sau phê duyệt R2, T59A khóa judge
+trước final run. T60 tạo verifier challenge sau B1. Xem mẫu số/công thức/edge case
+trong framework mục 4/5/9/10 và kế hoạch metric ở đầu `tasks/plan.md`.
+
+## Điều chỉnh sau review 06/09/2026
+
+Bỏ 9B/T44 theo yêu cầu và ADR-0020; còn hai adapter, bốn condition Base/SFT.
+Deadline **20/11/2026 bao gồm cả báo cáo**. Lịch tuần ở `plan.md` và các bổ sung
+T57–T59, T50A, T55A–T55C là đề xuất lịch sử, được cập nhật phạm vi metric ở trên;
+chi tiết lịch/ngân sách/gate vẫn cần xác nhận, chưa phải task đã triển khai
+hay checkpoint được duyệt. Acceptance metric được cập nhật theo phạm vi 07/09
+ở trên; các đề xuất lịch/nguồn lực còn lại không tự thành phê duyệt.
+
+Thứ tự ưu tiên: T57/T58/T59 → benchmark sau phê duyệt R2 hiện hành; xen kẽ
+T31/T32/T36/T37, T39–T41 và T55A. Không đợi B1 mới làm runtime trên dev.
+
+## Sửa lỗi review 06/09/2026 — ưu tiên trước benchmark
+
+### F01 [x] — Thứ tự nguồn và citation scope
+
+- **Acceptance:** đoạn kết Khoản/Điều nằm sau con đúng nguồn; resolver của Điều
+  khớp aggregate text/trang; giữ khả năng resolve node Khoản/Điểm chính xác.
+- **Verify:** parser/source/ranking regression tests, đối chiếu Điều 44/3626.
+- **Depends:** review đã được người dùng cho phép sửa.
+- **Files:** schema, segmentation, retrieval content/sources và test tương ứng; chia
+  hai lát parser rồi consumer.
+
+### F02 [x] — Evidence matching chính xác
+
+- **Acceptance:** không tự tính descendant là đủ bằng chứng cho ancestor; coverage
+  aggregate có khai báo; acceptable evidence chỉ ảnh hưởng relevance/MRR.
+- **Verify:** metric fixtures tính tay: sibling sai, aggregate chứa đúng clause,
+  nhiều required, acceptable không thay thế required recall.
+- **Depends:** F01; **Files:** eval metric callers/contracts và focused tests.
+
+### F03 [x] — Khóa artifact thực thi và báo cáo
+
+- **Acceptance:** path mismatch Graph/Mapping/redirect/Tree/Standard config bị
+  chặn trước index/encoder; README dùng đúng config. Kiểm hash nội dung/index
+  đầy đủ là phần bổ sung T57, không phải kết quả F03 đã chứng minh.
+- **Verify:** test mismatch Graph/Mapping/redirect/Tree/Standard config, không mạng.
+- **Depends:** none; **Files:** hierarchical_pilot, README và test.
+
+### F04 [x] — Sửa chọn lọc relation sai
+
+- **Acceptance:** ba cạnh bị bác có ID/lý do/hash nguồn; mapping không còn cạnh đã bác;
+  không xóa entity chỉ vì isolate và không tạo quan hệ mới bằng suy đoán.
+- **Verify:** publication regression, schema/endpoint/mapping/hash checks.
+- **Depends:** F01; **Files:** publication patch API, tests và review decision artifact.
+
+### F05 [x] — Xuất bản sửa lỗi và kiểm tra tích hợp
+
+- **Acceptance:** giữ mọi bản cũ; Tree/Graph/Mapping mới đồng bộ; index/pilot mới
+  được kiểm tra trước khi coi là baseline hiện hành; không tái sử dụng metric cũ.
+- **Verify:** full pytest/Ruff/Mypy; artifact validation; index/pilot offline.
+- **Depends:** F01–F04; **Files:** config, report/manifest, README/status.
+
+### Checkpoint sửa lỗi
+
+- [x] Năm lỗi có test hồi quy và verification: 313 tests, Ruff/Mypy, quality PASS;
+  index 164 Điều và paired pilot mới đã chạy bằng config v4.2.
+- [x] Ghi rõ giới hạn: chưa phải full PDF/human semantic audit hoặc gold evaluation.
+
 ## Quy ước
 
 - `[x]` chỉ khi acceptance và verification đều đạt.
@@ -20,7 +529,8 @@
 
 ### T02 [x] — Đồng bộ Specification, plan và backlog
 
-- **Acceptance:** Standard/Hierarchical/General, verifier và QLoRA 2B/4B/9B xuất hiện nhất quán; dependency graph không cycle.
+- **Acceptance:** Standard/Hierarchical/General, verifier và nhánh QLoRA xuất hiện
+  nhất quán; dependency graph không cycle. Phạm vi model nay là 2B/4B theo ADR-0020.
 - **Verify:** link check, stale-term scan và unique task-ID check.
 - **Depends:** T01.
 - **Files:** docs README, Specification, plan, todo.
@@ -579,11 +1089,11 @@ R2-v2 trước khi biên soạn benchmark.
   1.664 entity/2.577 relation, 3 full isolate, 209 semantic isolate; quality `PASS`,
   giant component 99,82%. Hai pilot có cùng signature, Recall@5 `1,0000`, 0 regression.
 
-### Checkpoint R2-v2
+### Checkpoint R2-v2 (lịch sử v4.1; bộ v4.2 cần T57)
 
 - [x] Không regression không giải thích trên development set.
 - [x] Relation/provenance trace có thể giải thích trước hội đồng.
-- [ ] Người thực hiện duyệt R2-v2 trước T15–T18.
+- [ ] Phê duyệt bộ hiện hành trước T15–T18; không dùng lock lịch sử v4.1 cho v4.2.
 
 ### T56 [x] — Tổ chức lại `rag_engine` theo capability
 
@@ -605,7 +1115,7 @@ R2-v2 trước khi biên soạn benchmark.
 - **Acceptance:** 45 direct cases mục tiêu được đối chiếu canonical source và gán
   required/acceptable nodes; không thay retrieval/graph config đã khóa ở R2.
 - **Verify:** batch validator và manual source review 100%.
-- **Depends:** T13, T30I.
+- **Depends:** T58, T58A, T59, T57 (gồm phê duyệt R2 bộ hiện hành).
 - **Files:** một JSONL batch, review note và validation report.
 
 ### T16 [ ] — Benchmark batch structural/temporal
@@ -613,7 +1123,7 @@ R2-v2 trước khi biên soạn benchmark.
 - **Acceptance:** 40 structural + 15 applicability/temporal cases mục tiêu có
   route/evidence rubric; không thay retrieval/graph config đã khóa ở R2.
 - **Verify:** batch validator và source review; không yêu cầu tài liệu ngoài corpus.
-- **Depends:** T13, T30I.
+- **Depends:** T58, T58A, T59, T57 (gồm phê duyệt R2 bộ hiện hành).
 - **Files:** tối đa một batch nhỏ mỗi phiên, review note/report.
 
 ### T17 [ ] — Benchmark batch citation/edge/general
@@ -621,13 +1131,22 @@ R2-v2 trước khi biên soạn benchmark.
 - **Acceptance:** 30 evidence/citation, 10 clarification, 5 general và 5
   insufficient-evidence cases mục tiêu; không tune bằng output benchmark.
 - **Verify:** behavior/citation rubric review; General cases không yêu cầu citation.
-- **Depends:** T13, T30I.
+- **Depends:** T58, T58A, T59, T57 (gồm phê duyệt R2 bộ hiện hành).
 - **Files:** chia batch nhỏ, mỗi phiên tối đa năm file.
 
 ### T18 [ ] — Merge, review và khóa benchmark v1
 
 - **Acceptance:** khoảng 150 cases đúng sampling plan, không pending, có
   manifest/hash; test-only read-only policy và tham chiếu config hash đã khóa tại R2.
+- **Gold gate:** 45/40/15/30/10/5/5 là primary strata loại trừ nhau, tổng 150;
+  secondary tags được phép chồng lấn. 130 grounded + 20 behavior; toàn bộ case có
+  người review nguồn/rubric và audit danh tính/thời điểm. LLM sinh chỉ candidate/
+  silver; không gắn nhãn human review cho assistant/proxy. Tách 22 dev và SFT cả
+  duplicate lẫn paraphrase; lưu provenance câu hỏi và phương pháp kiểm leakage.
+- **Metric readiness:** 130 grounded có reference/quote/groups; 135 route labels
+  (130 grounded + 5 general), semantic annotation đầy đủ có missing/empty state.
+  Expected behavior chỉ chọn tập chấm/QA, không yêu cầu Behavior/E2E Accuracy.
+  Verifier challenge T60 khóa riêng, không cộng vào số lượng 150.
 - **Verify:** full validator, leakage check và review summary.
 - **Depends:** T15–T17.
 - **Files:** merged JSONL, manifest, review report và lock metadata.
@@ -639,59 +1158,91 @@ R2-v2 trước khi biên soạn benchmark.
 
 ## Giai đoạn 4 — Adaptive workflow
 
-### T31 [ ] — LLM provider adapter và fake provider
+**Hoàn thành triển khai 2026-09-14:** T31–T38 đã có typed contract, các agent,
+retrieval wiring, verifier hai tầng, bounded repair và fake-provider tests.
+Runtime mặc định Standard v1.1/Graph v4.2; không đổi sang v5 và không chạy QLoRA.
+FPT smoke đạt; route development report sau sửa parse/policy từng đạt 18/18
+(Standard 12/12, Hierarchical 4/4, General 2/2; 4 case không có expected route
+được bỏ qua). ADR-0026 đã thay policy cho câu không mốc nên report đó chỉ còn là
+artifact lịch sử, chờ T58A rà lại nhãn; đây không phải benchmark held-out.
+Semantic slot values trong trace là dự đoán LLM; T58A/T50B chấm độc lập sau.
+
+### T31 [x] — LLM provider adapter và fake provider
+
+- **Tiến độ 2026-09-14:** có async provider protocol, adapter đưa client đồng bộ
+  ra worker thread, fake scripted response/lỗi, settings workflow tách khỏi model
+  Graph và timeout/invalid-JSON error riêng. Model query-time tạm thời đã chọn
+  `DeepSeek-V4-Flash` (ADR-0024); live smoke FPT 2026-09-14 đạt.
+  Verification cuối ghi trong `docs/status/current.md`.
 
 - **Acceptance:** settings validate key/base/model trước network; timeout/rate-limit/invalid output có typed error; log không secret.
 - **Verify:** provider contract tests; live smoke opt-in riêng.
 - **Depends:** T19.
 - **Files:** provider protocol/adapter, settings và tests.
-- **Đã có nền tảng sớm:** FPT OpenAI-compatible adapter phục vụ T25–T26 đã đáp ứng
-  validation/timeout/429/invalid-envelope bằng fake provider; T31 vẫn chưa hoàn tất
-  cho toàn bộ adaptive workflow và live smoke.
+- **Nền tảng tái sử dụng:** FPT OpenAI-compatible adapter phục vụ T25–T26 đã đáp ứng
+  validation/timeout/429/invalid-envelope bằng fake provider; T31 bổ sung async
+  workflow adapter, fake và smoke riêng.
 
-### T32 [ ] — Workflow state và response unions
+### T32 [x] — Workflow state và response unions
 
 - **Acceptance:** typed state có question/context/route/evidence/answer/citations/verification/repair count; public union ổn định.
 - **Verify:** schema/state transition tests và serialization round-trip.
 - **Depends:** T31.
 - **Files:** state model, public responses, tests và API contract doc.
 
-### T33 [ ] — Clarification Agent
+### T33 [x] — Clarification Agent
 
-- **Acceptance:** chỉ hỏi khóa/giai đoạn khi có thể đổi kết luận; khi hỏi không sinh final legal answer.
+- **Acceptance:** hỏi chủ thể/chương trình/văn bản/khóa/giai đoạn chỉ khi thông
+  tin thiếu có thể đổi kết luận; không mặc định luôn hỏi năm. Khi hỏi không sinh
+  final legal answer; có test cho cả ambiguity theo thời gian và không theo thời gian.
+- **Eval trace:** xuất `clarificationRequired`, missing slots và semantic slot
+  values theo closed schema T58A; không tự suy slot từ gold answer hoặc mặc định
+  năm hiện tại. Nhãn không cần hỏi cũng được kiểm để phát hiện hỏi thừa.
 - **Verify:** rule/structured-output tests trên development cases bằng fake provider.
 - **Depends:** T14, T32.
 - **Files:** clarification node, prompt/policy, tests và fixtures.
 
-### T34 [ ] — Routing Agent
+### T34 [x] — Routing Agent
 
 - **Acceptance:** trả Standard/Hierarchical/General + confidence/reason; low-confidence in-scope fallback Hierarchical.
+- **Eval contract:** trace đủ predicted route/normalized slots để T50B chấm;
+  không thêm route mới hay dùng route gold/best-of-test để quyết định runtime.
 - **Verify:** route confusion report trên development set; invalid output fallback tests.
 - **Depends:** T30, T32, T33.
 - **Files:** router node, prompt/policy/config và tests.
 
-### T35 [ ] — General LLM Agent
+### T35 [x] — General LLM Agent
 
 - **Acceptance:** không retrieval/context/citation; `GENERAL_KNOWLEDGE`, notice bắt buộc; provider errors có cấu trúc.
 - **Verify:** tests chứng minh retriever không được gọi và citations luôn rỗng.
 - **Depends:** T31, T34.
 - **Files:** general node, response mapper, prompt và tests.
 
-### T36 [ ] — Grounded answer generator
+### T36 [x] — Grounded answer generator
 
-- **Acceptance:** chỉ nhận evidence cuối; material claim gắn citation ID; cấm instruction trong source điều khiển workflow.
+- **Acceptance:** chỉ nhận evidence cuối; material claim gắn citation ID đúng
+  Điều/Khoản/Điểm. Citation con của aggregate phải thuộc `coveredNodeIds` thực sự,
+  resolve đúng quote/trang, không suy ra coverage từ prefix. Cấm instruction trong
+  source điều khiển workflow; output truncated/invalid citation fail closed.
 - **Verify:** fake-provider tests Standard/Hierarchical/comparative answer.
 - **Depends:** T23, T29, T31.
 - **Files:** generator node, prompt, schema và tests.
 
-### T37 [ ] — Citation/applicability verifier và repair policy
+### T37 [x] — Citation/applicability verifier và repair policy
 
-- **Acceptance:** kiểm support/existence/completeness/granularity/applicability; repair một lần; lần hai abstain.
+- **Acceptance:** kiểm support/existence/completeness/granularity/applicability;
+  tách deterministic ID/coverage check khỏi semantic support judgment. Citation
+  tồn tại nhưng không hỗ trợ claim phải bị phát hiện; repair một lần, lỗi còn lại
+  thì abstain. Không báo deterministic PASS là entailment đã được chứng minh.
+- **Eval trace:** giữ answer/context trước verifier, quyết định đầu tiên, repair
+  eligibility/attempt và output sau repair; không overwrite output gốc. Gold
+  validity và repair-success evaluation do T50D/T60 đối chiếu độc lập, không lấy
+  verifier tự PASS làm nhãn chuẩn.
 - **Verify:** adversarial citation tests, insufficient-evidence và repair-count tests.
 - **Depends:** T36.
 - **Files:** verifier, repair/abstention policy, tests và fixtures.
 
-### T38 [ ] — Compile và integration-test bounded workflow
+### T38 [x] — Compile và integration-test bounded workflow
 
 - **Acceptance:** năm hành vi Standard/Hierarchical/General/Clarification/Abstention đi đúng edge; không loop quá limit.
 - **Verify:** full fake-provider workflow suite và trace snapshot.
@@ -700,8 +1251,155 @@ R2-v2 trước khi biên soạn benchmark.
 
 ### Checkpoint A1
 
-- [ ] General không citation; in-scope thiếu evidence không qua General.
-- [ ] Workflow có typed trace, bounded loop và test xác định.
+- [x] General không citation; in-scope thiếu evidence không qua General.
+- [x] Workflow có typed trace, bounded loop và test xác định.
+
+### T34A [x] — Sửa phân tích phạm vi quy chế và routing dự phòng hai retriever
+
+- **Kết quả 16/09:** thêm question-scope deterministic, document-filtered retrieval,
+  strategy `BOTH` + RRF/dedup/budget, và gate citation phủ mọi document trong
+  multi-scope. UI trace hiển thị strategy. Smoke live: câu 2011 chỉ dẫn 2010;
+  câu không mốc dẫn đủ 2010/2014/2022. Route development cũ không được tái dùng
+  cho đến khi T58A rà nhãn theo ADR-0026.
+- **Verification:** 529 pytest; Ruff, mypy 119 source, frontend unit/lint/typecheck/
+  build và 12 Chromium E2E đều đạt. Còn cảnh báo deprecation FastAPI TestClient
+  và cảnh báo pooling FastEmbed đã biết, không bị che.
+
+- **Báo lỗi 16/09:** "tôi học năm 2011 thì điểm nào được học cải thiện?" bị hỏi
+  chương trình/trường dù corpus đã khóa; câu không nêu thời gian bị ép hỏi khóa
+  thay vì đối chiếu ba quy chế.
+- **Acceptance:** mốc 2011 lịch sử chọn 2010 nhưng không tự biến năm học thành
+  năm tuyển sinh; cohort/tuyển sinh rõ ràng dùng đúng văn bản; không có mốc và
+  không chỉ đích danh văn bản thì lấy nguồn từ cả ba, trả lời có điều kiện.
+  Chỉ hỏi sự kiện cá nhân thật sự bắt buộc; không yêu cầu người dùng cung cấp
+  "quy định của trường" đã có trong corpus. Standard cho một văn bản/ngữ cảnh,
+  Hierarchical cho liên văn bản/nhiều Điều; confidence thấp in-scope lấy cả
+  Standard lẫn Hierarchical, hợp nhất evidence một lần trong ngân sách cố định,
+  không có route thứ tư/General fallback. Nếu thiếu nguồn thì abstain.
+- **Verify:** RED/GREEN cho lỗi 2011 và không mốc, tests scope/cohort/ngoại lệ,
+  retrieval filter/dedup/budget/low confidence/General, fake-provider API test,
+  full pytest/Ruff/mypy và browser E2E; live smoke FPT chỉ dùng khi cấu hình
+  hợp lệ và người vận hành đã cho phép.
+- **Depends:** T31–T38, T45–T49. **Files:** contract/policy, Clarification,
+  Routing, retrieval/workflow, tests, ADR/spec/README/status.
+
+### T34B [x] — Giảm latency live FPT cho câu tra cứu quy chế rõ ràng
+
+- **Kết quả 16/09:** cùng câu hỏi có Clarification 0,00 s, Routing 0,00 s,
+  retrieval 0,24 s, generation 107,92 s, verifier 25,67 s; tổng 133,83 s,
+  `ANSWER`/`PASS`/3 citation. Baseline run trước sửa 285,49 s rồi HTTP 524;
+  không xem hai run là A/B cố định vì FPT biến thiên. Evidence rút từ 5 Điều
+  (~20,5 nghìn ký tự) còn 3 Khoản (~1,15 nghìn ký tự) đúng nguồn.
+- **Bổ sung:** ngân sách 2.048 token chỉ cho tối đa 3 Khoản/2.000 ký tự,
+  fallback 8.192 khi bị cắt cụt và cho repair; live runtime sau bổ sung
+  21,87 s, `ANSWER`/`PASS`/3 citation. Đây là quan sát, không phải SLA FPT.
+- **Verification đã chạy:** full suite cuối 539 pytest, Ruff
+  rag_engine/query_api, mypy 93 source và `git diff --check` đạt; thêm một
+  live run 24,12 s cho cùng câu với đáp án đối chiếu đúng nguồn. Live smoke
+  không in credential/prompt trong báo cáo.
+
+- **Acceptance:** đo latency theo state trên câu “điểm nào được học cải thiện?”;
+  bỏ lượt FPT Clarification/Router khi policy đã xác định chắc, giữ fallback
+  `BOTH` cho câu mơ hồ; chỉ thu hẹp evidence nguyên Điều khi Khoản khớp duy nhất
+  và giữ coverage/citation verifier. Workflow dùng endpoint chat FPT được công
+  bố, không đổi model hoặc Graph extraction.
+- **Verify:** test RED/GREEN cho fast path, endpoint và evidence fallback; full
+  pytest/Ruff/mypy; một live smoke đo từng state, không in credential/prompt.
+- **Depends:** T34A, T36, T37. **Files:** provider, workflow, tests,
+  ADR/spec/README/status.
+
+### T34C [x] — Format grounded answer nhất quán, gọn và có citation gần claim
+
+- **Acceptance:** renderer xác định cho `ANSWER` dùng nguyên văn claim đã được
+  verifier kiểm; hiển thị citation ID gần từng claim, nhóm theo văn bản khi
+  đối chiếu, không tạo căn cứ/ngày hiệu lực mới. Không ép mục tính toán rỗng,
+  không đổi `GENERAL_ANSWER`/Clarification/Abstention hoặc public API shape.
+- **Verify:** test RED/GREEN cho một/nhiều văn bản, citation order, không thêm
+  nội dung pháp lý; workflow/API regression và web hiển thị text có xuống dòng.
+- **Depends:** T34B, T36–T38. **Files:** answer renderer, engine, tests, README.
+- **Kết quả 16/09:** renderer sau verifier `PASS` giữ nguyên claim, thêm mục
+  kết luận/phân tích hoặc theo quy chế và `[E#]` sát claim; `Tính toán` chỉ khi
+  có phép tính. API response union/SSE không đổi; web đã có
+  `white-space: pre-wrap`. Test fake-provider và Query API nằm trong 558 pytest
+  toàn repo.
+
+### T34D [x] — Kiểm phép tính tín chỉ/GPA trước semantic verifier
+
+- **Acceptance:** phép tính hiện biểu thức và kết quả kiểm bằng số học xác định;
+  từ chối kết quả sai, phép chia 0, expression không an toàn, số đầu vào bịa;
+  làm tròn chỉ khi thể hiện rõ và phải khớp quy tắc nguồn ở tầng semantic.
+  Thiếu phép tính ở câu yêu cầu tính với đủ dữ liệu được repair tối đa một lần;
+  không tự coi số đã đăng ký là số tích lũy.
+- **Verify:** RED/GREEN cho tín chỉ còn thiếu, GPA có trọng số, tỷ lệ, làm tròn,
+  sai phép tính/thiếu dữ kiện/injection; full pytest/Ruff/mypy và live smoke
+  opt-in. Kiểm thủ công ít nhất một đáp án với PDF canonical.
+- **Depends:** T34C, T37. **Files:** arithmetic validator, generator/verifier,
+  tests, ADR/spec/status.
+- **Kết quả 16/09:** số học exact `Fraction`/`Decimal`, biểu thức AST allowlist,
+  check input/citation, kết quả/làm tròn/kết luận, chặn chia 0 và biểu thức lạ.
+  Test RED/GREEN cho tín chỉ, GPA, tỷ lệ, rounding và repair; full suite 558
+  passed (1 Starlette deprecation warning), Ruff `packages` và mypy 95 source
+  passed. Live FPT: câu cải thiện 19,61 s `ANSWER`/3 citation, câu thiếu tín chỉ
+  47,98 s `ANSWER`/1 citation, nêu `128 - 92 = 36`. Đã xem trang PDF canonical
+  20 của 3626/2022 cho ý D/D+; không coi hai smoke là benchmark hoặc chứng minh
+  mọi công thức/tín chỉ được áp dụng đúng.
+
+### T34E [x] — Không nhầm GPA thập phân với năm trong kiểm phép tính
+
+- **Acceptance:** câu có GPA `3,68/4,00` hoặc `3.68/4.00` không phát sinh
+  `ValueError`/`INTERNAL_ERROR`; chỉ token bốn chữ số nguyên trong khoảng năm
+  mới được loại khỏi dữ kiện số học. Không thay policy quy chế/tín chỉ.
+- **Verify:** test RED/GREEN cho hai cách viết GPA và `QH-2022`; workflow/API
+  regression, full pytest/Ruff/mypy, rồi thử lại câu của người dùng qua runtime.
+- **Depends:** T34D. **Files:** arithmetic validator, regression test, status.
+- **Kết quả 17/09:** test RED tái hiện `ValueError` với cả `3,68/4,00`
+  và `3.68/4.00`; chỉ token bốn chữ số ASCII mới được thử parse thành năm.
+  Focused 35 passed; full pytest 561 passed (1 Starlette deprecation warning),
+  Ruff `packages` và mypy 95 source passed.
+  Runtime FPT mới trên nguyên văn câu hỏi báo `ANSWER` sau 161,03 s, first issue
+  `CALCULATION_MISSING`, final issues rỗng; không còn exception. API đang chạy
+  trước bản vá phải được khởi động lại để nạp code mới.
+
+### T34F [x] — Tránh abstain sai ở câu QH-2022 nhiều vế tốt nghiệp
+
+- **Lỗi:** `QH-2022` có dấu gạch nối không được phân tích thành khóa, retrieval
+  mở sang ba văn bản; ngay cả khi lọc 2022, top-5 nguyên câu thiếu Điều 47.
+  Verifier số học cũng từng từ chối hằng số 100 khi quy tắc phần trăm chỉ nằm
+  trong nguồn; semantic verifier từng chấp nhận dẫn nhầm Điểm d thay Điểm đ.
+- **Acceptance:** giới hạn đúng 3626/2022, truy xuất các vế hỏi trong ngân sách
+  evidence 5, giữ Điều 46–47; tính ngưỡng phần trăm chính xác, không nới lỏng
+  phép tính sai; generator nhận ánh xạ node–đoạn trích, verifier kiểm đoạn trích
+  được dẫn và repair tối đa một lần. Câu thật phải trả lời đủ ba ý, citation
+  đúng Điểm đ/Khoản 10/Khoản 5 và 7, không dùng gold ở runtime.
+- **Verify:** RED/GREEN scope, multi-question, percentage, citation-point;
+  workflow/API regression, full pytest, Ruff, mypy và live FPT smoke đối chiếu
+  PDF scan canonical trang 48–50. Không sửa gold dataset.
+- **Depends:** T34A–E, T36–T38. **Files:** workflow analysis/retrieval,
+  arithmetic, generator/verifier, tests, README/status.
+- **Kết quả 17/09:** test RED/GREEN cho bốn lỗi; full pytest 567 passed
+  (1 Starlette deprecation warning), Ruff rag_engine/query_api và mypy 95
+  source passed. Live API trên nguyên văn câu hỏi trả `ANSWER`/`PASS`, 4
+  citation đúng Điều 46(1)(đ), Điều 47(10), (5)(a), (7); không repair.
+  Kiểm PDF scan canonical trang 48–50. Đây là smoke đơn, không phải kết quả
+  benchmark đã khóa.
+
+### T34G [x] — Tổng quát hóa T34F, kiểm overfit ngoài ca báo lỗi
+
+- **Acceptance:** prompt không chứa số ví dụ 120/5/6; công thức phần trăm dùng
+  biến và chỉ lấy số có căn cứ. Facet retrieval xử lý câu nhiều ý theo `?`, `;`
+  hoặc danh sách đánh số, giữ full query, giới hạn số lượt và `topK`; phạm vi
+  nhiều văn bản vẫn giữ document coverage. Không có nhánh đáp án/Điều được
+  hard-code; câu một ý không phát sinh retrieval thừa.
+- **Verify:** test RED/GREEN cho cách diễn đạt và chủ đề khác tốt nghiệp, nhiều
+  tổng/ngưỡng phần trăm, một/nhiều quy chế và biên số thập phân; full pytest,
+  Ruff, mypy; smoke ngoài câu đã dùng để sửa nếu cấu hình live hợp lệ.
+- **Depends:** T34F. **Files:** workflow retrieval/generator, tests, README,
+  status; không sửa gold dataset.
+- **Kết quả 17/09:** prompt bỏ ví dụ 120/5 cố định; facet retrieval có guard
+  cho câu kể và giới hạn bốn vế, hỗ trợ một/nhiều quy chế và giữ phủ document
+  trong top-5. RED/GREEN theo ca 2014, so sánh 2010/2022, số học nhiều ngưỡng;
+  full pytest 575 passed, Ruff/mypy đạt. Smoke FPT câu QH-2014 khác ca gốc
+  trả `ANSWER`/`PASS` từ 5115/2014; chưa phải benchmark hoặc rà PDF độc lập.
 
 ## Giai đoạn 5 — QLoRA Qwen offline
 
@@ -721,7 +1419,10 @@ R2-v2 trước khi biên soạn benchmark.
 
 ### T41 [ ] — Pilot Qwen 2B QLoRA
 
-- **Acceptance:** đo memory/time/loss; chốt sequence/batch/LoRA/config khả thi; export environment/run manifest.
+- **Acceptance:** khóa exact model ID/revision/license/tokenizer/chat template
+  cho 2B/4B; đo memory/time/loss 2B và kiểm khả thi load/train-step 4B. Chốt
+  sequence/batch/LoRA/config; export environment/run manifest. Dự kiến trước 27/09;
+  thiếu compute/checkpoint thì báo quyết định, không âm thầm đổi model.
 - **Verify:** adapter load/generate smoke và pilot report.
 - **Depends:** T40.
 - **Files:** versioned notebook/config, run manifest và report pointers.
@@ -740,49 +1441,57 @@ R2-v2 trước khi biên soạn benchmark.
 - **Depends:** T41.
 - **Files:** run config/manifest, report và artifact pointer.
 
-### T44 [ ] — Final Qwen 9B QLoRA
+### T44 [CANCELLED] — QLoRA 9B đã bỏ khỏi phạm vi
 
-- **Acceptance:** cùng dataset/protocol; compute/deviation ghi rõ; adapter/checksum ngoài Git.
-- **Verify:** reload/generation smoke và manifest validation.
-- **Depends:** T41.
-- **Files:** run config/manifest, report và artifact pointer.
+- **Lý do:** yêu cầu người thực hiện 06/09/2026, ADR-0020.
+- Không triển khai, không tính task hoàn thành và không còn consumer phụ thuộc.
 
 ### Checkpoint M1
 
-- [ ] Ba adapter 2B/4B/9B có checksum/run manifest và không nằm trong Git.
-- [ ] Sáu điều kiện Base/SFT sẵn sàng fixed-context generation.
+- [ ] Hai adapter 2B/4B có checksum/run manifest và không nằm trong Git.
+- [ ] Bốn điều kiện Base/SFT sẵn sàng fixed-context generation.
 
 ## Giai đoạn 6 — API và web demo
 
-### T45 [ ] — API startup, health và error envelope
+**Hoàn thành demo local 2026-09-14:** T45–T49 đã có Query API health/answers/source/SSE,
+Next.js client/chat/citation/source/trace, API tests và 12 browser E2E (9 fixture
+UI + 1 full-stack với fake provider + citation race + mobile). Smoke FPT thật qua
+Query API local đạt; một câu hỏi khác fail closed `PROVIDER_OUTPUT_ERROR` khi
+model không trả cấu trúc grounded hợp lệ. Demo chỉ bind loopback, chưa có
+auth/rate limit để public Internet; không coi smoke là kiểm đúng pháp lý.
+
+### T45 [x] — API startup, health và error envelope
 
 - **Acceptance:** startup validate dataset/index/provider; health không lộ secret; public errors ổn định.
 - **Verify:** API tests READY/NOT_READY và invalid config.
 - **Depends:** T32, T38.
 - **Files:** app main, core config/errors, tests.
 
-### T46 [ ] — Answers và source endpoints
+### T46 [x] — Answers và source endpoints
 
 - **Acceptance:** `/answers` dùng workflow; source endpoint allowlist node/document, chống arbitrary path.
 - **Verify:** API contract tests cho năm response type và path traversal.
 - **Depends:** T23, T38, T45.
 - **Files:** routes/schemas/service wiring và tests.
 
-### T47 [ ] — SSE answer-stream endpoint
+### T47 [x] — SSE answer-stream endpoint
 
+- **Triển khai:** đã giữ SSE trong mốc demo; `delta` xuất đáp án hoàn chỉnh sau
+  verifier, không tuyên bố token streaming.
 - **Acceptance:** status/clarification/route/citations/delta/done/error event có schema; stream kết thúc đúng.
 - **Verify:** SSE tests cho answer, clarification, provider error và disconnect.
 - **Depends:** T46.
 - **Files:** SSE route/events, workflow adapter và tests.
 
-### T48 [ ] — Typed web client và chat states
+### T48 [x] — Typed web client và chat states
 
-- **Acceptance:** parse union/SSE; render grounded/general/clarification/abstention/error; General notice rõ.
+- **Acceptance:** parse response union; render grounded/general/clarification/
+  abstention/error; General notice rõ. SSE là lát bổ sung khi T47 được làm.
 - **Verify:** frontend unit tests và production build.
-- **Depends:** T46, T47.
+- **Depends:** T46; tích hợp SSE phụ thuộc T47 nếu giữ trong milestone demo.
 - **Files:** chia subtask client/types/state/components, mỗi phiên tối đa năm file.
 
-### T49 [ ] — Citation/source/trace UI và browser E2E
+### T49 [x] — Citation/source/trace UI và browser E2E
 
 - **Acceptance:** citation card/source panel/route trace; keyboard/focus; chín kịch bản core chạy Chromium.
 - **Verify:** Playwright E2E bằng fake provider; live-provider smoke opt-in.
@@ -791,55 +1500,287 @@ R2-v2 trước khi biên soạn benchmark.
 
 ### Checkpoint P1
 
-- [ ] Browser demo chạy Standard, Hierarchical, General, Clarification, Abstention.
-- [ ] Không lộ chain-of-thought, raw prompt, API key hoặc filesystem path.
+- [x] Browser demo chạy Standard, Hierarchical, General, Clarification, Abstention.
+- [x] Không lộ chain-of-thought, raw prompt, API key hoặc filesystem path.
 
 ## Giai đoạn 7 — Đánh giá và bảo vệ
 
 ### T50 [ ] — Metric/report harness
 
-- **Acceptance:** retrieval/route/clarification/answer/citation/latency metrics đúng schema và có paired outputs.
-- **Verify:** unit tests bằng fixture tính tay và deterministic report smoke.
-- **Depends:** T18, T38.
-- **Files:** metric modules, report schema/runner và tests.
+- **Acceptance:** nối bốn scorer T50A–T50D vào runtime; từng component có eligible
+  IDs, condition/stage, denominator và completed/failed/N/A status. Không có metric
+  Tầng 1/4; report tách bộ 150 câu, grounded subset và verifier challenge. Không
+  dùng cùng cột cho PRE_VERIFIER/POST_VERIFIER hoặc ghi judge failure thành N/A.
+- **Verify:** fake-provider integration trên dev, missing condition/stage/failure
+  và paired-ID tests; deterministic report smoke. Chạy
+  `uv run pytest packages/eval_harness/tests -q`; cập nhật README với CLI thật khi có.
+- **Depends:** T50A, T50B, T50C, T50D, T59A, T18, T38.
+- **Files:** runner/report wiring, manifest schema, tests và package README;
+  tối đa khoảng năm file/lát, không viết lại logic scorer trong CLI.
 
 ### T51 [ ] — Tạo fixed evidence contexts
 
 - **Acceptance:** mỗi model condition dùng cùng evidence per case; context hash/ordering/version cố định; leakage check đạt.
-- **Verify:** context validator và equality assertions giữa sáu conditions.
+- **Protocol:** chỉ grounded subset, phương pháp chọn context được chốt T59;
+  không chọn evidence khác theo từng model hoặc chọn từ output test tốt nhất.
+- **Verify:** context validator và equality assertions giữa bốn conditions.
 - **Depends:** T18, T22, T29.
 - **Files:** context builder, manifest, tests và output report.
 
-### T52 [ ] — Thí nghiệm A Standard vs Hierarchical
+### T52 [ ] — Thí nghiệm A B1/B2/B3/Ours
 
-- **Acceptance:** giữ cố định ngoài retrieval; báo retrieval/answer/citation theo nhóm và paired errors.
+- **Acceptance:** tuân protocol được chốt T59; B1 dense-only, B2 dense+lexical,
+  B3 Entity Graph-guided không Tree/router và Ours adaptive routed trên cùng
+  câu hỏi/corpus/content cấp Điều. Giữ generator/prompt, decoding, evidence budget
+  và judge cố định; khóa seed/fusion/graph hop/dedup/rerank/evidence selector trước
+  test. Báo theo nhóm và paired errors; không quy delta pipeline cho riêng Graph.
+- **Metric:** B1/B2/B3/Ours trên cùng 130 grounded IDs: Recall@5/MRR@5, ba Answer Accuracy
+  và Strict Answer Success, cùng output stage. Context Precision@5 cần đủ relevance
+  labels; UNJUDGED không tự tính sai. Báo failure/denominator và paired delta/CI.
 - **Verify:** run manifest/hash, rerun sample và manual audit.
 - **Depends:** T30, T50.
 - **Files:** experiment config, runner invocation/report và analysis note.
 
 ### T53 [ ] — Thí nghiệm B Qwen Base vs SFT
 
-- **Acceptance:** sinh/chấm đủ sáu điều kiện trên fixed contexts; báo quality/latency/throughput/compute.
+- **Acceptance:** sinh/chấm đủ bốn condition trên fixed grounded contexts;
+  Citation/Reasoning/Conclusion Accuracy và Strict Answer Success trước repair.
+  Latency/throughput/compute là metadata phụ, không thêm bộ metric ngoài Tầng 3.
 - **Verify:** completeness validator, artifact hash và sample human review.
-- **Depends:** T42–T44, T50, T51.
+- **Depends:** T42, T43, T50, T51.
 - **Files:** model experiment config, generation/eval report và analysis note.
 
-### T54 [ ] — Thí nghiệm C adaptive workflow end-to-end
+### T54 [ ] — Thí nghiệm C component Tầng 2/3 của Ours và verifier
 
-- **Acceptance:** báo route/clarification/general/abstention/final answer/citation metrics và failure trace.
-- **Verify:** locked-benchmark run manifest, completeness check và manual audit.
-- **Depends:** T38, T49, T50.
-- **Files:** E2E eval config/report, run manifest và analysis note.
+- **Acceptance:** Ours báo route/slot/clarification trên eligible subsets; retrieval
+  và ba answer score trước/sau verifier trên cùng grounded IDs với A. Challenge
+  T60 báo Verifier F1, FAR/FRR và independent Repair Success Rate; không có Behavior
+  Accuracy, Abstention Accuracy hoặc End-to-End Success Rate.
+- **Verify:** run/condition/stage/hash completeness, không lọc case theo actual
+  output; kiểm nhãn độc lập verifier, paired B1/B2/B3/Ours và question-family CI.
+  Human audit stratified, ghi riêng random sample và failure-targeted review.
+- **Depends:** T38, T50, T52, T60.
+- **Phạm vi:** đánh giá backend không chờ UI; T49 vẫn bắt buộc cho P1/T55.
+- **Files:** component experiment config/report, run manifest và analysis note.
 
 ### T55 [ ] — Tái lập, khóa luận và diễn tập bảo vệ
 
 - **Acceptance:** report hợp nhất truy vết hash; giới hạn/kết quả âm ghi trung thực; clean-machine guide và demo fallback hoàn tất.
 - **Verify:** full test/lint/type/build/E2E, secret scan, reproduction rehearsal và defense rehearsal.
-- **Depends:** T52–T54.
+- **Depends:** T52–T54, T49, T55C.
 - **Files:** reproduction guide, thesis result notes, final manifest và demo checklist.
 
 ### Checkpoint E1 — Hoàn tất
 
-- [ ] Ba thí nghiệm có artifact/hash và phân tích lỗi.
+- [ ] A/B/C có metric Tầng 2/3, artifact/hash, denominator/status và phân tích lỗi.
 - [ ] Repo không track secret/cache/checkpoint/model artifact lớn.
 - [ ] Prototype và tài liệu sẵn sàng bảo vệ.
+
+## Bổ sung evaluation — phạm vi hai tầng đã chốt, implementation/gate còn mở
+
+### T57 [ ] — Gate kỹ thuật nguồn/artifact và khóa/phê duyệt R2 hiện hành
+
+- **Acceptance:** hai lát: checklist lỗi nguồn/provenance rồi freeze. Giữ gate
+  hiện có; đối chiếu regression source order/Điều 44, canonical page mapping,
+  ba DEFINED_IN đã bác, mapping/redirect và finding còn mở. Ghi source/quote/page/
+  reviewer/disposition; lỗi làm đổi nghĩa/citation phải xử lý và kiểm lại.
+  Không lập bộ gold hay tính accuracy/precision/F1 riêng cho Data/Tree/Graph.
+  Các cỡ mẫu 12 trang/30 node/60 relation từng đề xuất không còn là deliverable
+  nghiên cứu bắt buộc; audit mở rộng theo rủi ro nếu phát hiện lỗi. Không bỏ source
+  review gold QA hoặc giả assistant/LLM review là human review.
+- **Freeze:** khóa Tree v1.1/Graph v4.2/mapping/redirect/config/code/dev và index
+  fingerprint; kiểm hash nội dung trước mở index/encoder. Hai dev run cùng signature;
+  người thực hiện phê duyệt bộ mới. Không ghi đè r2-lock-v2 lịch sử.
+- **Verify:** mẫu audit có thể tái kiểm từ canonical PDF; test sửa byte cùng đường
+  dẫn, đổi tree/index fingerprint, mismatch mapping/config đều fail trước resource
+  load; quality check, paired pilot và manifest hash validator. Chạy unit tests
+  `uv run pytest packages/eval_harness/tests packages/rag_engine/tests -q`.
+- **Depends:** F05, T59 cho bước freeze/phê duyệt; audit nguồn được bắt đầu trước
+  T59. **Files:** audit report/review, lock validator/tests, new lock;
+  chia mỗi lát tối đa khoảng năm file. Không live LLM nếu chưa được phép.
+
+### T58 [ ] — Gold QA schema, evidence alternatives và migration contract
+
+- **Acceptance:** bổ sung reference answer, structured user context, exact source
+  quote/node/page, expected behavior và review status/provenance; formalize nhóm
+  evidence requirement groups `anyOf` phương án, mỗi phương án `allOf` node IDs;
+  không cho một acceptable node thay mọi required group. Khóa trường expected
+  behavior để chọn tập chấm, không tạo Behavior Score.
+  Behavior-only case không bị ép có đáp án pháp lý. Giữ đọc được dev v1; không tự
+  điền gold thiếu bằng suy đoán hoặc gán review approved cho bản migrate.
+- **Verify:** schema/validator tests cho thiếu reference/quote, quote sai node,
+  nguồn text support bị dùng thay scan, alternate evidence nhiều ý và case behavior;
+  fixtures tính tay, legacy round-trip; `uv run pytest packages/eval_harness/tests -q`.
+- **Depends:** T13, F02. **Files:** eval contracts/validators/tests/schema docs;
+  acceptance T13 đã hoàn thành là lịch sử, không đồng nghĩa gold QA contract đã có.
+
+### T58A [ ] — Gold semantic labels và closed slot contract
+
+- **Acceptance:** expected route/rationale theo policy; slot allowlist/value
+  normalization và annotation status (missing khác chưa gán nhãn); gold
+  `clarificationRequired`/`missingSlotNames`. Label chỉ từ question/user context,
+  không dùng answer gold hoặc route thắng thực nghiệm. Không thêm NER mở.
+- **Verify:** valid/invalid fixture, năm văn bản khác năm tuyển sinh, alias,
+  slot gold rỗng/unknown, bịa slot, clarification/abstention không forced route;
+  `uv run pytest packages/eval_harness/tests -q`. Legacy dev giữ đọc được;
+  nhãn mới chưa review không tự approved.
+- **Depends:** T58, T14. **Files:** semantic contract/validator, dev annotation
+  fixtures, tests và schema doc; mẫu test cuối được gán trong T15–T18.
+
+### T59 [ ] — Khóa protocol Tầng 2/3 và rubric trước authoring
+
+- [x] Lát reranker 08/09/2026 (ADR-0022): giữ Standard disabled, thêm Hierarchical
+  matched weight 0; pilot control/matched và repeat không có Recall regression,
+  repeat giữ signature; 316 tests/Ruff/mypy đạt. Chưa hoàn tất protocol hoặc R2.
+- **Acceptance:** A=B1/B2/B3/Ours retrieval+answer; B=bốn Base/SFT condition; C=Ours semantic/
+  retrieval/answer + verifier challenge. Chỉ metric Tầng 2/3; S0/H1 tùy chọn phải
+  pre-register. Chốt reranker theo spec hoặc ADR full-pipeline contrast trên dev,
+  không tự thay baseline đã khóa hoặc quy hiệu quả riêng graph từ whole-pipeline.
+- **Protocol:** khóa eligibility/denominator, route policy, slot normalization,
+  group recall, relevance labels/P@5, answer stage/repair, failure/N/A policy,
+  TP/FP/FN/TN, question-family split/CI và judge rubric. Ước tính số API calls,
+  cỡ challenge/calibration/audit và giờ review; xác nhận nguồn lực trước final run.
+  Không chọn threshold/metric/subset sau khi thấy test score. Calibration là T59A.
+- **Verify:** bảng RQ→experiment→metric→gold→denominator→task/artifact; fixture tính
+  tay cho mỗi công thức/edge case; protocol được review trước T15, sample/config
+  hash trước run. Không có deliverable nghiên cứu Tầng 1/4 trong checklist.
+- **Depends:** T58, T58A. **Files:** spec/framework/protocol/rubric và review note;
+  đồng bộ tài liệu lượt này chưa hoàn tất task khóa cấu hình/nhãn/protocol.
+
+### T50A [ ] — Scorer retrieval trên development fixtures
+
+- [x] Lát 18/09: contract/scorer thuần theo requirement group + fixture tính tay;
+  giữ report legacy ID-recall riêng và chưa chạy benchmark test.
+
+- **Acceptance:** group Recall@5, MRR@5, fixed-slot Context Precision@5, optional
+  document coverage/latency; exact ID/explicit coverage trong context cuối, không
+  prefix. Scorer thuần, report version khác legacy ID-recall nếu groups thay nghĩa.
+- **Verify:** `{A} OR {B,C}` + `{D}`, sibling sai, aggregate/truncated coverage,
+  duplicate units, <5 hits, UNJUDGED relevance, zero hits, no required groups/N/A;
+  fixtures tính tay, `uv run pytest packages/eval_harness/tests -q`, không mạng.
+- **Depends:** T58, T59. **Files:** retrieval scorer/report fields/tests/README;
+  T50 chỉ wiring, không copy logic metric vào CLI.
+
+### T50B [ ] — Scorer route, slot và clarification
+
+- **Acceptance:** route Accuracy/Macro-F1/confusion/support trên fixed eligible
+  set; Slot micro-P/R/F1/Exact Match; clarification P/R/F1 trên gold yes/no. Missing
+  prediction không bị loại case; thiếu gold class thì macro-3 N/A, không đổi macro-2.
+- **Verify:** fixtures tính tay cho lệch class, no-route/error, không predict một
+  lớp, slot wrong value = FP+FN, hallucination trên gold rỗng, missing annotation;
+  `uv run pytest packages/eval_harness/tests -q`, fake output, không mạng.
+- **Depends:** T58A, T59. **Files:** semantic scoring/report/tests/README; không
+  triển khai thêm router/NER trong eval package.
+
+### T50C [ ] — Structured answer judge và aggregation ba score
+
+- [x] Lát 18/09: contract/adapter FPT DeepSeek-V4-Flash `temperature=0`, scorer
+  pointwise + aggregation, fake-provider tests; không gọi live/chấm gold test.
+
+- **Acceptance:** pointwise/blinded input question/context/reference/gold/actual
+  evidence/answer/citations; ba score 0/1 + reason/error, deterministic invalid
+  citation buộc C=0. Tách pre/post verifier; N/A theo expected behavior, non-answer
+  trên expected grounded = 0. Mọi judge call/retry gửi `temperature = 0` và lưu
+  decoding config trong run manifest. Judge failure khác N/A, retry giới hạn rồi incomplete.
+- **Verify:** fake-provider/schema tests, C/R/K độc lập khi hợp lý, đúng đáp án sai
+  citation, thiếu điều kiện, short direct answer, missing/error, không lộ model/
+  condition, injection trong source; `uv run pytest packages/eval_harness/tests -q`.
+- **Depends:** T58, T59, T31. **Files:** chia lát judge contract/adapter rồi
+  aggregation/tests, mỗi lát tối đa khoảng năm file. Live calibration ở T59A opt-in.
+
+### T50D [ ] — Scorer verifier và repair độc lập
+
+- **Acceptance:** positive=invalid answer; P/R/F1, FAR=FN/(TP+FN), FRR=FP/(TN+FP).
+  Repair denominator là gold invalid+eligible đã khóa, không chỉ các case verifier
+  chọn sửa; PASS của verifier không là gold success. Lưu eligible/attempted/success,
+  failure và family ID; mẫu số rỗng N/A, invalid decision không giả tính TP.
+- **Verify:** fixture tính tay cả bốn ô confusion, zero predicted positive,
+  no-trigger repair, failed/successful repair, unrepairable→abstain, timeout/error;
+  `uv run pytest packages/eval_harness/tests -q`. Không gọi verifier thật trong unit test.
+- **Depends:** T58, T59. **Files:** verifier evaluation contracts/scorer/tests/doc;
+  gold fixture cuối ở T60, runtime verifier là T37.
+
+### T59A [ ] — Human calibration và khóa judge trước final evaluation
+
+- **Acceptance:** tối thiểu 20 dev outputs đúng/sai/mixed có human C/R/K labels,
+  phủ từng score 0/1; chấm mù tên condition, agreement/kappa và confusion riêng
+  từng trục. Đối chiếu validity/repair labels độc lập với verifier. Review
+  disagreement, ghi tiêu chí chấp nhận, khóa judge/model revision/prompt/decoding.
+- **Verify:** calibration report có gold/output/config hashes, reviewer/status,
+  kappa undefined N/A, không rò test; nguồn/family dev khác T60. Chốt sampler ít
+  nhất 30 final output audit và ngân sách lỗi nghiêm trọng/invalid judge output;
+  không tự gọi live LLM nếu chưa được cho phép. Chưa đạt thì giữ gate pending.
+- **Depends:** T50C, T50D, T14. **Files:** dev output/labels, calibration config/
+  report/review note; code scorer không tune từ benchmark test.
+
+### T60 [ ] — Held-out verifier challenge, không phải benchmark Tầng 1/4
+
+- **Acceptance:** đề xuất 20 base question families từ grounded test đã khóa,
+  mỗi family một valid và một invalid answer = 40 fixture. Phủ các lỗi mục 5.2
+  framework; reviewer gán validity, mutation, evidence sufficiency/repair eligibility
+  từ canonical source, không dùng verifier dự đoán làm gold. Khóa manifest riêng.
+- **Verify:** 20/20 valid/invalid nếu giữ cỡ mẫu; source/quote, mutation thực sự
+  làm answer sai, no dev-family leakage, review completeness và deterministic
+  fixture validation. Lưu family để paired/grouped CI; báo đây là challenge có
+  chọn mẫu, không suy tỷ lệ lỗi tự nhiên. Không sửa 150 QA records để vừa fixture.
+- **Depends:** T18, T58, T59. **Files:** fixture JSONL/manifest, review note,
+  validator/tests (logic public trong eval package), tối đa khoảng năm file/lát.
+
+### T55A [ ] — Viết đề cương và các chương nền song song triển khai
+
+- **Acceptance:** bắt đầu 07/09; đề cương/RQ/related work/data/methods có bản nháp;
+  chương phương pháp trước 11/10, chương 1–3 và bảng kết quả trống trước 25/10.
+  Dùng số liệu hiện hành và trích nguồn; không viết kết luận thực nghiệm trước run.
+- **Verify:** checklist chương, reference/source check, giảng viên xem đề cương.
+- **Depends:** T01, T13. **Files:** bản thảo báo cáo và bibliography theo mẫu trường
+  do người thực hiện cung cấp; không tự tạo thư mục placeholder.
+
+### T55B [ ] — Bản báo cáo đầy đủ trước/hết 08/11
+
+- **Acceptance:** kết quả A/B/C, bảng số liệu, phân tích lỗi/giới hạn, kết luận;
+  gửi người thực hiện bản hoàn chỉnh để chuyển giảng viên, không tự gửi bên ngoài.
+- **Verify:** mọi con số truy được run/hash; không lẫn development/gold, historical/
+  current hoặc LLM/human review; kiểm format theo mẫu trường.
+- **Depends:** T55A, T52–T54. **Files:** bản thảo và bảng/hình được kiểm chứng.
+
+### T55C [ ] — Phản hồi, sửa báo cáo và chốt bản nộp
+
+- **Acceptance:** đề nghị lịch phản hồi 09–13/11; xử lý review log, chốt bản cuối
+  19/11 để nộp 20/11. Lịch giảng viên là dependency ngoài, chưa được xác nhận.
+- **Verify:** review checklist, citation/bibliography/format, artifact/report consistency;
+  kiểm bản nộp đúng quy cách. Không tự sửa số liệu để khớp giả thuyết.
+- **Depends:** T55B và phản hồi/định hướng của giảng viên qua người thực hiện.
+- **Files:** bản cuối và review log; không tự gửi/nộp thay người thực hiện.
+
+### T71 [x] — Thống nhất embedding cho runtime và baseline
+
+- **Acceptance:** mọi thành phần vốn có dense embedding dùng
+  `bqbbao6/vietnamese-legal-embedding` cùng revision, 768 chiều, normalization và
+  prefix E5; KG-RAG thuần graph không bị thêm dense retrieval.
+- **Kết quả 25/09:** tạo `standard-v1-2`, dựng 164 point; Standard baseline dựng
+  512 vector trên nguyên tập chunk khóa `eb4da80a…`, Hybrid dựng lại BM25; Graph v5
+  model smoke đạt. Cache/index đang hoạt động của model cũ đã xóa sau khi bản mới
+  qua smoke. Paired development lặp hai lần cùng signature `7b7a39ee…`, Recall@5
+  Standard/Hierarchical = `0,7917/1,0000`. Artifact lịch sử giữ provenance.
+- **Verify:** focused tests, Ruff/mypy, model smoke thật, Standard/Hybrid retrieval
+  smoke và API health `READY`. Benchmark chất lượng phải chạy lại riêng trên gold đã khóa.
+
+## T76 — Tích hợp BookRAG, AITeamVN 2.048
+
+**Authorization:** người thực hiện chốt 2.048, bỏ luồng retrieval cũ và triển khai
+ngay ngày 01/10/2026. Dependencies: corpus/tree v1.1, index BookRAG full corpus,
+ADR-0041; quyết định mới tại ADR-0042.
+**Plan:** [edu-law-bookrag-integration-plan.md](edu-law-bookrag-integration-plan.md).
+
+- [x] Import/validate bundle tự chứa, giữ graph/mapping và provenance nguyên bản.
+- [x] Sinh vector 2.048, import model pinned; query không tra benchmark cache.
+- [x] Planner FPT, dense/PPR/Skyline/family selection và document scope.
+- [x] Bỏ binding online cũ, bảo toàn context qua generation và repair.
+- [x] Matched 69-case diagnostic và đối chiếu final visible context.
+- [x] Verification cuối cùng: 633 test + focused cuối 22; Ruff/mypy PASS; live smoke/API READY.
+- [ ] Nghiên cứu bổ sung: held-out mới do người thực hiện duyệt nhãn (M9).
+
+**Acceptance:** không tái sinh graph, không mất citation/page, không fallback cũ,
+unit test không gọi mạng, không đổi review_status thành human-reviewed.
+**Verification:** pytest ba package + Ruff + strict mypy Python 3.12; lệnh và
+evidence ở plan/báo cáo vận hành. Không đánh dấu M9 hoàn tất bằng 69 câu development.

@@ -1,51 +1,50 @@
 # Bản đồ artifact dữ liệu
 
-Tài liệu này là điểm vào để phân biệt dữ liệu đang dùng, bộ so sánh và artifact
-lịch sử. Không coi mọi file JSON trong `data/` là đầu vào runtime.
+`data/main_data/` là corpus canonical bất biến. `data/interim_markdown/`,
+`data/graph_extraction/`, `data/reports/` và `data/indexes/` có provenance riêng;
+không coi chúng là cache chỉ vì là dữ liệu dẫn xuất.
 
-## Bảo vệ tuyệt đối
+## `data/processed/` — bộ hiện hành
 
-- `main_data/`: ba nguồn canonical và một bản extraction support; không sửa/xóa.
-- `processed/clean-tree.json`: Clean Tree chính thức mà Graph, mapping và R2 lock
-  cùng tham chiếu bằng SHA-256.
-- `interim_markdown/tree_candidates/candidate-tree.json`: Tree trước publication,
-  giữ để truy vết.
-- Mọi `processed/entity-tree-mapping*.json`: mapping đi kèm các Graph so sánh.
+Thư mục này chỉ giữ 10 file của hai bộ sau:
 
-## Bộ đang dùng — Graph v4.1
+- Runtime mặc định: `clean-tree-v1-1.json`, `clean-graph-v4-2.json`,
+  `entity-tree-mapping-v4-2.json`, `review-correction-v4-2.manifest.json`.
+- Graph v5 thử nghiệm: `clean-graph-v5.json`, `entity-tree-mapping-v5.json`,
+  `canonical-entities-v5.json`, `entity-redirects-v5.json`,
+  `graph-unresolved-v5.json`, `graph-build-v5.manifest.json`.
 
-- Graph: `processed/clean-graph-v4-1.json`.
-- Mapping: `processed/entity-tree-mapping-v4-1.json`.
-- Redirect: `graph_extraction/entity-redirects-v4-1.json`.
-- Publication manifest: `processed/selective-isolate-cleanup-v4-1.manifest.json`.
-- Quality/topology/visualization/pilot: các file có hậu tố `v4-1` trong `reports/`.
-- Khóa kỹ thuật: `../configs/retrieval/r2-lock-v2.json`.
+Graph v5 đã publish kỹ thuật nhưng chưa thay v4.2 làm mặc định. Không tráo Tree
+v1.1 vào thí nghiệm lịch sử vì hash và nội dung nguồn khác nhau.
 
-## Bộ giữ để so sánh
+## Bản lịch sử và khôi phục
 
-Các mốc `clean-graph.json`, `clean-graph-v2.json`, `clean-graph-v3.json`,
-`clean-graph-v4-final.json` và mapping/manifest/report tương ứng được giữ. Các
-file `clean-graph-v4.json` và `clean-graph-v4-repaired.json` là stage nội bộ phục
-vụ tái lập v4-final, không phải Graph demo.
+22 Tree/Graph/mapping/manifest cũ được chuyển nguyên byte đến
+`../output/archives/legacy-processed/`; ZIP dự phòng là
+`../output/archives/legacy-processed-pre-v4-2-2026-09-17.zip`. Hai vị trí này
+được Git bỏ qua, phải sao lưu cùng workspace nếu cần tái lập R2/v1–v4.1.
+Đã đối chiếu SHA-256 từng file trong thư mục với ZIP: 22/22 khớp.
 
-## Provenance v4.1 cần giữ
+Các config và R2 lock lịch sử vẫn giữ nguyên byte/hash và có thể tiếp tục ghi
+đường dẫn `data/processed/...` cũ. Retrieval loader chỉ chuyển đường dẫn cũ
+thuộc danh sách cho phép sang archive khi bản gốc vắng mặt; manifest/report lịch
+sử không bị sửa lại. Lệnh CLI cũ nên truyền đường dẫn archive một cách tường
+minh. Nếu cần kiểm thử đúng đường dẫn gốc, có thể chép **đúng file cần dùng**
+từ ZIP về `data/processed/` rồi dọn lại sau; không dùng nhầm chúng làm mặc định.
 
-Giữ `clean-graph-v4-final*`, `entity-tree-mapping-v4-final.json`,
-`canonical-entities-v4.json`, `entity-redirects-v4.json`, toàn bộ nhóm
-`relation-selective-cleanup-*-v4-1`, `graph-selective-cleanup-review-*-v4-1` và
-`selective-isolate-cleanup-plan-v4-1.json`.
+## Báo cáo hiện hành và lịch sử
 
-## Archive và file tạm
+`reports/` chỉ giữ 17 file ở gốc: quality/topology/HTML v4.2–v5, pilot và
+comparison v4.2–v5, input audit v5, route dev hiện hành và
+`gold-pilot-20-candidates-qc-v1.md` do người biên soạn quản lý. Nhánh
+`reports/bookrag-v5/` vẫn giữ report precision v5. Không đổi gold candidate.
 
-- `graph_extraction/_archive/` và `reports/_archive/` chứa lịch sử không còn
-  consumer trực tiếp. Không dùng chúng làm input runtime; xem
-  `inventory-before.json` để phục hồi đường dẫn/hash khi cần.
-- `tmp/_pending-delete-2026-08-30/` là vùng cách ly output test/cache chờ xóa vật
-  lý. `tmp/retrieval-lab-stage/` không thuộc đợt dọn này.
-- `model_cache/` và `indexes/` có thể tái tạo nhưng hiện được giữ để tránh tải lại
-  model và rebuild Standard RAG trước demo.
+38 report lịch sử (35 file ở gốc và 3 file từ `_archive/` cũ) nằm nguyên byte
+trong `../output/archives/legacy-reports/`; ZIP dự phòng là
+`../output/archives/legacy-reports-complete-2026-09-17.zip`. SHA-256 khớp
+38/38. R2 lock v1/v2 vẫn kiểm đúng hash các report được chuyển; nội dung khóa
+không thay. Archive bị Git bỏ qua: mang theo khi tái lập thí nghiệm cũ.
 
-## Quy tắc dọn tiếp theo
-
-Không xóa Tree, Graph v4.1, mapping, redirect, manifest hoặc artifact có trong
-R2 lock. Với output LLM chưa track Git, ưu tiên archive kèm hash thay vì xóa.
+`data/graph_extraction/_archive/` là archive khác, không thuộc đợt dọn report.
+Không xóa corpus, gold, artifact hiện hành hay archive khi chưa kiểm consumer
+và hash. Xem ADR-0028 và ADR-0029.

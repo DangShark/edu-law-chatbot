@@ -24,23 +24,42 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
 
 ## Ý định đã xác nhận
 
+- **Phạm vi đánh giá (07/09/2026, ADR-0021):** chỉ Tầng 2 — hiểu câu hỏi/retrieval
+  và Tầng 3 — sinh/kiểm tra câu trả lời. Không yêu cầu metric nghiên cứu riêng
+  cho dữ liệu/Tree/Graph hoặc điểm tổng end-to-end; quality gate và test sản phẩm
+  vẫn giữ nguyên. Nhánh QLoRA được đánh giá bằng metric answer của Tầng 3.
 - **Người dùng:** Sinh viên cần hỏi và tra cứu quy chế đào tạo đại học của Đại học
   Quốc gia Hà Nội (ĐHQGHN).
 - **Corpus:** Đúng ba quy chế đào tạo đại học ban hành theo Quyết định 3079/2010,
   5115/2014 và 3626/2022.
-- **RAG thích ứng:** Workflow có giới hạn thực hiện Clarification và Routing để
-  chọn `STANDARD_RAG`, `HIERARCHICAL_RAG` hoặc `GENERAL_LLM`. Hierarchical RAG
-  sử dụng Legal Tree–Graph Index đã thống nhất.
+- **RAG thích ứng (01/10/2026, ADR-0042):** giữ Clarification và Routing phạm vi;
+  mọi câu grounded dùng `HIERARCHICAL_RAG` với BookRAG-style + AITeamVN 2.048.
+  Hybrid/v4.2/BOTH chỉ phục vụ baseline offline, không còn nhánh online/fallback.
+  `GENERAL_LLM` và Citation Verifier giữ ranh giới hiện có.
 - **Đầu ra:** Câu trả lời ngắn gọn, bám bằng chứng và có citation có thể kiểm tra.
-- **Đánh giá retrieval:** So sánh Standard RAG với Hierarchical Tree–Graph RAG
-  trong cùng corpus, cùng mô hình sinh và cùng benchmark đã khóa.
-- **Đánh giá model:** Fine-tune Qwen 3.5 Base 2B, 4B và 9B bằng QLoRA, rồi so sánh
+- **Đánh giá retrieval (15/09/2026, ADR-0025):** So sánh B1 Standard Dense RAG,
+  B2 Hybrid RAG, B3 Knowledge-Graph RAG và Ours Adaptive Legal Tree–Graph RAG
+  trên cùng grounded subset, corpus, mô hình sinh và benchmark đã khóa.
+- **Đánh giá model:** Fine-tune Qwen 3.5 Base 2B và 4B bằng QLoRA, rồi so sánh
   Base/SFT trên cùng fixed evidence context. Nhánh này phục vụ thực nghiệm offline,
   không thay thế retrieval và không phải dependency của demo.
-- **Ngoài phạm vi corpus:** Câu hỏi kiến thức tổng quát có thể đi qua
-  `GENERAL_LLM`, không retrieval, không citation ĐHQGHN và phải có nhãn rõ ràng.
+- **Ngoài phạm vi corpus (23/09/2026, ADR-0034):** Giữ route `GENERAL_LLM` để
+  tương thích kiến trúc, nhưng câu hỏi kiến thức tổng quát được từ chối lịch sự;
+  không gọi LLM, không retrieval, không citation ĐHQGHN và có nhãn rõ ràng.
 - **Sản phẩm:** Một prototype có API và giao diện chat tối giản, đủ để chạy thực
   nghiệm, demo và giải thích trước hội đồng.
+- **LLM API hiện hành (24/09/2026, ADR-0035):** DeepSeek‑V4.1‑Flash qua API
+  chính thức của DeepSeek cho query-time, Graph extraction/review và LLM judge;
+  tên model API là `deepseek-flash`, non-thinking, `temperature=0`. Prompt tự
+  nhiên dùng tiếng Việt; không thay thí nghiệm QLoRA offline.
+- **Suy luận query-time thích nghi (24/09/2026, ADR-0037):** giữ candidate
+  retrieval rộng nhưng chỉ gửi context đã chọn theo từng văn bản. Câu tra cứu trực
+  tiếp dùng non-thinking ở `temperature=0`; câu nhiều bước/rủi ro dùng thinking
+  `high`, và fast path không qua verifier tự nâng lên deep path.
+- **Dense embedding hiện hành (30/09/2026, ADR-0041):**
+  `AITeamVN/Vietnamese_Embedding` revision `dea33aa1...`, 1.024 chiều,
+  L2-normalized, không prefix, max sequence length 2.048; mọi index mới phải
+  khóa contract này và không ghi đè provenance lịch sử.
 - **Ràng buộc:** Dự án cá nhân, ưu tiên khả năng hoàn thành, tái lập và debug trong
   thời gian khóa luận hơn số lượng công nghệ hoặc tính năng.
 

@@ -20,7 +20,7 @@ suy ra trạng thái triển khai từ cấu trúc đích trong Specification.
   và citation phải ánh xạ về bản scan canonical.
 - Giữ kiến trúc Adaptive Tree–Graph RAG với các nhánh `STANDARD_RAG`,
   `HIERARCHICAL_RAG` và `GENERAL_LLM`, cùng Clarification và Citation Verifier.
-- QLoRA Qwen 2B/4B/9B là nhánh thí nghiệm đã định nghĩa, không tự ý bỏ hoặc thay
+- QLoRA Qwen 2B/4B là nhánh thí nghiệm đã định nghĩa theo ADR-0020, không tự ý bỏ hoặc thay
   bằng mục tiêu khác.
 - Không thêm tài liệu, mô hình hay nhánh kiến trúc ngoài phạm vi nếu chưa cập
   nhật Specification và ADR.

@@ -1,17 +1,43 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
+## Cập nhật đã chốt 01/10/2026 — ADR-0042
+
+Theo [ADR-0042](../decisions/0042-bookrag-retrieval-va-aiteamvn-2048.md), grounded
+runtime dùng một BookRAG-style retriever với AITeamVN 2.048; Hybrid/v4.2/BOTH
+được chuyển sang evaluation offline. Clarification, document/cohort scope,
+GENERAL_LLM, Citation Verifier và QLoRA không đổi trách nhiệm. Các đoạn mô tả
+hai retriever online ở dưới là thiết kế lịch sử, không còn policy runtime.
+
+Profile import BookRAG giữ ontology DOCUMENT/PROVISION/LEGAL_CONCEPT/
+APPLICABILITY_SCOPE cùng REGULATES/DEFINED_IN/REFERS_TO/APPLIES_TO/SUPERSEDES/
+EXCEPTION_TO. Quy tắc loại EXCEPTION_TO và COHORT_PERIOD của schema cũ chỉ áp
+dụng pipeline/baseline lịch sử; không áp vào index BookRAG nhập nguyên bản.
+MAPPED_TO là ownership, không phải semantic edge dùng trong PPR. Không tạo
+tài liệu thứ tư hoặc đổi citation của 3626/2022 khỏi bản scan canonical.
+
+Context tối đa 36.000 byte UTF-8 sau family selection; 2.048 là giới hạn token
+embedding từng text. Không cắt tiếp còn 4/12 evidence mỗi document hoặc gọi
+retrieval lại khi repair answer. Review status source giữ nguyên; authorization
+activate bundle ghi riêng. Code/artifact/verification hiện hành nằm trong
+[plan tích hợp](../../tasks/edu-law-bookrag-integration-plan.md).
+
 ## Kiểm soát tài liệu
 
 | Trường | Giá trị |
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.15.0 |
-| Ngày cập nhật | 2026-08-31 |
+| Phiên bản | 0.19.0 |
+| Ngày cập nhật | 2026-10-01 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
 | ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |
 | ADR kiến trúc | `docs/decisions/0002-giu-kien-truc-adaptive-tree-graph-rag.md` |
+| ADR giới hạn model/deadline | `docs/decisions/0020-gioi-han-qlora-va-deadline-khoa-luan.md` |
+| ADR LLM API hiện hành | `docs/decisions/0035-chuyen-sang-deepseek-v4-1-flash-chinh-thuc.md` |
+| ADR embedding hiện hành | `docs/decisions/0041-chuyen-sang-aiteamvn-vietnamese-embedding.md` |
+| ADR prompt và trình bày căn cứ | `docs/decisions/0033-prompt-va-can-cu-doc-duoc-cho-sinh-vien.md` |
+| ADR phạm vi đánh giá | `docs/decisions/0021-gioi-han-danh-gia-tang-2-va-3.md` |
 | ADR ontology MVP | `docs/decisions/0003-gioi-han-ontology-legal-tree-graph-mvp.md` |
 | ADR LLM audit dữ liệu sạch | `docs/decisions/0004-dung-llm-phat-hien-ca-dang-ngo-truoc-khi-publish.md` |
 | ADR thứ tự retrieval/benchmark | `docs/decisions/0005-uu-tien-retrieval-graph-truoc-benchmark-day-du.md` |
@@ -35,6 +61,21 @@ hoặc nêu rõ mâu thuẫn trước khi tiếp tục.
 
 ## 1. Mục tiêu
 
+Bổ sung sửa lỗi theo ADR-0019: node có thể lưu `sourceFragments` theo thứ tự dòng
+nguồn để tái dựng evidence mà không đảo đoạn kết của Khoản/Điều. ContentUnit/Evidence
+có `coveredNodeIds` cho các node thực sự được đưa vào aggregate. SourceResolver của
+Điều phải cùng phạm vi text/trang với retrieval; citation Khoản/Điểm vẫn resolve
+node chính xác, không được suy ra claim entailment chỉ từ coverage.
+
+Metric evidence dùng exact ID hoặc explicit aggregate coverage, không dùng prefix
+để coi một node con là đủ cho toàn node cha. Acceptable evidence tính relevance/MRR,
+không tự thay mọi required evidence. Pilot phải khóa đúng artifact dùng lúc chạy.
+Tree v1.1/Graph–Mapping v4.2 là bộ sửa lỗi riêng; mọi bản cũ giữ nguyên byte/hash
+trong archive ngoài `data/processed/` theo ADR-0028. Manifest
+review ghi `ASSISTANT_SOURCE_REVIEW`, không phải full human semantic audit.
+Báo cáo thí nghiệm lịch sử được lưu nguyên byte ngoài `data/reports/` theo
+ADR-0029; các biên bản khóa R2 vẫn đối chiếu SHA-256 bản gốc.
+
 Xây dựng một hệ thống giúp sinh viên hỏi bằng tiếng Việt về ba quy chế đào tạo
 đại học của ĐHQGHN. Hệ thống phải truy xuất đúng tài liệu và đúng đoạn bằng chứng,
 sau đó tạo câu trả lời dựa trên chính bằng chứng đó và cung cấp citation để người
@@ -45,7 +86,7 @@ hạn hỏi làm rõ khi cần, định tuyến giữa Standard RAG, Hierarchica
 LLM, sau đó kiểm tra câu trả lời/citation của hai nhánh RAG. Hierarchical RAG dùng
 cây cấu trúc văn bản kết hợp entity graph giới hạn và mapping về node bằng chứng.
 
-Nhánh nghiên cứu offline fine-tune Qwen 3.5 Base 2B, 4B và 9B bằng QLoRA, rồi so
+Nhánh nghiên cứu offline fine-tune Qwen 3.5 Base 2B và 4B bằng QLoRA, rồi so
 sánh Base/SFT trên fixed evidence context. Fine-tuning không dùng để ghi nhớ ba
 quy chế và không là dependency của demo.
 
@@ -76,9 +117,9 @@ chứng và độ chính xác trích dẫn so với Standard RAG hay không?
 **RQ phụ:**
 
 1. Nhóm câu hỏi nào hưởng lợi rõ nhất từ Hierarchical RAG?
-2. Router chọn đúng `STANDARD_RAG`, `HIERARCHICAL_RAG` và `GENERAL_LLM` đến mức nào?
+2. Router chọn đúng `HYBRID_RAG`, `HIERARCHICAL_RAG` và `GENERAL_LLM` đến mức nào?
 3. Citation verifier có giảm câu trả lời không bám nguồn hay không?
-4. Khi cố định evidence context, kích thước Qwen 2B/4B/9B và QLoRA ảnh hưởng thế
+4. Khi cố định evidence context, kích thước Qwen 2B/4B và QLoRA ảnh hưởng thế
    nào tới correctness, faithfulness và citation use?
 
 ### 1.4 Không phải mục tiêu
@@ -120,11 +161,11 @@ chứng và độ chính xác trích dẫn so với Standard RAG hay không?
 | `graph-index` | Entity graph giới hạn và mapping thực thể/quan hệ về tree node. | `tree-index` |
 | `hierarchical-rag` | Graph traversal, tree expansion và final evidence rerank. | `standard-rag`, `graph-index` |
 | `adaptive-workflow` | Clarification, Routing và control flow ba nhánh. | `standard-rag`, `hierarchical-rag` |
-| `grounded-answering` | Sinh/kiểm tra answer, citation, repair một lần và abstention. | `adaptive-workflow` |
+| `grounded-answering` | Chọn answer context thích nghi; sinh/kiểm tra answer, citation, tối đa hai repair và abstention. | `adaptive-workflow` |
 | `general-llm` | Câu ngoài miền, không retrieval/citation và có nhãn rõ. | `adaptive-workflow` |
 | `evaluation-foundation` | Development/benchmark schema, leakage rule và metric contracts. | `corpus-pipeline` |
-| `sft-experiment` | Chuẩn bị dữ liệu và QLoRA Qwen 2B/4B/9B offline. | `evaluation-foundation` |
-| `final-evaluation` | Chạy ba thí nghiệm retrieval/model/end-to-end và phân tích lỗi. | `standard-rag`, `hierarchical-rag`, `adaptive-workflow`, `grounded-answering`, `sft-experiment`, `evaluation-foundation` |
+| `sft-experiment` | Chuẩn bị dữ liệu và QLoRA Qwen 2B/4B offline. | `evaluation-foundation` |
+| `final-evaluation` | Chạy A/B/C bằng metric Tầng 2/3 và phân tích lỗi; không có metric tổng Tầng 4. | `standard-rag`, `hierarchical-rag`, `adaptive-workflow`, `grounded-answering`, `sft-experiment`, `evaluation-foundation` |
 | `demo` | API và web chat tối giản. | `grounded-answering`, `general-llm` |
 
 Thứ tự đường găng:
@@ -168,10 +209,10 @@ canonical.
 
 ### 5.1 Câu hỏi trực tiếp
 
-Ví dụ: “Điều kiện được đăng ký học cải thiện là gì?”
+Ví dụ: “Theo quy chế 2022, điều kiện được đăng ký học cải thiện là gì?”
 
 1. Clarification xác nhận không cần hỏi thêm.
-2. Router chọn `STANDARD_RAG`.
+2. Router chọn `HYBRID_RAG`.
 3. Retrieval lấy các node gần nhất, ưu tiên một hoặc vài điều khoản.
 4. Generator trả lời từ evidence và gắn citation.
 
@@ -195,8 +236,9 @@ Ví dụ: câu hỏi về một quy trình gồm nhiều bước hoặc ngoại 
 ### 5.4 Câu hỏi ngoài phạm vi
 
 Router chọn `GENERAL_LLM`. Câu hỏi bỏ qua retrieval và citation verifier, response
-có `answerMode=GENERAL_KNOWLEDGE`, `citations=[]` và notice rằng không sử dụng
-knowledge base ĐHQGHN.
+có `answerMode=GENERAL_KNOWLEDGE`, `citations=[]` và lời từ chối cố định rằng
+chatbot chỉ hỗ trợ ba quy chế. Tên route/mode được giữ để tương thích API v1;
+nhánh này không gọi provider LLM.
 
 ### 5.5 Evidence không đủ
 
@@ -205,9 +247,27 @@ fallback sang `GENERAL_LLM` hoặc dùng kiến thức tham số để lấp ph�
 
 ### 5.6 Thiếu thông tin có thể làm đổi kết luận
 
-Hệ thống chỉ hỏi lại khóa/năm/giai đoạn khi sự thiếu hụt đó thực sự có thể làm
-thay đổi văn bản hoặc điều khoản áp dụng. Đây là ca biên, không phải trọng tâm
-nghiên cứu chính.
+Với câu tra cứu quy chế không nêu thời gian hoặc văn bản, hệ thống truy xuất cả ba
+quy chế và trình bày câu trả lời có điều kiện. Hệ thống chỉ hỏi lại khóa/năm/giai
+đoạn khi thiếu sự kiện cá nhân khiến ngay cả câu trả lời có điều kiện cũng không
+thể kết luận. Năm học lịch sử không được tự đổi thành năm tuyển sinh.
+
+### 5.7 Hợp đồng prompt và trình bày đáp án
+
+Theo ADR-0033 và ADR-0034, prompt tiếng Việt tách dữ kiện tình huống khỏi quy định trong
+evidence. Generator được suy luận từ nhiều điều khoản khi đủ tiền đề, phải trả
+đủ các vế hỏi và giữ rõ điều kiện/ngoại lệ; không biến quyền đề nghị thành tự động
+được chấp thuận. Verifier kiểm các nguồn thật sự được dẫn, độ đầy đủ và tính áp
+dụng, không đòi nguồn viết sẵn kết luận cho đúng tình huống hoặc đánh trượt văn phong.
+Repair nhận cả bản nháp cũ cùng feedback, vẫn tối đa một lượt.
+Với 2–4 vế tường minh, generator trả đúng một section `Q1..Qn` cho mỗi vế;
+section thiếu căn cứ hợp lệ không xóa section khác đã được xác minh. Thân đáp án
+chỉ hiện `[E#]`; tên quy chế có năm và Điều/Khoản/Điểm/trang nằm ở metadata/thẻ nguồn.
+
+Sau PASS, renderer giữ nội dung/thứ tự claim và phép tính, thêm dòng căn cứ đọc
+được từ metadata trước nhãn `[E#]`; không tự tạo số Điều/Khoản hoặc đổi nghĩa.
+Phép tính có nhãn phải thành claim riêng để kiểm số học, không lẫn trong văn xuôi.
+Prompt không thay thế retrieval đủ nguồn, validation hay đánh giá độc lập của người.
 
 ## 6. Kiến trúc mục tiêu
 
@@ -226,8 +286,8 @@ Next.js Web → FastAPI Query API → Compiled bounded workflow
 
 Offline:
 3 PDFs → clean data → tree/graph/indexes
-Locked benchmark → retrieval/model/end-to-end evaluation
-External legal SFT data → QLoRA Qwen 2B/4B/9B → fixed-context evaluation
+Locked benchmark → A/B/C evaluation (semantic/retrieval/answer/verifier only)
+External legal SFT data → QLoRA Qwen 2B/4B → fixed-context evaluation
 ```
 
 Các retriever phải dùng chung interface và output `Evidence`. Node workflow không
@@ -294,6 +354,25 @@ boundary được triển khai bằng Pydantic trong `edu_law_data.schemas`.
 
 ### 7.3 Legal Tree–Graph Index
 
+Graph/Mapping v5 độc lập theo yêu cầu 08/09/2026 dùng Gradient-based ER tham khảo
+BookRAG (ADR-0023, T61A–T61E). Các lần Gradient ER mới dùng embedding
+`AITeamVN/Vietnamese_Embedding` tại revision
+`dea33aa1ab339f38d66ae0a40e6c40e0a9249568` (1.024 chiều, normalized,
+không prefix, max 2.048 token theo ADR-0041), reranker
+`AITeamVN/Vietnamese_Reranker`, LLM `deepseek-flash` (DeepSeek‑V4.1‑Flash) qua
+API chính thức của DeepSeek cho dựng graph.
+Gradient bám code tác giả: `current >= previous * g`, `g = 0.6`, previous cập
+nhật mỗi candidate được chọn; sửa kiểm tra chọn hết thành so sánh hai độ dài
+để tạo NEW, có ghi nhận bug fix. Không dùng phép chia trong pseudocode paper.
+Input contract, revision/dimension/score semantics và thông số vận hành còn
+phải kiểm chứng trước full run; không tự thay model hoặc coi raw logit là
+xác suất. Các yêu cầu dưới đây tiếp tục áp dụng; không đổi artifact
+Graph v5 đã publish, review gate hoặc cho phép tự động publish v5. Artifact
+hiện hành giữ provenance model tại thời điểm sinh. Chi tiết input/policy được
+khóa trong `docs/specs/gradient-er-v5-contract.md` (T61A); code tác giả gọi LLM
+selection cả với singleton sau gradient. T61A đã có validator/audit;
+T61B1 đã có score/gradient selection offline, chưa có full ER/runtime v5.
+
 | ID | Yêu cầu |
 |---|---|
 | INDEX-001 | Cây chỉ được tạo từ clean node hợp lệ và phải từ chối cycle, orphan, duplicate ID, sai thứ tự. |
@@ -327,7 +406,7 @@ boundary được triển khai bằng Pydantic trong `edu_law_data.schemas`.
 | INDEX-029 | Relation v4 được phép partition một Điều tại biên pháp lý để đáp ứng giới hạn provider, nhưng union các part phải phủ đúng toàn bộ node/local entity của context gốc. Catalog mỗi part chỉ gồm ba `DOCUMENT`, local entity và `PROVISION` được dẫn chiếu trực tiếp; rule không được sinh relation. Manifest phải khóa các ngưỡng workload và full extraction chỉ được consolidate khi đủ target, 0 failure. |
 | INDEX-030 | Graph v4 final chỉ được publish khi mọi active `PROVISION` có đúng một `MAPPED_TO` tới `DOCUMENT` cùng nguồn. Ownership gap phải qua LLM candidate, second-pass review và hash-bound publisher; rule không được tự sinh cạnh. |
 | INDEX-031 | Isolate đã được final là `JUSTIFIED_RETRIEVAL_ONLY` được giữ để resolve về Tree evidence nhưng không được semantic traversal. Publication yêu cầu không còn isolate chưa phân loại hoặc endpoint thiếu, không yêu cầu tổng isolate bằng 0. |
-| INDEX-032 | Final retrieval chỉ áp dụng document-coverage policy khi câu hỏi nêu trực tiếp ít nhất hai năm thuộc corpus; policy giữ evidence đại diện cho các năm được hỏi, không kích hoạt cho câu hỏi thường và không thay thế Clarification cho thời điểm mơ hồ. |
+| INDEX-032 | Final retrieval áp dụng document filter/coverage theo tập document do question analysis xác định; câu không nêu thời gian có thể yêu cầu đủ ba văn bản, còn câu chỉ một văn bản không bị mở rộng ngoài phạm vi. |
 | INDEX-033 | Full isolate cuối được tái phân xử bằng đúng một hành động `KEEP_RETRIEVAL_ONLY`, `MERGE`, `RETIRE_NOISE` hoặc `ADD_APPROVED_RELATION`. Cleanup plan phải phủ chính xác isolate nguồn và khóa hash; relation mới bắt buộc do LLM sinh và qua second-pass review. Relation bị bác không được phục hồi để làm đẹp topology; publisher phải sinh đồng bộ Graph, mapping, redirect, manifest rồi chạy lại quality và paired pilot. |
 
 Hướng cạnh và kiểu endpoint của năm relation v1, catalog tham chiếu cùng logical
@@ -384,6 +463,9 @@ reranker. Cấu hình khóa nằm tại `configs/retrieval/standard-v1.yaml`.
 | RET-HIER-008 | Trace giải thích entity, relation, mapping và tree operator tạo từng node. |
 | RET-HIER-009 | Traversal v2 mặc định chỉ dùng `DEFINED_IN`, `REFERS_TO`, `APPLIES_TO`, `SUPERSEDES`, `REGULATES`; `MAPPED_TO` chỉ phục vụ ownership/filter/trace và `SUPPORTED_BY` chỉ phục vụ grounding. |
 | RET-HIER-010 | Resolver v2 phải áp dụng canonical redirect và trả ambiguity trace cho alias nhiều nghĩa; không nhận endpoint `MERGED`/`REJECTED`. |
+| RET-HIER-011 | Alias phải khớp word boundary sau Unicode normalization; ký hiệu một ký tự và locator ngắn cần ngữ cảnh phù hợp. Scope document phải áp dụng trước seed/traversal/mapping/fusion quota; ambiguity chỉ gồm owner trong scope. |
+| RET-HIER-012 | Mapping seeds giữ relevance của source và bỏ DOCUMENT; traversal neighbor ưu tiên relevance trước tie-break xác định, giữ approved/allowlist/participation/hop/node bound. |
+| RET-HIER-013 | Runtime expansion tính quota trên Article mới sau projection/filter/dedup, ưu tiên approved REFERS_TO và sibling gần source; giữ provenance raw node và báo truncation. API raw Tree mặc định giữ schema cũ (ADR-0040). |
 
 Theo ADR-0012, cấu hình R2 dùng pool Standard 10 candidate, weighted RRF
 Standard/Graph/Tree `1,0/2,0/0,5`, token-overlap `0,15`, graph tối đa 1 hop/20
@@ -423,22 +505,25 @@ class Retriever(Protocol):
     async def retrieve(self, request: RetrievalRequest) -> list[Evidence]: ...
 ```
 
-Standard và Hierarchical retriever cùng phải đạt contract tests này. Workflow phụ
+Hybrid và Hierarchical retriever cùng phải đạt contract tests này. Workflow phụ
 thuộc `Retriever`, không phụ thuộc trực tiếp Qdrant hoặc NetworkX.
 
 ### 7.7 Clarification và Routing
 
-Route hợp lệ: `STANDARD_RAG`, `HIERARCHICAL_RAG`, `GENERAL_LLM`.
+Route hợp lệ: `HYBRID_RAG`, `HIERARCHICAL_RAG`, `GENERAL_LLM`.
 
 | ID | Yêu cầu |
 |---|---|
-| AGENT-CLR-001 | Clarification chạy trước routing và chỉ hỏi khóa/giai đoạn khi thiếu dữ kiện có thể đổi kết luận. |
+| AGENT-CLR-001 | Clarification chạy trước routing; câu tra cứu quy chế không mốc mặc định trả lời có điều kiện theo ba văn bản, chỉ hỏi khi thiếu sự kiện cá nhân làm câu trả lời có điều kiện không khả thi. |
 | AGENT-CLR-002 | Khi cần làm rõ, lượt đó không sinh kết luận pháp lý cuối. |
+| AGENT-SCOPE-001 | Context tường minh của người dùng thắng dự đoán LLM; năm học lịch sử có thể giới hạn nguồn nhưng không được tự biến thành năm tuyển sinh. |
+| AGENT-SCOPE-002 | Retrieval chỉ nhận evidence thuộc tập document đã phân tích và giữ coverage đa văn bản trong ngân sách cố định. |
+| AGENT-SCOPE-003 | Khóa `QH-2022` và `QH2022` phải cho cùng phạm vi; câu một văn bản có nhiều vế hỏi tường minh có thể truy xuất từng vế và hợp nhất trong ngân sách evidence cuối, không dùng nhãn gold ở runtime. |
 | AGENT-ROUTE-001 | Router trả route, confidence `[0,1]` và reason code bằng typed schema. |
 | AGENT-ROUTE-002 | Direct provision mặc định Standard; multi-provision/temporal/exception/structural mặc định Hierarchical. |
-| AGENT-ROUTE-003 | Câu in-scope confidence thấp fallback Hierarchical; không fallback General. |
+| AGENT-ROUTE-003 | Câu in-scope confidence thấp hoặc output router không hợp lệ dùng route Hierarchical với `retrievalStrategy=BOTH`; hợp nhất evidence một lần, không fallback General. |
 | AGENT-ROUTE-004 | Câu rõ ràng ngoài miền đi General LLM. |
-| AGENT-ROUTE-005 | Route decision có trong trace và không truy cập benchmark label ở runtime. |
+| AGENT-ROUTE-005 | Route decision và retrieval strategy có trong trace, không truy cập benchmark label ở runtime và không tạo route thứ tư. |
 
 Reason code ban đầu: `DIRECT_PROVISION`, `MULTI_PROVISION`,
 `TEMPORAL_COMPARISON`, `AMENDMENT_OR_EXCEPTION`, `STRUCTURAL_CONTEXT`,
@@ -448,11 +533,11 @@ Reason code ban đầu: `DIRECT_PROVISION`, `MULTI_PROVISION`,
 
 | ID | Yêu cầu |
 |---|---|
-| GENERAL-001 | Nhận câu hỏi đã validation nhưng không nhận context ĐHQGHN. |
+| GENERAL-001 | Nhận câu hỏi đã validation và trả lời từ chối cố định trong phạm vi ba quy chế; không gọi provider. |
 | GENERAL-002 | Response đặt `answerMode=GENERAL_KNOWLEDGE`, `route=GENERAL_LLM`, `citations=[]`. |
-| GENERAL-003 | UI hiển thị notice rằng câu trả lời không dùng knowledge base ĐHQGHN. |
+| GENERAL-003 | UI hiển thị nhãn `NGOÀI PHẠM VI HỖ TRỢ` và notice rằng không dùng knowledge base ĐHQGHN. |
 | GENERAL-004 | Không ngụ ý đã tham khảo tài liệu ĐHQGHN. |
-| GENERAL-005 | Vẫn áp dụng timeout, schema validation, error handling và provider safety. |
+| GENERAL-005 | Không retrieval, không provider call và không sinh nội dung kiến thức tổng quát. |
 | GENERAL-006 | Citation verification đặt `NOT_REQUIRED`. |
 
 ### 7.9 Grounded answer và citation verifier
@@ -464,11 +549,14 @@ Reason code ban đầu: `DIRECT_PROVISION`, `MULTI_PROVISION`,
 | ANSWER-003 | Mỗi kết luận thực chất phải trỏ tới ít nhất một evidence/citation ID. |
 | ANSWER-004 | Citation chỉ được sinh từ metadata node tin cậy, không từ chuỗi tự do của LLM. |
 | ANSWER-005 | Citation phải có document number, hierarchy path và canonical page. |
-| ANSWER-006 | Verifier kiểm support, citation existence/entailment, evidence completeness, granularity và applicability khi liên quan. |
-| ANSWER-007 | Verification lỗi được repair tối đa một lần bằng cùng evidence; lỗi lần hai phải abstain. |
+| ANSWER-006 | Verifier kiểm support theo đoạn trích của đúng node được dẫn (không thay Điểm/Khoản lân cận trong cùng Điều), citation existence/entailment, evidence completeness, granularity và applicability khi liên quan. |
+| ANSWER-007 | Verification lỗi được repair tối đa hai lần bằng cùng evidence; mỗi bản repair phải được kiểm lại và hết lượt vẫn lỗi thì abstain. |
 | ANSWER-008 | Evidence không đủ phải abstain thay vì đoán hoặc chuyển General LLM. |
 | ANSWER-009 | Nội dung tài liệu và output provider là dữ liệu không tin cậy, không phải chỉ dẫn điều khiển. |
 | ANSWER-010 | Không bịa document number, điều, ngày, trang hoặc quotation. |
+| ANSWER-011 | Query-time không được cắt **candidate retrieval** theo top-5 evaluation. Scope nhiều văn bản retrieval độc lập với candidate limit 100 rồi dedup/fusion. Trước generation phải chọn answer context xác định theo từng document và giữ candidate pool riêng cho audit; mặc định fast/deep là 4/12 evidence mỗi document, thiếu coverage bắt buộc thì fail closed. Câu trực tiếp dùng generator/verifier non-thinking; câu nhiều bước/rủi ro dùng thinking high; fast verification thất bại phải mở rộng context và nâng lên deep repair. Prompt vượt guard 2.000.000 ký tự phải fail trước network. |
+| ANSWER-012 | Câu 2–4 vế tường minh có đúng một section theo từng `questionId`; verifier kiểm đủ vế và cho phép thiếu căn cứ cục bộ khi evidence thực sự thiếu. |
+| ANSWER-013 | Thân câu trả lời chỉ gắn `[E#]`; tên quy chế/năm được lấy từ metadata khóa, còn Điều/Khoản/Điểm/trang hiển thị trong citation card. |
 
 Response end-to-end là discriminated union: `ANSWER`, `CLARIFICATION`,
 `GENERAL_ANSWER`, `ABSTENTION` hoặc `ERROR`.
@@ -489,7 +577,17 @@ prompt hoặc secret.
 
 ## 8. Thiết kế đánh giá
 
+Theo ADR-0021, **phạm vi nghiên cứu chỉ gồm Tầng 2 và Tầng 3**, tương ứng mục 4/5
+trong `data/benchmarks/edu-law-evaluation-framework-v1.md`. Mục 3/6 của framework
+không còn là yêu cầu đánh giá. Test nguồn/Tree/Graph và integration/browser E2E
+vẫn là quality gate kỹ thuật, không được đổi tên thành metric nghiên cứu.
+
 ### 8.1 Tập development và benchmark
+
+Lưu ý hiện trạng 06/09/2026: R2-v2/v4.1 dưới đây là lock lịch sử. F01–F05 đã tạo
+Tree v1.1/Graph v4.2 và index mới; phải khóa/phê duyệt lại bộ hiện hành trước
+benchmark. Phạm vi hai tầng đã được xác nhận; cấu hình/mẫu/nhãn và phê duyệt
+checkpoint vẫn phải hoàn tất T57–T59/T59A, không suy từ quyết định phạm vi.
 
 - Development set dùng để chọn route rule/model, top-k, threshold và expansion limit.
 - Trước pilot retrieval phải có evaluation schema/leakage validator và development
@@ -523,28 +621,57 @@ Phân bố mục tiêu ban đầu: 45 direct; 40 multi-provision/structural; 30 
 citation; 15 applicability/temporal; 10 clarification; 5 general; 5 in-scope
 insufficient-evidence. Mọi thay đổi phải được giải thích trước khi khóa benchmark.
 
-### 8.2 Thí nghiệm A — Chiến lược retrieval
+Primary strata loại trừ nhau; secondary tags có thể chồng lấn. Giữ mục tiêu 150
+câu: 130 grounded cho retrieval/answer, 135 case có expected route cho route
+classification (130 grounded + 5 general). Clarification/abstention không bị ép
+route. Slot/clarification dùng tập có annotation đầy đủ, không chỉ các câu có slot.
+Expected behavior được giữ để chọn tập chấm/kiểm an toàn, không tính Behavior Accuracy.
 
-So sánh Standard RAG với Hierarchical RAG trên cùng câu answerable. Giữ cố định
-clean data, content representation, embedding, reranker, generator, prompt và
-benchmark. Báo retrieval metric, answer correctness, faithfulness và citation;
-phân tích theo nhóm câu hỏi. Kết quả âm là hợp lệ.
+T58/T58A bổ sung reference answer, gold quote/node/page, evidence requirement
+groups, gold route rationale, slot/value hoặc missing slot, annotation/review status.
+Verifier có challenge set riêng T60, đề xuất 20 cặp valid/invalid = 40 fixture,
+không cộng vào 150 câu và không coi biến thể cùng câu là mẫu độc lập.
+
+### 8.2 Thí nghiệm A — B1/B2/B3/Ours
+
+Theo ADR-0025, bảng chính so bốn cấu hình trên cùng expected-grounded subset:
+B1 Standard Dense RAG (dense-only), B2 Hybrid RAG (dense + lexical/fusion),
+B3 Knowledge-Graph RAG (seed retrieval + Entity Graph expansion, không Legal Tree
+hay router), và Ours Adaptive Legal Tree–Graph RAG (router chọn Standard hoặc
+Hierarchical theo câu hỏi). Đây là cấu hình đánh giá, không phải bốn route runtime.
+Giữ cố định ba logical documents, clean data, nội dung cấp Điều, câu hỏi/gold,
+generator/revision, prompt nền, decoding, final evidence budget, citation
+contract, judge và cùng output stage; chỉ thay các thành phần được khai báo trong
+config từng cấu hình. Báo Recall@5/MRR@5, ba Answer Accuracy và Strict Answer
+Success của mục 8.6, paired delta/CI và lỗi theo nhóm. Kết quả âm là hợp lệ.
+
+Config Standard/Hierarchical matched của ADR-0022 là cặp development chuẩn bị
+freeze cho nhánh hiện có; nó không tự trở thành B1/B2/B3. B2/B3 cần config và
+algorithm riêng được T59 khóa trước final run, gồm seed retriever, relation/hop
+limit, dedup/rerank/evidence selection của B3. Không quy delta toàn pipeline cho
+riêng Tree hoặc Graph. T57 và T59 vẫn phải hoàn tất trước R2/test; pilot matched
+không tự mở benchmark gate. S0 LLM-only/H1 Tree-only chỉ là tùy chọn đăng ký
+trước, không bắt buộc thêm run.
 
 ### 8.3 Thí nghiệm B — Kích thước model và SFT
 
-So sánh `(2B, 4B, 9B) × (Base, SFT)` bằng cùng fixed evidence context cho từng
-câu. Đo correctness, faithfulness, citation use, abstention, latency, throughput
-và compute. Đây không phải thiết kế toàn phần kết hợp mọi retrieval×model.
+So sánh `(2B, 4B) × (Base, SFT)` bằng cùng fixed evidence context cho từng
+câu grounded. Đo riêng Citation/Reasoning/Conclusion Accuracy, Strict Answer Success;
+latency/throughput/compute chỉ là thông tin vận hành phụ. Chấm output model trước
+runtime repair để không lẫn hiệu ứng SFT và verifier. Đây không phải thiết kế toàn
+phần kết hợp mọi retrieval×model.
 
-### 8.4 Thí nghiệm C — End-to-end adaptive workflow
+### 8.4 Thí nghiệm C — Thành phần Tầng 2/3 của adaptive workflow
 
-Đo clarification precision/recall, router accuracy/macro-F1, final correctness,
-citation accuracy/completeness/granularity, faithfulness, general-route accuracy
-và abstention accuracy. Mọi General LLM phải không citation và có notice.
+Đo route/slot/clarification trên tập đủ nhãn; retrieval và ba answer score của Ours
+trên cùng grounded subset với A; verifier trên challenge set riêng. Lưu output
+trước/sau verifier để phân biệt lỗi generator và tác động repair. Không tính
+Behavior Accuracy hoặc End-to-End Success Rate. General không citation, in-scope
+thiếu evidence phải abstain vẫn được kiểm qua test T35/T38/T49, không bỏ runtime.
 
 ### 8.5 Hợp đồng SFT/QLoRA
 
-- Dùng Qwen 3.5 Base 2B, 4B và 9B; cùng SFT dataset version, task mix, split,
+- Dùng Qwen 3.5 Base 2B và 4B; cùng SFT dataset version, task mix, split,
   chat template và seed khi kiến trúc cho phép.
 - Legal-instruction dataset phải có license/attribution, lọc duplicate, sample lỗi
   và task khuyến khích ghi nhớ full text khi không cần.
@@ -555,22 +682,40 @@ và abstention accuracy. Mọi General LLM phải không citation và có notice
 
 ### 8.6 Metric
 
-**Retrieval:** Hit Rate@K, Recall@K, MRR@K, evidence coverage và context precision.
+| Nhóm | Metric chính | Phụ/chẩn đoán | Task scorer |
+|---|---|---|---|
+| Tầng 2 — semantic | Route Macro-F1; Slot micro-F1 | Route Accuracy/confusion/support; Slot Exact Match; Clarification P/R/F1 | T50B |
+| Tầng 2 — retrieval | Recall@5 theo requirement group | MRR@5; Context Precision@5 khi đủ relevance labels; document coverage; median/p95 latency | T50A |
+| Tầng 3 — answer | Citation Accuracy; Reasoning Accuracy; Conclusion Accuracy | Strict Answer Success = AND của ba score; error type | T50C |
+| Tầng 3 — verifier | Verifier F1 (positive = answer có lỗi) | Precision/Recall; False Accept/Reject Rate; independently judged Repair Success Rate | T50D |
 
-**Answer:** answer correctness, faithfulness, citation accuracy, citation
-completeness và abstention accuracy.
+Chi tiết công thức/edge case ở framework mục 4/5/9/10; các thay đổi sau protocol
+lock phải version lại, không tune bằng test. Không triển khai thêm một bộ generic
+faithfulness/correctness judge trùng chức năng ba score đã chọn.
 
-**Adaptive workflow:** route accuracy/macro-F1, clarification precision/recall,
-general-route accuracy, abstention accuracy và confusion matrix.
+- Route gold là nhãn theo policy nguồn, không phải route có output tốt nhất trên
+  benchmark; ghi support từng lớp. `NO_ROUTE`/error chỉ là trạng thái eval, không
+  runtime route thứ tư. Slot dùng closed schema và normalization khóa trước test.
+- Retrieval đếm 5 unit cuối, không đếm mọi descendant thành nhiều hit; coverage
+  phải thực sự nằm trong text đưa vào context. Một acceptable ID không tự thay
+  mọi required evidence. Mẫu số/nhóm thay thế được khóa trong gold contract.
+- Ba answer score là 0/1 trên expected grounded; expected non-grounded là N/A.
+  Non-answer/lỗi generation trên expected grounded không được loại khỏi mẫu.
+  Judge invalid output là evaluation failure, không tự gán score; phải giải quyết
+  hoặc báo run chưa hoàn chỉnh, không công bố tỷ lệ final trên phần còn lại.
+- Verifier được chấm trên nhãn độc lập trước repair; không dùng chính quyết định
+  PASS của verifier làm gold cho repair. FAR = FN/(TP+FN); FRR = FP/(TN+FP).
+- Khóa judge trên dev (T59A), audit output phân tầng và lưu failure/coverage. Báo
+  numerator/denominator, paired delta và CI 95% theo question family khi khả thi;
+  mẫu nhỏ phải ghi rõ độ bất định, không coi fixture cân bằng là tỷ lệ lỗi thực tế.
 
-**Model:** correctness/faithfulness/citation use trên fixed context, latency,
-throughput và compute cho sáu điều kiện Base/SFT.
+### 8.7 Metric ngoài phạm vi và gate vẫn giữ
 
-**Vận hành:** latency từng stage, tổng latency và lỗi provider. Độ trễ là metric
-phụ, không được dùng để che chất lượng retrieval/answer kém.
-
-LLM-as-a-judge có thể hỗ trợ nhưng không là ground truth duy nhất; phải có rubric
-và kiểm tra thủ công một mẫu phân tầng.
+Không yêu cầu Legal Data Accuracy, Tree Structural Accuracy, Entity/Relation F1,
+Mapping Accuracy, Behavior Accuracy, End-to-End Success Rate; không tạo gold data
+riêng cho Tầng 1. Giữ provenance/hash/ownership/no-dangling gate, source review,
+regression tests, bounded repair và browser E2E. Audit T57 là checklist phát hiện/
+xử lý lỗi để khóa baseline, không phải một thí nghiệm Tầng 1 trá hình.
 
 ## 9. Yêu cầu phi chức năng
 
@@ -593,8 +738,13 @@ và kiểm tra thủ công một mẫu phân tầng.
 - Qdrant cho dense/sparse index; NetworkX + JSON có phiên bản cho graph MVP.
 - LangGraph hoặc state-graph tương đương cho workflow có giới hạn, chỉ chốt
   dependency/version sau task pilot.
-- Vector embedding, reranker, LLM provider, frontend và SFT stack chỉ được chốt
-  bằng task/ADR tương ứng; không coi placeholder README là quyết định.
+- Query-time LLM dùng `deepseek-flash` (DeepSeek‑V4.1‑Flash) qua API chính thức
+  theo ADR-0035/ADR-0037: decision agent non-thinking, `temperature=0`; generator
+  và verifier chọn non-thinking hoặc thinking `high` theo độ phức tạp/rủi ro;
+  QLoRA Qwen 2B/4B vẫn là thí nghiệm offline
+  riêng, chưa dùng cho workflow runtime.
+- Vector embedding, reranker, frontend và SFT stack chỉ được chốt bằng task/ADR
+  tương ứng; không coi placeholder README là quyết định.
 
 ### 10.2 Cấu trúc mục tiêu
 
@@ -716,7 +866,8 @@ Một task chỉ hoàn thành khi:
 - [ ] 3626/2022 không bị index hai lần và citation luôn về bản scan canonical.
 - [ ] Không còn trang `PENDING_VLM`/`FAILED` trong dataset được công bố.
 - [ ] Mọi node có document ID, hierarchy path, canonical page và source hash.
-- [ ] Kiểm mẫu corpus đạt ngưỡng chất lượng được chốt trước khi lập benchmark.
+- [ ] Checklist nguồn/provenance và finding chặn baseline được xử lý trước benchmark;
+  đây là gate kỹ thuật, không yêu cầu metric/bộ gold nghiên cứu riêng Tầng 1.
 
 ### Tree–Graph retrieval và adaptive workflow
 
@@ -732,12 +883,13 @@ Một task chỉ hoàn thành khi:
 - [ ] Citation trỏ tới node canonical tồn tại và hỗ trợ claim tương ứng.
 - [ ] Hệ thống abstain khi evidence không đủ và không fallback sang kiến thức chung.
 - [ ] General LLM luôn không retrieval/citation ĐHQGHN và có notice.
-- [ ] Kết quả correctness, faithfulness và citation được báo bằng rubric rõ ràng.
+- [ ] Citation/Reasoning/Conclusion Accuracy được báo riêng bằng rubric đã khóa;
+  verifier có F1/FAR/FRR và repair success được kiểm độc lập, chỉ Tầng 2/3.
 
 ### QLoRA/SFT
 
-- [ ] Qwen 2B, 4B và 9B đều có adapter/checksum, config và run manifest tái lập.
-- [ ] Sáu điều kiện Base/SFT được đánh giá trên cùng fixed evidence context.
+- [ ] Qwen 2B và 4B đều có adapter/checksum, config và run manifest tái lập.
+- [ ] Bốn điều kiện Base/SFT được đánh giá trên cùng fixed evidence context.
 - [ ] SFT data/development không overlap benchmark đã khóa.
 - [ ] Checkpoint/adapter lớn không được commit Git hoặc làm dependency demo.
 
@@ -764,7 +916,7 @@ Một task chỉ hoàn thành khi:
 - Thêm tài liệu thứ tư hoặc thay đổi ba canonical document.
 - Đổi clean-data schema, public API hoặc benchmark đã khóa.
 - Mở rộng graph entity/relation ngoài allowlist, agent loop hoặc SFT experiment
-  ngoài ba kích thước đã khóa.
+  ngoài hai kích thước đã khóa.
 - Thêm dependency hạ tầng lớn, Neo4j hoặc dùng checkpoint SFT trong demo.
 - Giảm quality threshold hoặc bỏ một metric chính.
 
@@ -789,9 +941,8 @@ Một task chỉ hoàn thành khi:
    phân bố candidate và sample quality được ghi trong ADR-0010/status. Chi phí token
    thực tế vẫn cần lấy từ dashboard FPT nếu dùng làm số liệu báo cáo.
 5. Ai có thể review thêm một mẫu benchmark ngoài tác giả?
-6. Provider/model nào dùng để sinh câu trả lời khi demo?
-7. Có đủ bằng chứng để gán applicability theo khóa/năm hay chỉ so sánh theo văn bản?
-8. SFT dataset cap và compute budget nào khả thi cho ba QLoRA run?
+6. Có đủ bằng chứng để gán applicability theo khóa/năm hay chỉ so sánh theo văn bản?
+7. SFT dataset cap và compute budget nào khả thi cho hai QLoRA run?
 
 Mỗi câu trả lời ảnh hưởng kiến trúc hoặc thực nghiệm phải được ghi bằng task,
 Specification update hoặc ADR trước khi implementation phụ thuộc vào nó.

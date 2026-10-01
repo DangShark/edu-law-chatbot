@@ -4,6 +4,9 @@
 
 Đã chấp thuận.
 
+Phần kích thước QLoRA được thay thế bởi ADR-0020 ngày 06/09/2026: chỉ còn 2B/4B.
+Nội dung quyết định gốc bên dưới được giữ làm lịch sử.
+
 ## Ngày
 
 2026-08-17
