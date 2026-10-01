@@ -17,6 +17,7 @@ from edu_law_data.schemas import (
     LegalNode,
     NodeType,
     ReviewStatus,
+    SourceFragment,
     SourceProvenance,
 )
 
@@ -59,9 +60,13 @@ class _Draft:
     document_part_type: DocumentPartType | None = None
     lines: list[str] = field(default_factory=list)
     pages: list[int] = field(default_factory=list)
+    fragments: list[SourceFragment] = field(default_factory=list)
 
-    def append(self, text: str, page: int) -> None:
+    def append(self, text: str, page: int, source_order: int) -> None:
         self.lines.append(text)
+        self.fragments.append(
+            SourceFragment(source_order=source_order, text=text, canonical_page=page)
+        )
         if text.strip():
             self.pages.append(page)
 
@@ -99,9 +104,7 @@ def _parse_front_matter(markdown: str) -> tuple[dict[str, Any], list[str]]:
     return payload, lines[closing_index + 1 :]
 
 
-def _source_lines(
-    body_lines: list[str], page_sources: dict[int, PageSource]
-) -> list[_SourceLine]:
+def _source_lines(body_lines: list[str], page_sources: dict[int, PageSource]) -> list[_SourceLine]:
     result: list[_SourceLine] = []
     seen_pages: list[int] = []
     current_page: int | None = None
@@ -178,9 +181,7 @@ def _scope_annotation_hashes(lines: list[_SourceLine]) -> tuple[str, ...]:
     return tuple(hashes)
 
 
-def _is_administrative_footer_start(
-    display: str, *, legal_terminator_seen: bool
-) -> bool:
+def _is_administrative_footer_start(display: str, *, legal_terminator_seen: bool) -> bool:
     marker = display.strip().strip("*_").strip().casefold().rstrip(":")
     if marker == "nơi nhận":
         return True
@@ -216,8 +217,10 @@ def _provenance(
     method = methods.pop()
     if method is ExtractionMethod.SUPPORT_TEXT:
         support_pages = [page_sources[page].support_page for page in set(pages)]
-        if support_path is None or support_sha256 is None or any(
-            page is None for page in support_pages
+        if (
+            support_path is None
+            or support_sha256 is None
+            or any(page is None for page in support_pages)
         ):
             raise ValueError("SUPPORT_TEXT node requires complete support provenance")
         mapped_pages = [page for page in support_pages if page is not None]
@@ -272,9 +275,7 @@ def parse_legal_markdown(
 
     lines = _source_lines(body, page_sources)
     actual_scope_hashes = _scope_annotation_hashes(lines)
-    configured_scope_hashes = metadata.get(
-        "reviewed_tree_scope_annotations_sha256", []
-    )
+    configured_scope_hashes = metadata.get("reviewed_tree_scope_annotations_sha256", [])
     if not isinstance(configured_scope_hashes, list) or any(
         not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
         for value in configured_scope_hashes
@@ -335,11 +336,7 @@ def parse_legal_markdown(
         stable_id_base = f"{id_base}:{node_type.value.casefold()}_{_slug(identifier)}"
         occurrence = stable_id_counts.get(stable_id_base, 0) + 1
         stable_id_counts[stable_id_base] = occurrence
-        node_id = (
-            stable_id_base
-            if occurrence == 1
-            else f"{stable_id_base}:occurrence_{occurrence}"
-        )
+        node_id = stable_id_base if occurrence == 1 else f"{stable_id_base}:occurrence_{occurrence}"
         key = (parent.node_id, node_type)
         order = sibling_counts.get(key, 0) + 1
         sibling_counts[key] = order
@@ -352,7 +349,7 @@ def parse_legal_markdown(
             order=order,
             hierarchy_path=(*parent.hierarchy_path, label),
         )
-        draft.append(line.display, line.page)
+        draft.append(line.display, line.page, line.index)
         drafts.append(draft)
         active[node_type] = draft
         return draft
@@ -381,16 +378,14 @@ def parse_legal_markdown(
             deepest = content_scope_override or next(
                 (active[kind] for kind in reversed(tuple(NodeType)) if kind in active), part
             )
-            deepest.append("", line.page)
+            deepest.append("", line.page, line.index)
             continue
 
         scope_match = _TREE_SCOPE_RE.fullmatch(line.raw.strip())
         if scope_match:
             scope_type = NodeType(scope_match.group(1))
             if scope_type not in active:
-                raise ValueError(
-                    f"TREE_SCOPE {scope_type.value} has no active structural node"
-                )
+                raise ValueError(f"TREE_SCOPE {scope_type.value} has no active structural node")
             content_scope_override = active[scope_type]
             continue
 
@@ -478,7 +473,7 @@ def parse_legal_markdown(
             deepest = content_scope_override or next(
                 (active[kind] for kind in reversed(tuple(NodeType)) if kind in active), part
             )
-            deepest.append(line.raw, line.page)
+            deepest.append(line.raw, line.page, line.index)
 
         if "./." in display:
             legal_terminator_seen = True
@@ -522,6 +517,7 @@ def parse_legal_markdown(
                 hierarchy_path=draft.hierarchy_path,
                 source_text=source_text,
                 normalized_text=normalize_legal_node_text(source_text),
+                source_fragments=tuple(draft.fragments) if "\n".join(draft.lines).strip() else (),
                 provenance=_provenance(
                     source_text=source_text,
                     pages=draft.pages,

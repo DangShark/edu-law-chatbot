@@ -92,7 +92,7 @@ def test_tree_audit_cli_commands_have_separate_safe_defaults() -> None:
         "data/interim_markdown/tree_audit/human-review.json"
     )
     assert suggest.offline_conservative is True
-    assert publish.output == Path("data/processed/clean-tree.json")
+    assert publish.output == Path("output/archives/legacy-processed/clean-tree.json")
     assert publish.quality_report == Path("data/reports/clean-tree-quality.json")
 
 

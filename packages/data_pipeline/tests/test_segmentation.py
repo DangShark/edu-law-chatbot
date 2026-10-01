@@ -170,6 +170,11 @@ def test_parser_honors_reviewed_scope_override_for_unnumbered_paragraph() -> Non
     assert "Quy định chung của khoản." in clause.source_text
     assert "Quy định chung của khoản." not in point_b.source_text
     assert "TREE_SCOPE" not in clause.source_text
+    tail = next(f for f in clause.source_fragments if "Quy định chung" in f.text)
+    assert tail.source_order > max(f.source_order for f in point_b.source_fragments if f.text)
+    for node in document.nodes:
+        if node.source_fragments:
+            assert "\n".join(f.text for f in node.source_fragments).strip() == node.source_text
 
 
 def test_parser_rejects_unreviewed_scope_override() -> None:

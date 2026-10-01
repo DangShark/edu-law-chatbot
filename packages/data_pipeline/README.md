@@ -1,5 +1,14 @@
 # Pipeline PDF sang Markdown
 
+## Bổ sung thứ tự nguồn
+
+Parser lưu `sourceFragments` (`sourceOrder`, `text`, `canonicalPage`) trên node.
+Các dòng của node cha có thể nằm trước và sau node con; consumer phải ghép theo
+sourceOrder khi tạo toàn Điều. Không dùng thứ tự cha–con để tái dựng văn bản.
+`enrich_published_tree_order` chỉ chuyển review cũ sang bản có fragment nếu tất cả
+ID, nội dung, provenance và metadata cũ giữ nguyên. Bản sửa lỗi nằm tại
+`data/processed/clean-tree-v1-1.json`; `clean-tree.json` được giữ nguyên để so sánh.
+
 Pipeline chỉ xử lý ba văn bản đã khóa trong `configs/data/corpus.yaml`. PDF nguồn
 trong `data/main_data/` được coi là bất biến; toàn bộ artifact dẫn xuất được ghi vào
 `data/interim_markdown/`.

@@ -215,7 +215,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("data/interim_markdown/tree_audit/human-review.json"),
     )
     publish.add_argument(
-        "--output", type=Path, default=Path("data/processed/clean-tree.json")
+        "--output", type=Path, default=Path("output/archives/legacy-processed/clean-tree.json")
     )
     publish.add_argument(
         "--quality-report",

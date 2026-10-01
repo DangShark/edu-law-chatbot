@@ -13,15 +13,10 @@ SUPPORT_PATH_PREFIX = "data/main_data/extraction_support/"
 
 LOCKED_CANONICAL_PATHS = {
     "vnu_qd_3079_2010": (
-        "data/main_data/canonical/"
-        "3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf"
+        "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf"
     ),
-    "vnu_qd_5115_2014": (
-        "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf"
-    ),
-    "vnu_qd_3626_2022": (
-        "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf"
-    ),
+    "vnu_qd_5115_2014": ("data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf"),
+    "vnu_qd_3626_2022": ("data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf"),
 }
 
 
@@ -121,6 +116,12 @@ class SourceProvenance(SchemaModel):
         return self
 
 
+class SourceFragment(SchemaModel):
+    source_order: int = Field(ge=0)
+    text: str
+    canonical_page: int = Field(ge=1)
+
+
 class LegalNode(SchemaModel):
     schema_version: Literal["1.0"] = SCHEMA_VERSION
     node_id: str = Field(pattern=r"^node:[a-z0-9_]+(?::[a-z0-9_]+)*$")
@@ -138,6 +139,7 @@ class LegalNode(SchemaModel):
     normalized_text: str = Field(min_length=1)
     provenance: SourceProvenance
     review_status: ReviewStatus
+    source_fragments: tuple[SourceFragment, ...] = ()
 
     @field_validator("label", "source_text", "normalized_text")
     @classmethod
@@ -155,6 +157,12 @@ class LegalNode(SchemaModel):
 
     @model_validator(mode="after")
     def validate_identity_and_hierarchy_contract(self) -> Self:
+        if self.source_fragments:
+            orders = [fragment.source_order for fragment in self.source_fragments]
+            if orders != sorted(set(orders)):
+                raise ValueError("source fragments require unique sorted sourceOrder")
+            if "\n".join(f.text for f in self.source_fragments).strip() != self.source_text:
+                raise ValueError("source fragments must reproduce sourceText")
         if self.document_id not in LOCKED_CANONICAL_PATHS:
             raise ValueError("documentId is outside the locked corpus")
 
@@ -197,10 +205,8 @@ class LegalNode(SchemaModel):
             if support_page_start is None or support_page_end is None:
                 raise ValueError("SUPPORT_TEXT requires mapped support pages")
             if (
-                self.provenance.canonical_page_start
-                != support_page_start + 1
-                or self.provenance.canonical_page_end
-                != support_page_end + 1
+                self.provenance.canonical_page_start != support_page_start + 1
+                or self.provenance.canonical_page_end != support_page_end + 1
             ):
                 raise ValueError("3626 support pages must map to canonical page plus one")
         return self

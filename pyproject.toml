@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Adaptive RAG chatbot for Vietnamese undergraduate academic regulations"
 requires-python = ">=3.11,<3.13"
 dependencies = [
+  "fastapi>=0.140,<0.141",
   "httpx>=0.28,<1",
   "networkx>=3.4,<4",
   "pillow>=11,<13",
@@ -12,6 +13,9 @@ dependencies = [
   "python-dotenv>=1.1,<2",
   "pyyaml>=6,<7",
   "qdrant-client[fastembed]>=1.14.2,<2",
+  "hf-xet>=1.1,<2",
+  "sentence-transformers>=5,<6",
+  "uvicorn>=0.52,<1",
 ]
 
 [dependency-groups]
@@ -28,6 +32,13 @@ edu-law = "edu_law_data.cli:main"
 edu-law-rag = "edu_law_rag.cli:main"
 edu-law-eval = "edu_law_eval.cli:main"
 
+[project.optional-dependencies]
+graph-v5 = [
+    "sentencepiece>=0.2,<0.3",
+    "torch>=2.6,<3",
+    "transformers>=4.48,<5",
+]
+
 [build-system]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
@@ -37,6 +48,7 @@ where = [
   "packages/data_pipeline/src",
   "packages/rag_engine/src",
   "packages/eval_harness/src",
+  "packages/query_api/src",
 ]
 
 [tool.pytest.ini_options]
@@ -44,6 +56,7 @@ testpaths = [
   "packages/data_pipeline/tests",
   "packages/rag_engine/tests",
   "packages/eval_harness/tests",
+  "packages/query_api/tests",
 ]
 addopts = "--strict-markers --strict-config --basetemp=.pytest_tmp"
 
@@ -57,11 +70,12 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["edu_law_data", "edu_law_rag", "edu_law_eval"]
+packages = ["edu_law_data", "edu_law_rag", "edu_law_eval", "edu_law_api"]
 mypy_path = [
   "packages/data_pipeline/src",
   "packages/rag_engine/src",
   "packages/eval_harness/src",
+  "packages/query_api/src",
 ]
 
 [tool.coverage.run]
@@ -86,6 +100,8 @@ module = [
   "PIL.*",
   "qdrant_client",
   "qdrant_client.*",
+  "sentence_transformers",
+  "sentence_transformers.*",
 ]
 follow_imports = "skip"
 ignore_missing_imports = true

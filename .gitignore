@@ -7,8 +7,14 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .pytest_tmp/
+.pytest-tmp-*/
 .mypy_cache/
 .ruff_cache/
+/output/pdf/*.aux
+/output/pdf/*.out
+/output/pdf/*.paux
+/output/pdf/*.toc
+/output/archives/
 htmlcov/
 .coverage
 .coverage.*
@@ -16,6 +22,10 @@ coverage.xml
 *.log
 .ipynb_checkpoints/
 tmp/
+.Codex/
+scratch/
+*.pem
+*.key
 
 # Derived data and large model artifacts
 data/interim_markdown/
@@ -41,3 +51,10 @@ node_modules/
 .next/
 dist/
 build/
+*.tsbuildinfo
+/apps/web/test-results/
+/apps/web/playwright-report/
+
+# Local thesis outputs and diagnostic result snapshots
+/output/pdf/
+/data/benchmarks/benchmark_results_50.json
