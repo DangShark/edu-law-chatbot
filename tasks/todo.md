@@ -1,13 +1,16 @@
 # Backlog: Adaptive Legal Tree–Graph RAG
 
-### T77 [ ] — Repository cleanup và GitHub prototype v0.1.0
+### T77 [x] — Repository cleanup và GitHub prototype v0.1.0
 
 - [x] Xác nhận remote đích `DangShark/edu-law-chatbot`; đọc ADR-0042/runtime.
 - [x] Rà ignore/cache/file lớn/secret; giữ nguồn và artifact nghiên cứu.
 - [x] Đồng bộ README/API docs, changelog và hướng dẫn release asset/model setup.
 - [x] Pytest/Ruff/mypy/web/bundle verification; export sạch kiểm khả năng tái lập.
-- [ ] Commit logic; fast-forward main; push và tag `v0.1.0`; kiểm remote SHA.
-- [ ] Phân phối runtime/test data bằng release asset có SHA-256.
+- [x] Commit logic; fast-forward main; push và tag `v0.1.0`; kiểm remote SHA.
+- [x] Phân phối runtime/test data bằng release asset có SHA-256.
+- **Result:** [GitHub prerelease v0.1.0](https://github.com/DangShark/edu-law-chatbot/releases/tag/v0.1.0),
+  release commit `bd5bedc20a3cc5e5fb392be44ee3cb7f548104cb`; ba asset khớp
+  SHA-256 phía GitHub. Báo cáo: [verification](../docs/operations/release-v0.1.0-verification.md).
 - **Depends:** T76/ADR-0042, authorization push của người thực hiện.
 - **Acceptance:** GitHub chứa code/config/test/tài liệu; không chứa secret/model/
   cache/output; có hướng dẫn clone, khôi phục bundle và chạy API/web.

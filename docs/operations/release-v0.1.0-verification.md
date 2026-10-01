@@ -4,7 +4,7 @@ Ngày: 01/10/2026. Đích xuất bản: `DangShark/edu-law-chatbot`.
 
 ## Repository hygiene
 
-Rà nội dung index Git: 412 file, không có `.env`, model checkpoint, local index,
+Rà nội dung index Git cuối: 413 file, không có `.env`, model checkpoint, local index,
 processed/report artifacts, cache, scratch hay output khóa luận. Scan pattern
 token DeepSeek/GitHub và private key trên source/asset text không thấy match.
 Git diff whitespace check PASS; benchmark giữ nguyên byte CRLF qua attributes.
@@ -50,3 +50,19 @@ artifact giữ nguyên byte. Asset regression có snapshot dữ liệu lịch s�
 test; không phải benchmark gold đã được phê duyệt.
 
 Hướng dẫn cài đặt: [github-release-v0.1.0.md](github-release-v0.1.0.md).
+
+## Xuất bản đã xác minh
+
+Main đã fast-forward và push, không force-push. Bốn commit phát hành:
+`7dd7d81` (data/dependencies), `ec23006` (RAG/evaluation), `bf6d79b` (API/web),
+`bd5bedc` (documentation). Tag annotated `v0.1.0` có object
+`8e48a78e47ee5b913d2dcb7c058617dd5f7b798b`, peeled commit
+`bd5bedc20a3cc5e5fb392be44ee3cb7f548104cb`.
+
+[GitHub prerelease](https://github.com/DangShark/edu-law-chatbot/releases/tag/v0.1.0)
+đã xuất bản với ba asset ở trạng thái `uploaded`; size và SHA-256 digest phía
+GitHub khớp local. Repo giữ nguyên visibility `private`; người tải cần quyền
+truy cập GitHub tương ứng. Checksum file SHA-256:
+`27de06705e6f1617fde51259dda17026bb966169a55860ca3b0dbe63eb1045f4`.
+Commit tài liệu sau tag chỉ ghi nhận việc xuất bản hoàn tất; không thay code
+hoặc di chuyển tag. Không gọi LLM thật, không thay held-out/gold approval gate.

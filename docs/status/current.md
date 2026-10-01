@@ -1,6 +1,6 @@
 # Trạng thái hiện tại
 
-## Prototype GitHub v0.1.0 — chuẩn bị phát hành 01/10/2026
+## Prototype GitHub v0.1.0 — đã phát hành 01/10/2026
 
 T77 chuẩn hóa Git ignore, README/API docs và cách phân phối dữ liệu qua release
 asset. Corpus, model và nguồn nghiên cứu giữ nguyên. Cache cũ, scratch scripts
@@ -12,7 +12,11 @@ PASS trên 147 source file; web 7 unit test, 12 browser test, lint/typecheck/bui
 PASS. Hai lỗi E2E là locator không exact và fixture một document thiếu scope;
 đã sửa test, không thay quality gate runtime. Bản export sạch + release assets
 cũng đạt 718 test và bookrag-verify; dependency dùng môi trường uv đã khóa hiện
-hành, import source từ export. Push/tag/release là bước cuối của T77.
+hành, import source từ export. T77 hoàn tất: main đã push và tag `v0.1.0`
+trỏ tới `bd5bedc20a3cc5e5fb392be44ee3cb7f548104cb`. Hai ZIP runtime/regression
+và `SHA256SUMS.txt` đã upload, xác minh size/digest phía GitHub.
+[Bản phát hành prototype](https://github.com/DangShark/edu-law-chatbot/releases/tag/v0.1.0)
+được gắn prerelease, không phải chứng nhận production hay kết quả held-out.
 
 ## Cập nhật 01/10/2026 — T76 / ADR-0042
 

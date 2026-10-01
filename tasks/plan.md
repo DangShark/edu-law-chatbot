@@ -16,6 +16,11 @@ Ngày: 01/10/2026. Đích: `DangShark/edu-law-chatbot`, phiên bản `v0.1.0`.
 5. Fetch remote, fast-forward main, push các commit và tag; xuất bản release asset
    nếu GitHub authentication cho phép. Không force-push.
 
+**Complete 01/10/2026:** bốn commit theo lát cắt đã push lên main; tag `v0.1.0`
+trỏ tới `bd5bedc`. Release trong repo private dưới dạng prerelease/prototype, có hai ZIP
+và checksum; remote SHA/asset digest đã kiểm chứng. T77 hoàn tất, không thay
+trạng thái held-out evaluation hoặc phê duyệt gold.
+
 ## T75 — Chuyển toàn bộ dense embedding sang AITeamVN/Vietnamese_Embedding
 
 1. Khóa contract model từ artifact Hugging Face chính thức và kết quả thử
