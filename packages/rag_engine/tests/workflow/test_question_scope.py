@@ -1,0 +1,85 @@
+from edu_law_rag.workflow.contracts import QuestionContext
+from edu_law_rag.workflow.question_scope import DocumentScope, analyze_question
+
+
+def test_study_year_2011_selects_historical_regulation_without_inventing_admission() -> None:
+    analysis = analyze_question(
+        "tôi học năm 2011 thì điểm nào được học cải thiện?", QuestionContext()
+    )
+    assert analysis.scope is DocumentScope.SINGLE
+    assert analysis.document_ids == ("vnu_qd_3079_2010",)
+    assert analysis.context.admission_year is None
+    assert analysis.context.period == "2011"
+
+
+def test_no_time_reference_consults_all_three_regulations() -> None:
+    analysis = analyze_question("Điểm nào được học cải thiện?", QuestionContext())
+    assert analysis.scope is DocumentScope.MULTI
+    assert analysis.document_ids == (
+        "vnu_qd_3079_2010",
+        "vnu_qd_5115_2014",
+        "vnu_qd_3626_2022",
+    )
+
+
+def test_admission_and_cohort_are_not_confused_with_study_year() -> None:
+    admitted = analyze_question("Em tuyển sinh năm 2022, học cải thiện?", QuestionContext())
+    assert admitted.document_ids == ("vnu_qd_3626_2022",)
+    assert admitted.context.admission_year == 2022
+    cohort = analyze_question("Khóa QH2018 có được cải thiện?", QuestionContext())
+    assert cohort.document_ids == ("vnu_qd_5115_2014",)
+    studied = analyze_question("Em học năm 2018, điểm cải thiện?", QuestionContext())
+    assert studied.scope is DocumentScope.MULTI
+    assert studied.context.admission_year is None
+
+
+def test_hyphenated_qh_cohort_selects_2022_without_explicit_context() -> None:
+    analysis = analyze_question(
+        "Sinh viên A thuộc khóa QH-2022, GPA 3,68, hỏi điều kiện tốt nghiệp?",
+        QuestionContext(),
+    )
+    assert analysis.scope is DocumentScope.SINGLE
+    assert analysis.document_ids == ("vnu_qd_3626_2022",)
+    assert analysis.context.cohort_code == "QH2022"
+    assert analysis.context.admission_year is None
+
+
+def test_user_document_and_explicit_two_document_comparison_control_scope() -> None:
+    explicit = analyze_question(
+        "Điều kiện gì?", QuestionContext(document_id="vnu_qd_3626_2022")
+    )
+    assert explicit.document_ids == ("vnu_qd_3626_2022",)
+    comparison = analyze_question("So sánh quy chế 2010 và 2014", QuestionContext())
+    assert comparison.document_ids == ("vnu_qd_3079_2010", "vnu_qd_5115_2014")
+
+
+def test_regulation_year_list_does_not_require_repeating_the_regulation_label() -> None:
+    analysis = analyze_question(
+        "Các quy định thay đổi thế nào theo Quy chế 2010, 2014 và 2022?",
+        QuestionContext(),
+    )
+
+    assert analysis.scope is DocumentScope.MULTI
+    assert analysis.document_ids == (
+        "vnu_qd_3079_2010",
+        "vnu_qd_5115_2014",
+        "vnu_qd_3626_2022",
+    )
+    assert analysis.context.document_id is None
+
+
+def test_multiple_locked_corpus_years_define_the_requested_scope() -> None:
+    analysis = analyze_question(
+        "Nội dung này được quy định thế nào ở 2014 và 2022?", QuestionContext()
+    )
+
+    assert analysis.scope is DocumentScope.MULTI
+    assert analysis.document_ids == ("vnu_qd_5115_2014", "vnu_qd_3626_2022")
+
+
+def test_regulation_abbreviation_and_decision_number_define_single_scope() -> None:
+    abbreviated = analyze_question("QC 2014 quy định thế nào?", QuestionContext())
+    numbered = analyze_question("Quyết định 3626/QĐ-ĐHQGHN quy định gì?", QuestionContext())
+
+    assert abbreviated.document_ids == ("vnu_qd_5115_2014",)
+    assert numbered.document_ids == ("vnu_qd_3626_2022",)

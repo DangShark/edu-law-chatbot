@@ -14,7 +14,8 @@ from edu_law_rag.graph.quality.visualization import (
     analyze_entity_graph,
     build_graph_visualization,
 )
-from edu_law_rag.providers.chat import FptChatSettings, FptOpenAIChatClient
+from edu_law_rag.providers.chat import DeepSeekChatSettings, DeepSeekOpenAIChatClient
+from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import (
     Evidence,
     RetrievalMethod,
@@ -22,20 +23,10 @@ from edu_law_rag.retrieval.contracts import (
     RetrievalTraceStep,
     Retriever,
 )
-from edu_law_rag.retrieval.hierarchical.graph_traversal import (
-    GraphTraversalConfig,
-    GraphTraversalResult,
-    GraphTraverser,
-)
-from edu_law_rag.retrieval.hierarchical.retriever import (
-    EntityAliasResolver,
-    HierarchicalRetrievalConfig,
-    HierarchicalRetriever,
-)
 from edu_law_rag.retrieval.sources import CitationMetadata, SourceResolver
-from edu_law_rag.retrieval.standard.retriever import StandardRetriever
 
 __all__ = [
+    "BookRAGRetriever",
     "CitationMetadata",
     "CanonicalEntitySet",
     "ConnectivityAssessment",
@@ -43,24 +34,17 @@ __all__ = [
     "EntityRedirectMap",
     "EntityResolutionReviewManifest",
     "Evidence",
-    "FptChatSettings",
-    "FptOpenAIChatClient",
+    "DeepSeekChatSettings",
+    "DeepSeekOpenAIChatClient",
     "GraphEntity",
     "GraphRelation",
     "GraphTopologyReport",
-    "GraphTraversalConfig",
-    "GraphTraversalResult",
-    "GraphTraverser",
     "ProcessedArtifactQualityReport",
-    "HierarchicalRetrievalConfig",
-    "HierarchicalRetriever",
-    "EntityAliasResolver",
     "RetrievalMethod",
     "RetrievalRequest",
     "RetrievalTraceStep",
     "Retriever",
     "SourceResolver",
-    "StandardRetriever",
     "analyze_entity_graph",
     "build_graph_visualization",
     "build_processed_artifact_quality_report",

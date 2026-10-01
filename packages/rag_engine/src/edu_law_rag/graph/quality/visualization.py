@@ -615,37 +615,46 @@ def build_graph_visualization(
     mapping_path = mapping_path.resolve() if mapping_path is not None else None
     redirects_path = redirects_path.resolve() if redirects_path is not None else None
     expected_graph_paths = {
-        (repository_root / "data/processed/clean-graph.json").resolve(),
-        (repository_root / "data/processed/clean-graph-v2.json").resolve(),
-        (repository_root / "data/processed/clean-graph-v3.json").resolve(),
-        (repository_root / "data/processed/clean-graph-v4-repaired.json").resolve(),
-        (repository_root / "data/processed/clean-graph-v4-final.json").resolve(),
-        (repository_root / "data/processed/clean-graph-v4-1.json").resolve(),
+        (repository_root / "output/archives/legacy-processed/clean-graph.json").resolve(),
+        (repository_root / "output/archives/legacy-processed/clean-graph-v2.json").resolve(),
+        (repository_root / "output/archives/legacy-processed/clean-graph-v3.json").resolve(),
+        (repository_root / "output/archives/legacy-processed/clean-graph-v4-repaired.json").resolve(),
+        (repository_root / "output/archives/legacy-processed/clean-graph-v4-final.json").resolve(),
+        (repository_root / "output/archives/legacy-processed/clean-graph-v4-1.json").resolve(),
+        (repository_root / "data/processed/clean-graph-v4-2.json").resolve(),
+        (repository_root / "data/processed/clean-graph-v5.json").resolve(),
     }
     if graph_path not in expected_graph_paths:
-        raise ValueError("graph path must be a published clean Graph v1-v4")
+        raise ValueError("graph path must be a published clean Graph v1-v5")
     grounding_paths = (clean_tree_path, mapping_path)
     if (clean_tree_path is None) != (mapping_path is None):
         raise ValueError("grounding visualization requires both clean Tree and mapping")
     if clean_tree_path is not None:
-        expected_tree = (repository_root / "data/processed/clean-tree.json").resolve()
-        expected_mappings = {
-            (repository_root / "data/processed/entity-tree-mapping.json").resolve(),
-            (repository_root / "data/processed/entity-tree-mapping-v2.json").resolve(),
-            (repository_root / "data/processed/entity-tree-mapping-v3.json").resolve(),
-            (repository_root / "data/processed/entity-tree-mapping-v4-repaired.json").resolve(),
-            (repository_root / "data/processed/entity-tree-mapping-v4-final.json").resolve(),
-            (repository_root / "data/processed/entity-tree-mapping-v4-1.json").resolve(),
+        expected_trees = {
+            (repository_root / "output/archives/legacy-processed/clean-tree.json").resolve(),
+            (repository_root / "data/processed/clean-tree-v1-1.json").resolve(),
         }
-        if clean_tree_path != expected_tree or mapping_path not in expected_mappings:
+        expected_mappings = {
+            (repository_root / "output/archives/legacy-processed/entity-tree-mapping.json").resolve(),
+            (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v2.json").resolve(),
+            (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v3.json").resolve(),
+            (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v4-repaired.json").resolve(),
+            (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v4-final.json").resolve(),
+            (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v4-1.json").resolve(),
+            (repository_root / "data/processed/entity-tree-mapping-v4-2.json").resolve(),
+            (repository_root / "data/processed/entity-tree-mapping-v5.json").resolve(),
+        }
+        if clean_tree_path not in expected_trees or mapping_path not in expected_mappings:
             raise ValueError("grounding visualization requires published Tree/mapping")
     expected_redirects = {
         (repository_root / "data/graph_extraction/entity-redirects-v2.json").resolve(),
         (repository_root / "data/graph_extraction/entity-redirects-v4.json").resolve(),
         (repository_root / "data/graph_extraction/entity-redirects-v4-1.json").resolve(),
+        (repository_root / "data/processed/entity-redirects-v5.json").resolve(),
+        (repository_root / "data/graph_extraction/entity-redirects-v5.json").resolve(),
     }
     if redirects_path is not None and redirects_path not in expected_redirects:
-        raise ValueError("visualization redirects must use a published v2 or v4 artifact")
+        raise ValueError("visualization redirects must use a published redirect artifact")
     approved_output_roots = (
         (repository_root / "data/reports").resolve(),
         (repository_root / "tmp").resolve(),

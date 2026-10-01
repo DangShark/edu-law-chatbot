@@ -7,8 +7,8 @@ repairTargetMode: SELECTIVE_CASES
 batchPath: data/graph_extraction/relation-selective-cleanup-contexts-v4-1.jsonl
 manifestPath: data/graph_extraction/relation-selective-cleanup-contexts-v4-1.manifest.json
 fullReportPath: data/graph_extraction/relation-selective-cleanup-full-v4-1.json
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: relation-extraction-v10-coverage-deepseek-json
 maxContextCharacters: 450000
 maxOutputTokens: 32768

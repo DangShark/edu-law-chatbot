@@ -40,7 +40,7 @@ class RelationExtractionBatchConfig(ContractModel):
     full_report_path: Path | None = None
     smoke_context_ids: tuple[str, ...] = ()
     provider: GraphExtractionProvider
-    model: Literal["DeepSeek-V4-Flash"]
+    model: Literal["DeepSeek-V4-Flash", "deepseek-flash"]
     prompt_version: str
     max_context_characters: int = Field(default=450_000, ge=100_000, le=500_000)
     max_local_entities_per_context: int | None = Field(default=None, ge=8, le=1024)
@@ -168,8 +168,9 @@ def prepare_relation_extraction_batch(
     config = load_relation_batch_config(config_path)
     clean_tree_path = _resolve(config.clean_tree_path, repository_root)
     entity_source_path = _resolve(config.entity_source_path, repository_root)
-    if clean_tree_path != (repository_root / "data/processed/clean-tree.json").resolve():
-        raise ValueError("relation extraction must use data/processed/clean-tree.json")
+    legacy_root = repository_root / "output/archives/legacy-processed"
+    if clean_tree_path != (legacy_root / "clean-tree.json").resolve():
+        raise ValueError("relation extraction must use the archived clean-tree.json")
     allowed_sources = {
         (repository_root / "data/graph_extraction/canonical-entities-v2.json").resolve(),
         (repository_root / "data/graph_extraction/canonical-entities-v4.json").resolve(),
@@ -191,7 +192,7 @@ def prepare_relation_extraction_batch(
             if config.selective_repair_cases_path is None:
                 raise AssertionError("validated selective repair cases are missing")
             expected_graph_path = (
-                repository_root / "data/processed/clean-graph-v4-final.json"
+                repository_root / "output/archives/legacy-processed/clean-graph-v4-final.json"
             ).resolve()
             if source_graph_path != expected_graph_path:
                 raise ValueError("selective relation repair must use clean-graph-v4-final.json")
@@ -211,13 +212,13 @@ def prepare_relation_extraction_batch(
             source_context_batch_path = _resolve(config.source_context_batch_path, repository_root)
             allowed_repair_sources = {
                 (
-                    (repository_root / "data/processed/clean-graph-v2.json").resolve(),
+                    (legacy_root / "clean-graph-v2.json").resolve(),
                     (
                         repository_root / "data/graph_extraction/relation-contexts-v6.jsonl"
                     ).resolve(),
                 ),
                 (
-                    (repository_root / "data/processed/clean-graph-v4-repaired.json").resolve(),
+                    (legacy_root / "clean-graph-v4-repaired.json").resolve(),
                     (
                         repository_root / "data/graph_extraction/relation-contexts-v4.jsonl"
                     ).resolve(),

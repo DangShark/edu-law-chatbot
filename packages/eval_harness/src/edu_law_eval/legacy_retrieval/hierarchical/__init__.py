@@ -1,4 +1,4 @@
-from edu_law_rag.retrieval.hierarchical.retriever import (
+from edu_law_eval.legacy_retrieval.hierarchical.retriever import (
     EntityAliasResolver,
     HierarchicalRetrievalConfig,
     HierarchicalRetriever,

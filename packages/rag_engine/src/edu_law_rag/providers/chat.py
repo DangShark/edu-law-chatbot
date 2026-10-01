@@ -3,10 +3,15 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
+from time import perf_counter
 from typing import Literal, Protocol, Self
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr, ValidationError
+
+from edu_law_rag.providers.telemetry import record_provider_call
+
+_MAX_CHAT_MESSAGE_CHARACTERS = 2_000_000
 
 
 class ProviderSettingsError(ValueError):
@@ -25,10 +30,16 @@ class ProviderRateLimitError(ProviderRequestError):
     """Raised when the provider rejects a request because of quota or rate limits."""
 
 
+class ProviderTimeoutError(ProviderRequestError):
+    """Raised when the bounded provider request times out."""
+
+
 class ProviderResponseCode(StrEnum):
     INVALID_ENVELOPE = "INVALID_ENVELOPE"
+    INVALID_JSON = "INVALID_JSON"
     EMPTY_CONTENT = "EMPTY_CONTENT"
     TRUNCATED = "TRUNCATED"
+    INCOMPLETE = "INCOMPLETE"
 
 
 class ProviderResponseError(RuntimeError):
@@ -48,7 +59,7 @@ class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     role: Literal["system", "user", "assistant"]
-    content: str = Field(min_length=1, max_length=600_000)
+    content: str = Field(min_length=1, max_length=_MAX_CHAT_MESSAGE_CHARACTERS)
 
 
 class JsonChatProvider(Protocol):
@@ -58,7 +69,7 @@ class JsonChatProvider(Protocol):
     def complete_json(self, messages: Sequence[ChatMessage]) -> str: ...
 
 
-class FptChatSettings(BaseModel):
+class DeepSeekChatSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     api_key: SecretStr
@@ -66,7 +77,13 @@ class FptChatSettings(BaseModel):
     model: str = Field(min_length=1)
     timeout_seconds: float = Field(default=180.0, gt=0, le=600)
     temperature: float = Field(default=0.0, ge=0, le=2)
-    max_tokens: int = Field(default=8192, ge=256, le=200_000)
+    max_tokens: int = Field(default=8192, ge=256, le=393_216)
+    thinking: Literal["enabled", "disabled"] = "disabled"
+    reasoning_effort: Literal["low", "high", "max"] | None = None
+
+    @property
+    def chat_completions_endpoint(self) -> str:
+        return f"{str(self.base_url).rstrip('/')}/chat/completions"
 
     @classmethod
     def from_mapping(
@@ -75,16 +92,20 @@ class FptChatSettings(BaseModel):
         *,
         max_tokens: int = 8192,
         timeout_seconds: float = 180.0,
-    ) -> FptChatSettings:
-        api_key = values.get("FPT_LLM_API_KEY", "").strip()
-        base_url = values.get("FPT_LLM_BASE_URL", "").strip()
-        model = values.get("FPT_LLM_MODEL", "").strip()
+        thinking: Literal["enabled", "disabled"] = "disabled",
+        reasoning_effort: Literal["low", "high", "max"] | None = None,
+    ) -> Self:
+        api_key = values.get("DEEPSEEK_API_KEY", "").strip()
+        base_url = values.get("DEEPSEEK_API_BASE_URL", "").strip()
+        model = values.get("DEEPSEEK_MODEL", "").strip()
         if not api_key:
-            raise ProviderSettingsError("FPT_LLM_API_KEY is required before network access")
+            raise ProviderSettingsError("DEEPSEEK_API_KEY is required before network access")
         if not base_url:
-            raise ProviderSettingsError("FPT_LLM_BASE_URL is required before network access")
+            raise ProviderSettingsError(
+                "DEEPSEEK_API_BASE_URL is required before network access"
+            )
         if not model:
-            raise ProviderSettingsError("FPT_LLM_MODEL is required before network access")
+            raise ProviderSettingsError("DEEPSEEK_MODEL is required before network access")
         try:
             settings = cls.model_validate(
                 {
@@ -93,24 +114,32 @@ class FptChatSettings(BaseModel):
                     "model": model,
                     "max_tokens": max_tokens,
                     "timeout_seconds": timeout_seconds,
+                    "thinking": thinking,
+                    "reasoning_effort": reasoning_effort,
                 }
             )
         except ValidationError as exc:
-            raise ProviderSettingsError("FPT LLM settings are invalid") from exc
+            raise ProviderSettingsError("DeepSeek API settings are invalid") from exc
         settings._validate_fixed_provider()
+        if settings.thinking == "disabled" and settings.reasoning_effort is not None:
+            raise ProviderSettingsError(
+                "reasoning_effort requires DeepSeek thinking mode to be enabled"
+            )
         return settings
 
     def _validate_fixed_provider(self) -> None:
-        if (
-            self.base_url.scheme != "https"
-            or self.base_url.host != "mkp-api.fptcloud.com"
-            or (self.base_url.path or "").rstrip("/") != "/v1"
-        ):
-            raise ProviderSettingsError("FPT_LLM_BASE_URL must be https://mkp-api.fptcloud.com/v1")
-        if self.model != "DeepSeek-V4-Flash":
+        _validate_deepseek_base_url(self.base_url)
+        if self.model != "deepseek-flash":
             raise ProviderSettingsError(
-                "FPT_LLM_MODEL must be DeepSeek-V4-Flash for graph extraction"
+                "DEEPSEEK_MODEL must be deepseek-flash for DeepSeek-V4.1-Flash"
             )
+
+
+def _validate_deepseek_base_url(base_url: HttpUrl) -> None:
+    if str(base_url).rstrip("/") != "https://api.deepseek.com":
+        raise ProviderSettingsError(
+            "DEEPSEEK_API_BASE_URL must be https://api.deepseek.com"
+        )
 
 
 def _safe_provider_error_code(response: httpx.Response) -> str | None:
@@ -127,10 +156,32 @@ def _safe_provider_error_code(response: httpx.Response) -> str | None:
     return None
 
 
-class FptOpenAIChatClient:
-    """Non-streaming JSON client for the FPT OpenAI-compatible endpoint."""
+def _usage_value(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
 
-    def __init__(self, settings: FptChatSettings, client: httpx.Client | None = None) -> None:
+
+def _provider_usage(payload: object) -> tuple[int | None, int | None, int | None, int | None]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("usage"), dict):
+        return None, None, None, None
+    usage = payload["usage"]
+    prompt = _usage_value(usage.get("prompt_tokens"))
+    completion = _usage_value(usage.get("completion_tokens"))
+    total = _usage_value(usage.get("total_tokens"))
+    reasoning = _usage_value(usage.get("reasoning_tokens"))
+    details = usage.get("completion_tokens_details")
+    if reasoning is None and isinstance(details, dict):
+        reasoning = _usage_value(details.get("reasoning_tokens"))
+    return prompt, completion, reasoning, total
+
+
+class DeepSeekOpenAIChatClient:
+    """Non-streaming JSON client for the official DeepSeek API."""
+
+    def __init__(
+        self,
+        settings: DeepSeekChatSettings,
+        client: httpx.Client | None = None,
+    ) -> None:
         settings._validate_fixed_provider()
         self._settings = settings
         self._client = client or httpx.Client(timeout=settings.timeout_seconds)
@@ -142,57 +193,86 @@ class FptOpenAIChatClient:
     def complete_json(self, messages: Sequence[ChatMessage]) -> str:
         if not messages:
             raise ValueError("chat completion requires at least one message")
-        payload = {
+        payload: dict[str, object] = {
             "model": self._settings.model,
             "messages": [message.model_dump(mode="json") for message in messages],
             "temperature": self._settings.temperature,
             "max_tokens": self._settings.max_tokens,
-            "top_p": 1.0,
-            "presence_penalty": 0.0,
-            "frequency_penalty": 0.0,
+            "thinking": {"type": self._settings.thinking},
+            "response_format": {"type": "json_object"},
             "stream": False,
         }
-        endpoint = f"{str(self._settings.base_url).rstrip('/')}/chat/completions"
+        if self._settings.reasoning_effort is not None:
+            payload["reasoning_effort"] = self._settings.reasoning_effort
+        endpoint = self._settings.chat_completions_endpoint
+        started = perf_counter()
+        usage: tuple[int | None, int | None, int | None, int | None] = (
+            None,
+            None,
+            None,
+            None,
+        )
         try:
-            response = self._client.post(
-                endpoint,
-                headers={
-                    "Authorization": (f"Bearer {self._settings.api_key.get_secret_value()}"),
-                    "Content-Type": "application/json",
-                },
-                json=payload,
+            try:
+                response = self._client.post(
+                    endpoint,
+                    headers={
+                        "Authorization": (f"Bearer {self._settings.api_key.get_secret_value()}"),
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+            except httpx.TimeoutException as exc:
+                raise ProviderTimeoutError("DeepSeek API request timed out") from exc
+            except httpx.HTTPError as exc:
+                raise ProviderRequestError("DeepSeek API request failed") from exc
+            if response.status_code == 429:
+                raise ProviderRateLimitError(
+                    "DeepSeek API request failed with HTTP 429", status_code=429
+                )
+            if response.status_code != 200:
+                provider_code = _safe_provider_error_code(response)
+                suffix = f" (code={provider_code})" if provider_code else ""
+                raise ProviderRequestError(
+                    f"DeepSeek API request failed with HTTP {response.status_code}{suffix}",
+                    status_code=response.status_code,
+                )
+            try:
+                envelope = response.json()
+                choice = envelope["choices"][0]
+                content = choice["message"]["content"]
+                finish_reason = choice.get("finish_reason")
+                usage = _provider_usage(envelope)
+            except (KeyError, IndexError, TypeError, ValueError) as exc:
+                raise ProviderResponseError(
+                    "DeepSeek API returned an invalid response envelope",
+                    code=ProviderResponseCode.INVALID_ENVELOPE,
+                ) from exc
+            if finish_reason == "length":
+                raise ProviderResponseError(
+                    "DeepSeek API response was truncated",
+                    code=ProviderResponseCode.TRUNCATED,
+                )
+            if finish_reason != "stop":
+                raise ProviderResponseError(
+                    "DeepSeek API response did not complete normally",
+                    code=ProviderResponseCode.INCOMPLETE,
+                )
+            if not isinstance(content, str) or not content.strip():
+                raise ProviderResponseError(
+                    "DeepSeek API returned empty content",
+                    code=ProviderResponseCode.EMPTY_CONTENT,
+                )
+            return content
+        finally:
+            record_provider_call(
+                model=self._settings.model,
+                elapsed_ms=(perf_counter() - started) * 1000,
+                prompt_tokens=usage[0],
+                completion_tokens=usage[1],
+                reasoning_tokens=usage[2],
+                total_tokens=usage[3],
             )
-        except httpx.HTTPError as exc:
-            raise ProviderRequestError("FPT LLM request failed") from exc
-        if response.status_code == 429:
-            raise ProviderRateLimitError("FPT LLM request failed with HTTP 429", status_code=429)
-        if response.status_code != 200:
-            provider_code = _safe_provider_error_code(response)
-            suffix = f" (code={provider_code})" if provider_code else ""
-            raise ProviderRequestError(
-                f"FPT LLM request failed with HTTP {response.status_code}{suffix}",
-                status_code=response.status_code,
-            )
-        try:
-            choice = response.json()["choices"][0]
-            content = choice["message"]["content"]
-            finish_reason = choice.get("finish_reason")
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
-            raise ProviderResponseError(
-                "FPT LLM returned an invalid response envelope",
-                code=ProviderResponseCode.INVALID_ENVELOPE,
-            ) from exc
-        if finish_reason == "length":
-            raise ProviderResponseError(
-                "FPT LLM response was truncated",
-                code=ProviderResponseCode.TRUNCATED,
-            )
-        if not isinstance(content, str) or not content.strip():
-            raise ProviderResponseError(
-                "FPT LLM returned empty content",
-                code=ProviderResponseCode.EMPTY_CONTENT,
-            )
-        return content
 
     def close(self) -> None:
         self._client.close()
@@ -206,12 +286,13 @@ class FptOpenAIChatClient:
 
 __all__ = [
     "ChatMessage",
-    "FptChatSettings",
-    "FptOpenAIChatClient",
+    "DeepSeekChatSettings",
+    "DeepSeekOpenAIChatClient",
     "JsonChatProvider",
     "ProviderRateLimitError",
     "ProviderRequestError",
     "ProviderResponseCode",
     "ProviderResponseError",
     "ProviderSettingsError",
+    "ProviderTimeoutError",
 ]

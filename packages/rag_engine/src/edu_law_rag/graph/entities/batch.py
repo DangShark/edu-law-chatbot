@@ -26,7 +26,7 @@ class ClosedEntityBatchConfig(ContractModel):
     smoke_report_path: Path
     smoke_context_ids: tuple[str, ...] = ()
     provider: GraphExtractionProvider
-    model: Literal["DeepSeek-V4-Flash"]
+    model: Literal["DeepSeek-V4-Flash", "deepseek-flash"]
     prompt_version: Literal["entity-extraction-v4-closed-coverage-deepseek-json"]
     max_targets_per_context: int = Field(default=12, ge=1, le=24)
     max_context_characters: int = Field(default=50_000, ge=1_000, le=50_000)
@@ -133,7 +133,7 @@ def prepare_closed_entity_extraction_batch(
     config = load_closed_entity_batch_config(config_path)
     clean_tree_path = _resolve(config.clean_tree_path, repository_root)
     canonical_path = _resolve(config.canonical_entity_set_path, repository_root)
-    expected_tree = (repository_root / "data/processed/clean-tree.json").resolve()
+    expected_tree = (repository_root / "output/archives/legacy-processed/clean-tree.json").resolve()
     if clean_tree_path != expected_tree:
         raise ValueError("v4 entity extraction must use the published clean Tree")
     batch_path = _resolve(config.batch_path, repository_root)

@@ -3,10 +3,12 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 
+from edu_law_rag.cli.bookrag_commands import dispatch_bookrag_command, register_bookrag_commands
 from edu_law_rag.cli.entity_commands import (
     dispatch_entity_command,
     register_entity_commands,
 )
+from edu_law_rag.cli.gradient_commands import dispatch_gradient_command, register_gradient_commands
 from edu_law_rag.cli.graph_commands import dispatch_graph_command, register_graph_commands
 from edu_law_rag.cli.relation_commands import (
     dispatch_relation_command,
@@ -16,18 +18,23 @@ from edu_law_rag.cli.retrieval_commands import (
     dispatch_retrieval_command,
     register_retrieval_commands,
 )
+from edu_law_rag.cli.workflow_commands import (
+    dispatch_workflow_command,
+    register_workflow_commands,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="edu-law-rag")
     subcommands = parser.add_subparsers(dest="command", required=True)
+    register_bookrag_commands(subcommands)
     register_retrieval_commands(subcommands)
     register_entity_commands(subcommands)
     register_relation_commands(subcommands)
     register_graph_commands(subcommands)
+    register_gradient_commands(subcommands)
+    register_workflow_commands(subcommands)
     return parser
-
-
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -41,10 +48,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         else repository_root
     )
     for dispatch in (
+        dispatch_bookrag_command,
         dispatch_retrieval_command,
         dispatch_entity_command,
         dispatch_relation_command,
         dispatch_graph_command,
+        dispatch_gradient_command,
+        dispatch_workflow_command,
     ):
         result = dispatch(args, repository_root, config_path)
         if result is not None:

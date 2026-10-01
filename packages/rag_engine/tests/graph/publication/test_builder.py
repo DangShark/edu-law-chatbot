@@ -35,6 +35,7 @@ from edu_law_rag.graph.relations.candidates import (
 )
 from edu_law_rag.graph.review.candidate_review import (
     GRAPH_REVIEW_PROMPT_VERSION_V2,
+    GRAPH_REVIEW_PROMPT_VERSION_V5,
     GraphReviewAssistant,
     GraphReviewConfig,
     GraphReviewResponseError,
@@ -62,7 +63,7 @@ def _write_json(path: Path, payload: object) -> None:
 
 
 def _write_build_inputs(root: Path, *, reject_relation: bool = False) -> dict[str, Path]:
-    tree_path = root / "data/processed/clean-tree.json"
+    tree_path = root / "output/archives/legacy-processed/clean-tree.json"
     document_specs = (
         ("vnu_qd_3079_2010", "3079/QĐ-ĐHQGHN"),
         ("vnu_qd_5115_2014", "5115/QĐ-ĐHQGHN"),
@@ -213,10 +214,10 @@ def _write_build_inputs(root: Path, *, reject_relation: bool = False) -> dict[st
         "entities": entity_path,
         "relations": relation_path,
         "review": review_path,
-        "graph": root / "data/processed/clean-graph.json",
-        "mapping": root / "data/processed/entity-tree-mapping.json",
+        "graph": root / "output/archives/legacy-processed/clean-graph.json",
+        "mapping": root / "output/archives/legacy-processed/entity-tree-mapping.json",
         "unresolved": root / "data/reports/graph-unresolved.json",
-        "manifest": root / "data/processed/clean-graph.manifest.json",
+        "manifest": root / "output/archives/legacy-processed/clean-graph.manifest.json",
     }
 
 
@@ -452,21 +453,40 @@ def test_graph_review_v2_prompt_enforces_regulates_policy(tmp_path: Path) -> Non
     assert "quyền, nghĩa vụ" in provider.messages[0].content
 
 
+def test_graph_review_v5_prompt_reviews_entities_and_regulates(tmp_path: Path) -> None:
+    paths = _write_build_inputs(tmp_path)
+    batch = prepare_graph_review_batches(
+        clean_tree_path=paths["tree"],
+        entity_candidates_path=paths["entities"],
+        relation_candidates_path=paths["relations"],
+        batch_size=8,
+    )[-1]
+    provider = _RecordingApprovingProvider()
+
+    GraphReviewAssistant(provider, prompt_version=GRAPH_REVIEW_PROMPT_VERSION_V5).review(batch)
+
+    assert "candidate Graph v5" in provider.messages[0].content
+    assert "Entity và relation đều chưa được duyệt" in provider.messages[0].content
+    assert "REGULATES" in provider.messages[0].content
+
+
 def test_graph_review_v2_config_requires_canonical_and_redirect_sources() -> None:
     config = GraphReviewConfig.model_validate(
         {
             "schemaVersion": "2.0",
-            "cleanTreePath": "data/processed/clean-tree.json",
-            "sourceGraphPath": "data/processed/clean-graph.json",
+            "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
+            "sourceGraphPath": "output/archives/legacy-processed/clean-graph.json",
             "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v2.json"),
             "entityRedirectsPath": "data/graph_extraction/entity-redirects-v2.json",
             "relationCandidatesPath": ("data/graph_extraction/relation-candidates-v6.json"),
             "proposalReportPath": ("data/graph_extraction/graph-review-proposals-v4.json"),
             "finalReviewPath": "data/graph_extraction/graph-review-final-v4.json",
-            "graphOutputPath": "data/processed/clean-graph-v2.json",
-            "mappingOutputPath": "data/processed/entity-tree-mapping-v2.json",
+            "graphOutputPath": "output/archives/legacy-processed/clean-graph-v2.json",
+            "mappingOutputPath": "output/archives/legacy-processed/entity-tree-mapping-v2.json",
             "unresolvedOutputPath": "data/reports/graph-unresolved-v2.json",
-            "buildManifestOutputPath": ("data/processed/clean-graph-v2.manifest.json"),
+            "buildManifestOutputPath": (
+                "output/archives/legacy-processed/clean-graph-v2.manifest.json"
+            ),
             "precisionSamplePath": ("data/graph_extraction/regulates-precision-sample-v1.json"),
             "precisionJudgmentsPath": (
                 "data/graph_extraction/regulates-precision-judgments-v1.json"
@@ -477,7 +497,7 @@ def test_graph_review_v2_config_requires_canonical_and_redirect_sources() -> Non
     )
 
     assert config.entity_candidates_path is None
-    assert config.source_graph_path == Path("data/processed/clean-graph.json")
+    assert config.source_graph_path == Path("output/archives/legacy-processed/clean-graph.json")
     assert config.canonical_entity_set_path == Path(
         "data/graph_extraction/canonical-entities-v2.json"
     )
@@ -488,20 +508,22 @@ def test_graph_review_v3_config_requires_hash_bound_repair_sources() -> None:
     config = GraphReviewConfig.model_validate(
         {
             "schemaVersion": "3.0",
-            "cleanTreePath": "data/processed/clean-tree.json",
-            "sourceGraphPath": "data/processed/clean-graph-v2.json",
-            "sourceMappingPath": "data/processed/entity-tree-mapping-v2.json",
+            "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
+            "sourceGraphPath": "output/archives/legacy-processed/clean-graph-v2.json",
+            "sourceMappingPath": "output/archives/legacy-processed/entity-tree-mapping-v2.json",
             "sourceUnresolvedPath": "data/reports/graph-unresolved-v2.json",
             "canonicalEntitySetPath": "data/graph_extraction/canonical-entities-v2.json",
             "relationCandidatesPath": "data/graph_extraction/relation-repair-candidates-v1.json",
             "repairExtractionReportPath": "data/graph_extraction/relation-repair-full-v4.json",
             "proposalReportPath": "data/graph_extraction/graph-repair-review-proposals-v1.json",
             "finalReviewPath": "data/graph_extraction/graph-repair-review-final-v1.json",
-            "graphOutputPath": "data/processed/clean-graph-v3.json",
-            "mappingOutputPath": "data/processed/entity-tree-mapping-v3.json",
+            "graphOutputPath": "output/archives/legacy-processed/clean-graph-v3.json",
+            "mappingOutputPath": "output/archives/legacy-processed/entity-tree-mapping-v3.json",
             "unresolvedOutputPath": "data/reports/graph-unresolved-v3.json",
             "repairDispositionOutputPath": "data/reports/graph-repair-dispositions-v1.json",
-            "buildManifestOutputPath": "data/processed/clean-graph-v3.manifest.json",
+            "buildManifestOutputPath": (
+                "output/archives/legacy-processed/clean-graph-v3.manifest.json"
+            ),
             "promptVersion": GRAPH_REVIEW_PROMPT_VERSION_V2,
         }
     )
@@ -516,7 +538,7 @@ def test_graph_review_v4_config_requires_identity_source_manifest() -> None:
     config = GraphReviewConfig.model_validate(
         {
             "schemaVersion": "4.0",
-            "cleanTreePath": "data/processed/clean-tree.json",
+            "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
             "sourceGraphPath": "data/graph_extraction/entity-identity-source-v4.json",
             "identitySourceManifestPath": (
                 "data/graph_extraction/entity-identity-source-v4.manifest.json"
@@ -526,10 +548,12 @@ def test_graph_review_v4_config_requires_identity_source_manifest() -> None:
             "relationCandidatesPath": ("data/graph_extraction/relation-candidates-v4.json"),
             "proposalReportPath": ("data/graph_extraction/graph-review-proposals-v4-full.json"),
             "finalReviewPath": ("data/graph_extraction/graph-review-final-v4-full.json"),
-            "graphOutputPath": "data/processed/clean-graph-v4.json",
-            "mappingOutputPath": "data/processed/entity-tree-mapping-v4.json",
+            "graphOutputPath": "output/archives/legacy-processed/clean-graph-v4.json",
+            "mappingOutputPath": "output/archives/legacy-processed/entity-tree-mapping-v4.json",
             "unresolvedOutputPath": "data/reports/graph-unresolved-v4.json",
-            "buildManifestOutputPath": ("data/processed/clean-graph-v4.manifest.json"),
+            "buildManifestOutputPath": (
+                "output/archives/legacy-processed/clean-graph-v4.manifest.json"
+            ),
             "precisionSamplePath": ("data/graph_extraction/regulates-precision-sample-v4.json"),
             "precisionJudgmentsPath": (
                 "data/graph_extraction/regulates-precision-judgments-v4.json"
@@ -711,10 +735,14 @@ def test_build_clean_graph_requires_closed_identity_source_provenance(
         relation_candidates_path=paths["relations"],
         review_manifest_path=final_path,
         precision_review_path=precision_path,
-        graph_output_path=tmp_path / "data/processed/clean-graph-v4.json",
-        mapping_output_path=(tmp_path / "data/processed/entity-tree-mapping-v4.json"),
+        graph_output_path=tmp_path / "output/archives/legacy-processed/clean-graph-v4.json",
+        mapping_output_path=(
+            tmp_path / "output/archives/legacy-processed/entity-tree-mapping-v4.json"
+        ),
         unresolved_output_path=tmp_path / "data/reports/graph-unresolved-v4.json",
-        build_manifest_output_path=(tmp_path / "data/processed/clean-graph-v4.manifest.json"),
+        build_manifest_output_path=(
+            tmp_path / "output/archives/legacy-processed/clean-graph-v4.manifest.json"
+        ),
         repository_root=tmp_path,
     )
 
@@ -739,10 +767,14 @@ def test_build_clean_graph_requires_closed_identity_source_provenance(
             relation_candidates_path=paths["relations"],
             review_manifest_path=final_path,
             precision_review_path=precision_path,
-            graph_output_path=tmp_path / "data/processed/clean-graph-v4.json",
-            mapping_output_path=(tmp_path / "data/processed/entity-tree-mapping-v4.json"),
+            graph_output_path=tmp_path / "output/archives/legacy-processed/clean-graph-v4.json",
+            mapping_output_path=(
+                tmp_path / "output/archives/legacy-processed/entity-tree-mapping-v4.json"
+            ),
             unresolved_output_path=(tmp_path / "data/reports/graph-unresolved-v4.json"),
-            build_manifest_output_path=(tmp_path / "data/processed/clean-graph-v4.manifest.json"),
+            build_manifest_output_path=(
+                tmp_path / "output/archives/legacy-processed/clean-graph-v4.manifest.json"
+            ),
             repository_root=tmp_path,
         )
 
@@ -935,6 +967,35 @@ class _MissingDecisionProvider:
         )
 
 
+class _RejectsLargeReviewBatchProvider:
+    model = "DeepSeek-V4-Flash"
+
+    def __init__(self) -> None:
+        self.item_counts: list[int] = []
+
+    def complete_json(self, messages: Sequence[ChatMessage]) -> str:
+        payload = json.loads(messages[-1].content)
+        items = payload["items"]
+        self.item_counts.append(len(items))
+        if len(items) > 1:
+            return "not-json"
+        item = items[0]
+        return json.dumps(
+            {
+                "decisions": [
+                    {
+                        "candidateKind": item["candidateKind"],
+                        "candidateId": item["candidateId"],
+                        "decision": "APPROVED",
+                        "reasonCode": "SUPPORTED_BY_EVIDENCE",
+                        "reason": "The single-candidate retry is supported by evidence.",
+                        "confidence": 0.9,
+                    }
+                ]
+            }
+        )
+
+
 def test_second_pass_review_rejects_partial_model_output(tmp_path: Path) -> None:
     paths = _write_build_inputs(tmp_path)
     batch = prepare_graph_review_batches(
@@ -950,6 +1011,45 @@ def test_second_pass_review_rejects_partial_model_output(tmp_path: Path) -> None
         assert "exact candidate coverage" in str(exc)
     else:
         raise AssertionError("partial LLM review output must fail closed")
+
+
+def test_graph_review_retry_splits_only_failed_batches(tmp_path: Path) -> None:
+    paths = _write_build_inputs(tmp_path)
+    report_path = tmp_path / "data/graph_extraction/graph-review-split-retry.json"
+    batches = prepare_graph_review_batches(
+        clean_tree_path=paths["tree"],
+        entity_candidates_path=paths["entities"],
+        relation_candidates_path=paths["relations"],
+        batch_size=8,
+    )
+    provider = _RejectsLargeReviewBatchProvider()
+    assistant = GraphReviewAssistant(provider)
+
+    first = run_graph_review(
+        batches=batches,
+        clean_tree_path=paths["tree"],
+        entity_candidates_path=paths["entities"],
+        relation_candidates_path=paths["relations"],
+        output_path=report_path,
+        assistant=assistant,
+        model_name=provider.model,
+    )
+    retried = run_graph_review(
+        batches=batches,
+        clean_tree_path=paths["tree"],
+        entity_candidates_path=paths["entities"],
+        relation_candidates_path=paths["relations"],
+        output_path=report_path,
+        assistant=assistant,
+        model_name=provider.model,
+        retry_failures=True,
+    )
+
+    assert first.failed_batch_count == 1
+    assert retried.completed
+    assert retried.failed_batch_count == 0
+    assert max(provider.item_counts) > 1
+    assert provider.item_counts.count(1) >= 4
 
 
 def test_graph_review_checkpoints_and_final_manifest_are_hash_bound(

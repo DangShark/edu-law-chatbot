@@ -66,9 +66,13 @@ def test_publish_reviewed_ownership_repair_preserves_semantics_and_closes_mappin
         model_name="DeepSeek-V4-Flash",
         prompt_version="fixture-v1",
     )
-    graph_path = tmp_path / "data/processed/clean-graph-v4-repaired.json"
-    mapping_path = tmp_path / "data/processed/entity-tree-mapping-v4-repaired.json"
-    source_manifest_path = tmp_path / "data/processed/isolate-repair-v4.manifest.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph-v4-repaired.json"
+    mapping_path = (
+        tmp_path / "output/archives/legacy-processed/entity-tree-mapping-v4-repaired.json"
+    )
+    source_manifest_path = (
+        tmp_path / "output/archives/legacy-processed/isolate-repair-v4.manifest.json"
+    )
     write_entity_graph(
         graph_path,
         EntityGraph(
@@ -152,9 +156,11 @@ def test_publish_reviewed_ownership_repair_preserves_semantics_and_closes_mappin
         ),
     )
     _write(review_path, review)
-    output_graph = tmp_path / "data/processed/clean-graph-v4-final.json"
-    output_mapping = tmp_path / "data/processed/entity-tree-mapping-v4-final.json"
-    output_manifest = tmp_path / "data/processed/clean-graph-v4-final.manifest.json"
+    output_graph = tmp_path / "output/archives/legacy-processed/clean-graph-v4-final.json"
+    output_mapping = tmp_path / "output/archives/legacy-processed/entity-tree-mapping-v4-final.json"
+    output_manifest = (
+        tmp_path / "output/archives/legacy-processed/clean-graph-v4-final.manifest.json"
+    )
 
     publication = apply_reviewed_ownership_repairs(
         graph_path=graph_path,

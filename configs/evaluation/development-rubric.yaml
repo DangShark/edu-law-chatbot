@@ -2,7 +2,7 @@ schema_version: "1.0"
 dataset_id: "edu-law-development-v1"
 near_duplicate_threshold: 0.85
 route_rules:
-  STANDARD_RAG: "Một quy định trực tiếp trong một văn bản đã xác định."
+  HYBRID_RAG: "Một quy định trực tiếp, truy xuất bằng Dense + BM25 + weighted RRF."
   HIERARCHICAL_RAG: "Cần nhiều văn bản, nhiều điều hoặc so sánh cấu trúc/thời kỳ."
   GENERAL_LLM: "Kiến thức tổng quát rõ ràng ngoài miền quy chế đào tạo."
 behavior_rules:

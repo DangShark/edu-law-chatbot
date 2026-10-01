@@ -349,9 +349,10 @@ def _assert_artifact_paths(
 ) -> None:
     graph_source = (repository_root / "data/graph_extraction").resolve()
     processed = (repository_root / "data/processed").resolve()
+    legacy_processed = (repository_root / "output/archives/legacy-processed").resolve()
     reports = (repository_root / "data/reports").resolve()
     temporary = (repository_root / "tmp").resolve()
-    clean_tree = (repository_root / "data/processed/clean-tree.json").resolve()
+    clean_tree = (repository_root / "output/archives/legacy-processed/clean-tree.json").resolve()
     if source_paths[0] != clean_tree:
         raise ValueError("graph build requires the published clean Tree path")
     if any(
@@ -366,6 +367,7 @@ def _assert_artifact_paths(
     if any(
         not (
             path.is_relative_to(processed)
+            or path.is_relative_to(legacy_processed)
             or path.is_relative_to(reports)
             or path.is_relative_to(temporary)
         )

@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import Field
 
+from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
 from edu_law_rag.retrieval.contracts import ContractModel
 
 
@@ -19,10 +20,13 @@ class CitationMetadata(ContractModel):
     canonical_path: str = Field(min_length=1)
     canonical_page_start: int = Field(ge=1)
     canonical_page_end: int = Field(ge=1)
+    covered_node_ids: tuple[str, ...] = ()
 
 
 class SourceResolver:
-    def __init__(self, *, clean_tree_path: Path, repository_root: Path) -> None:
+    def __init__(
+        self, *, clean_tree_path: Path, repository_root: Path, aggregate_articles: bool = True
+    ) -> None:
         payload: dict[str, Any] = json.loads(clean_tree_path.read_text(encoding="utf-8"))
         if payload.get("status") != "PUBLISHED_CLEAN":
             raise ValueError("source resolution requires a PUBLISHED_CLEAN tree")
@@ -56,6 +60,21 @@ class SourceResolver:
                 if metadata.node_id in self._nodes:
                     raise ValueError(f"duplicate clean Tree node ID: {metadata.node_id}")
                 self._nodes[metadata.node_id] = metadata
+
+        units = (
+            load_content_units(clean_tree_path, ContentStrategy.ARTICLE_ONLY)
+            if aggregate_articles
+            else ()
+        )
+        for unit in units:
+            self._nodes[unit.node_id] = self._nodes[unit.node_id].model_copy(
+                update={
+                    "excerpt": unit.text,
+                    "canonical_page_start": unit.page_start,
+                    "canonical_page_end": unit.page_end,
+                    "covered_node_ids": unit.covered_node_ids,
+                }
+            )
 
     def _validate_canonical_path(self, candidate: str) -> None:
         resolved = (self._repository_root / candidate).resolve()

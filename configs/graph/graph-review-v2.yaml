@@ -15,8 +15,8 @@ precisionSamplePath: data/graph_extraction/regulates-precision-sample-v1.json
 precisionJudgmentsPath: data/graph_extraction/regulates-precision-judgments-v1.json
 precisionReportPath: data/reports/regulates-precision-v2.json
 precisionSampleSize: 60
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: graph-review-v2-canonical-regulates-deepseek-json
 batchSize: 15
 relationBatchSize: 15

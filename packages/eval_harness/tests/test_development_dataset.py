@@ -11,7 +11,7 @@ def test_development_set_is_reviewed_balanced_and_grounded_in_clean_tree() -> No
     dataset = load_reviewed_dataset(
         data_path=REPO_ROOT / "data/benchmarks/development-v1.jsonl",
         manifest_path=REPO_ROOT / "data/benchmarks/development-v1.manifest.json",
-        clean_tree_path=REPO_ROOT / "data/processed/clean-tree.json",
+        clean_tree_path=REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
     )
 
     routes = Counter(case.expected_route for case in dataset.cases)

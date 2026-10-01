@@ -26,7 +26,7 @@ from edu_law_rag.retrieval.contracts import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-CLEAN_TREE = REPO_ROOT / "data/processed/clean-tree.json"
+CLEAN_TREE = REPO_ROOT / "output/archives/legacy-processed/clean-tree.json"
 CORRECT_NODE = "node:vnu_qd_3626_2022:attached_regulation:article_29"
 WRONG_NODE = "node:vnu_qd_3626_2022:attached_regulation:article_28"
 
@@ -122,8 +122,8 @@ def _run(
             development_manifest_path=manifest_path,
             standard_config_path=REPO_ROOT / "configs/retrieval/standard-v1.yaml",
             hierarchical_config_path=REPO_ROOT / "configs/retrieval/hierarchical-v1.yaml",
-            graph_path=REPO_ROOT / "data/processed/clean-graph.json",
-            mapping_path=REPO_ROOT / "data/processed/entity-tree-mapping.json",
+            graph_path=REPO_ROOT / "output/archives/legacy-processed/clean-graph.json",
+            mapping_path=REPO_ROOT / "output/archives/legacy-processed/entity-tree-mapping.json",
             traversal_config_path=REPO_ROOT / "configs/graph/traversal-v1.yaml",
             tree_expansion_config_path=REPO_ROOT / "configs/retrieval/tree-expansion-v1.yaml",
             index_manifest_path=REPO_ROOT / "data/indexes/standard-v1/manifest.json",

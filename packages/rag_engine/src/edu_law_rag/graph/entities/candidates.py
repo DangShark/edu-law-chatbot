@@ -255,7 +255,7 @@ def build_entity_review_inputs_v4(
         clean_tree_sha256=source.clean_tree_sha256,
         entity_candidates_sha256=_sha256(review_entity_output_path),
         extraction_report_sha256=_sha256(candidate_set_path),
-        model_name="DeepSeek-V4-Flash",
+        model_name=source.model_name,
         prompt_version="entity-review-v4-no-relations",
         source_context_count=1,
         raw_candidate_count=0,

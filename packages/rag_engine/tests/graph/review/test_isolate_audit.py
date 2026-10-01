@@ -1,5 +1,6 @@
 import hashlib
 import json
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -13,14 +14,29 @@ from edu_law_rag.graph.models import (
     RelationType,
     ReviewStatus,
     SupportingEvidence,
+    load_entity_graph,
     write_entity_graph,
 )
 from edu_law_rag.graph.publication.builder import (
+    CandidateDecision,
+    CandidateKind,
+    DecisionStatus,
     EntityTreeMapping,
+    GraphReviewManifest,
     RelationTreeMapping,
     TreeMappingArtifact,
 )
+from edu_law_rag.graph.publication.gradient_isolate_review import (
+    IsolateRelationReviewSourceManifest,
+    build_isolate_relation_candidates,
+    build_isolate_relation_review_overrides,
+)
 from edu_law_rag.graph.publication.isolate_repair import apply_isolate_audit_repairs
+from edu_law_rag.graph.relations.candidates import (
+    ConsolidatedRelationCandidate,
+    RelationCandidateSet,
+)
+from edu_law_rag.graph.review.candidate_review import GRAPH_REVIEW_PROMPT_VERSION_V2
 from edu_law_rag.graph.review.isolate_audit import (
     IsolateAuditAssistant,
     IsolateAuditDecision,
@@ -33,7 +49,7 @@ from edu_law_rag.graph.review.isolate_audit import (
     prepare_isolate_audit_manifest,
     run_isolate_audit_review,
 )
-from edu_law_rag.providers.chat import ChatMessage
+from edu_law_rag.providers.chat import ChatMessage, ProviderResponseCode, ProviderResponseError
 
 
 class FakeJsonProvider:
@@ -71,8 +87,10 @@ def _entity(
     )
 
 
-def _write_fixture(repository_root: Path) -> tuple[Path, Path, Path]:
-    tree_path = repository_root / "data/processed/clean-tree.json"
+def _write_fixture(
+    repository_root: Path, *, schema_version: str = "4.0"
+) -> tuple[Path, Path, Path]:
+    tree_path = repository_root / "output/archives/legacy-processed/clean-tree.json"
     tree_path.parent.mkdir(parents=True, exist_ok=True)
     tree_path.write_text(
         json.dumps(
@@ -129,7 +147,7 @@ def _write_fixture(repository_root: Path) -> tuple[Path, Path, Path]:
         participation=EntityParticipationStatus.SEMANTIC_CONNECTED,
     )
     graph = EntityGraph(
-        schema_version="4.0",
+        schema_version=schema_version,
         clean_tree_sha256=_sha256(tree_path),
         entities=(document, provision, concept, cohort),
         relations=(
@@ -157,10 +175,10 @@ def _write_fixture(repository_root: Path) -> tuple[Path, Path, Path]:
             ),
         ),
     )
-    graph_path = repository_root / "data/processed/clean-graph-v4.json"
+    graph_path = repository_root / "output/archives/legacy-processed/clean-graph-v4.json"
     write_entity_graph(graph_path, graph)
     mapping = TreeMappingArtifact(
-        schema_version="4.0",
+        schema_version=schema_version,
         clean_tree_sha256=graph.clean_tree_sha256,
         entity_mapping_count=len(graph.entities),
         relation_mapping_count=len(graph.relations),
@@ -179,7 +197,7 @@ def _write_fixture(repository_root: Path) -> tuple[Path, Path, Path]:
             for relation in graph.relations
         ),
     )
-    mapping_path = repository_root / "data/processed/entity-tree-mapping-v4.json"
+    mapping_path = repository_root / "output/archives/legacy-processed/entity-tree-mapping-v4.json"
     mapping_path.write_text(
         mapping.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
     )
@@ -221,6 +239,23 @@ def test_manifest_uses_union_of_full_and_semantic_isolates_once(tmp_path: Path) 
         RelationType.DEFINED_IN,
         RelationType.REGULATES,
     )
+
+
+def test_isolate_manifest_accepts_matching_v5_graph_and_mapping(tmp_path: Path) -> None:
+    tree_path, graph_path, mapping_path = _write_fixture(
+        tmp_path, schema_version="5.0"
+    )
+
+    manifest = prepare_isolate_audit_manifest(
+        clean_tree_path=tree_path,
+        graph_path=graph_path,
+        mapping_path=mapping_path,
+        output_path=tmp_path / "data/reports/isolate-audit-cases-v5.json",
+        repository_root=tmp_path,
+    )
+
+    assert manifest.case_count == 2
+    assert manifest.schema_version == "5.0"
 
 
 def test_final_audit_requires_exact_case_coverage_and_selects_only_repairable(
@@ -586,10 +621,173 @@ def test_isolate_review_runner_splits_invalid_batch_and_checkpoints_valid_cases(
     assert checkpoint.decision_count == manifest.case_count
 
 
-def test_apply_isolate_repairs_updates_graph_mapping_and_participation(
+def test_isolate_review_runner_splits_truncated_provider_response(
     tmp_path: Path,
 ) -> None:
     tree_path, graph_path, mapping_path = _write_fixture(tmp_path)
+    manifest_path = tmp_path / "data/reports/isolate-audit-cases-v4.json"
+    manifest = prepare_isolate_audit_manifest(
+        clean_tree_path=tree_path,
+        graph_path=graph_path,
+        mapping_path=mapping_path,
+        output_path=manifest_path,
+        repository_root=tmp_path,
+    )
+    valid_payloads = [
+        {
+            "decisions": [
+                {
+                    "caseId": case.case_id,
+                    "disposition": "JUSTIFIED_RETRIEVAL_ONLY",
+                    "suggestedRelationType": None,
+                    "candidateEndpointEntityId": None,
+                    "reason": "Fixture case remains retrievable through its exact Tree mapping.",
+                    "confidence": 0.96,
+                }
+            ]
+        }
+        for case in manifest.cases
+    ]
+
+    class TruncatedOnceProvider(FakeJsonProvider):
+        def complete_json(self, messages: Sequence[ChatMessage]) -> str:
+            if not self.messages:
+                self.messages.append(tuple(messages))
+                raise ProviderResponseError(
+                    "fixture truncated response", code=ProviderResponseCode.TRUNCATED
+                )
+            return super().complete_json(messages)
+
+    provider = TruncatedOnceProvider(valid_payloads)
+    output_path = tmp_path / "data/graph_extraction/isolate-proposals-v4.json"
+    proposal = run_isolate_audit_review(
+        manifest_path=manifest_path,
+        output_path=output_path,
+        assistant=IsolateAuditAssistant(provider),
+        repository_root=tmp_path,
+        batch_size=2,
+    )
+    assert proposal.decision_count == manifest.case_count
+    assert len(provider.messages) == 3
+
+
+def test_isolate_review_runner_checkpoints_concurrent_batches(
+    tmp_path: Path,
+) -> None:
+    tree_path, graph_path, mapping_path = _write_fixture(tmp_path)
+    manifest_path = tmp_path / "data/reports/isolate-audit-cases-v4.json"
+    manifest = prepare_isolate_audit_manifest(
+        clean_tree_path=tree_path,
+        graph_path=graph_path,
+        mapping_path=mapping_path,
+        output_path=manifest_path,
+        repository_root=tmp_path,
+    )
+    assert manifest.case_count == 2
+    rendezvous = threading.Barrier(2)
+
+    class ConcurrentProvider:
+        model = "DeepSeek-V4-Flash"
+
+        def complete_json(self, messages: Sequence[ChatMessage]) -> str:
+            rendezvous.wait(timeout=3)
+            payload = json.loads(messages[1].content)
+            return json.dumps(
+                {
+                    "decisions": [
+                        {
+                            "caseId": case["caseId"],
+                            "disposition": "JUSTIFIED_RETRIEVAL_ONLY",
+                            "suggestedRelationType": None,
+                            "candidateEndpointEntityId": None,
+                            "reason": "Fixture case remains retrievable through Tree mapping.",
+                            "confidence": 0.96,
+                        }
+                        for case in payload["cases"]
+                    ]
+                }
+            )
+
+    output_path = tmp_path / "data/graph_extraction/isolate-proposals-v4.json"
+    proposal = run_isolate_audit_review(
+        manifest_path=manifest_path,
+        output_path=output_path,
+        assistant=IsolateAuditAssistant(ConcurrentProvider()),
+        repository_root=tmp_path,
+        batch_size=1,
+        max_concurrency=2,
+    )
+    assert proposal.decision_count == manifest.case_count
+    checkpoint = IsolateAuditProposalSet.model_validate_json(output_path.read_bytes())
+    assert checkpoint.decisions == proposal.decisions
+
+
+def test_isolate_repair_candidates_require_reviewable_relation_endpoints(
+    tmp_path: Path,
+) -> None:
+    tree_path, graph_path, mapping_path = _write_fixture(tmp_path)
+    manifest_path = tmp_path / "data/reports/isolate-audit-cases-v4.json"
+    manifest = prepare_isolate_audit_manifest(
+        clean_tree_path=tree_path,
+        graph_path=graph_path,
+        mapping_path=mapping_path,
+        output_path=manifest_path,
+        repository_root=tmp_path,
+    )
+    decisions = tuple(
+        IsolateAuditDecision(
+            case_id=case.case_id,
+            disposition=(
+                IsolateAuditDisposition.MISSED_RELATION
+                if case.entity.entity_id == "entity:concept:1"
+                else IsolateAuditDisposition.JUSTIFIED_RETRIEVAL_ONLY
+            ),
+            suggested_relation_type=(
+                RelationType.DEFINED_IN
+                if case.entity.entity_id == "entity:concept:1"
+                else None
+            ),
+            candidate_endpoint_entity_id=(
+                "entity:provision:1"
+                if case.entity.entity_id == "entity:concept:1"
+                else None
+            ),
+            reason="Fixture candidate has a direct definition in the article.",
+            confidence=0.95,
+        )
+        for case in manifest.cases
+    )
+    proposal = IsolateAuditProposalSet(
+        schema_version=manifest.schema_version,
+        graph_sha256=manifest.graph_sha256,
+        manifest_sha256=_sha256(manifest_path),
+        model_name="DeepSeek-V4-Flash",
+        decision_count=len(decisions),
+        decisions=decisions,
+    )
+    candidates, skipped = build_isolate_relation_candidates(
+        graph=load_entity_graph(graph_path),
+        audit=manifest,
+        proposal=proposal,
+        canonical_entities_sha256="a" * 64,
+        proposal_sha256="b" * 64,
+    )
+    assert skipped == ()
+    assert candidates.candidate_count == 1
+    relation = candidates.candidates[0].relation
+    assert relation.relation_type is RelationType.DEFINED_IN
+    assert relation.source_entity_id == "entity:concept:1"
+    assert relation.target_entity_id == "entity:provision:1"
+    assert relation.review_status is ReviewStatus.UNREVIEWED
+
+
+@pytest.mark.parametrize("schema_version", ["4.0", "5.0"])
+def test_apply_isolate_repairs_updates_graph_mapping_and_participation(
+    tmp_path: Path, schema_version: str,
+) -> None:
+    tree_path, graph_path, mapping_path = _write_fixture(
+        tmp_path, schema_version=schema_version
+    )
     manifest_path = tmp_path / "data/reports/isolate-audit-cases-v4.json"
     manifest = prepare_isolate_audit_manifest(
         clean_tree_path=tree_path,
@@ -630,7 +828,7 @@ def test_apply_isolate_repairs_updates_graph_mapping_and_participation(
         proposal.model_dump_json(indent=2, by_alias=True) + "\n", encoding="utf-8"
     )
     final_path = tmp_path / "data/reports/isolate-audit-final-v4.json"
-    finalize_isolate_audit(
+    final = finalize_isolate_audit(
         manifest_path=manifest_path,
         proposal_path=proposal_path,
         output_path=final_path,
@@ -638,9 +836,11 @@ def test_apply_isolate_repairs_updates_graph_mapping_and_participation(
         confirmed=True,
         repository_root=tmp_path,
     )
-    output_graph = tmp_path / "data/processed/clean-graph-v4-repaired.json"
-    output_mapping = tmp_path / "data/processed/entity-tree-mapping-v4-repaired.json"
-    output_manifest = tmp_path / "data/processed/isolate-repair-v4.manifest.json"
+    output_graph = tmp_path / "output/archives/legacy-processed/clean-graph-v4-repaired.json"
+    output_mapping = (
+        tmp_path / "output/archives/legacy-processed/entity-tree-mapping-v4-repaired.json"
+    )
+    output_manifest = tmp_path / "output/archives/legacy-processed/isolate-repair-v4.manifest.json"
 
     publication = apply_isolate_audit_repairs(
         graph_path=graph_path,
@@ -668,6 +868,8 @@ def test_apply_isolate_repairs_updates_graph_mapping_and_participation(
     assert repaired.review_status is ReviewStatus.APPROVED
     assert concept.participation_status is EntityParticipationStatus.SEMANTIC_CONNECTED
     assert publication.applied_repair_count == 1
+    assert publication.schema_version == schema_version
+    assert final.schema_version == schema_version
     assert publication.clean_tree_sha256 == repaired_graph.clean_tree_sha256
     assert publication.document_ids == (
         "vnu_qd_3079_2010",
@@ -691,3 +893,112 @@ def test_same_type_isolate_repair_requires_explicit_direction() -> None:
     )
 
     assert decision.isolate_entity_role is IsolateEntityRole.SOURCE
+
+
+def test_relation_review_overrides_are_exactly_bound_and_fail_closed() -> None:
+    hashes = {key: key * 64 for key in "abcd"}
+    case_ids = tuple(f"isolate:entity:{index}" for index in range(4))
+    proposal = IsolateAuditProposalSet(
+        graph_sha256=hashes["a"],
+        manifest_sha256=hashes["b"],
+        model_name="DeepSeek-V4-Flash",
+        decision_count=4,
+        decisions=tuple(
+            IsolateAuditDecision(
+                case_id=case_id,
+                disposition=(
+                    IsolateAuditDisposition.MISSING_ENTITY_ENDPOINT
+                    if index == 2
+                    else IsolateAuditDisposition.MISSED_RELATION
+                ),
+                suggested_relation_type=RelationType.DEFINED_IN,
+                candidate_endpoint_entity_id=(None if index == 2 else "entity:provision:1"),
+                reason="Original isolate proposal has insufficient independent review.",
+                confidence=0.8,
+            )
+            for index, case_id in enumerate(case_ids)
+        ),
+    )
+    candidates = RelationCandidateSet(
+        schema_version="2.0",
+        clean_tree_sha256=hashes["a"],
+        canonical_entity_set_sha256=hashes["b"],
+        extraction_report_sha256=hashes["c"],
+        model_name="DeepSeek-V4-Flash",
+        prompt_version="isolate-audit-v4",
+        source_context_count=4,
+        raw_candidate_count=3,
+        candidate_count=2,
+        candidates=tuple(
+            ConsolidatedRelationCandidate(
+                relation=GraphRelation(
+                    relation_id=f"relation:{index}",
+                    relation_type=RelationType.DEFINED_IN,
+                    source_entity_id=f"entity:concept:{index}",
+                    target_entity_id="entity:provision:1",
+                    evidence=(SupportingEvidence(node_id="node:fixture", quote="Nội dung"),),
+                    confidence=0.8,
+                    review_status=ReviewStatus.UNREVIEWED,
+                    model_name="DeepSeek-V4-Flash",
+                    prompt_version="isolate-audit-v4",
+                ),
+                source_context_ids=(case_ids[index],),
+            )
+            for index in range(2)
+        ),
+    )
+    sources = IsolateRelationReviewSourceManifest(
+        ownership_closure_manifest_sha256=hashes["a"],
+        isolate_audit_manifest_sha256=hashes["b"],
+        isolate_proposal_sha256=hashes["c"],
+        canonical_entities_sha256=hashes["b"],
+        relation_candidates_sha256=hashes["d"],
+        proposed_repair_count=3,
+        reviewable_relation_count=2,
+        skipped_case_ids=(case_ids[3],),
+    )
+    review = GraphReviewManifest(
+        schema_version="2.0",
+        clean_tree_sha256=hashes["a"],
+        canonical_entity_set_sha256=hashes["b"],
+        relation_candidates_sha256=hashes["d"],
+        assistant_report_sha256=hashes["a"],
+        assistant_model_names=("DeepSeek-V4-Flash",),
+        assistant_prompt_version=GRAPH_REVIEW_PROMPT_VERSION_V2,
+        review_policy_version="graph-review-v2",
+        reviewer="codex-human-review-proxy",
+        decisions=tuple(
+            CandidateDecision(
+                candidate_kind=CandidateKind.RELATION,
+                candidate_id=f"relation:{index}",
+                decision=(
+                    DecisionStatus.APPROVED if index == 0 else DecisionStatus.REJECTED
+                ),
+                reason_code="SUPPORTED_BY_EVIDENCE" if index == 0 else "WEAK_EVIDENCE",
+                reason="Direct support" if index == 0 else "Only a topical mention",
+            )
+            for index in range(2)
+        ),
+    )
+    overrides = build_isolate_relation_review_overrides(
+        proposal=proposal,
+        source_manifest=sources,
+        candidates=candidates,
+        relation_review=review,
+        proposal_sha256=hashes["c"],
+        reviewer="codex-human-review-proxy",
+    )
+    assert tuple(item.case_id for item in overrides.overrides) == case_ids[1:]
+    assert all(
+        item.disposition is IsolateAuditDisposition.JUSTIFIED_RETRIEVAL_ONLY
+        for item in overrides.overrides
+    )
+    with pytest.raises(ValueError, match="sources or reviewer"):
+        build_isolate_relation_review_overrides(
+            proposal=proposal,
+            source_manifest=sources,
+            candidates=candidates,
+            relation_review=review.model_copy(update={"relation_candidates_sha256": hashes["a"]}),
+            proposal_sha256=hashes["c"],
+            reviewer="codex-human-review-proxy",
+        )

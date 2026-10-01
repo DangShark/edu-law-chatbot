@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from qdrant_client import QdrantClient
-
 from edu_law_rag.retrieval.contracts import (
     Evidence,
     RetrievalMethod,
@@ -11,6 +9,7 @@ from edu_law_rag.retrieval.contracts import (
 from edu_law_rag.retrieval.ranking import RankedHit, reciprocal_rank_fusion
 from edu_law_rag.retrieval.standard.embeddings import DenseEncoder, SparseEncoder
 from edu_law_rag.retrieval.standard.index import DENSE_VECTOR_NAME, LEXICAL_VECTOR_NAME
+from qdrant_client import QdrantClient, models
 
 
 class StandardRetriever:
@@ -35,28 +34,43 @@ class StandardRetriever:
         self._weights = {"DENSE": dense_weight, "LEXICAL": lexical_weight}
 
     async def retrieve(self, request: RetrievalRequest) -> tuple[Evidence, ...]:
-        dense_response = self._client.query_points(
-            collection_name=self._collection_name,
-            query=list(self._dense_encoder.embed_query(request.question)),
-            using=DENSE_VECTOR_NAME,
-            limit=self._candidate_limit,
-            with_payload=True,
-        )
-        lexical_response = self._client.query_points(
-            collection_name=self._collection_name,
-            query=self._sparse_encoder.embed_query(request.question),
-            using=LEXICAL_VECTOR_NAME,
-            limit=self._candidate_limit,
-            with_payload=True,
-        )
+        document_scopes: tuple[str | None, ...] = request.document_ids or (None,)
+        dense_vector = list(self._dense_encoder.embed_query(request.question))
+        sparse_vector = self._sparse_encoder.embed_query(request.question)
+        dense_groups = []
+        lexical_groups = []
+        for document_id in document_scopes:
+            query_filter = self._document_filter(document_id)
+            dense_groups.append(
+                self._client.query_points(
+                    collection_name=self._collection_name,
+                    query=dense_vector,
+                    using=DENSE_VECTOR_NAME,
+                    query_filter=query_filter,
+                    limit=self._candidate_limit,
+                    with_payload=True,
+                ).points
+            )
+            lexical_groups.append(
+                self._client.query_points(
+                    collection_name=self._collection_name,
+                    query=sparse_vector,
+                    using=LEXICAL_VECTOR_NAME,
+                    query_filter=query_filter,
+                    limit=self._candidate_limit,
+                    with_payload=True,
+                ).points
+            )
+        dense_points = self._round_robin(dense_groups)
+        lexical_points = self._round_robin(lexical_groups)
         dense = tuple(
             RankedHit(node_id=str(point.payload["nodeId"]), rank=rank, score=point.score)
-            for rank, point in enumerate(dense_response.points, 1)
+            for rank, point in enumerate(dense_points, 1)
             if point.payload is not None
         )
         lexical = tuple(
             RankedHit(node_id=str(point.payload["nodeId"]), rank=rank, score=point.score)
-            for rank, point in enumerate(lexical_response.points, 1)
+            for rank, point in enumerate(lexical_points, 1)
             if point.payload is not None
         )
         fused = reciprocal_rank_fusion(
@@ -69,7 +83,7 @@ class StandardRetriever:
         )
         payload_by_node = {
             str(point.payload["nodeId"]): point.payload
-            for point in (*dense_response.points, *lexical_response.points)
+            for point in (*dense_points, *lexical_points)
             if point.payload is not None
         }
         dense_by_node = {hit.node_id: hit for hit in dense}
@@ -100,6 +114,7 @@ class StandardRetriever:
                     node_id=fused_hit.node_id,
                     document_id=str(payload["documentId"]),
                     text=str(payload["text"]),
+                    covered_node_ids=tuple(payload.get("coveredNodeIds", ())),
                     hierarchy_path=tuple(str(item) for item in payload["hierarchyPath"]),
                     page_start=int(payload["pageStart"]),
                     page_end=int(payload["pageEnd"]),
@@ -109,6 +124,26 @@ class StandardRetriever:
                 )
             )
         return tuple(evidence)
+
+    @staticmethod
+    def _document_filter(document_id: str | None) -> models.Filter | None:
+        if document_id is None:
+            return None
+        return models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="documentId", match=models.MatchValue(value=document_id)
+                )
+            ]
+        )
+
+    @staticmethod
+    def _round_robin(groups: list[list[models.ScoredPoint]]) -> tuple[models.ScoredPoint, ...]:
+        points: list[models.ScoredPoint] = []
+        max_length = max((len(group) for group in groups), default=0)
+        for index in range(max_length):
+            points.extend(group[index] for group in groups if index < len(group))
+        return tuple(points)
 
 
 __all__ = ["StandardRetriever"]

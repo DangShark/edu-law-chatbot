@@ -5,6 +5,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from edu_law_data.normalization import normalize_legal_node_text
 from pydantic import Field
 
 from edu_law_rag.retrieval.contracts import ContractModel
@@ -20,6 +21,7 @@ class ContentUnit(ContractModel):
     page_end: int = Field(ge=1)
     canonical_path: str = Field(min_length=1)
     applicability: str = "UNKNOWN"
+    covered_node_ids: tuple[str, ...] = ()
 
 
 class ContentStrategy(StrEnum):
@@ -82,6 +84,23 @@ def _aggregate_articles(nodes: list[dict[str, Any]]) -> list[ContentUnit]:
         ]
         if not text_parts:
             continue
+        fragments = [
+            fragment for node in article_nodes for fragment in node.get("sourceFragments", [])
+        ]
+        if fragments:
+            if not all(node.get("sourceFragments") for node in article_nodes):
+                raise ValueError("article has incomplete source fragments")
+            orders = [fragment["sourceOrder"] for fragment in fragments]
+            if len(orders) != len(set(orders)):
+                raise ValueError("article has duplicate source fragment order")
+            text_parts = [
+                normalize_legal_node_text(
+                    "\n".join(
+                        fragment["text"]
+                        for fragment in sorted(fragments, key=lambda f: f["sourceOrder"])
+                    )
+                )
+            ]
         provenances = [node["provenance"] for node in article_nodes]
         article_provenance = article["provenance"]
         units.append(
@@ -94,6 +113,7 @@ def _aggregate_articles(nodes: list[dict[str, Any]]) -> list[ContentUnit]:
                 page_start=min(item["canonicalPageStart"] for item in provenances),
                 page_end=max(item["canonicalPageEnd"] for item in provenances),
                 canonical_path=article_provenance["canonicalPath"],
+                covered_node_ids=tuple(node["nodeId"] for node in article_nodes),
             )
         )
     return units

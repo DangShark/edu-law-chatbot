@@ -10,8 +10,8 @@ smokeContextIds:
   - relation-context:vnu_qd_3626_2022:decision_body
   - relation-context:vnu_qd_5115_2014:attached_regulation:article_5
   - relation-context:vnu_qd_3626_2022:attached_regulation:article_51
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: relation-extraction-v6-canonical-regulates-deepseek-json
 maxContextCharacters: 450000
 maxOutputTokens: 65536

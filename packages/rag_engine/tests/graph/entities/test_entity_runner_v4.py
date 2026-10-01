@@ -61,7 +61,7 @@ def _write_config(
         yaml.safe_dump(
             {
                 "schemaVersion": "4.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v2.json"),
                 "batchPath": str(tmp_path / "entity-contexts-v4.jsonl"),
                 "manifestPath": str(tmp_path / "entity-contexts-v4.manifest.json"),

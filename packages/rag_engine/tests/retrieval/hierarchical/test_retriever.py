@@ -3,6 +3,15 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import pytest
+import yaml
+from edu_law_eval.legacy_retrieval.hierarchical.retriever import (
+    EntityAliasResolver,
+    HierarchicalRetrievalConfig,
+    _select_comparative_document_coverage,
+    load_hierarchical_config,
+    load_hierarchical_retriever,
+)
 from edu_law_rag.graph.entities.canonicalization import EntityRedirect, EntityRedirectMap
 from edu_law_rag.graph.models import (
     EntityGraph,
@@ -14,18 +23,56 @@ from edu_law_rag.graph.models import (
 )
 from edu_law_rag.retrieval.content import ContentUnit
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
-from edu_law_rag.retrieval.hierarchical.retriever import (
-    EntityAliasResolver,
-    HierarchicalRetrievalConfig,
-    _select_comparative_document_coverage,
-    load_hierarchical_retriever,
-)
 from edu_law_rag.retrieval.ranking import FusedHit
 
 REPO_ROOT = next(
     parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
 )
 CONFIG_PATH = Path("configs/retrieval/hierarchical-v1.yaml")
+
+
+@pytest.mark.parametrize("weight", [0.0, 0.15])
+def test_reranker_can_be_disabled_without_normalizing_fusion_scores(
+    tmp_path: Path, weight: float
+) -> None:
+    payload = yaml.safe_load((REPO_ROOT / CONFIG_PATH).read_text(encoding="utf-8"))
+    payload["tokenOverlapWeight"] = weight
+    config_path = tmp_path / "hierarchical.yaml"
+    config_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    retriever = load_hierarchical_retriever(
+        repository_root=REPO_ROOT,
+        config_path=config_path,
+        standard_retriever=FixedStandardRetriever(),
+    )
+
+    evidence = asyncio.run(
+        retriever.retrieve(RetrievalRequest(question="Chuyển trường", top_k=5))
+    )
+
+    assert evidence
+    assert all(
+        (RetrievalMethod.RERANK in item.retrieval_methods) == (weight > 0)
+        for item in evidence
+    )
+    assert all(
+        any(step.method is RetrievalMethod.RERANK for step in item.trace) == (weight > 0)
+        for item in evidence
+    )
+    if weight == 0:
+        assert all(0 < item.score < 0.1 for item in evidence)
+    else:
+        assert max(item.score for item in evidence) >= 0.85
+
+
+def test_matched_config_changes_only_overlap_weight() -> None:
+    original = load_hierarchical_config(REPO_ROOT / "configs/retrieval/hierarchical-v4-2.yaml")
+    matched = load_hierarchical_config(
+        REPO_ROOT / "configs/retrieval/hierarchical-v4-2-matched.yaml"
+    )
+    assert matched.token_overlap_weight == 0
+    assert original.model_dump(exclude={"token_overlap_weight"}) == matched.model_dump(
+        exclude={"token_overlap_weight"}
+    )
 
 
 class FixedStandardRetriever:
@@ -63,7 +110,7 @@ def test_hierarchical_retriever_uses_configured_standard_candidate_pool() -> Non
 
 
 def test_alias_resolver_returns_typed_approved_entity_with_match_trace() -> None:
-    graph = load_entity_graph(REPO_ROOT / "data/processed/clean-graph.json")
+    graph = load_entity_graph(REPO_ROOT / "output/archives/legacy-processed/clean-graph.json")
     resolver = EntityAliasResolver(graph)
 
     matches = resolver.resolve("Sinh viên cần làm gì để được chuyển trường?", limit=5)
@@ -78,7 +125,7 @@ def test_alias_resolver_returns_typed_approved_entity_with_match_trace() -> None
 
 
 def test_alias_resolver_bridges_reviewed_regulatory_term_equivalences() -> None:
-    graph = load_entity_graph(REPO_ROOT / "data/processed/clean-graph.json")
+    graph = load_entity_graph(REPO_ROOT / "output/archives/legacy-processed/clean-graph.json")
     resolver = EntityAliasResolver(graph)
 
     dual_program = resolver.resolve(
@@ -98,7 +145,9 @@ def test_alias_resolver_bridges_reviewed_regulatory_term_equivalences() -> None:
 
 
 def test_alias_resolver_uses_short_legal_heading_from_specific_provision_label() -> None:
-    graph = load_entity_graph(REPO_ROOT / "data/processed/clean-graph-v4-final.json")
+    graph = load_entity_graph(
+        REPO_ROOT / "output/archives/legacy-processed/clean-graph-v4-final.json"
+    )
 
     matches = EntityAliasResolver(graph).resolve(
         "Khóa học được định nghĩa trong điều nào của quy chế 2022?",
@@ -248,9 +297,9 @@ def test_hierarchical_v2_config_requires_redirect_map() -> None:
     config = HierarchicalRetrievalConfig.model_validate(
         {
             "schemaVersion": "2.0",
-            "cleanTreePath": "data/processed/clean-tree.json",
-            "graphPath": "data/processed/clean-graph-v4.json",
-            "mappingPath": "data/processed/entity-tree-mapping-v4.json",
+            "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
+            "graphPath": "output/archives/legacy-processed/clean-graph-v4.json",
+            "mappingPath": "output/archives/legacy-processed/entity-tree-mapping-v4.json",
             "entityRedirectsPath": "data/graph_extraction/entity-redirects-v4.json",
             "traversalConfigPath": "configs/graph/traversal-v4.yaml",
             "treeExpansionConfigPath": "configs/retrieval/tree-expansion-v4.yaml",

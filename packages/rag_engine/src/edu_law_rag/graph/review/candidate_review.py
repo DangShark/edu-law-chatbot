@@ -33,9 +33,11 @@ from edu_law_rag.retrieval.contracts import ContractModel
 
 GRAPH_REVIEW_PROMPT_VERSION = "graph-review-v1-deepseek-json"
 GRAPH_REVIEW_PROMPT_VERSION_V2 = "graph-review-v2-canonical-regulates-deepseek-json"
+GRAPH_REVIEW_PROMPT_VERSION_V5 = "graph-review-v5-entities-six-relations-deepseek-json"
 SUPPORTED_GRAPH_REVIEW_PROMPT_VERSIONS = (
     GRAPH_REVIEW_PROMPT_VERSION,
     GRAPH_REVIEW_PROMPT_VERSION_V2,
+    GRAPH_REVIEW_PROMPT_VERSION_V5,
 )
 
 
@@ -68,8 +70,8 @@ class GraphReviewConfig(ContractModel):
     precision_judgments_path: Path | None = None
     precision_report_path: Path | None = None
     precision_sample_size: int = Field(default=60, ge=1)
-    provider: str = "FPT_MARKETPLACE"
-    model: str = "DeepSeek-V4-Flash"
+    provider: str = "DEEPSEEK_API"
+    model: str = "deepseek-flash"
     prompt_version: str = GRAPH_REVIEW_PROMPT_VERSION
     batch_size: int = Field(default=40, ge=1, le=64)
     relation_batch_size: int = Field(default=15, ge=1, le=64)
@@ -88,10 +90,11 @@ class GraphReviewConfig(ContractModel):
 
     @model_validator(mode="after")
     def validate_locked_provider(self) -> Self:
-        if self.provider != "FPT_MARKETPLACE":
-            raise ValueError("graph review provider must be FPT_MARKETPLACE")
-        if self.model != "DeepSeek-V4-Flash":
-            raise ValueError("graph review model must be DeepSeek-V4-Flash")
+        if (self.provider, self.model) not in {
+            ("DEEPSEEK_API", "deepseek-flash"),
+            ("FPT_MARKETPLACE", "DeepSeek-V4-Flash"),
+        }:
+            raise ValueError("graph review provider/model pair is unsupported")
         has_candidates = self.entity_candidates_path is not None
         has_canonical = self.canonical_entity_set_path is not None
         if has_candidates == has_canonical:
@@ -412,6 +415,22 @@ Quy tắc bổ sung cho Graph v2:
 )
 
 
+SYSTEM_PROMPT_V5 = (
+    SYSTEM_PROMPT
+    + """
+
+Quy tắc bổ sung cho candidate Graph v5:
+- Entity và relation đều chưa được duyệt; phải đánh giá độc lập từng candidate theo evidence,
+  không coi kết quả entity resolution hay extraction là phê duyệt ngữ nghĩa.
+- REGULATES: PROVISION -> LEGAL_CONCEPT chỉ APPROVED khi evidence trực tiếp cho thấy
+  provision đặt ra quyền, nghĩa vụ, điều kiện, ngưỡng, thủ tục, thời hạn, cách tính
+  hoặc hệ quả pháp lý đối với concept đích.
+- REJECTED REGULATES nếu evidence chỉ đồng xuất hiện, cùng chủ đề, nhắc tên, liệt kê
+  hoặc chỉ định nghĩa/giải thích khái niệm mà không tạo tác động pháp lý trực tiếp.
+"""
+)
+
+
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -619,11 +638,12 @@ class GraphReviewAssistant:
         return self._prompt_version
 
     def review(self, batch: GraphReviewBatch) -> GraphReviewResult:
-        system_prompt = (
-            SYSTEM_PROMPT_V2
-            if self._prompt_version == GRAPH_REVIEW_PROMPT_VERSION_V2
-            else SYSTEM_PROMPT
-        )
+        if self._prompt_version == GRAPH_REVIEW_PROMPT_VERSION_V2:
+            system_prompt = SYSTEM_PROMPT_V2
+        elif self._prompt_version == GRAPH_REVIEW_PROMPT_VERSION_V5:
+            system_prompt = SYSTEM_PROMPT_V5
+        else:
+            system_prompt = SYSTEM_PROMPT
         messages = (
             ChatMessage(role="system", content=system_prompt),
             ChatMessage(role="user", content=batch.model_dump_json(by_alias=True)),
@@ -921,10 +941,50 @@ def run_graph_review(
         ProviderRequestError,
         ProviderResponseError,
     )
+
+    def review_with_failure_split(batch: GraphReviewBatch) -> GraphReviewResult:
+        try:
+            return assistant.review(batch)
+        except handled_errors as exc:
+            if (
+                not retry_failures
+                or len(batch.items) == 1
+                or isinstance(exc, ProviderRateLimitError)
+            ):
+                raise
+            midpoint = len(batch.items) // 2
+            child_results = tuple(
+                review_with_failure_split(
+                    GraphReviewBatch(
+                        schema_version=batch.schema_version,
+                        batch_id=f"{batch.batch_id}:split:{index}",
+                        clean_tree_sha256=batch.clean_tree_sha256,
+                        items=items,
+                    )
+                )
+                for index, items in enumerate(
+                    (batch.items[:midpoint], batch.items[midpoint:])
+                )
+            )
+            decisions = {
+                (decision.candidate_kind, decision.candidate_id): decision
+                for child in child_results
+                for decision in child.decisions
+            }
+            return GraphReviewResult(
+                batch_id=batch.batch_id,
+                model_name=model_name,
+                prompt_version=prompt_version,
+                decisions=tuple(
+                    decisions[(item.candidate_kind, item.candidate_id)]
+                    for item in batch.items
+                ),
+            )
+
     if max_concurrency == 1:
         for batch in target_batches:
             try:
-                result = assistant.review(batch)
+                result = review_with_failure_split(batch)
             except handled_errors as exc:
                 record_outcome(batch, error=exc)
             else:
@@ -932,7 +992,10 @@ def run_graph_review(
         return current
 
     with ThreadPoolExecutor(max_workers=max_concurrency) as executor:
-        futures = {executor.submit(assistant.review, batch): batch for batch in target_batches}
+        futures = {
+            executor.submit(review_with_failure_split, batch): batch
+            for batch in target_batches
+        }
         for future in as_completed(futures):
             batch = futures[future]
             try:
@@ -1054,6 +1117,7 @@ def finalize_graph_review(
 __all__ = [
     "GRAPH_REVIEW_PROMPT_VERSION",
     "GRAPH_REVIEW_PROMPT_VERSION_V2",
+    "GRAPH_REVIEW_PROMPT_VERSION_V5",
     "GraphReviewAssistant",
     "GraphReviewBatch",
     "GraphReviewConfig",

@@ -30,7 +30,95 @@ def _vectors(values: Iterable[Any]) -> tuple[tuple[float, ...], ...]:
     return tuple(tuple(float(item) for item in value) for value in values)
 
 
+class SentenceTransformerDenseEncoder:
+    def __init__(
+        self,
+        model_name: str,
+        *,
+        revision: str,
+        dimension: int,
+        query_prefix: str,
+        passage_prefix: str,
+        max_sequence_length: int | None = None,
+        cache_dir: Path | None = None,
+        device: str = "cpu",
+        model: Any | None = None,
+        batch_size: int | None = None,
+    ) -> None:
+        if dimension < 1:
+            raise ValueError("dense embedding dimension must be positive")
+        if max_sequence_length is not None and max_sequence_length < 1:
+            raise ValueError("dense embedding max sequence length must be positive")
+        self._model_name = model_name
+        if batch_size is not None and batch_size < 1:
+            raise ValueError("dense embedding batch size must be positive")
+        self._batch_size = batch_size
+        self._dimension = dimension
+        self._query_prefix = query_prefix
+        self._passage_prefix = passage_prefix
+        if model is None:
+            from sentence_transformers import SentenceTransformer
+
+            model = SentenceTransformer(
+                model_name,
+                revision=revision,
+                device=device,
+                cache_folder=str(cache_dir) if cache_dir is not None else None,
+                trust_remote_code=False,
+                truncate_dim=None,
+            )
+        self._model = model
+        if max_sequence_length is not None:
+            self._model.max_seq_length = max_sequence_length
+        dimension_getter = getattr(self._model, "get_embedding_dimension", None)
+        actual_dimension = (
+            dimension_getter()
+            if dimension_getter is not None
+            else self._model.get_sentence_embedding_dimension()
+        )
+        if actual_dimension != dimension:
+            raise ValueError(
+                f"dense embedding dimension mismatch: {actual_dimension} != {dimension}"
+            )
+
+    @property
+    def model_name(self) -> str:
+        return self._model_name
+
+    def embed_documents(self, texts: Sequence[str]) -> tuple[tuple[float, ...], ...]:
+        return self._encode(tuple(self._prefixed(self._passage_prefix, text) for text in texts))
+
+    def embed_query(self, query: str) -> tuple[float, ...]:
+        vectors = self._encode((self._prefixed(self._query_prefix, query),))
+        if len(vectors) != 1:
+            raise ValueError("dense encoder returned an unexpected query vector count")
+        return vectors[0]
+
+    def _encode(self, texts: Sequence[str]) -> tuple[tuple[float, ...], ...]:
+        if not texts or any(not text.strip() for text in texts):
+            raise ValueError("dense embedding input must contain non-empty text")
+        vectors = _vectors(
+            self._model.encode(
+                list(texts),
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+                **({"batch_size": self._batch_size} if self._batch_size is not None else {}),
+            )
+        )
+        if any(len(vector) != self._dimension for vector in vectors):
+            raise ValueError("dense encoder returned an unexpected embedding dimension")
+        return vectors
+
+    @staticmethod
+    def _prefixed(prefix: str, text: str) -> str:
+        normalized_prefix = prefix.rstrip()
+        return text if not normalized_prefix else f"{normalized_prefix} {text}"
+
+
 class FastEmbedDenseEncoder:
+    """Legacy encoder retained only for archived schema-v1 indexes."""
+
     def __init__(self, model_name: str, *, cache_dir: Path | None = None) -> None:
         self._model_name = model_name
         self._model = TextEmbedding(
@@ -81,5 +169,6 @@ __all__ = [
     "DenseEncoder",
     "FastEmbedDenseEncoder",
     "FastEmbedSparseEncoder",
+    "SentenceTransformerDenseEncoder",
     "SparseEncoder",
 ]

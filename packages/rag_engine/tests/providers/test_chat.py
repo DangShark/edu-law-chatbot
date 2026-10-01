@@ -4,63 +4,81 @@ import httpx
 import pytest
 from edu_law_rag.providers.chat import (
     ChatMessage,
-    FptChatSettings,
-    FptOpenAIChatClient,
+    DeepSeekChatSettings,
+    DeepSeekOpenAIChatClient,
     ProviderRateLimitError,
     ProviderRequestError,
     ProviderResponseCode,
     ProviderResponseError,
     ProviderSettingsError,
+    ProviderTimeoutError,
 )
+from edu_law_rag.providers.telemetry import capture_workflow_telemetry, provider_stage
 
 
 def _settings_values() -> dict[str, str]:
     return {
-        "FPT_LLM_API_KEY": "test-secret",
-        "FPT_LLM_BASE_URL": "https://mkp-api.fptcloud.com/v1",
-        "FPT_LLM_MODEL": "DeepSeek-V4-Flash",
+        "DEEPSEEK_API_KEY": "test-secret",
+        "DEEPSEEK_API_BASE_URL": "https://api.deepseek.com",
+        "DEEPSEEK_MODEL": "deepseek-flash",
     }
 
 
-def test_fpt_settings_fail_before_network_when_api_key_is_missing() -> None:
+def test_chat_message_accepts_context_above_old_runtime_character_limit() -> None:
+    message = ChatMessage(role="user", content="x" * 700_000)
+
+    assert len(message.content) == 700_000
+
+
+def test_deepseek_settings_fail_before_network_when_api_key_is_missing() -> None:
     values = _settings_values()
-    values["FPT_LLM_API_KEY"] = ""
+    values["DEEPSEEK_API_KEY"] = ""
 
-    with pytest.raises(ProviderSettingsError, match="FPT_LLM_API_KEY"):
-        FptChatSettings.from_mapping(values)
+    with pytest.raises(ProviderSettingsError, match="DEEPSEEK_API_KEY"):
+        DeepSeekChatSettings.from_mapping(values)
 
 
-def test_fpt_settings_reject_non_https_or_unexpected_host() -> None:
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://api.deepseek.com",
+        "https://example.com",
+        "https://api.deepseek.com:8443",
+        "https://user@api.deepseek.com",
+        "https://api.deepseek.com/v1",
+        "https://api.deepseek.com?redirect=1",
+        "https://api.deepseek.com#fragment",
+    ],
+)
+def test_deepseek_settings_reject_noncanonical_endpoint(base_url: str) -> None:
     values = _settings_values()
-    values["FPT_LLM_BASE_URL"] = "http://localhost:8000/v1"
+    values["DEEPSEEK_API_BASE_URL"] = base_url
 
-    with pytest.raises(ProviderSettingsError, match="mkp-api.fptcloud.com"):
-        FptChatSettings.from_mapping(values)
-
-
-def test_fpt_settings_reject_model_outside_graph_extraction_decision() -> None:
-    values = _settings_values()
-    values["FPT_LLM_MODEL"] = "another-model"
-
-    with pytest.raises(ProviderSettingsError, match="DeepSeek-V4-Flash"):
-        FptChatSettings.from_mapping(values)
+    with pytest.raises(ProviderSettingsError, match="DEEPSEEK_API_BASE_URL"):
+        DeepSeekChatSettings.from_mapping(values)
 
 
-def test_fpt_settings_support_task_specific_relation_budget() -> None:
-    settings = FptChatSettings.from_mapping(
-        _settings_values(), max_tokens=100_000, timeout_seconds=600
+def test_deepseek_settings_reject_legacy_or_unapproved_model() -> None:
+    for model in ("DeepSeek-V4.1-Flash", "deepseek-v4-flash", "another-model"):
+        values = _settings_values()
+        values["DEEPSEEK_MODEL"] = model
+        with pytest.raises(ProviderSettingsError, match="deepseek-flash"):
+            DeepSeekChatSettings.from_mapping(values)
+
+
+def test_deepseek_settings_support_documented_output_cap() -> None:
+    settings = DeepSeekChatSettings.from_mapping(
+        _settings_values(), max_tokens=393_216, timeout_seconds=600
     )
 
-    assert settings.max_tokens == 100_000
+    assert settings.max_tokens == 393_216
     assert settings.timeout_seconds == 600
 
-
-def test_fpt_settings_reject_output_budget_above_provider_cap() -> None:
     with pytest.raises(ProviderSettingsError, match="invalid"):
-        FptChatSettings.from_mapping(_settings_values(), max_tokens=200_001)
+        DeepSeekChatSettings.from_mapping(_settings_values(), max_tokens=393_217)
 
 
-def test_fpt_client_uses_non_streaming_bounded_request() -> None:
+def test_deepseek_client_uses_non_thinking_json_request_at_temperature_zero() -> None:
     captured: dict[str, object] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -79,43 +97,125 @@ def test_fpt_client_uses_non_streaming_bounded_request() -> None:
             },
         )
 
-    client = FptOpenAIChatClient(
-        FptChatSettings.from_mapping(_settings_values()),
+    client = DeepSeekOpenAIChatClient(
+        DeepSeekChatSettings.from_mapping(_settings_values()),
         httpx.Client(transport=httpx.MockTransport(handler)),
     )
 
     content = client.complete_json(
         (
-            ChatMessage(role="system", content="Return JSON."),
+            ChatMessage(role="system", content="Chỉ trả về JSON hợp lệ."),
             ChatMessage(role="user", content="{}"),
         )
     )
 
     assert content == '{"entities":[]}'
-    assert captured["url"] == "https://mkp-api.fptcloud.com/v1/chat/completions"
+    assert captured["url"] == "https://api.deepseek.com/chat/completions"
     assert captured["authorization"] == "Bearer test-secret"
     assert captured["payload"] == {
-        "model": "DeepSeek-V4-Flash",
+        "model": "deepseek-flash",
         "messages": [
-            {"role": "system", "content": "Return JSON."},
+            {"role": "system", "content": "Chỉ trả về JSON hợp lệ."},
             {"role": "user", "content": "{}"},
         ],
         "temperature": 0.0,
         "max_tokens": 8192,
-        "top_p": 1.0,
-        "presence_penalty": 0.0,
-        "frequency_penalty": 0.0,
+        "thinking": {"type": "disabled"},
+        "response_format": {"type": "json_object"},
         "stream": False,
     }
     client.close()
 
 
-def test_fpt_client_exposes_typed_rate_limit_without_provider_body() -> None:
+def test_deepseek_client_supports_high_effort_thinking_json_request() -> None:
+    captured: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["payload"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {"role": "assistant", "content": '{"ok":true}'},
+                        "finish_reason": "stop",
+                    }
+                ]
+            },
+        )
+
+    settings = DeepSeekChatSettings.from_mapping(
+        _settings_values(),
+        max_tokens=65_536,
+        thinking="enabled",
+        reasoning_effort="high",
+    )
+    client = DeepSeekOpenAIChatClient(
+        settings,
+        httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+    assert client.complete_json((ChatMessage(role="user", content="Trả JSON."),)) == '{"ok":true}'
+    payload = captured["payload"]
+    assert isinstance(payload, dict)
+    assert payload["temperature"] == 0.0
+    assert payload["max_tokens"] == 65_536
+    assert payload["thinking"] == {"type": "enabled"}
+    assert payload["reasoning_effort"] == "high"
+    assert payload["response_format"] == {"type": "json_object"}
+    client.close()
+
+
+def test_deepseek_client_captures_usage_without_prompt_or_response_content() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {"role": "assistant", "content": '{"ok":true}'},
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {
+                    "prompt_tokens": 120,
+                    "completion_tokens": 30,
+                    "total_tokens": 150,
+                    "completion_tokens_details": {"reasoning_tokens": 18},
+                },
+            },
+        )
+
+    client = DeepSeekOpenAIChatClient(
+        DeepSeekChatSettings.from_mapping(_settings_values()),
+        httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+    with capture_workflow_telemetry() as telemetry, provider_stage("generation"):
+        assert (
+            client.complete_json((ChatMessage(role="user", content="Trả JSON."),))
+            == '{"ok":true}'
+        )
+
+    assert len(telemetry.provider_calls) == 1
+    call = telemetry.provider_calls[0]
+    assert call.stage == "generation"
+    assert call.model == "deepseek-flash"
+    assert call.prompt_tokens == 120
+    assert call.completion_tokens == 30
+    assert call.reasoning_tokens == 18
+    assert call.total_tokens == 150
+    assert not hasattr(call, "messages")
+    assert not hasattr(call, "content")
+    client.close()
+
+
+def test_deepseek_client_exposes_typed_rate_limit_without_provider_body() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(429, json={"message": "quota detail must remain hidden"})
 
-    client = FptOpenAIChatClient(
-        FptChatSettings.from_mapping(_settings_values()),
+    client = DeepSeekOpenAIChatClient(
+        DeepSeekChatSettings.from_mapping(_settings_values()),
         httpx.Client(transport=httpx.MockTransport(handler)),
     )
 
@@ -125,12 +225,12 @@ def test_fpt_client_exposes_typed_rate_limit_without_provider_body() -> None:
     client.close()
 
 
-def test_fpt_client_exposes_safe_http_status_without_provider_body() -> None:
+def test_deepseek_client_exposes_safe_http_status_without_provider_body() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(503, json={"message": "internal provider detail"})
 
-    client = FptOpenAIChatClient(
-        FptChatSettings.from_mapping(_settings_values()),
+    client = DeepSeekOpenAIChatClient(
+        DeepSeekChatSettings.from_mapping(_settings_values()),
         httpx.Client(transport=httpx.MockTransport(handler)),
     )
 
@@ -138,6 +238,20 @@ def test_fpt_client_exposes_safe_http_status_without_provider_body() -> None:
         client.complete_json((ChatMessage(role="user", content="{}"),))
     assert raised.value.status_code == 503
     assert "internal provider detail" not in str(raised.value)
+    client.close()
+
+
+def test_deepseek_client_exposes_typed_timeout_without_request_data() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("request URL or credential must remain hidden")
+
+    client = DeepSeekOpenAIChatClient(
+        DeepSeekChatSettings.from_mapping(_settings_values()),
+        httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    with pytest.raises(ProviderTimeoutError) as raised:
+        client.complete_json((ChatMessage(role="user", content="{}"),))
+    assert "credential" not in str(raised.value)
     client.close()
 
 
@@ -153,17 +267,32 @@ def test_fpt_client_exposes_safe_http_status_without_provider_body() -> None:
             {"choices": [{"message": {"content": "{}"}, "finish_reason": "length"}]},
             ProviderResponseCode.TRUNCATED,
         ),
+        (
+            {
+                "choices": [
+                    {
+                        "message": {"content": "{}"},
+                        "finish_reason": "insufficient_system_resource",
+                    }
+                ]
+            },
+            ProviderResponseCode.INCOMPLETE,
+        ),
+        (
+            {"choices": [{"message": {"content": "{}"}, "finish_reason": "aborted"}]},
+            ProviderResponseCode.INCOMPLETE,
+        ),
     ],
 )
-def test_fpt_client_rejects_invalid_or_truncated_response(
+def test_deepseek_client_rejects_invalid_or_incomplete_response(
     response: dict[str, object],
     expected_code: ProviderResponseCode,
 ) -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=response)
 
-    client = FptOpenAIChatClient(
-        FptChatSettings.from_mapping(_settings_values()),
+    client = DeepSeekOpenAIChatClient(
+        DeepSeekChatSettings.from_mapping(_settings_values()),
         httpx.Client(transport=httpx.MockTransport(handler)),
     )
 

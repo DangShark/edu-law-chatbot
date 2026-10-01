@@ -35,8 +35,8 @@ from edu_law_rag.graph.review.precision import (
     prepare_regulates_precision_sample,
 )
 from edu_law_rag.providers.chat import (
-    FptChatSettings,
-    FptOpenAIChatClient,
+    DeepSeekChatSettings,
+    DeepSeekOpenAIChatClient,
     ProviderRequestError,
     ProviderResponseError,
     ProviderSettingsError,
@@ -64,7 +64,7 @@ def register_graph_commands(subcommands: Any) -> None:
     review_graph.add_argument(
         "--confirm-live-api",
         action="store_true",
-        help="Required opt-in acknowledging that this command sends legal text to FPT",
+        help="Required opt-in acknowledging that this command sends legal text to DeepSeek",
     )
     finalize_review = subcommands.add_parser(
         "finalize-graph-review",
@@ -116,7 +116,7 @@ def register_graph_commands(subcommands: Any) -> None:
     visualize_graph.add_argument(
         "--graph",
         type=Path,
-        default=Path("data/processed/clean-graph.json"),
+        default=Path("output/archives/legacy-processed/clean-graph.json"),
     )
     visualize_graph.add_argument(
         "--report",
@@ -137,6 +137,11 @@ def register_graph_commands(subcommands: Any) -> None:
         help="Audit published Tree, Graph, mapping, and manifest artifacts offline",
     )
     audit_graph.add_argument(
+        "--clean-tree",
+        type=Path,
+        default=Path("output/archives/legacy-processed/clean-tree.json"),
+    )
+    audit_graph.add_argument(
         "--output",
         type=Path,
         default=Path("data/reports/processed-artifact-quality-v1.json"),
@@ -144,17 +149,17 @@ def register_graph_commands(subcommands: Any) -> None:
     audit_graph.add_argument(
         "--graph",
         type=Path,
-        default=Path("data/processed/clean-graph.json"),
+        default=Path("output/archives/legacy-processed/clean-graph.json"),
     )
     audit_graph.add_argument(
         "--mapping",
         type=Path,
-        default=Path("data/processed/entity-tree-mapping.json"),
+        default=Path("output/archives/legacy-processed/entity-tree-mapping.json"),
     )
     audit_graph.add_argument(
         "--manifest",
         type=Path,
-        default=Path("data/processed/clean-graph.manifest.json"),
+        default=Path("output/archives/legacy-processed/clean-graph.manifest.json"),
     )
     audit_graph.add_argument("--repository-root", type=Path, default=Path.cwd())
     for command, help_text in (
@@ -197,17 +202,17 @@ def register_graph_commands(subcommands: Any) -> None:
     ownership_repair.add_argument(
         "--graph",
         type=Path,
-        default=Path("data/processed/clean-graph-v4-repaired.json"),
+        default=Path("output/archives/legacy-processed/clean-graph-v4-repaired.json"),
     )
     ownership_repair.add_argument(
         "--mapping",
         type=Path,
-        default=Path("data/processed/entity-tree-mapping-v4-repaired.json"),
+        default=Path("output/archives/legacy-processed/entity-tree-mapping-v4-repaired.json"),
     )
     ownership_repair.add_argument(
         "--source-manifest",
         type=Path,
-        default=Path("data/processed/isolate-repair-v4.manifest.json"),
+        default=Path("output/archives/legacy-processed/isolate-repair-v4.manifest.json"),
     )
     ownership_repair.add_argument(
         "--candidates",
@@ -222,17 +227,17 @@ def register_graph_commands(subcommands: Any) -> None:
     ownership_repair.add_argument(
         "--graph-output",
         type=Path,
-        default=Path("data/processed/clean-graph-v4-final.json"),
+        default=Path("output/archives/legacy-processed/clean-graph-v4-final.json"),
     )
     ownership_repair.add_argument(
         "--mapping-output",
         type=Path,
-        default=Path("data/processed/entity-tree-mapping-v4-final.json"),
+        default=Path("output/archives/legacy-processed/entity-tree-mapping-v4-final.json"),
     )
     ownership_repair.add_argument(
         "--manifest-output",
         type=Path,
-        default=Path("data/processed/clean-graph-v4-final.manifest.json"),
+        default=Path("output/archives/legacy-processed/clean-graph-v4-final.manifest.json"),
     )
     ownership_repair.add_argument("--confirm-publication", action="store_true")
     ownership_repair.add_argument("--repository-root", type=Path, default=Path.cwd())
@@ -241,8 +246,8 @@ def register_graph_commands(subcommands: Any) -> None:
         help="Publish the reviewed selective disposition of the final Graph v4 isolates",
     )
     for option, default in (
-        ("--graph", "data/processed/clean-graph-v4-final.json"),
-        ("--mapping", "data/processed/entity-tree-mapping-v4-final.json"),
+        ("--graph", "output/archives/legacy-processed/clean-graph-v4-final.json"),
+        ("--mapping", "output/archives/legacy-processed/entity-tree-mapping-v4-final.json"),
         ("--redirects", "data/graph_extraction/entity-redirects-v4.json"),
         (
             "--candidates",
@@ -256,12 +261,12 @@ def register_graph_commands(subcommands: Any) -> None:
             "--plan",
             "data/graph_extraction/selective-isolate-cleanup-plan-v4-1.json",
         ),
-        ("--graph-output", "data/processed/clean-graph-v4-1.json"),
-        ("--mapping-output", "data/processed/entity-tree-mapping-v4-1.json"),
+        ("--graph-output", "output/archives/legacy-processed/clean-graph-v4-1.json"),
+        ("--mapping-output", "output/archives/legacy-processed/entity-tree-mapping-v4-1.json"),
         ("--redirects-output", "data/graph_extraction/entity-redirects-v4-1.json"),
         (
             "--manifest-output",
-            "data/processed/selective-isolate-cleanup-v4-1.manifest.json",
+            "output/archives/legacy-processed/selective-isolate-cleanup-v4-1.manifest.json",
         ),
     ):
         selective_cleanup.add_argument(option, type=Path, default=Path(default))
@@ -386,18 +391,18 @@ def dispatch_graph_command(
                 return 2
             load_dotenv(dotenv_path=_resolve_path(repository_root, args.env_file), override=False)
             try:
-                settings = FptChatSettings.from_mapping(
+                settings = DeepSeekChatSettings.from_mapping(
                     os.environ,
                     max_tokens=config.max_output_tokens,
                     timeout_seconds=config.timeout_seconds,
                 )
             except ProviderSettingsError as exc:
-                print(f"Invalid FPT LLM configuration: {exc}", file=sys.stderr)
+                print(f"Invalid DeepSeek API configuration: {exc}", file=sys.stderr)
                 return 2
             if settings.model != config.model:
                 print("Configured isolate review model differs from .env model.", file=sys.stderr)
                 return 2
-            client = FptOpenAIChatClient(settings)
+            client = DeepSeekOpenAIChatClient(settings)
             try:
                 try:
                     isolate_proposal = run_isolate_audit_review(
@@ -516,7 +521,7 @@ def dispatch_graph_command(
             else (repository_root / args.output).resolve()
         )
         quality_report = build_processed_artifact_quality_report(
-            clean_tree_path=(repository_root / "data/processed/clean-tree.json").resolve(),
+            clean_tree_path=_resolve_path(repository_root, args.clean_tree),
             graph_path=_resolve_path(repository_root, args.graph),
             mapping_path=_resolve_path(repository_root, args.mapping),
             manifest_path=_resolve_path(repository_root, args.manifest),
@@ -676,15 +681,15 @@ def dispatch_graph_command(
             )
             load_dotenv(dotenv_path=env_path, override=False)
             try:
-                settings = FptChatSettings.from_mapping(
+                settings = DeepSeekChatSettings.from_mapping(
                     os.environ,
                     max_tokens=graph_review_config.max_output_tokens,
                     timeout_seconds=graph_review_config.timeout_seconds,
                 )
             except ProviderSettingsError as exc:
-                print(f"Invalid FPT LLM configuration: {exc}", file=sys.stderr)
+                print(f"Invalid DeepSeek API configuration: {exc}", file=sys.stderr)
                 return 2
-            client = FptOpenAIChatClient(settings)
+            client = DeepSeekOpenAIChatClient(settings)
             try:
                 report = run_graph_review(
                     batches=batches,

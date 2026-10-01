@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edu-law.local/schemas/gold-pilot-candidate-v1.schema.json",
+  "title": "Edu-Law answer benchmark pilot candidate",
+  "description": "One LLM-generated, unreviewed answer-benchmark candidate. Human review and benchmark lock are separate records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "candidateStatus",
+    "caseId",
+    "questionFamilyId",
+    "question",
+    "userContext",
+    "caseType",
+    "coverage",
+    "applicability",
+    "referenceAnswer",
+    "requiredClaims",
+    "prohibitedClaims",
+    "evidence",
+    "missingInformation",
+    "sourceSearchPlan"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "answer-gold-candidate-v1" },
+    "candidateStatus": { "const": "CANDIDATE_UNREVIEWED" },
+    "caseId": { "type": "string", "pattern": "^pilot-[0-9]{3}$" },
+    "questionFamilyId": { "type": "string", "pattern": "^family-[a-z0-9-]+$" },
+    "question": { "type": "string", "minLength": 3 },
+    "userContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providedFacts"],
+      "properties": {
+        "providedFacts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "caseType": {
+      "enum": [
+        "DIRECT",
+        "SYNTHESIS_COMPARISON",
+        "SCENARIO_CALCULATION",
+        "CLARIFICATION",
+        "INSUFFICIENT_EVIDENCE"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["topic", "questionStyle", "sourceForms", "sourceScope"],
+      "properties": {
+        "topic": { "type": "string", "minLength": 1 },
+        "questionStyle": { "enum": ["NATURAL", "FORMAL", "ABBREVIATED"] },
+        "sourceForms": {
+          "type": "array",
+          "items": { "enum": ["PROSE", "TABLE", "FORMULA", "EXCEPTION"] },
+          "uniqueItems": true
+        },
+        "sourceScope": {
+          "enum": ["SINGLE_PASSAGE", "MULTI_PASSAGE_ONE_DOCUMENT", "MULTI_DOCUMENT", "NONE"]
+        }
+      }
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestedRegulationYears", "cohortYear", "basis", "scopeNote"],
+      "properties": {
+        "requestedRegulationYears": {
+          "type": "array",
+          "items": { "enum": [2010, 2014, 2022] },
+          "uniqueItems": true
+        },
+        "cohortYear": { "type": ["integer", "null"], "minimum": 2000, "maximum": 2100 },
+        "basis": { "type": "string", "minLength": 1 },
+        "scopeNote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "referenceAnswer": { "type": "string", "minLength": 1 },
+    "requiredClaims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claimId", "text", "supportOptions"],
+        "properties": {
+          "claimId": { "type": "string", "pattern": "^claim-[0-9]+$" },
+          "text": { "type": "string", "minLength": 1 },
+          "supportOptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["allOfEvidenceIds"],
+              "properties": {
+                "allOfEvidenceIds": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "type": "string", "pattern": "^ev-[0-9]+$" },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "prohibitedClaims": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidenceId",
+          "documentId",
+          "canonicalPdfPath",
+          "canonicalPdfSha256",
+          "canonicalPdfPage",
+          "nodeId",
+          "legalLocation",
+          "quote"
+        ],
+        "properties": {
+          "evidenceId": { "type": "string", "pattern": "^ev-[0-9]+$" },
+          "documentId": { "enum": ["vnu_qd_3079_2010", "vnu_qd_5115_2014", "vnu_qd_3626_2022"] },
+          "canonicalPdfPath": {
+            "enum": [
+              "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+              "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+              "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf"
+            ]
+          },
+          "canonicalPdfSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "canonicalPdfPage": { "type": "integer", "minimum": 1 },
+          "nodeId": { "type": "string", "pattern": "^node:vnu_qd_(3079_2010|5115_2014|3626_2022):.+$" },
+          "legalLocation": { "type": "string", "minLength": 1 },
+          "quote": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "missingInformation": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "sourceSearchPlan": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "caseType": { "enum": ["DIRECT", "SYNTHESIS_COMPARISON", "SCENARIO_CALCULATION"] } } },
+      "then": {
+        "properties": {
+          "evidence": { "minItems": 1 },
+          "coverage": { "properties": { "sourceScope": { "not": { "const": "NONE" } } } },
+          "missingInformation": { "maxItems": 0 },
+          "sourceSearchPlan": { "maxItems": 0 },
+          "requiredClaims": { "items": { "properties": { "supportOptions": { "minItems": 1 } } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "caseType": { "const": "CLARIFICATION" } } },
+      "then": {
+        "properties": {
+          "evidence": { "maxItems": 0 },
+          "coverage": { "properties": { "sourceScope": { "const": "NONE" }, "sourceForms": { "maxItems": 0 } } },
+          "missingInformation": { "minItems": 1 },
+          "sourceSearchPlan": { "maxItems": 0 },
+          "requiredClaims": { "items": { "properties": { "supportOptions": { "maxItems": 0 } } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "caseType": { "const": "INSUFFICIENT_EVIDENCE" } } },
+      "then": {
+        "properties": {
+          "evidence": { "maxItems": 0 },
+          "coverage": { "properties": { "sourceScope": { "const": "NONE" }, "sourceForms": { "maxItems": 0 } } },
+          "sourceSearchPlan": { "minItems": 1 },
+          "requiredClaims": { "items": { "properties": { "supportOptions": { "maxItems": 0 } } } }
+        }
+      }
+    }
+  ]
+}

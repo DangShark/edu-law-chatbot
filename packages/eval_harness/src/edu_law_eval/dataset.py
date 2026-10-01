@@ -11,6 +11,7 @@ from edu_law_eval.contracts import (
     EvaluationCase,
     EvaluationModel,
     EvaluationSplit,
+    ExpectedRoute,
     ReviewStatus,
 )
 from edu_law_eval.leakage import normalize_question
@@ -107,7 +108,13 @@ def load_reviewed_dataset(
         case.expected_route.value if case.expected_route is not None else "NONE" for case in cases
     )
     behavior_counts = Counter(case.behavior.value for case in cases)
-    if dict(route_counts) != manifest.route_counts:
+    manifest_route_counts = Counter(
+        {
+            (ExpectedRoute(key).value if key != "NONE" else key): count
+            for key, count in manifest.route_counts.items()
+        }
+    )
+    if route_counts != manifest_route_counts:
         raise ValueError("route counts do not match development manifest")
     if dict(behavior_counts) != manifest.behavior_counts:
         raise ValueError("behavior counts do not match development manifest")

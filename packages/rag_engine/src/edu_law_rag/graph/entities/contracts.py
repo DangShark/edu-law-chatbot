@@ -11,6 +11,7 @@ from edu_law_rag.retrieval.contracts import ContractModel
 
 class GraphExtractionProvider(StrEnum):
     FPT_MARKETPLACE = "FPT_MARKETPLACE"
+    DEEPSEEK_API = "DEEPSEEK_API"
 
 
 class ExtractionNode(ContractModel):

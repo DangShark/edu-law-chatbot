@@ -27,9 +27,18 @@ class RetrievalMethod(StrEnum):
 
 class RetrievalRequest(ContractModel):
     question: str = Field(min_length=1)
+    document_ids: tuple[str, ...] = ()
     cohort_code: str | None = Field(default=None, min_length=1)
     admission_year: int | None = Field(default=None, ge=1900, le=2200)
     top_k: int = Field(default=10, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def validate_document_ids(self) -> RetrievalRequest:
+        if any(not item.strip() for item in self.document_ids):
+            raise ValueError("documentIds must not contain empty IDs")
+        if len(self.document_ids) != len(set(self.document_ids)):
+            raise ValueError("documentIds must not contain duplicates")
+        return self
 
 
 class RetrievalTraceStep(ContractModel):
@@ -40,6 +49,7 @@ class RetrievalTraceStep(ContractModel):
 
 
 class Evidence(ContractModel):
+    covered_node_ids: tuple[str, ...] = ()
     node_id: str = Field(min_length=1)
     document_id: str = Field(min_length=1)
     text: str = Field(min_length=1)

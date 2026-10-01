@@ -74,8 +74,8 @@ def _entity(
 
 
 def _write_sources(tmp_path: Path) -> tuple[Path, Path]:
-    tree_path = tmp_path / "data/processed/clean-tree.json"
-    graph_path = tmp_path / "data/processed/clean-graph.json"
+    tree_path = tmp_path / "output/archives/legacy-processed/clean-tree.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph.json"
     tree_path.parent.mkdir(parents=True)
     tree_payload = {
         "schemaVersion": "1.0",

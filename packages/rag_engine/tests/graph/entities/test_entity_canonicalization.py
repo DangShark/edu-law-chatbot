@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 
 import pytest
+from edu_law_eval.legacy_retrieval.hierarchical.retriever import EntityAliasResolver
 from edu_law_rag.graph.entities.canonicalization import (
     EntityRejection,
     EntityResolutionOverrideSet,
@@ -31,7 +32,6 @@ from edu_law_rag.graph.models import (
     SupportingEvidence,
     write_entity_graph,
 )
-from edu_law_rag.retrieval.hierarchical.retriever import EntityAliasResolver
 
 SHA = "0" * 64
 NODE_ID = "node:vnu_qd_3626_2022:attached_regulation:article_1"

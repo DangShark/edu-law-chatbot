@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from enum import StrEnum
 from pathlib import Path
 from typing import Self
@@ -25,7 +26,12 @@ from edu_law_rag.graph.models import (
     relation_layer,
 )
 from edu_law_rag.graph.publication.builder import TreeMappingArtifact
-from edu_law_rag.providers.chat import ChatMessage, JsonChatProvider, ProviderRequestError
+from edu_law_rag.providers.chat import (
+    ChatMessage,
+    JsonChatProvider,
+    ProviderRequestError,
+    ProviderResponseError,
+)
 from edu_law_rag.retrieval.contracts import ContractModel
 
 ISOLATE_AUDIT_PROMPT_VERSION = "isolate-audit-v2-deepseek-json"
@@ -43,8 +49,8 @@ class IsolateAuditConfig(ContractModel):
     repaired_graph_path: Path | None = None
     repaired_mapping_path: Path | None = None
     repair_publication_manifest_path: Path | None = None
-    provider: str = "FPT_MARKETPLACE"
-    model: str = "DeepSeek-V4-Flash"
+    provider: str = "DEEPSEEK_API"
+    model: str = "deepseek-flash"
     prompt_version: str = ISOLATE_AUDIT_PROMPT_VERSION
     batch_size: int = Field(default=12, ge=1, le=24)
     max_context_characters: int = Field(default=350_000, ge=10_000, le=450_000)
@@ -54,8 +60,11 @@ class IsolateAuditConfig(ContractModel):
 
     @model_validator(mode="after")
     def validate_locked_provider_and_paths(self) -> Self:
-        if self.provider != "FPT_MARKETPLACE" or self.model != "DeepSeek-V4-Flash":
-            raise ValueError("isolate audit requires locked FPT DeepSeek-V4-Flash")
+        if (self.provider, self.model) not in {
+            ("DEEPSEEK_API", "deepseek-flash"),
+            ("FPT_MARKETPLACE", "DeepSeek-V4-Flash"),
+        }:
+            raise ValueError("isolate audit provider/model pair is unsupported")
         if self.prompt_version != ISOLATE_AUDIT_PROMPT_VERSION:
             raise ValueError("isolate audit prompt version is not supported")
         paths = (
@@ -373,6 +382,7 @@ class IsolateAuditAssistant:
         for decision in decisions:
             _validate_audit_decision(decision, expected[decision.case_id])
         return IsolateAuditProposalSet(
+            schema_version=manifest.schema_version,
             graph_sha256=manifest.graph_sha256,
             manifest_sha256=manifest_sha256,
             model_name=self.model_name,
@@ -460,8 +470,11 @@ def _load_clean_tree_nodes(path: Path) -> dict[str, IsolateSourceNode]:
 
 
 def _validate_published_inputs(graph: EntityGraph, mapping: TreeMappingArtifact) -> None:
-    if graph.schema_version != "4.0" or mapping.schema_version != "4.0":
-        raise ValueError("isolate audit requires Graph and mapping schema 4.0")
+    if (
+        graph.schema_version != mapping.schema_version
+        or graph.schema_version not in {"4.0", "5.0"}
+    ):
+        raise ValueError("isolate audit requires matching Graph/mapping schema 4.0 or 5.0")
     if graph.clean_tree_sha256 != mapping.clean_tree_sha256:
         raise ValueError("Graph and mapping clean Tree hashes differ")
     if any(entity.review_status is not ReviewStatus.APPROVED for entity in graph.entities):
@@ -656,6 +669,7 @@ def prepare_isolate_audit_manifest(
         for entity_id in sorted(full_isolate_ids | semantic_isolate_ids)
     )
     manifest = IsolateAuditManifest(
+        schema_version=graph.schema_version,
         clean_tree_sha256=clean_tree_hash,
         graph_sha256=_sha256(graph_path),
         mapping_sha256=_sha256(mapping_path),
@@ -677,6 +691,7 @@ def run_isolate_audit_review(
     batch_size: int = 12,
     max_context_characters: int = 350_000,
     limit: int | None = None,
+    max_concurrency: int = 1,
 ) -> IsolateAuditProposalSet:
     if not 1 <= batch_size <= 24:
         raise ValueError("isolate audit batch size must be between 1 and 24")
@@ -684,6 +699,8 @@ def run_isolate_audit_review(
         raise ValueError("isolate audit limit must be positive")
     if not 10_000 <= max_context_characters <= 450_000:
         raise ValueError("isolate audit context limit is outside the safe range")
+    if not 1 <= max_concurrency <= 8:
+        raise ValueError("isolate audit concurrency must be between one and eight")
     for path in (manifest_path, output_path):
         _assert_repository_path(path, repository_root)
     manifest = IsolateAuditManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
@@ -727,7 +744,9 @@ def run_isolate_audit_review(
     if current:
         batches.append(tuple(current))
 
-    def review_batch(cases: tuple[IsolateAuditCase, ...]) -> None:
+    def review_batch(
+        cases: tuple[IsolateAuditCase, ...],
+    ) -> tuple[IsolateAuditDecision, ...]:
         batch_manifest = manifest.model_copy(
             update={
                 "full_isolate_count": sum(IsolateScope.FULL in case.scopes for case in cases),
@@ -743,15 +762,17 @@ def run_isolate_audit_review(
                 batch_manifest,
                 manifest_sha256=manifest_sha256,
             )
-        except (ProviderRequestError, ValueError):
+        except (ProviderRequestError, ProviderResponseError, ValueError):
             if len(cases) == 1:
                 raise
             midpoint = len(cases) // 2
-            review_batch(cases[:midpoint])
-            review_batch(cases[midpoint:])
-            return
-        decisions_by_id.update((decision.case_id, decision) for decision in proposal.decisions)
+            return (*review_batch(cases[:midpoint]), *review_batch(cases[midpoint:]))
+        return proposal.decisions
+
+    def checkpoint_decisions(batch_decisions: tuple[IsolateAuditDecision, ...]) -> None:
+        decisions_by_id.update((decision.case_id, decision) for decision in batch_decisions)
         checkpoint = IsolateAuditProposalSet(
+            schema_version=manifest.schema_version,
             graph_sha256=manifest.graph_sha256,
             manifest_sha256=manifest_sha256,
             model_name=assistant.model_name,
@@ -760,9 +781,16 @@ def run_isolate_audit_review(
         )
         _write_contract(output_path, checkpoint)
 
-    for cases in batches:
-        review_batch(cases)
+    if max_concurrency == 1:
+        for cases in batches:
+            checkpoint_decisions(review_batch(cases))
+    else:
+        with ThreadPoolExecutor(max_workers=max_concurrency) as executor:
+            futures = [executor.submit(review_batch, cases) for cases in batches]
+            for future in as_completed(futures):
+                checkpoint_decisions(future.result())
     return IsolateAuditProposalSet(
+        schema_version=manifest.schema_version,
         graph_sha256=manifest.graph_sha256,
         manifest_sha256=manifest_sha256,
         model_name=assistant.model_name,
@@ -832,6 +860,7 @@ def finalize_isolate_audit(
         )
     )
     final = IsolateAuditFinalSet(
+        schema_version=manifest.schema_version,
         graph_sha256=manifest.graph_sha256,
         mapping_sha256=manifest.mapping_sha256,
         manifest_sha256=_sha256(manifest_path),

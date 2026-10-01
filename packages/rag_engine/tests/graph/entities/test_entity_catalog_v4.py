@@ -60,7 +60,7 @@ def _write_json(path: Path, value: object) -> None:
 def test_identity_source_merges_exact_ids_and_excludes_semantic_rejections(
     tmp_path: Path,
 ) -> None:
-    tree_path = tmp_path / "data/processed/clean-tree.json"
+    tree_path = tmp_path / "output/archives/legacy-processed/clean-tree.json"
     tree_path.parent.mkdir(parents=True)
     tree_path.write_text('{"documents":[]}', encoding="utf-8")
     tree_hash = hashlib.sha256(tree_path.read_bytes()).hexdigest()

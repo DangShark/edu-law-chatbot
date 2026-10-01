@@ -118,7 +118,7 @@ def test_topology_report_and_html_are_deterministic_and_self_contained(
 def test_build_visualization_only_writes_to_approved_artifact_roots(
     tmp_path: Path,
 ) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
     report_path = tmp_path / "data/reports/clean-graph-topology.json"
@@ -137,7 +137,7 @@ def test_build_visualization_only_writes_to_approved_artifact_roots(
 
 
 def test_build_visualization_accepts_published_graph_v2_path(tmp_path: Path) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph-v2.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph-v2.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -154,7 +154,7 @@ def test_build_visualization_accepts_published_graph_v2_path(tmp_path: Path) -> 
 def test_build_visualization_accepts_published_graph_v4_final_path(
     tmp_path: Path,
 ) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph-v4-final.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph-v4-final.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -168,14 +168,44 @@ def test_build_visualization_accepts_published_graph_v4_final_path(
     assert report.node_count == 2
 
 
+def test_build_visualization_accepts_published_graph_v4_2_path(tmp_path: Path) -> None:
+    graph_path = tmp_path / "data/processed/clean-graph-v4-2.json"
+    graph_path.parent.mkdir(parents=True)
+    graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+
+    report = build_graph_visualization(
+        graph_path=graph_path,
+        report_path=tmp_path / "data/reports/clean-graph-v4-2-topology.json",
+        html_path=tmp_path / "data/reports/clean-graph-v4-2-visualization.html",
+        repository_root=tmp_path,
+    )
+
+    assert report.node_count == 2
+
+
+def test_build_visualization_accepts_published_graph_v5_path(tmp_path: Path) -> None:
+    graph_path = tmp_path / "data/processed/clean-graph-v5.json"
+    graph_path.parent.mkdir(parents=True)
+    graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
+
+    report = build_graph_visualization(
+        graph_path=graph_path,
+        report_path=tmp_path / "data/reports/clean-graph-v5-topology.json",
+        html_path=tmp_path / "data/reports/clean-graph-v5-visualization.html",
+        repository_root=tmp_path,
+    )
+
+    assert report.node_count == 2
+
+
 def test_build_visualization_v3_adds_grounding_and_redirect_layers(
     tmp_path: Path,
 ) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph-v3.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph-v3.json"
     graph_path.parent.mkdir(parents=True)
     graph = load_entity_graph(FIXTURE).model_copy(update={"schema_version": "3.0"})
     graph_path.write_text(graph.model_dump_json(by_alias=True), encoding="utf-8")
-    tree_path = tmp_path / "data/processed/clean-tree.json"
+    tree_path = tmp_path / "output/archives/legacy-processed/clean-tree.json"
     tree_path.write_text(
         json.dumps(
             {
@@ -203,7 +233,7 @@ def test_build_visualization_v3_adds_grounding_and_redirect_layers(
         ),
         encoding="utf-8",
     )
-    mapping_path = tmp_path / "data/processed/entity-tree-mapping-v3.json"
+    mapping_path = tmp_path / "output/archives/legacy-processed/entity-tree-mapping-v3.json"
     mapping_path.write_text(
         TreeMappingArtifact(
             schema_version="3.0",
@@ -273,7 +303,7 @@ def test_build_visualization_v3_adds_grounding_and_redirect_layers(
 
 
 def test_build_visualization_rejects_output_outside_repository(tmp_path: Path) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
 

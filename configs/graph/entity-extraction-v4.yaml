@@ -5,8 +5,8 @@ batchPath: data/graph_extraction/entity-contexts-v4.jsonl
 manifestPath: data/graph_extraction/entity-contexts-v4.manifest.json
 smokeReportPath: data/graph_extraction/entity-smoke-v4.json
 smokeContextIds: []
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: entity-extraction-v4-closed-coverage-deepseek-json
 maxTargetsPerContext: 12
 maxContextCharacters: 50000

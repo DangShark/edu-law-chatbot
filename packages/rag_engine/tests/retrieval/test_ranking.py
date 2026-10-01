@@ -69,10 +69,11 @@ def test_weighted_rrf_can_prioritize_the_stronger_lexical_signal() -> None:
 
 def test_content_loader_uses_only_published_legal_nodes() -> None:
     articles = load_content_units(
-        REPO_ROOT / "data/processed/clean-tree.json", ContentStrategy.ARTICLE_ONLY
+        REPO_ROOT / "output/archives/legacy-processed/clean-tree.json", ContentStrategy.ARTICLE_ONLY
     )
     legal_content = load_content_units(
-        REPO_ROOT / "data/processed/clean-tree.json", ContentStrategy.LEGAL_CONTENT
+        REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
+        ContentStrategy.LEGAL_CONTENT,
     )
 
     assert len(articles) == 164

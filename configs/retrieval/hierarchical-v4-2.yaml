@@ -1,0 +1,17 @@
+schemaVersion: "2.0"
+cleanTreePath: data/processed/clean-tree-v1-1.json
+graphPath: data/processed/clean-graph-v4-2.json
+mappingPath: data/processed/entity-tree-mapping-v4-2.json
+entityRedirectsPath: data/graph_extraction/entity-redirects-v4-1.json
+traversalConfigPath: configs/graph/traversal-v4-2.yaml
+treeExpansionConfigPath: configs/retrieval/tree-expansion-v4-2.yaml
+standardConfigPath: configs/retrieval/standard-v1-2.yaml
+treeOperators: [PARENT, CHILDREN, SIBLINGS, REFERENCED_NODES]
+entitySeedLimit: 8
+treeSourceLimit: 20
+standardCandidateLimit: 10
+finalCandidateLimit: 20
+standardWeight: 1.0
+graphWeight: 2.0
+treeWeight: 0.5
+tokenOverlapWeight: 0.15

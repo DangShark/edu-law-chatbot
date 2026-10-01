@@ -12,8 +12,8 @@ smokeContextIds:
   - relation-repair:d1a1fe94bfbc136e
   - relation-repair:2432f99f69b7f986
   - relation-repair:1aa4ce62ca644609
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: relation-extraction-v10-coverage-deepseek-json
 maxContextCharacters: 450000
 maxOutputTokens: 65536

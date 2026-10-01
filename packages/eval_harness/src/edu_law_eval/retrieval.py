@@ -6,15 +6,18 @@ import time
 from pathlib import Path
 
 from edu_law_rag.retrieval.contracts import RetrievalRequest, Retriever
-from edu_law_rag.retrieval.standard.embeddings import FastEmbedDenseEncoder, FastEmbedSparseEncoder
-from edu_law_rag.retrieval.standard.index import load_index_config
-from edu_law_rag.retrieval.standard.retriever import StandardRetriever
+from edu_law_rag.retrieval.standard.index import (
+    create_dense_encoder,
+    create_sparse_encoder,
+    load_index_config,
+)
 from pydantic import Field
 from qdrant_client import QdrantClient
 
 from edu_law_eval.contracts import Behavior, EvaluationModel
 from edu_law_eval.dataset import load_reviewed_dataset
-from edu_law_eval.pilot import evidence_recall_at_k
+from edu_law_eval.legacy_retrieval.standard import StandardRetriever
+from edu_law_eval.pilot import evidence_recall_at_k, evidence_reciprocal_rank
 
 
 class DirectRetrievalCaseResult(EvaluationModel):
@@ -42,13 +45,6 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _reciprocal_rank(retrieved: tuple[str, ...], required: tuple[str, ...]) -> float:
-    for rank, node_id in enumerate(retrieved, 1):
-        if any(node_id == target or node_id.startswith(target + ":") for target in required):
-            return 1 / rank
-    return 0.0
-
-
 async def evaluate_direct_retrieval(
     *,
     retriever: Retriever,
@@ -70,6 +66,7 @@ async def evaluate_direct_retrieval(
         evidence = await retriever.retrieve(RetrievalRequest(question=case.question, top_k=top_k))
         latency_ms = (time.perf_counter() - started) * 1000
         retrieved = tuple(item.node_id for item in evidence)
+        coverage = {item.node_id: item.covered_node_ids for item in evidence}
         results.append(
             DirectRetrievalCaseResult(
                 case_id=case.case_id,
@@ -78,8 +75,13 @@ async def evaluate_direct_retrieval(
                     retrieved_node_ids=retrieved,
                     required_node_ids=case.required_evidence_node_ids,
                     k=top_k,
+                    coverage_by_node=coverage,
                 ),
-                reciprocal_rank=_reciprocal_rank(retrieved, case.required_evidence_node_ids),
+                reciprocal_rank=evidence_reciprocal_rank(
+                    retrieved,
+                    (*case.required_evidence_node_ids, *case.acceptable_evidence_node_ids),
+                    coverage,
+                ),
                 latency_ms=latency_ms,
             )
         )
@@ -113,12 +115,8 @@ async def run_local_standard_evaluation(
         retriever = StandardRetriever(
             client=client,
             collection_name=config.collection_name,
-            dense_encoder=FastEmbedDenseEncoder(
-                config.dense_model, cache_dir=resolve(config.model_cache_path)
-            ),
-            sparse_encoder=FastEmbedSparseEncoder(
-                config.sparse_model, cache_dir=resolve(config.model_cache_path)
-            ),
+            dense_encoder=create_dense_encoder(config, resolve),
+            sparse_encoder=create_sparse_encoder(config, resolve),
             candidate_limit=config.candidate_limit,
             dense_weight=config.dense_rrf_weight,
             lexical_weight=config.lexical_rrf_weight,

@@ -42,8 +42,8 @@ class EntityDispositionReviewConfig(ContractModel):
     proposal_output_path: Path
     review_overrides_path: Path | None = None
     final_review_path: Path
-    provider: str = "FPT_MARKETPLACE"
-    model: str = "DeepSeek-V4-Flash"
+    provider: str = "DEEPSEEK_API"
+    model: str = "deepseek-flash"
     prompt_version: str = ENTITY_DISPOSITION_REVIEW_PROMPT_VERSION
     batch_size: int = Field(default=4, ge=1, le=20)
     max_output_tokens: int = Field(default=32_768, ge=1_024, le=200_000)
@@ -52,8 +52,11 @@ class EntityDispositionReviewConfig(ContractModel):
 
     @model_validator(mode="after")
     def validate_locked_provider_and_paths(self) -> Self:
-        if self.provider != "FPT_MARKETPLACE" or self.model != "DeepSeek-V4-Flash":
-            raise ValueError("disposition review requires locked FPT DeepSeek-V4-Flash")
+        if (self.provider, self.model) not in {
+            ("DEEPSEEK_API", "deepseek-flash"),
+            ("FPT_MARKETPLACE", "DeepSeek-V4-Flash"),
+        }:
+            raise ValueError("disposition review provider/model pair is unsupported")
         if self.prompt_version != ENTITY_DISPOSITION_REVIEW_PROMPT_VERSION:
             raise ValueError("disposition review prompt version is not supported")
         paths = (

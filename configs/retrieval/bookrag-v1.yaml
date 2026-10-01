@@ -1,0 +1,3 @@
+bundlePath: data/indexes/bookrag-aiteamvn-2048-v1
+maxSequenceLength: 2048
+contextBytes: 36000

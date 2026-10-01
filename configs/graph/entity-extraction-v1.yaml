@@ -9,6 +9,6 @@ smokeContextIds:
   - context:vnu_qd_3079_2010
   - context:vnu_qd_5115_2014
   - context:vnu_qd_3626_2022
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: entity-extraction-v3-deepseek-json

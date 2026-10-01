@@ -7,7 +7,7 @@ from edu_law_rag.retrieval.sources import SourceResolver
 REPO_ROOT = next(
     parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
 )
-CLEAN_TREE = REPO_ROOT / "data/processed/clean-tree.json"
+CLEAN_TREE = REPO_ROOT / "output/archives/legacy-processed/clean-tree.json"
 
 
 def test_source_resolver_opens_locked_canonical_sources_for_all_documents() -> None:

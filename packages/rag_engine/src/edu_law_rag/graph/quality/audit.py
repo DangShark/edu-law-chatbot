@@ -22,8 +22,10 @@ from edu_law_rag.graph.models import (
     relation_layer,
 )
 from edu_law_rag.graph.publication.builder import GraphBuildManifest, TreeMappingArtifact
+from edu_law_rag.graph.publication.gradient_publish import GradientV5PublicationManifest
 from edu_law_rag.graph.publication.isolate_repair import IsolateRepairPublicationManifest
 from edu_law_rag.graph.publication.ownership_repair import OwnershipRepairPublicationManifest
+from edu_law_rag.graph.publication.review_patch import ReviewPatchManifest
 from edu_law_rag.graph.publication.selective_cleanup import SelectiveIsolateCleanupManifest
 from edu_law_rag.retrieval.contracts import ContractModel
 
@@ -32,6 +34,8 @@ QualityPublicationManifest = (
     | IsolateRepairPublicationManifest
     | OwnershipRepairPublicationManifest
     | SelectiveIsolateCleanupManifest
+    | ReviewPatchManifest
+    | GradientV5PublicationManifest
 )
 
 
@@ -480,42 +484,55 @@ def _assert_processed_artifact_paths(
     output_path: Path,
 ) -> None:
     processed_root = repository_root / "data/processed"
+    legacy_root = repository_root / "output/archives/legacy-processed"
     expected_sources = {
         (
-            processed_root / "clean-tree.json",
-            processed_root / "clean-graph.json",
-            processed_root / "entity-tree-mapping.json",
-            processed_root / "clean-graph.manifest.json",
+            processed_root / "clean-tree-v1-1.json",
+            processed_root / "clean-graph-v4-2.json",
+            processed_root / "entity-tree-mapping-v4-2.json",
+            processed_root / "review-correction-v4-2.manifest.json",
         ),
         (
-            processed_root / "clean-tree.json",
-            processed_root / "clean-graph-v2.json",
-            processed_root / "entity-tree-mapping-v2.json",
-            processed_root / "clean-graph-v2.manifest.json",
+            legacy_root / "clean-tree.json",
+            legacy_root / "clean-graph.json",
+            legacy_root / "entity-tree-mapping.json",
+            legacy_root / "clean-graph.manifest.json",
         ),
         (
-            processed_root / "clean-tree.json",
-            processed_root / "clean-graph-v3.json",
-            processed_root / "entity-tree-mapping-v3.json",
-            processed_root / "clean-graph-v3.manifest.json",
+            legacy_root / "clean-tree.json",
+            legacy_root / "clean-graph-v2.json",
+            legacy_root / "entity-tree-mapping-v2.json",
+            legacy_root / "clean-graph-v2.manifest.json",
         ),
         (
-            processed_root / "clean-tree.json",
-            processed_root / "clean-graph-v4-repaired.json",
-            processed_root / "entity-tree-mapping-v4-repaired.json",
-            processed_root / "isolate-repair-v4.manifest.json",
+            legacy_root / "clean-tree.json",
+            legacy_root / "clean-graph-v3.json",
+            legacy_root / "entity-tree-mapping-v3.json",
+            legacy_root / "clean-graph-v3.manifest.json",
         ),
         (
-            processed_root / "clean-tree.json",
-            processed_root / "clean-graph-v4-final.json",
-            processed_root / "entity-tree-mapping-v4-final.json",
-            processed_root / "clean-graph-v4-final.manifest.json",
+            legacy_root / "clean-tree.json",
+            legacy_root / "clean-graph-v4-repaired.json",
+            legacy_root / "entity-tree-mapping-v4-repaired.json",
+            legacy_root / "isolate-repair-v4.manifest.json",
         ),
         (
-            processed_root / "clean-tree.json",
-            processed_root / "clean-graph-v4-1.json",
-            processed_root / "entity-tree-mapping-v4-1.json",
-            processed_root / "selective-isolate-cleanup-v4-1.manifest.json",
+            legacy_root / "clean-tree.json",
+            legacy_root / "clean-graph-v4-final.json",
+            legacy_root / "entity-tree-mapping-v4-final.json",
+            legacy_root / "clean-graph-v4-final.manifest.json",
+        ),
+        (
+            legacy_root / "clean-tree.json",
+            legacy_root / "clean-graph-v4-1.json",
+            legacy_root / "entity-tree-mapping-v4-1.json",
+            legacy_root / "selective-isolate-cleanup-v4-1.manifest.json",
+        ),
+        (
+            processed_root / "clean-tree-v1-1.json",
+            processed_root / "clean-graph-v5.json",
+            processed_root / "entity-tree-mapping-v5.json",
+            processed_root / "graph-build-v5.manifest.json",
         ),
     }
     actual_sources = (
@@ -527,7 +544,7 @@ def _assert_processed_artifact_paths(
     if actual_sources not in expected_sources:
         raise ValueError(
             "quality audit requires a complete published v1, v2, v3, repaired v4, "
-            "final v4, or selective v4.1 set"
+            "final v4, selective v4.1, or final v5 set"
         )
     reports_root = repository_root / "data/reports"
     temporary_root = repository_root / "tmp"
@@ -586,12 +603,12 @@ def _analyze_artifact_integrity(
     )
     expected_entity_count = (
         manifest.approved_entity_count
-        if isinstance(manifest, GraphBuildManifest)
+        if isinstance(manifest, (GraphBuildManifest, GradientV5PublicationManifest))
         else manifest.entity_count
     )
     expected_relation_count = (
         manifest.approved_relation_count
-        if isinstance(manifest, GraphBuildManifest)
+        if isinstance(manifest, (GraphBuildManifest, GradientV5PublicationManifest))
         else manifest.relation_count
     )
     count_mismatches = tuple(
@@ -666,7 +683,11 @@ def build_processed_artifact_quality_report(
     manifest_payload = manifest_path.read_text(encoding="utf-8")
     manifest_object = _load_json_object(manifest_path)
     manifest: QualityPublicationManifest
-    if "cleanupPlanSha256" in manifest_object:
+    if "reviewPatchSha256" in manifest_object:
+        manifest = ReviewPatchManifest.model_validate_json(manifest_payload)
+    elif "ownershipClosureManifestSha256" in manifest_object:
+        manifest = GradientV5PublicationManifest.model_validate_json(manifest_payload)
+    elif "cleanupPlanSha256" in manifest_object:
         manifest = SelectiveIsolateCleanupManifest.model_validate_json(manifest_payload)
     elif "ownershipCandidatesSha256" in manifest_object:
         manifest = OwnershipRepairPublicationManifest.model_validate_json(manifest_payload)

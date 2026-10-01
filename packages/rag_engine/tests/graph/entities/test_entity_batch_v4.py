@@ -19,7 +19,9 @@ def test_prepare_v4_batch_is_deterministic_and_reports_target_coverage(
         yaml.safe_dump(
             {
                 "schemaVersion": "4.0",
-                "cleanTreePath": str(REPO_ROOT / "data/processed/clean-tree.json"),
+                "cleanTreePath": str(
+                    REPO_ROOT / "output/archives/legacy-processed/clean-tree.json"
+                ),
                 "canonicalEntitySetPath": str(
                     REPO_ROOT / "data/graph_extraction/canonical-entities-v2.json"
                 ),

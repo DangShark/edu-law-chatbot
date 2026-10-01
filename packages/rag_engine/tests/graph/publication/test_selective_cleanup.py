@@ -18,8 +18,8 @@ def _sha256(path: Path) -> str:
 def test_publish_selective_cleanup_covers_all_seven_full_isolates(
     tmp_path: Path,
 ) -> None:
-    graph_path = REPO_ROOT / "data/processed/clean-graph-v4-final.json"
-    mapping_path = REPO_ROOT / "data/processed/entity-tree-mapping-v4-final.json"
+    graph_path = REPO_ROOT / "output/archives/legacy-processed/clean-graph-v4-final.json"
+    mapping_path = REPO_ROOT / "output/archives/legacy-processed/entity-tree-mapping-v4-final.json"
     redirects_path = REPO_ROOT / "data/graph_extraction/entity-redirects-v4.json"
     candidates_path = (
         REPO_ROOT / "data/graph_extraction/relation-selective-cleanup-candidates-v4-1.json"

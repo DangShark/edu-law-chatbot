@@ -17,7 +17,7 @@ REPO_ROOT = next(
 
 def test_v2_relation_contexts_use_only_canonical_entities() -> None:
     contexts = load_relation_extraction_contexts_v2(
-        clean_tree_path=REPO_ROOT / "data/processed/clean-tree.json",
+        clean_tree_path=REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
         canonical_entity_set_path=(REPO_ROOT / "data/graph_extraction/canonical-entities-v2.json"),
         max_context_characters=450_000,
     )
@@ -42,7 +42,7 @@ def test_prepare_v2_relation_batch_is_deterministic_and_canonical(
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v2.json"),
                 "batchPath": str(batch_path),
                 "manifestPath": str(manifest_path),
@@ -78,7 +78,7 @@ def test_prepare_relation_v4_batch_uses_the_adjudicated_canonical_catalog(
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v4.json"),
                 "batchPath": str(batch_path),
                 "manifestPath": str(manifest_path),
@@ -110,7 +110,7 @@ def test_prepare_relation_v4_batch_uses_the_adjudicated_canonical_catalog(
     assert batch_path.is_file()
 
     contexts = load_relation_extraction_contexts_v2(
-        clean_tree_path=REPO_ROOT / "data/processed/clean-tree.json",
+        clean_tree_path=REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
         canonical_entity_set_path=(REPO_ROOT / "data/graph_extraction/canonical-entities-v4.json"),
         max_context_characters=450_000,
         max_local_entities_per_context=15,
@@ -182,7 +182,7 @@ def test_prepare_relation_v4_batch_uses_the_adjudicated_canonical_catalog(
     unpartitioned_article_5 = next(
         context
         for context in load_relation_extraction_contexts_v2(
-            clean_tree_path=REPO_ROOT / "data/processed/clean-tree.json",
+            clean_tree_path=REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
             canonical_entity_set_path=(
                 REPO_ROOT / "data/graph_extraction/canonical-entities-v4.json"
             ),
@@ -206,9 +206,9 @@ def test_prepare_v2_relation_repair_batch_has_explicit_target_coverage(
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v2.json"),
-                "sourceGraphPath": "data/processed/clean-graph-v2.json",
+                "sourceGraphPath": "output/archives/legacy-processed/clean-graph-v2.json",
                 "sourceContextBatchPath": ("data/graph_extraction/relation-contexts-v6.jsonl"),
                 "batchPath": str(batch_path),
                 "manifestPath": str(manifest_path),
@@ -231,7 +231,7 @@ def test_prepare_v2_relation_repair_batch_has_explicit_target_coverage(
     assert (
         manifest.source_graph_sha256
         == hashlib.sha256(
-            (REPO_ROOT / "data/processed/clean-graph-v2.json").read_bytes()
+            (REPO_ROOT / "output/archives/legacy-processed/clean-graph-v2.json").read_bytes()
         ).hexdigest()
     )
     assert (
@@ -253,9 +253,11 @@ def test_prepare_v4_ownership_repair_targets_only_unmapped_provisions(
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v4.json"),
-                "sourceGraphPath": ("data/processed/clean-graph-v4-repaired.json"),
+                "sourceGraphPath": (
+                    "output/archives/legacy-processed/clean-graph-v4-repaired.json"
+                ),
                 "sourceContextBatchPath": ("data/graph_extraction/relation-contexts-v4.jsonl"),
                 "repairTargetMode": "MISSING_PROVISION_OWNERSHIP",
                 "batchPath": str(batch_path),
@@ -298,8 +300,8 @@ def test_prepare_selective_relation_repair_uses_exact_cross_node_cases(
     manifest_path = tmp_path / "relation-selective-v4-1.manifest.json"
     cases_path = tmp_path / "relation-selective-cases-v4-1.json"
     config_path = tmp_path / "relation-selective-v4-1.yaml"
-    clean_tree_path = REPO_ROOT / "data/processed/clean-tree.json"
-    graph_path = REPO_ROOT / "data/processed/clean-graph-v4-final.json"
+    clean_tree_path = REPO_ROOT / "output/archives/legacy-processed/clean-tree.json"
+    graph_path = REPO_ROOT / "output/archives/legacy-processed/clean-graph-v4-final.json"
     cases_path.write_text(
         json.dumps(
             {
@@ -334,9 +336,9 @@ def test_prepare_selective_relation_repair_uses_exact_cross_node_cases(
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v4.json"),
-                "sourceGraphPath": "data/processed/clean-graph-v4-final.json",
+                "sourceGraphPath": "output/archives/legacy-processed/clean-graph-v4-final.json",
                 "selectiveRepairCasesPath": str(cases_path),
                 "repairTargetMode": "SELECTIVE_CASES",
                 "batchPath": str(batch_path),
@@ -403,9 +405,9 @@ def test_selective_relation_repair_rejects_hash_drift(tmp_path: Path) -> None:
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v4.json"),
-                "sourceGraphPath": "data/processed/clean-graph-v4-final.json",
+                "sourceGraphPath": "output/archives/legacy-processed/clean-graph-v4-final.json",
                 "selectiveRepairCasesPath": str(cases_path),
                 "repairTargetMode": "SELECTIVE_CASES",
                 "batchPath": str(tmp_path / "batch.jsonl"),

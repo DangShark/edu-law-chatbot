@@ -1,7 +1,7 @@
 from edu_law_eval.pilot import PilotVariantResult, evidence_recall_at_k, select_variant
 
 
-def test_evidence_recall_counts_descendant_nodes_as_article_hits() -> None:
+def test_evidence_recall_does_not_treat_one_child_as_the_whole_article() -> None:
     recall = evidence_recall_at_k(
         retrieved_node_ids=(
             "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_1",
@@ -11,7 +11,33 @@ def test_evidence_recall_counts_descendant_nodes_as_article_hits() -> None:
         k=2,
     )
 
-    assert recall == 1.0
+    assert recall == 0.0
+
+
+def test_evidence_recall_counts_only_explicit_aggregate_coverage() -> None:
+    assert (
+        evidence_recall_at_k(
+            retrieved_node_ids=("article",),
+            required_node_ids=("clause2", "clause3"),
+            k=1,
+            coverage_by_node={"article": ("article", "clause2")},
+        )
+        == 0.5
+    )
+
+
+def test_reciprocal_rank_uses_acceptable_evidence_without_inflating_recall() -> None:
+    from edu_law_eval.pilot import evidence_reciprocal_rank
+
+    assert evidence_reciprocal_rank(("other", "alternative"), ("required", "alternative")) == 0.5
+    assert (
+        evidence_recall_at_k(
+            retrieved_node_ids=("alternative",),
+            required_node_ids=("required",),
+            k=1,
+        )
+        == 0
+    )
 
 
 def test_pilot_selects_quality_before_latency_and_complexity() -> None:

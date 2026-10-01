@@ -10,8 +10,8 @@ graphOutputPath: data/processed/clean-graph.json
 mappingOutputPath: data/processed/entity-tree-mapping.json
 unresolvedOutputPath: data/reports/graph-unresolved.json
 buildManifestOutputPath: data/processed/clean-graph.manifest.json
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: graph-review-v1-deepseek-json
 batchSize: 20
 relationBatchSize: 15

@@ -387,7 +387,7 @@ def _write_json(path: Path, payload: object) -> str:
 
 
 def _write_processed_fixture(repository_root: Path) -> tuple[Path, Path, Path, Path]:
-    processed = repository_root / "data/processed"
+    processed = repository_root / "output/archives/legacy-processed"
     tree_path = processed / "clean-tree.json"
     graph_path = processed / "clean-graph.json"
     mapping_path = processed / "entity-tree-mapping.json"

@@ -31,9 +31,16 @@ class Behavior(StrEnum):
 
 
 class ExpectedRoute(StrEnum):
-    STANDARD_RAG = "STANDARD_RAG"
+    HYBRID_RAG = "HYBRID_RAG"
+    STANDARD_RAG = "HYBRID_RAG"  # Deprecated source-level alias.
     HIERARCHICAL_RAG = "HIERARCHICAL_RAG"
     GENERAL_LLM = "GENERAL_LLM"
+
+    @classmethod
+    def _missing_(cls, value: object) -> ExpectedRoute | None:
+        if value == "STANDARD_RAG":
+            return cls.HYBRID_RAG
+        return None
 
 
 class ReviewStatus(StrEnum):
@@ -72,7 +79,7 @@ class EvaluationCase(EvaluationModel):
             raise ValueError("evidence node IDs must not contain duplicates")
         if self.behavior is Behavior.GROUNDED_ANSWER:
             if self.expected_route not in {
-                ExpectedRoute.STANDARD_RAG,
+                ExpectedRoute.HYBRID_RAG,
                 ExpectedRoute.HIERARCHICAL_RAG,
             }:
                 raise ValueError("grounded answers require a RAG route")

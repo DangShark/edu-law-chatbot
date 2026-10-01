@@ -1,14 +1,14 @@
 from pathlib import Path
 
 import pytest
-from edu_law_rag.graph.models import EntityParticipationStatus, RelationType, load_entity_graph
-from edu_law_rag.retrieval.hierarchical.graph_traversal import (
+from edu_law_eval.legacy_retrieval.hierarchical.graph_traversal import (
     GraphTraversalConfig,
     GraphTraverser,
     TraversalDirection,
     load_graph_traversal_config,
     load_graph_traverser,
 )
+from edu_law_rag.graph.models import EntityParticipationStatus, RelationType, load_entity_graph
 from pydantic import ValidationError
 
 FIXTURE = next(
@@ -20,7 +20,7 @@ FIXTURE = next(
 
 def _config(*, max_hops: int = 2, max_nodes: int = 20) -> GraphTraversalConfig:
     return GraphTraversalConfig(
-        graph_path=Path("data/processed/clean-graph.json"),
+        graph_path=Path("output/archives/legacy-processed/clean-graph.json"),
         allowed_relations=(RelationType.REFERS_TO,),
         direction=TraversalDirection.OUTGOING,
         max_hops=max_hops,
@@ -64,7 +64,7 @@ def test_traversal_skips_rejected_edges_entities_and_disallowed_relations() -> N
 def test_traversal_caps_fan_out_deterministically() -> None:
     graph = load_entity_graph(FIXTURE)
     config = GraphTraversalConfig(
-        graph_path=Path("data/processed/clean-graph.json"),
+        graph_path=Path("output/archives/legacy-processed/clean-graph.json"),
         allowed_relations=(RelationType.REFERS_TO, RelationType.MAPPED_TO),
         direction=TraversalDirection.OUTGOING,
         max_hops=1,
@@ -143,7 +143,7 @@ def test_traversal_config_enforces_spec_hard_limits_and_unique_allowlist() -> No
         _config(max_nodes=21)
     with pytest.raises(ValidationError, match="must not contain duplicates"):
         GraphTraversalConfig(
-            graph_path=Path("data/processed/clean-graph.json"),
+            graph_path=Path("output/archives/legacy-processed/clean-graph.json"),
             allowed_relations=(RelationType.REFERS_TO, RelationType.REFERS_TO),
             direction=TraversalDirection.OUTGOING,
             max_hops=1,
@@ -157,7 +157,7 @@ def test_graph_traversal_config_loads_camel_case_yaml(tmp_path: Path) -> None:
         "\n".join(
             (
                 'schemaVersion: "1.0"',
-                "graphPath: data/processed/clean-graph.json",
+                "graphPath: output/archives/legacy-processed/clean-graph.json",
                 "allowedRelations: [MAPPED_TO, DEFINED_IN, REFERS_TO]",
                 "direction: BOTH",
                 "maxHops: 1",
@@ -185,7 +185,7 @@ def test_graph_traversal_v2_uses_only_semantic_relation_allowlist() -> None:
 
     config = GraphTraversalConfig(
         schema_version="2.0",
-        graph_path=Path("data/processed/clean-graph-v4.json"),
+        graph_path=Path("output/archives/legacy-processed/clean-graph-v4.json"),
         allowed_relations=semantic_relations,
         direction=TraversalDirection.BOTH,
         max_hops=1,
@@ -196,7 +196,7 @@ def test_graph_traversal_v2_uses_only_semantic_relation_allowlist() -> None:
     with pytest.raises(ValidationError, match="semantic relation allowlist"):
         GraphTraversalConfig(
             schema_version="2.0",
-            graph_path=Path("data/processed/clean-graph-v4.json"),
+            graph_path=Path("output/archives/legacy-processed/clean-graph-v4.json"),
             allowed_relations=(RelationType.MAPPED_TO, *semantic_relations),
             direction=TraversalDirection.BOTH,
             max_hops=1,
@@ -205,7 +205,7 @@ def test_graph_traversal_v2_uses_only_semantic_relation_allowlist() -> None:
 
 
 def test_graph_traverser_loader_resolves_only_repository_graph(tmp_path: Path) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_bytes(FIXTURE.read_bytes())
     config_path = tmp_path / "configs/graph/traversal.yaml"
@@ -213,7 +213,7 @@ def test_graph_traverser_loader_resolves_only_repository_graph(tmp_path: Path) -
     config_path.write_text(
         "\n".join(
             (
-                "graphPath: data/processed/clean-graph.json",
+                "graphPath: output/archives/legacy-processed/clean-graph.json",
                 "allowedRelations: [REFERS_TO]",
                 "direction: OUTGOING",
                 "maxHops: 1",

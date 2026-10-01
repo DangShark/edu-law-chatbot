@@ -19,23 +19,28 @@ from edu_law_rag.retrieval.contracts import (
     RetrievalTraceStep,
     Retriever,
 )
-from edu_law_rag.retrieval.hierarchical.graph_traversal import GraphTraverser
-from edu_law_rag.retrieval.hierarchical.retriever import (
-    HierarchicalRetriever,
-    load_hierarchical_config,
-    load_hierarchical_retriever,
-)
-from edu_law_rag.retrieval.hierarchical.tree_expansion import TreeExpander
+from edu_law_rag.retrieval.legacy_paths import resolve_legacy_artifact
 from edu_law_rag.retrieval.ranking import reciprocal_rank_fusion, token_overlap_rerank
-from edu_law_rag.retrieval.standard.embeddings import FastEmbedDenseEncoder, FastEmbedSparseEncoder
-from edu_law_rag.retrieval.standard.index import load_index_config
-from edu_law_rag.retrieval.standard.retriever import StandardRetriever
+from edu_law_rag.retrieval.standard.embeddings import SentenceTransformerDenseEncoder
+from edu_law_rag.retrieval.standard.index import (
+    create_dense_encoder,
+    create_sparse_encoder,
+    load_index_config,
+)
 from pydantic import Field, model_validator
 from qdrant_client import QdrantClient
 
 from edu_law_eval.contracts import Behavior, EvaluationModel, EvaluationSplit
 from edu_law_eval.dataset import load_reviewed_dataset
-from edu_law_eval.pilot import evidence_recall_at_k
+from edu_law_eval.legacy_retrieval.hierarchical.graph_traversal import GraphTraverser
+from edu_law_eval.legacy_retrieval.hierarchical.retriever import (
+    HierarchicalRetriever,
+    load_hierarchical_config,
+    load_hierarchical_retriever,
+)
+from edu_law_eval.legacy_retrieval.hierarchical.tree_expansion import TreeExpander
+from edu_law_eval.legacy_retrieval.standard import StandardRetriever
+from edu_law_eval.pilot import evidence_recall_at_k, evidence_reciprocal_rank
 
 
 class PilotErrorCategory(StrEnum):
@@ -47,6 +52,7 @@ class PilotErrorCategory(StrEnum):
 
 
 class EvidenceTraceRecord(EvaluationModel):
+    covered_node_ids: tuple[str, ...] = ()
     node_id: str = Field(min_length=1)
     document_id: str = Field(min_length=1)
     hierarchy_path: tuple[str, ...] = Field(min_length=1)
@@ -145,7 +151,7 @@ def _implementation_sha256() -> str:
     digest = hashlib.sha256()
     implementations = (
         Evidence,
-        FastEmbedDenseEncoder,
+        SentenceTransformerDenseEncoder,
         GraphTraverser,
         TreeExpander,
         HierarchicalRetriever,
@@ -170,16 +176,10 @@ def _implementation_sha256() -> str:
     return digest.hexdigest()
 
 
-def _reciprocal_rank(retrieved: tuple[str, ...], required: tuple[str, ...]) -> float:
-    for rank, node_id in enumerate(retrieved, 1):
-        if any(node_id == target or node_id.startswith(target + ":") for target in required):
-            return 1 / rank
-    return 0.0
-
-
 def _snapshot(evidence: tuple[Evidence, ...]) -> tuple[EvidenceTraceRecord, ...]:
     return tuple(
         EvidenceTraceRecord(
+            covered_node_ids=item.covered_node_ids,
             node_id=item.node_id,
             document_id=item.document_id,
             hierarchy_path=item.hierarchy_path,
@@ -332,6 +332,11 @@ async def evaluate_paired_retrieval(
         if any(not item.trace for item in hierarchical_evidence):
             raise ValueError("every hierarchical evidence item requires a trace")
         standard_ids = tuple(item.node_id for item in standard_evidence)
+        standard_coverage = {item.node_id: item.covered_node_ids for item in standard_evidence}
+        hierarchical_coverage = {
+            item.node_id: item.covered_node_ids for item in hierarchical_evidence
+        }
+        relevant_ids = (*case.required_evidence_node_ids, *case.acceptable_evidence_node_ids)
         hierarchical_ids = tuple(item.node_id for item in hierarchical_evidence)
         hierarchical_relevance_ids = tuple(
             item.node_id
@@ -344,11 +349,13 @@ async def evaluate_paired_retrieval(
             retrieved_node_ids=standard_ids,
             required_node_ids=case.required_evidence_node_ids,
             k=top_k,
+            coverage_by_node=standard_coverage,
         )
         hierarchical_recall = evidence_recall_at_k(
             retrieved_node_ids=hierarchical_ids,
             required_node_ids=case.required_evidence_node_ids,
             k=top_k,
+            coverage_by_node=hierarchical_coverage,
         )
         results.append(
             PairedRetrievalCaseResult(
@@ -359,14 +366,14 @@ async def evaluate_paired_retrieval(
                 hierarchical_evidence=_snapshot(hierarchical_evidence),
                 standard_recall_at_k=standard_recall,
                 hierarchical_recall_at_k=hierarchical_recall,
-                standard_reciprocal_rank=_reciprocal_rank(
-                    standard_ids, case.required_evidence_node_ids
+                standard_reciprocal_rank=evidence_reciprocal_rank(
+                    standard_ids, relevant_ids, standard_coverage
                 ),
-                hierarchical_reciprocal_rank=_reciprocal_rank(
-                    hierarchical_relevance_ids, case.required_evidence_node_ids
+                hierarchical_reciprocal_rank=evidence_reciprocal_rank(
+                    hierarchical_relevance_ids, relevant_ids, hierarchical_coverage
                 ),
-                hierarchical_context_reciprocal_rank=_reciprocal_rank(
-                    hierarchical_ids, case.required_evidence_node_ids
+                hierarchical_context_reciprocal_rank=evidence_reciprocal_rank(
+                    hierarchical_ids, relevant_ids, hierarchical_coverage
                 ),
                 standard_latency_ms=standard_latency,
                 hierarchical_latency_ms=hierarchical_latency,
@@ -473,21 +480,34 @@ async def run_local_hierarchical_pilot(
     hierarchical_config = load_hierarchical_config(hierarchical_config_path)
 
     def resolve(path: Path) -> Path:
-        return path if path.is_absolute() else repository_root / path
+        candidate = (path if path.is_absolute() else repository_root / path).resolve()
+        return resolve_legacy_artifact(repository_root, candidate)
+
+    bindings = (
+        ("graph", graph_path, hierarchical_config.graph_path),
+        ("mapping", mapping_path, hierarchical_config.mapping_path),
+        ("redirect", redirects_path, hierarchical_config.entity_redirects_path),
+        ("Tree", standard_config.clean_tree_path, hierarchical_config.clean_tree_path),
+        ("Standard config", standard_config_path, hierarchical_config.standard_config_path),
+    )
+    for label, supplied, configured in bindings:
+        if (supplied is None) != (configured is None) or (
+            supplied is not None
+            and configured is not None
+            and resolve(supplied) != resolve(configured)
+        ):
+            raise ValueError(f"{label} artifact mismatch between runtime config and report")
+    graph_path, mapping_path = resolve(graph_path), resolve(mapping_path)
+    redirects_path = resolve(redirects_path) if redirects_path is not None else None
+    isolate_audit_path = resolve(isolate_audit_path) if isolate_audit_path is not None else None
 
     client = QdrantClient(path=str(resolve(standard_config.index_path)))
     try:
         standard = StandardRetriever(
             client=client,
             collection_name=standard_config.collection_name,
-            dense_encoder=FastEmbedDenseEncoder(
-                standard_config.dense_model,
-                cache_dir=resolve(standard_config.model_cache_path),
-            ),
-            sparse_encoder=FastEmbedSparseEncoder(
-                standard_config.sparse_model,
-                cache_dir=resolve(standard_config.model_cache_path),
-            ),
+            dense_encoder=create_dense_encoder(standard_config, resolve),
+            sparse_encoder=create_sparse_encoder(standard_config, resolve),
             candidate_limit=standard_config.candidate_limit,
             dense_weight=standard_config.dense_rrf_weight,
             lexical_weight=standard_config.lexical_rrf_weight,

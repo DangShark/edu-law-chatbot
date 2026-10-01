@@ -48,8 +48,8 @@ from edu_law_rag.graph.entities.runner import (
     run_closed_entity_extraction_smoke,
 )
 from edu_law_rag.providers.chat import (
-    FptChatSettings,
-    FptOpenAIChatClient,
+    DeepSeekChatSettings,
+    DeepSeekOpenAIChatClient,
     ProviderRequestError,
     ProviderResponseError,
     ProviderSettingsError,
@@ -74,7 +74,7 @@ def register_entity_commands(subcommands: Any) -> None:
     for command, help_text in (
         (
             "extract-entity-smoke",
-            "Run the six closed-coverage smoke contexts with DeepSeek-V4-Flash",
+            "Run the six closed-coverage smoke contexts with DeepSeek-V4.1-Flash",
         ),
         (
             "extract-entities",
@@ -97,7 +97,7 @@ def register_entity_commands(subcommands: Any) -> None:
         entity_command.add_argument(
             "--confirm-live-api",
             action="store_true",
-            help="Required opt-in acknowledging that this command sends legal text to FPT",
+            help="Required opt-in acknowledging that this command sends legal text to DeepSeek",
         )
     consolidate_entities = subcommands.add_parser(
         "consolidate-entities",
@@ -146,7 +146,7 @@ def register_entity_commands(subcommands: Any) -> None:
     prepare_identity_source_v4.add_argument(
         "--clean-tree",
         type=Path,
-        default=Path("data/processed/clean-tree.json"),
+        default=Path("output/archives/legacy-processed/clean-tree.json"),
     )
     prepare_identity_source_v4.add_argument(
         "--base-canonical",
@@ -215,7 +215,7 @@ def register_entity_commands(subcommands: Any) -> None:
             disposition_command.add_argument(
                 "--confirm-live-api",
                 action="store_true",
-                help="Required opt-in acknowledging that legal text is sent to FPT",
+                help="Required opt-in acknowledging that legal text is sent to DeepSeek",
             )
         if command == "finalize-entity-disposition-review-v4":
             disposition_command.add_argument("--confirm-review", action="store_true")
@@ -245,7 +245,7 @@ def register_entity_commands(subcommands: Any) -> None:
     review_identity.add_argument(
         "--confirm-live-api",
         action="store_true",
-        help="Required opt-in acknowledging that entity evidence is sent to FPT",
+        help="Required opt-in acknowledging that entity evidence is sent to DeepSeek",
     )
     finalize_identity = subcommands.add_parser(
         "finalize-entity-resolution",
@@ -254,7 +254,7 @@ def register_entity_commands(subcommands: Any) -> None:
     finalize_identity.add_argument(
         "--source-graph",
         type=Path,
-        default=Path("data/processed/clean-graph.json"),
+        default=Path("output/archives/legacy-processed/clean-graph.json"),
     )
     finalize_identity.add_argument(
         "--case-manifest",
@@ -291,7 +291,7 @@ def register_entity_commands(subcommands: Any) -> None:
     publish_identity.add_argument(
         "--source-graph",
         type=Path,
-        default=Path("data/processed/clean-graph.json"),
+        default=Path("output/archives/legacy-processed/clean-graph.json"),
     )
     publish_identity.add_argument(
         "--case-manifest",
@@ -495,15 +495,15 @@ def dispatch_entity_command(
             env_path = _resolve_path(repository_root, args.env_file)
             load_dotenv(dotenv_path=env_path, override=False)
             try:
-                settings = FptChatSettings.from_mapping(
+                settings = DeepSeekChatSettings.from_mapping(
                     os.environ,
                     max_tokens=disposition_config.max_output_tokens,
                     timeout_seconds=disposition_config.timeout_seconds,
                 )
             except ProviderSettingsError as exc:
-                print(f"Invalid FPT LLM configuration: {exc}", file=sys.stderr)
+                print(f"Invalid DeepSeek API configuration: {exc}", file=sys.stderr)
                 return 2
-            client = FptOpenAIChatClient(settings)
+            client = DeepSeekOpenAIChatClient(settings)
             try:
                 try:
                     proposal = run_entity_disposition_review(
@@ -625,15 +625,15 @@ def dispatch_entity_command(
         )
         load_dotenv(dotenv_path=env_path, override=False)
         try:
-            settings = FptChatSettings.from_mapping(
+            settings = DeepSeekChatSettings.from_mapping(
                 os.environ,
                 max_tokens=resolution_config.max_output_tokens,
                 timeout_seconds=resolution_config.timeout_seconds,
             )
         except ProviderSettingsError as exc:
-            print(f"Invalid FPT LLM configuration: {exc}", file=sys.stderr)
+            print(f"Invalid DeepSeek API configuration: {exc}", file=sys.stderr)
             return 2
-        client = FptOpenAIChatClient(settings)
+        client = DeepSeekOpenAIChatClient(settings)
         try:
             identity_report = run_entity_resolution(
                 manifest=identity_manifest,
@@ -709,15 +709,15 @@ def dispatch_entity_command(
         load_dotenv(dotenv_path=env_path, override=False)
         entity_config = load_closed_entity_batch_config(config_path)
         try:
-            settings = FptChatSettings.from_mapping(
+            settings = DeepSeekChatSettings.from_mapping(
                 os.environ,
                 max_tokens=entity_config.max_output_tokens,
                 timeout_seconds=entity_config.timeout_seconds,
             )
         except ProviderSettingsError as exc:
-            print(f"Invalid FPT LLM configuration: {exc}", file=sys.stderr)
+            print(f"Invalid DeepSeek API configuration: {exc}", file=sys.stderr)
             return 2
-        client = FptOpenAIChatClient(settings)
+        client = DeepSeekOpenAIChatClient(settings)
         try:
             run_entity_extraction = {
                 "extract-entity-smoke": run_closed_entity_extraction_smoke,

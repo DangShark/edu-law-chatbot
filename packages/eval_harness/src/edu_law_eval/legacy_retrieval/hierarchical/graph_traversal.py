@@ -5,17 +5,19 @@ from enum import StrEnum
 from pathlib import Path
 
 import yaml
-from pydantic import Field, model_validator
-
 from edu_law_rag.graph.models import (
     EntityGraph,
     EntityParticipationStatus,
     GraphRelation,
     RelationType,
     ReviewStatus,
+    evidence_document_ids,
     load_entity_graph,
 )
 from edu_law_rag.retrieval.contracts import ContractModel
+from edu_law_rag.retrieval.legacy_paths import resolve_legacy_artifact
+from edu_law_rag.retrieval.ranking import tokenize
+from pydantic import Field, model_validator
 
 
 class TraversalDirection(StrEnum):
@@ -119,7 +121,7 @@ def _resolve_repository_path(repository_root: Path, path: Path) -> Path:
         candidate.relative_to(root)
     except ValueError as exc:
         raise ValueError("graph traversal path must stay inside repository root") from exc
-    return candidate
+    return resolve_legacy_artifact(root, candidate)
 
 
 def load_graph_traverser(*, config_path: Path, repository_root: Path) -> GraphTraverser:
@@ -139,7 +141,13 @@ class GraphTraverser:
             self._outgoing.setdefault(relation.source_entity_id, []).append(relation)
             self._incoming.setdefault(relation.target_entity_id, []).append(relation)
 
-    def traverse(self, seed_entity_ids: tuple[str, ...]) -> GraphTraversalResult:
+    def traverse(
+        self,
+        seed_entity_ids: tuple[str, ...],
+        *,
+        document_ids: tuple[str, ...] = (),
+        question: str = "",
+    ) -> GraphTraversalResult:
         if not seed_entity_ids:
             raise ValueError("graph traversal requires at least one seed entity")
         if len(seed_entity_ids) != len(set(seed_entity_ids)):
@@ -154,6 +162,8 @@ class GraphTraverser:
                 raise ValueError(f"unknown graph entity: {entity_id}")
             if entity.review_status is not ReviewStatus.APPROVED:
                 raise ValueError(f"seed entity must be APPROVED: {entity_id}")
+            if document_ids and evidence_document_ids(entity.evidence).isdisjoint(document_ids):
+                raise ValueError(f"seed entity is outside document scope: {entity_id}")
 
         allowed = set(self._config.allowed_relations)
         visited = set(seeds)
@@ -171,13 +181,20 @@ class GraphTraverser:
                 is EntityParticipationStatus.RETRIEVAL_ONLY
             ):
                 continue
-            for relation, direction, neighbor_id in self._neighbors(current_id):
+            for relation, direction, neighbor_id in self._neighbors(current_id, question):
                 neighbor = self._entities[neighbor_id]
                 if (
                     relation.relation_type not in allowed
                     or relation.review_status is not ReviewStatus.APPROVED
                     or neighbor.review_status is not ReviewStatus.APPROVED
                     or neighbor_id in visited
+                    or (
+                        bool(document_ids)
+                        and (
+                            evidence_document_ids(neighbor.evidence).isdisjoint(document_ids)
+                            or evidence_document_ids(relation.evidence).isdisjoint(document_ids)
+                        )
+                    )
                 ):
                     continue
                 if len(visited) >= self._config.max_nodes:
@@ -193,6 +210,14 @@ class GraphTraverser:
                     hop=next_hop,
                     supporting_node_ids=tuple(
                         sorted({evidence.node_id for evidence in relation.evidence})
+                        if not document_ids
+                        else sorted(
+                            {
+                                evidence.node_id
+                                for evidence in relation.evidence
+                                if evidence_document_ids((evidence,)).intersection(document_ids)
+                            }
+                        )
                     ),
                 )
                 path = paths[current_id] + (step,)
@@ -220,7 +245,7 @@ class GraphTraverser:
         )
 
     def _neighbors(
-        self, entity_id: str
+        self, entity_id: str, question: str = ""
     ) -> tuple[tuple[GraphRelation, TraversalDirection, str], ...]:
         candidates: list[tuple[GraphRelation, TraversalDirection, str]] = []
         if self._config.direction in {
@@ -239,10 +264,23 @@ class GraphTraverser:
                 (relation, TraversalDirection.INCOMING, relation.source_entity_id)
                 for relation in self._incoming.get(entity_id, ())
             )
+        query_tokens = set(tokenize(question))
+
+        def relevance(relation: GraphRelation, neighbor_id: str) -> float:
+            if not query_tokens:
+                return 0.0
+            neighbor = self._entities[neighbor_id]
+            text = " ".join(
+                (neighbor.canonical_name, *neighbor.aliases, *(e.quote for e in relation.evidence))
+            )
+            tokens = set(tokenize(text))
+            return len(query_tokens & tokens) / len(query_tokens | tokens)
+
         return tuple(
             sorted(
                 candidates,
                 key=lambda item: (
+                    -relevance(item[0], item[2]),
                     item[0].relation_type.value,
                     item[0].relation_id,
                     item[1].value,

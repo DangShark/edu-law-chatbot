@@ -281,6 +281,7 @@ def apply_isolate_audit_repairs(
     write_entity_graph(graph_output_path, repaired_graph)
     _write_contract(mapping_output_path, repaired_mapping)
     publication = IsolateRepairPublicationManifest(
+        schema_version=repaired_graph.schema_version,
         clean_tree_sha256=repaired_graph.clean_tree_sha256,
         document_ids=EXPECTED_DOCUMENT_IDS,
         source_graph_sha256=_sha256(graph_path),

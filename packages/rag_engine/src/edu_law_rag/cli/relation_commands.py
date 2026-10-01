@@ -22,8 +22,8 @@ from edu_law_rag.graph.relations.runner import (
     run_selective_relation_extraction,
 )
 from edu_law_rag.providers.chat import (
-    FptChatSettings,
-    FptOpenAIChatClient,
+    DeepSeekChatSettings,
+    DeepSeekOpenAIChatClient,
     ProviderSettingsError,
 )
 
@@ -85,7 +85,7 @@ def register_relation_commands(subcommands: Any) -> None:
         relation_command.add_argument(
             "--confirm-live-api",
             action="store_true",
-            help="Required opt-in acknowledging that this command sends legal text to FPT",
+            help="Required opt-in acknowledging that this command sends legal text to DeepSeek",
         )
 
 
@@ -141,15 +141,15 @@ def dispatch_relation_command(
         load_dotenv(dotenv_path=env_path, override=False)
         relation_config = load_relation_batch_config(config_path)
         try:
-            settings = FptChatSettings.from_mapping(
+            settings = DeepSeekChatSettings.from_mapping(
                 os.environ,
                 max_tokens=relation_config.max_output_tokens,
                 timeout_seconds=relation_config.timeout_seconds,
             )
         except ProviderSettingsError as exc:
-            print(f"Invalid FPT LLM configuration: {exc}", file=sys.stderr)
+            print(f"Invalid DeepSeek API configuration: {exc}", file=sys.stderr)
             return 2
-        client = FptOpenAIChatClient(settings)
+        client = DeepSeekOpenAIChatClient(settings)
         try:
             run_relation_extraction = {
                 "extract-relation-smoke": run_relation_extraction_smoke,

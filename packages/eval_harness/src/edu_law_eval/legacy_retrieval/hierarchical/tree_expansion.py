@@ -7,12 +7,13 @@ from pathlib import Path
 from typing import Any, Self
 
 import yaml
-from pydantic import Field, model_validator
-
 from edu_law_rag.graph.models import EntityGraph, EntityType, RelationType, load_entity_graph
 from edu_law_rag.graph.publication.builder import TreeMappingArtifact
 from edu_law_rag.retrieval.contracts import ContractModel
-from edu_law_rag.retrieval.hierarchical.graph_traversal import (
+from edu_law_rag.retrieval.legacy_paths import resolve_legacy_artifact
+from pydantic import Field, model_validator
+
+from edu_law_eval.legacy_retrieval.hierarchical.graph_traversal import (
     GraphTraversalConfig,
     GraphTraverser,
     TraversalDirection,
@@ -121,7 +122,7 @@ def _resolve(repository_root: Path, path: Path) -> Path:
         candidate.relative_to(root)
     except ValueError as exc:
         raise ValueError("tree expansion path must stay inside repository root") from exc
-    return candidate
+    return resolve_legacy_artifact(root, candidate)
 
 
 def load_tree_expansion_config(path: Path) -> TreeExpansionConfig:
@@ -158,7 +159,7 @@ class TreeExpander:
             allowed_relations=(RelationType.REFERS_TO,),
             direction=TraversalDirection.OUTGOING,
             max_hops=1,
-            max_nodes=min(20, config.referenced_limit + 1),
+            max_nodes=20,
         )
         self._reference_traverser = GraphTraverser(graph, reference_config)
 
@@ -177,21 +178,39 @@ class TreeExpander:
                 return None
             current = self.node(current.parent_node_id)
 
-    def mapped_entity_ids(self, node_ids: tuple[str, ...], *, limit: int) -> tuple[str, ...]:
+    def mapped_entity_ids(
+        self,
+        node_ids: tuple[str, ...],
+        *,
+        limit: int,
+        document_ids: tuple[str, ...] = (),
+    ) -> tuple[str, ...]:
         if limit < 1:
             raise ValueError("entity mapping limit must be positive")
         for node_id in node_ids:
             self.node(node_id)
-        candidates = [
-            entity_id
-            for entity_id, supporting in self._entity_nodes.items()
-            if any(
-                self._nodes_are_related(source, mapped)
-                for source in node_ids
-                for mapped in supporting
-            )
-        ]
-        return tuple(sorted(candidates)[:limit])
+        selected: list[str] = []
+        for source in node_ids:
+            candidates: list[tuple[int, str]] = []
+            for entity_id, supporting in self._entity_nodes.items():
+                if (
+                    entity_id in selected
+                    or self._entities[entity_id].entity_type is EntityType.DOCUMENT
+                ):
+                    continue
+                ranks = [
+                    0 if source == mapped else 1 if self._is_ancestor(source, mapped) else 2
+                    for mapped in supporting
+                    if self._nodes_are_related(source, mapped)
+                    and (not document_ids or self.node(mapped).document_id in document_ids)
+                ]
+                if ranks:
+                    candidates.append((min(ranks), entity_id))
+            for _, entity_id in sorted(candidates):
+                selected.append(entity_id)
+                if len(selected) == limit:
+                    return tuple(selected)
+        return tuple(selected)
 
     def supporting_node_ids(self, entity_id: str) -> tuple[str, ...]:
         try:
@@ -203,6 +222,9 @@ class TreeExpander:
         self,
         source_node_ids: tuple[str, ...],
         operators: tuple[TreeOperator, ...],
+        *,
+        article_only: bool = False,
+        document_ids: tuple[str, ...] = (),
     ) -> TreeExpansionResult:
         if not source_node_ids or len(source_node_ids) != len(set(source_node_ids)):
             raise ValueError("tree expansion source nodes must be non-empty and unique")
@@ -218,21 +240,34 @@ class TreeExpander:
         ordered_nodes: list[str] = []
         was_truncated = False
         operator_order = tuple(operator for operator in TreeOperator if operator in operators)
-        for source_node_id in sources:
-            for operator in operator_order:
-                candidates, operator_truncated = self._candidates(source_node_id, operator)
-                was_truncated = was_truncated or operator_truncated
-                for node_id, trace in candidates:
-                    if node_id in sources:
+        excluded = set(sources)
+        if article_only:
+            excluded.update(
+                article
+                for source in sources
+                if (article := self.article_ancestor_id(source)) is not None
+            )
+        steps = [(source, operator) for source in sources for operator in operator_order]
+        if article_only:
+            steps.sort(key=lambda step: step[1] is not TreeOperator.REFERENCED_NODES)
+        for source_node_id, operator in steps:
+            candidates, operator_truncated = self._candidates(
+                source_node_id,
+                operator,
+                article_only=article_only,
+                document_ids=document_ids,
+                excluded=excluded,
+            )
+            was_truncated = was_truncated or operator_truncated
+            for node_id, trace in candidates:
+                if node_id not in traces_by_node:
+                    if len(ordered_nodes) >= self._config.max_expanded_nodes:
+                        was_truncated = True
                         continue
-                    if node_id not in traces_by_node:
-                        if len(ordered_nodes) >= self._config.max_expanded_nodes:
-                            was_truncated = True
-                            continue
-                        ordered_nodes.append(node_id)
-                        traces_by_node[node_id] = []
-                    if trace not in traces_by_node[node_id]:
-                        traces_by_node[node_id].append(trace)
+                    ordered_nodes.append(node_id)
+                    traces_by_node[node_id] = []
+                if trace not in traces_by_node[node_id]:
+                    traces_by_node[node_id].append(trace)
         hits = tuple(
             TreeExpansionHit(node_id=node_id, traces=tuple(traces_by_node[node_id]))
             for node_id in ordered_nodes
@@ -248,7 +283,13 @@ class TreeExpander:
         )
 
     def _candidates(
-        self, source_node_id: str, operator: TreeOperator
+        self,
+        source_node_id: str,
+        operator: TreeOperator,
+        *,
+        article_only: bool = False,
+        document_ids: tuple[str, ...] = (),
+        excluded: set[str] | None = None,
     ) -> tuple[tuple[tuple[str, TreeExpansionTrace], ...], bool]:
         source = self._nodes[source_node_id]
         node_ids: tuple[str, ...]
@@ -268,39 +309,108 @@ class TreeExpander:
                     if node_id != source_node_id
                 )
             )
-            limit = self._config.siblings_limit
-        else:
-            references = self._reference_candidates(source_node_id)
-            return references[: self._config.referenced_limit], (
-                len(references) > self._config.referenced_limit
-            )
-        selected = node_ids[:limit]
-        return (
-            tuple(
-                (
-                    node_id,
-                    TreeExpansionTrace(
-                        operator=operator,
-                        source_node_id=source_node_id,
-                        reason=f"{operator.value} derived from clean Tree structure",
+            siblings = self._children.get(source.parent_node_id or "", [])
+            positions = {node_id: index for index, node_id in enumerate(siblings)}
+            position = positions.get(source_node_id, 0)
+            node_ids = tuple(
+                sorted(
+                    node_ids,
+                    key=lambda node_id: (
+                        abs(positions[node_id] - position),
+                        positions[node_id],
+                        node_id,
                     ),
                 )
-                for node_id in selected
-            ),
-            len(node_ids) > limit,
+            )
+            limit = self._config.siblings_limit
+        else:
+            references, traversal_truncated = self._reference_candidates(
+                source_node_id,
+                document_ids=document_ids,
+            )
+            projected = self._project_candidates(
+                references,
+                article_only=article_only,
+                document_ids=document_ids,
+                excluded=excluded,
+            )
+            return self._select_candidates(projected, self._config.referenced_limit), (
+                traversal_truncated
+                or len({item[0] for item in projected}) > self._config.referenced_limit
+            )
+        candidates = tuple(
+            (
+                node_id,
+                TreeExpansionTrace(
+                    operator=operator,
+                    source_node_id=source_node_id,
+                    reason=f"{operator.value} derived from clean Tree structure",
+                ),
+            )
+            for node_id in node_ids
         )
+        projected = self._project_candidates(
+            candidates,
+            article_only=article_only,
+            document_ids=document_ids,
+            excluded=excluded,
+        )
+        return self._select_candidates(projected, limit), len(
+            {item[0] for item in projected}
+        ) > limit
+
+    def _project_candidates(
+        self,
+        candidates: tuple[tuple[str, TreeExpansionTrace], ...],
+        *,
+        article_only: bool = False,
+        document_ids: tuple[str, ...] = (),
+        excluded: set[str] | None = None,
+    ) -> tuple[tuple[str, TreeExpansionTrace], ...]:
+        result: list[tuple[str, TreeExpansionTrace]] = []
+        for original_id, trace in candidates:
+            node_id = self.article_ancestor_id(original_id) if article_only else original_id
+            if node_id is None or node_id in (excluded or set()):
+                continue
+            if document_ids and self.node(node_id).document_id not in document_ids:
+                continue
+            if node_id != original_id:
+                trace = trace.model_copy(
+                    update={"reason": f"{trace.reason}; mappedNode={original_id}"}
+                )
+            result.append((node_id, trace))
+        return tuple(result)
+
+    def _select_candidates(
+        self,
+        candidates: tuple[tuple[str, TreeExpansionTrace], ...],
+        limit: int,
+    ) -> tuple[tuple[str, TreeExpansionTrace], ...]:
+        selected = set(list(dict.fromkeys(node_id for node_id, _ in candidates))[:limit])
+        return tuple(item for item in candidates if item[0] in selected)
 
     def _reference_candidates(
-        self, source_node_id: str
-    ) -> tuple[tuple[str, TreeExpansionTrace], ...]:
+        self,
+        source_node_id: str,
+        *,
+        document_ids: tuple[str, ...] = (),
+    ) -> tuple[tuple[tuple[str, TreeExpansionTrace], ...], bool]:
         source_entities = tuple(
             entity_id
-            for entity_id in self.mapped_entity_ids((source_node_id,), limit=len(self._entities))
+            for entity_id in self.mapped_entity_ids(
+                (source_node_id,),
+                limit=max(1, len(self._entities)),
+                document_ids=document_ids,
+            )
             if self._entities[entity_id].entity_type is EntityType.PROVISION
         )
         candidates: list[tuple[str, TreeExpansionTrace]] = []
+        was_truncated = False
         for source_entity_id in source_entities:
-            traversal = self._reference_traverser.traverse((source_entity_id,))
+            traversal = self._reference_traverser.traverse(
+                (source_entity_id,), document_ids=document_ids
+            )
+            was_truncated = was_truncated or traversal.was_truncated
             for hit in traversal.hits:
                 if hit.hop != 1:
                     continue
@@ -320,7 +430,9 @@ class TreeExpander:
                             ),
                         )
                     )
-        return tuple(sorted(candidates, key=lambda item: (item[1].relation_id or "", item[0])))
+        return tuple(
+            sorted(candidates, key=lambda item: (item[1].relation_id or "", item[0]))
+        ), was_truncated
 
     def _nodes_are_related(self, left: str, right: str) -> bool:
         return left == right or self._is_ancestor(left, right) or self._is_ancestor(right, left)

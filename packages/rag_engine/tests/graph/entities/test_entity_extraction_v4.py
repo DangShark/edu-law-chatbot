@@ -202,7 +202,7 @@ def test_entity_review_can_carry_grounded_candidate_for_human_decision() -> None
 
 def test_v4_context_loader_splits_every_legal_target_across_two_passes() -> None:
     contexts = load_closed_entity_extraction_contexts(
-        clean_tree_path=REPO_ROOT / "data/processed/clean-tree.json",
+        clean_tree_path=REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
         canonical_entity_set_path=(REPO_ROOT / "data/graph_extraction/canonical-entities-v2.json"),
         max_targets_per_context=12,
         max_context_characters=50_000,

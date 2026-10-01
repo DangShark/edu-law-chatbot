@@ -61,7 +61,7 @@ def _write_config(tmp_path: Path, *, max_concurrency: int = 1) -> Path:
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": ("data/graph_extraction/canonical-entities-v4.json"),
                 "batchPath": str(tmp_path / "relation-contexts.jsonl"),
                 "manifestPath": str(tmp_path / "relation-contexts.manifest.json"),
@@ -229,8 +229,8 @@ def test_relation_runner_checkpoints_concurrent_results_in_target_order(
 def test_selective_relation_runner_executes_two_contexts_without_fake_smoke(
     tmp_path: Path,
 ) -> None:
-    clean_tree_path = REPO_ROOT / "data/processed/clean-tree.json"
-    graph_path = REPO_ROOT / "data/processed/clean-graph-v4-final.json"
+    clean_tree_path = REPO_ROOT / "output/archives/legacy-processed/clean-tree.json"
+    graph_path = REPO_ROOT / "output/archives/legacy-processed/clean-graph-v4-final.json"
     cases_path = tmp_path / "selective-cases.json"
     config_path = tmp_path / "selective-config.yaml"
     cases_path.write_text(
@@ -268,9 +268,9 @@ def test_selective_relation_runner_executes_two_contexts_without_fake_smoke(
         yaml.safe_dump(
             {
                 "schemaVersion": "2.0",
-                "cleanTreePath": "data/processed/clean-tree.json",
+                "cleanTreePath": "output/archives/legacy-processed/clean-tree.json",
                 "canonicalEntitySetPath": "data/graph_extraction/canonical-entities-v4.json",
-                "sourceGraphPath": "data/processed/clean-graph-v4-final.json",
+                "sourceGraphPath": "output/archives/legacy-processed/clean-graph-v4-final.json",
                 "selectiveRepairCasesPath": str(cases_path),
                 "repairTargetMode": "SELECTIVE_CASES",
                 "batchPath": str(tmp_path / "selective-batch.jsonl"),

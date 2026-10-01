@@ -81,6 +81,15 @@ class SupportingEvidence(ContractModel):
     quote: str = Field(min_length=1)
 
 
+def evidence_document_ids(evidence: tuple[SupportingEvidence, ...]) -> frozenset[str]:
+    """Read canonical node document identities without inferring scope from names."""
+    return frozenset(
+        parts[1]
+        for item in evidence
+        if len(parts := item.node_id.split(":", 2)) >= 2 and parts[0] == "node" and parts[1]
+    )
+
+
 class GraphEntity(ContractModel):
     entity_id: str = Field(min_length=1)
     entity_type: EntityType
@@ -180,6 +189,7 @@ __all__ = [
     "SupportingEvidence",
     "V2_RELATION_TYPES",
     "VirtualRelationType",
+    "evidence_document_ids",
     "is_traversable_relation",
     "load_entity_graph",
     "relation_endpoint_types",

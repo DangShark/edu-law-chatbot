@@ -14,8 +14,8 @@ buildManifestOutputPath: tmp/ownership-review/clean-graph.manifest.json
 precisionSamplePath: data/graph_extraction/regulates-precision-sample-v4.json
 precisionJudgmentsPath: data/graph_extraction/regulates-precision-judgments-v4.json
 precisionReportPath: data/reports/regulates-precision-v4.json
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: graph-review-v2-canonical-regulates-deepseek-json
 batchSize: 15
 relationBatchSize: 15

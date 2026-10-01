@@ -3,10 +3,10 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 
+from edu_law_eval.legacy_retrieval.standard import StandardRetriever
 from edu_law_rag.retrieval.content import ContentUnit
 from edu_law_rag.retrieval.contracts import RetrievalMethod, RetrievalRequest
 from edu_law_rag.retrieval.standard.index import build_content_index
-from edu_law_rag.retrieval.standard.retriever import StandardRetriever
 from qdrant_client import QdrantClient
 from qdrant_client.models import SparseVector
 
@@ -107,4 +107,42 @@ def test_standard_retriever_returns_empty_tuple_when_both_methods_have_no_hits()
     )
 
     assert asyncio.run(retriever.retrieve(RetrievalRequest(question="học phí"))) == ()
+    client.close()
+
+
+def test_standard_retriever_filters_to_requested_document_scope() -> None:
+    units = (
+        _unit(1, "vnu_qd_3079_2010", "Điều 1 học phí"),
+        _unit(2, "vnu_qd_5115_2014", "Điều 2 học phí"),
+        _unit(3, "vnu_qd_3626_2022", "Điều 3 học phí"),
+    )
+    client = QdrantClient(location=":memory:")
+    build_content_index(
+        client=client,
+        collection_name="scoped",
+        units=units,
+        dense_encoder=FakeDenseEncoder(),
+        sparse_encoder=FakeSparseEncoder(),
+        clean_tree_sha256="a" * 64,
+        config_sha256="b" * 64,
+    )
+    retriever = StandardRetriever(
+        client=client,
+        collection_name="scoped",
+        dense_encoder=FakeDenseEncoder(),
+        sparse_encoder=FakeSparseEncoder(),
+    )
+    evidence = asyncio.run(
+        retriever.retrieve(
+            RetrievalRequest(
+                question="học phí",
+                document_ids=("vnu_qd_3079_2010", "vnu_qd_3626_2022"),
+                top_k=3,
+            )
+        )
+    )
+    assert {item.document_id for item in evidence} == {
+        "vnu_qd_3079_2010",
+        "vnu_qd_3626_2022",
+    }
     client.close()

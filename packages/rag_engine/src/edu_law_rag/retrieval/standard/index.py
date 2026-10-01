@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal
@@ -18,6 +18,7 @@ from edu_law_rag.retrieval.standard.embeddings import (
     DenseEncoder,
     FastEmbedDenseEncoder,
     FastEmbedSparseEncoder,
+    SentenceTransformerDenseEncoder,
     SparseEncoder,
 )
 
@@ -37,9 +38,16 @@ class StandardIndexConfig(ContractModel):
     clean_tree_path: Path
     index_path: Path
     manifest_path: Path
-    model_cache_path: Path
+    model_cache_path: Path | None = None
+    dense_model_cache_path: Path | None = None
+    sparse_model_cache_path: Path | None = None
     content_strategy: ContentStrategy
     dense_model: str = Field(min_length=1)
+    dense_model_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    dense_dimension: int | None = Field(default=None, ge=1)
+    dense_query_prefix: str = ""
+    dense_passage_prefix: str = ""
+    dense_max_sequence_length: int | None = Field(default=None, ge=1)
     sparse_model: str = Field(min_length=1)
     candidate_limit: int = Field(ge=1)
     top_k: int = Field(ge=1)
@@ -58,6 +66,10 @@ class IndexManifest(ContractModel):
     point_count: int = Field(ge=1)
     dense_dimension: int = Field(ge=1)
     dense_model: str = Field(min_length=1)
+    dense_model_revision: str | None = None
+    dense_query_prefix: str = ""
+    dense_passage_prefix: str = ""
+    dense_max_sequence_length: int | None = Field(default=None, ge=1)
     sparse_model: str = Field(min_length=1)
 
 
@@ -90,6 +102,41 @@ def load_index_config(path: Path) -> StandardIndexConfig:
     return StandardIndexConfig.model_validate(payload)
 
 
+def create_dense_encoder(
+    config: StandardIndexConfig, resolve: Callable[[Path], Path]
+) -> DenseEncoder:
+    if config.dense_model_revision is None:
+        if config.model_cache_path is None:
+            raise ValueError("schema-v1 config requires modelCachePath")
+        return FastEmbedDenseEncoder(
+            config.dense_model, cache_dir=resolve(config.model_cache_path)
+        )
+    if config.dense_dimension is None:
+        raise ValueError("schema-v2 config requires dense model dimension")
+    return SentenceTransformerDenseEncoder(
+        config.dense_model,
+        revision=config.dense_model_revision,
+        dimension=config.dense_dimension,
+        query_prefix=config.dense_query_prefix,
+        passage_prefix=config.dense_passage_prefix,
+        max_sequence_length=config.dense_max_sequence_length,
+        cache_dir=(
+            resolve(config.dense_model_cache_path)
+            if config.dense_model_cache_path is not None
+            else None
+        ),
+    )
+
+
+def create_sparse_encoder(
+    config: StandardIndexConfig, resolve: Callable[[Path], Path]
+) -> SparseEncoder:
+    cache_path = config.sparse_model_cache_path or config.model_cache_path
+    if cache_path is None:
+        raise ValueError("retrieval config requires a sparse model cache path")
+    return FastEmbedSparseEncoder(config.sparse_model, cache_dir=resolve(cache_path))
+
+
 def build_local_index_from_config(*, config_path: Path, repository_root: Path) -> IndexManifest:
     config = load_index_config(config_path)
 
@@ -99,7 +146,6 @@ def build_local_index_from_config(*, config_path: Path, repository_root: Path) -
     clean_tree_path = resolve(config.clean_tree_path)
     index_path = resolve(config.index_path)
     manifest_path = resolve(config.manifest_path)
-    model_cache_path = resolve(config.model_cache_path)
     units = load_content_units(clean_tree_path, config.content_strategy)
     index_path.mkdir(parents=True, exist_ok=True)
     client = QdrantClient(path=str(index_path))
@@ -108,10 +154,15 @@ def build_local_index_from_config(*, config_path: Path, repository_root: Path) -
             client=client,
             collection_name=config.collection_name,
             units=units,
-            dense_encoder=FastEmbedDenseEncoder(config.dense_model, cache_dir=model_cache_path),
-            sparse_encoder=FastEmbedSparseEncoder(config.sparse_model, cache_dir=model_cache_path),
+            dense_encoder=create_dense_encoder(config, resolve),
+            sparse_encoder=create_sparse_encoder(config, resolve),
             clean_tree_sha256=sha256_file(clean_tree_path),
             config_sha256=sha256_file(config_path),
+            manifest_schema_version=config.schema_version,
+            dense_model_revision=config.dense_model_revision,
+            dense_query_prefix=config.dense_query_prefix,
+            dense_passage_prefix=config.dense_passage_prefix,
+            dense_max_sequence_length=config.dense_max_sequence_length,
         )
         write_index_manifest(manifest_path, manifest)
         return manifest
@@ -128,6 +179,11 @@ def build_content_index(
     sparse_encoder: SparseEncoder,
     clean_tree_sha256: str,
     config_sha256: str,
+    manifest_schema_version: str = "1.0",
+    dense_model_revision: str | None = None,
+    dense_query_prefix: str = "",
+    dense_passage_prefix: str = "",
+    dense_max_sequence_length: int | None = None,
 ) -> IndexManifest:
     if not units:
         raise ValueError("index build requires at least one content unit")
@@ -174,6 +230,7 @@ def build_content_index(
     if point_count != len(units):
         raise RuntimeError("Qdrant point count does not match indexed content")
     return IndexManifest(
+        schema_version=manifest_schema_version,
         collection_name=collection_name,
         clean_tree_sha256=clean_tree_sha256,
         config_sha256=config_sha256,
@@ -182,6 +239,10 @@ def build_content_index(
         point_count=point_count,
         dense_dimension=dense_dimension,
         dense_model=dense_encoder.model_name,
+        dense_model_revision=dense_model_revision,
+        dense_query_prefix=dense_query_prefix,
+        dense_passage_prefix=dense_passage_prefix,
+        dense_max_sequence_length=dense_max_sequence_length,
         sparse_model=sparse_encoder.model_name,
     )
 
@@ -204,6 +265,8 @@ __all__ = [
     "StandardIndexConfig",
     "build_content_index",
     "build_local_index_from_config",
+    "create_dense_encoder",
+    "create_sparse_encoder",
     "load_index_config",
     "sha256_file",
     "stable_point_id",

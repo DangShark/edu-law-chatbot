@@ -8,8 +8,8 @@ caseManifestPath: data/graph_extraction/entity-disposition-cases-v4.json
 proposalOutputPath: data/graph_extraction/entity-disposition-proposals-v4-focused-b1.json
 reviewOverridesPath: data/graph_extraction/entity-disposition-overrides-v4.json
 finalReviewPath: data/graph_extraction/entity-disposition-final-v4.json
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: entity-disposition-review-v4-deepseek-json
 batchSize: 1
 maxOutputTokens: 32768

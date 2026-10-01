@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from edu_law_rag.retrieval.hierarchical.tree_expansion import (
+from edu_law_eval.legacy_retrieval.hierarchical.tree_expansion import (
     TreeExpansionConfig,
     TreeOperator,
     load_tree_expander,
@@ -53,9 +53,9 @@ def test_referenced_nodes_only_follow_reviewed_refers_to_edges() -> None:
 
 def test_tree_expansion_caps_fan_out_and_reports_truncation() -> None:
     config = TreeExpansionConfig(
-        clean_tree_path=Path("data/processed/clean-tree.json"),
-        graph_path=Path("data/processed/clean-graph.json"),
-        mapping_path=Path("data/processed/entity-tree-mapping.json"),
+        clean_tree_path=Path("output/archives/legacy-processed/clean-tree.json"),
+        graph_path=Path("output/archives/legacy-processed/clean-graph.json"),
+        mapping_path=Path("output/archives/legacy-processed/entity-tree-mapping.json"),
         children_limit=10,
         siblings_limit=10,
         referenced_limit=10,

@@ -147,6 +147,6 @@ def test_build_relation_candidate_set_rejects_output_outside_artifact_roots(
     with pytest.raises(ValueError, match="approved artifact directory"):
         build_relation_candidate_set(
             extraction_report_path=report_path,
-            output_path=REPO_ROOT / "data/processed/clean-tree.json",
+            output_path=REPO_ROOT / "output/archives/legacy-processed/clean-tree.json",
             repository_root=REPO_ROOT,
         )

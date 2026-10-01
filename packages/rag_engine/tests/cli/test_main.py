@@ -20,6 +20,42 @@ def test_entity_smoke_requires_explicit_live_confirmation(
     assert "--confirm-live-api" in captured.err
 
 
+def test_workflow_provider_smoke_requires_explicit_live_confirmation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = main(["workflow-provider-smoke"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert "--confirm-live-api" in captured.err
+
+
+def test_workflow_route_report_requires_separate_eighteen_call_confirmation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = main(["workflow-route-dev-report"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert "--confirm-18-live-calls" in captured.err
+
+
+def test_workflow_route_report_uses_larger_bounded_token_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workflow_commands = importlib.import_module("edu_law_rag.cli.workflow_commands")
+    captured: dict[str, object] = {}
+
+    def fake_settings(values: object, *, max_tokens: int, timeout_seconds: float) -> object:
+        captured["max_tokens"] = max_tokens
+        raise workflow_commands.ProviderSettingsError("stop-before-network")
+
+    monkeypatch.setattr(workflow_commands, "load_dotenv", lambda **kwargs: None)
+    monkeypatch.setattr(workflow_commands.DeepSeekChatSettings, "from_mapping", fake_settings)
+    assert main(["workflow-route-dev-report", "--confirm-18-live-calls"]) == 2
+    assert captured["max_tokens"] == 1024
+
+
 def test_full_entity_extraction_requires_explicit_live_confirmation(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -215,7 +251,7 @@ def test_visualize_graph_is_offline_and_reports_topology(
         for parent in Path(__file__).resolve().parents
         if (parent / "fixtures").is_dir()
     )
-    graph_path = tmp_path / "data/processed/clean-graph.json"
+    graph_path = tmp_path / "output/archives/legacy-processed/clean-graph.json"
     graph_path.parent.mkdir(parents=True)
     graph_path.write_text(fixture.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -259,15 +295,60 @@ def test_audit_graph_quality_is_offline_and_reports_layered_counts(
     assert exit_code == 0
     assert calls == [
         {
-            "clean_tree_path": (tmp_path / "data/processed/clean-tree.json").resolve(),
-            "graph_path": (tmp_path / "data/processed/clean-graph.json").resolve(),
-            "mapping_path": (tmp_path / "data/processed/entity-tree-mapping.json").resolve(),
-            "manifest_path": (tmp_path / "data/processed/clean-graph.manifest.json").resolve(),
+            "clean_tree_path": (
+                tmp_path / "output/archives/legacy-processed/clean-tree.json"
+            ).resolve(),
+            "graph_path": (
+                tmp_path / "output/archives/legacy-processed/clean-graph.json"
+            ).resolve(),
+            "mapping_path": (
+                tmp_path / "output/archives/legacy-processed/entity-tree-mapping.json"
+            ).resolve(),
+            "manifest_path": (
+                tmp_path / "output/archives/legacy-processed/clean-graph.manifest.json"
+            ).resolve(),
             "output_path": (tmp_path / "data/reports/processed-artifact-quality-v1.json").resolve(),
             "repository_root": tmp_path.resolve(),
         }
     ]
     assert '"semanticIsolatedEntities": 565' in captured.out
+
+
+def test_audit_graph_quality_accepts_explicit_v5_tree(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Path]] = []
+
+    def fake_build(**paths: Path) -> object:
+        calls.append(paths)
+        return SimpleNamespace(
+            status="PASS",
+            tree=SimpleNamespace(node_count=1513, isolated_node_count=0),
+            graph=SimpleNamespace(
+                entity_count=3001,
+                relation_count=3550,
+                full_isolated_entity_count=0,
+                semantic_isolated_entity_count=0,
+                structural_only_entity_count=0,
+            ),
+            mapping=SimpleNamespace(is_consistent=True),
+            integrity=SimpleNamespace(is_consistent=True),
+        )
+
+    monkeypatch.setattr(graph_commands, "build_processed_artifact_quality_report", fake_build)
+    assert main(
+        [
+            "audit-graph-quality",
+            "--repository-root",
+            str(tmp_path),
+            "--clean-tree",
+            "data/processed/clean-tree-v1-1.json",
+        ]
+    ) == 0
+    assert calls[0]["clean_tree_path"] == (
+        tmp_path / "data/processed/clean-tree-v1-1.json"
+    ).resolve()
 
 
 def test_finalize_entity_resolution_passes_explicit_review_gate(
@@ -303,7 +384,9 @@ def test_finalize_entity_resolution_passes_explicit_review_gate(
     assert exit_code == 0
     assert calls[0]["confirmed"] is True
     assert calls[0]["reviewer"] == "fixture-reviewer"
-    assert calls[0]["source_graph_path"] == (tmp_path / "data/processed/clean-graph.json").resolve()
+    assert calls[0]["source_graph_path"] == (
+        tmp_path / "output/archives/legacy-processed/clean-graph.json"
+    ).resolve()
     assert '"decisionCount": 253' in captured.out
 
 

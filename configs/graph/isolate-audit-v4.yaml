@@ -9,8 +9,8 @@ finalPath: data/reports/isolate-audit-final-v4.json
 repairedGraphPath: data/processed/clean-graph-v4-repaired.json
 repairedMappingPath: data/processed/entity-tree-mapping-v4-repaired.json
 repairPublicationManifestPath: data/processed/isolate-repair-v4.manifest.json
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: isolate-audit-v2-deepseek-json
 batchSize: 6
 maxContextCharacters: 350000

@@ -15,7 +15,10 @@ from edu_law_rag.retrieval.ranking import (
     reciprocal_rank_fusion,
     token_overlap_rerank,
 )
-from edu_law_rag.retrieval.standard.embeddings import DenseEncoder, FastEmbedDenseEncoder
+from edu_law_rag.retrieval.standard.embeddings import (
+    DenseEncoder,
+    SentenceTransformerDenseEncoder,
+)
 from pydantic import Field
 
 from edu_law_eval.contracts import Behavior, EvaluationCase, EvaluationModel
@@ -53,13 +56,20 @@ class StandardRetrievalPilotReport(EvaluationModel):
 
 
 def evidence_recall_at_k(
-    *, retrieved_node_ids: Sequence[str], required_node_ids: Sequence[str], k: int
+    *,
+    retrieved_node_ids: Sequence[str],
+    required_node_ids: Sequence[str],
+    k: int,
+    coverage_by_node: dict[str, tuple[str, ...]] | None = None,
 ) -> float:
     if k < 1 or not required_node_ids:
         raise ValueError("evidence recall requires k >= 1 and required nodes")
     retrieved = retrieved_node_ids[:k]
     hits = sum(
-        any(node_id == required or node_id.startswith(required + ":") for node_id in retrieved)
+        any(
+            required in ((node_id,) + (coverage_by_node or {}).get(node_id, ()))
+            for node_id in retrieved
+        )
         for required in required_node_ids
     )
     return hits / len(required_node_ids)
@@ -117,12 +127,14 @@ def _cached_document_vectors(
     return vectors
 
 
-def _mean_reciprocal_rank(
-    ranked_node_ids: Sequence[str], required_node_ids: Sequence[str]
+def evidence_reciprocal_rank(
+    ranked_node_ids: Sequence[str],
+    required_node_ids: Sequence[str],
+    coverage_by_node: dict[str, tuple[str, ...]] | None = None,
 ) -> float:
     for rank, node_id in enumerate(ranked_node_ids, 1):
         if any(
-            node_id == required or node_id.startswith(required + ":")
+            required in ((node_id,) + (coverage_by_node or {}).get(node_id, ()))
             for required in required_node_ids
         ):
             return 1 / rank
@@ -142,17 +154,23 @@ def _variant_result(
     dense_rrf_weight: float | None = None,
     lexical_rrf_weight: float | None = None,
     overlap_rerank_weight: float | None = None,
+    coverage_by_node: dict[str, tuple[str, ...]] | None = None,
 ) -> PilotVariantResult:
     recalls = [
         evidence_recall_at_k(
             retrieved_node_ids=ranking,
             required_node_ids=case.required_evidence_node_ids,
             k=top_k,
+            coverage_by_node=coverage_by_node,
         )
         for ranking, case in zip(rankings, cases, strict=True)
     ]
     reciprocal_ranks = [
-        _mean_reciprocal_rank(ranking[:top_k], case.required_evidence_node_ids)
+        evidence_reciprocal_rank(
+            ranking[:top_k],
+            (*case.required_evidence_node_ids, *case.acceptable_evidence_node_ids),
+            coverage_by_node,
+        )
         for ranking, case in zip(rankings, cases, strict=True)
     ]
     return PilotVariantResult(
@@ -175,7 +193,12 @@ def run_standard_retrieval_pilot(
     development_data_path: Path,
     development_manifest_path: Path,
     model_cache_dir: Path,
-    dense_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    dense_model: str = "AITeamVN/Vietnamese_Embedding",
+    dense_model_revision: str = "dea33aa1ab339f38d66ae0a40e6c40e0a9249568",
+    dense_dimension: int = 1024,
+    dense_query_prefix: str = "",
+    dense_passage_prefix: str = "",
+    dense_max_sequence_length: int = 2048,
     top_k: int = 5,
     candidate_limit: int = 20,
     encoder: DenseEncoder | None = None,
@@ -188,7 +211,15 @@ def run_standard_retrieval_pilot(
         clean_tree_path=clean_tree_path,
     )
     cases = tuple(case for case in dataset.cases if case.behavior is Behavior.GROUNDED_ANSWER)
-    active_encoder = encoder or FastEmbedDenseEncoder(dense_model, cache_dir=model_cache_dir)
+    active_encoder = encoder or SentenceTransformerDenseEncoder(
+        dense_model,
+        revision=dense_model_revision,
+        dimension=dense_dimension,
+        query_prefix=dense_query_prefix,
+        passage_prefix=dense_passage_prefix,
+        max_sequence_length=dense_max_sequence_length,
+        cache_dir=model_cache_dir,
+    )
     results: list[PilotVariantResult] = []
     for strategy in (ContentStrategy.ARTICLE_ONLY, ContentStrategy.LEGAL_CONTENT):
         units = load_content_units(clean_tree_path, strategy)
@@ -263,6 +294,7 @@ def run_standard_retrieval_pilot(
                     name=f"{strategy_prefix}_{name}",
                     strategy=strategy,
                     unit_count=len(units),
+                    coverage_by_node={unit.node_id: unit.covered_node_ids for unit in units},
                     rankings=rankings[name],
                     cases=cases,
                     latencies=latencies[name],

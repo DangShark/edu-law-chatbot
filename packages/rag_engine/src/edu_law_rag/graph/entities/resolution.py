@@ -35,8 +35,8 @@ class EntityResolutionConfig(ContractModel):
     proposal_report_path: Path
     seed_proposal_report_path: Path | None = None
     prior_case_manifest_path: Path | None = None
-    provider: str = "FPT_MARKETPLACE"
-    model: str = "DeepSeek-V4-Flash"
+    provider: str = "DEEPSEEK_API"
+    model: str = "deepseek-flash"
     prompt_version: str = ENTITY_RESOLUTION_PROMPT_VERSION
     near_duplicate_threshold: float = Field(default=0.92, ge=0.8, le=1)
     batch_size: int = Field(default=8, ge=1, le=32)
@@ -47,10 +47,12 @@ class EntityResolutionConfig(ContractModel):
 
     @model_validator(mode="after")
     def validate_locked_provider_and_paths(self) -> Self:
-        if self.provider != "FPT_MARKETPLACE":
-            raise ValueError("entity resolution provider must be FPT_MARKETPLACE")
-        if self.model != "DeepSeek-V4-Flash":
-            raise ValueError("entity resolution model must be DeepSeek-V4-Flash")
+        supported_pair = (self.provider, self.model) in {
+            ("DEEPSEEK_API", "deepseek-flash"),
+            ("FPT_MARKETPLACE", "DeepSeek-V4-Flash"),
+        }
+        if not supported_pair:
+            raise ValueError("entity resolution provider/model pair is unsupported")
         if self.prompt_version != ENTITY_RESOLUTION_PROMPT_VERSION:
             raise ValueError("entity resolution prompt version is not supported")
         paths = (
@@ -361,10 +363,10 @@ def _case_id(
 def _assert_paths(
     *, repository_root: Path, clean_tree_path: Path, graph_path: Path, output_path: Path
 ) -> None:
-    if clean_tree_path != repository_root / "data/processed/clean-tree.json":
+    if clean_tree_path != repository_root / "output/archives/legacy-processed/clean-tree.json":
         raise ValueError("identity preparation requires the published clean Tree")
     allowed_graphs = (
-        repository_root / "data/processed/clean-graph.json",
+        repository_root / "output/archives/legacy-processed/clean-graph.json",
         repository_root / "data/graph_extraction/entity-identity-source-v4.json",
     )
     if graph_path not in allowed_graphs:

@@ -5,8 +5,8 @@ caseManifestPath: data/graph_extraction/entity-identity-cases-v4-adjudicated.jso
 proposalReportPath: data/graph_extraction/entity-resolution-proposals-v4-adjudicated-b1.json
 seedProposalReportPath: data/graph_extraction/entity-resolution-proposals-v4-retained-b1.json
 priorCaseManifestPath: data/graph_extraction/entity-identity-cases-v4.json
-provider: FPT_MARKETPLACE
-model: DeepSeek-V4-Flash
+provider: DEEPSEEK_API
+model: deepseek-flash
 promptVersion: entity-resolution-v4-deepseek-json-repair1
 nearDuplicateThreshold: 0.92
 batchSize: 1
