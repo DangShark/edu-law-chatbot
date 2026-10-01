@@ -1,5 +1,38 @@
 # Backlog: Adaptive Legal Tree–Graph RAG
 
+### T78 [ ] — Khôi phục LLM-routed Hybrid + Hierarchy/BookRAG
+
+- [x] Audit flow thật: router ép Hierarchy, runtime một BookRAG retriever;
+  Hybrid còn offline; 7 focused test và bundle verification PASS.
+- [x] Ghi plan theo yêu cầu xác nhận lại ngày 02/10/2026; không cần hỏi lại
+  việc Adaptive phải có hai nhánh. Giữ mọi backlog chưa hoàn tất khác.
+- [x] T78A: ADR-0043/Intent/Specification/AGENTS — contract đích hai nhánh.
+- [x] T78B: promote Hybrid dense + BM25 + RRF core và legacy adapter; RED/GREEN.
+- [x] T78C: router LLM tiếng Việt, temperature=0; bỏ ép mọi grounded → Hierarchy.
+- [x] Checkpoint B/C: offline Hybrid + router tests, không đổi BookRAG scope.
+- [x] T78D: runtime hai retriever, dispatch thật, shared encoder/citation parity.
+- [x] T78E: document coverage, một lần retrieval escalation có trace;
+  giữ generator/verifier/repair quality gates.
+- [x] T78F: API trace và online-router/dispatch tests; web hiển thị nhánh cuối.
+- [x] Checkpoint D–F: fake-provider end-to-end + browser integration.
+- [ ] T78G: development acceptance; rerank chỉ bật sau matched ablation,
+  nếu chưa đủ bằng chứng ghi deferred; live calls cần opt-in riêng.
+- [ ] T78H: sau verify dọn cache/vector model cũ không còn consumer, giữ
+  manifest/historical results và báo khả năng phục hồi/dung lượng.
+- **Depends:** T72/T75/T76, yêu cầu kiến trúc xác nhận lại; không phụ thuộc
+  benchmark gold hoặc migration Colab.
+- **Acceptance:** LLM route hợp lệ điều khiển đúng một trong hai nhánh; comparison
+  trực tiếp nhiều quy chế có thể chạy Hybrid; tình huống multi-step chạy BookRAG;
+  no hardcode gold, canonical citations đúng, escalation/repair có giới hạn.
+- **Verify/files:** chi tiết T78 trong [plan](plan.md); audit và evidence tại
+  [flow review](../docs/status/adaptive-routing-flow-review-20261002.md).
+- **Status:** CORE_IMPLEMENTED_AND_VERIFIED. Full 733 test PASS, Ruff PASS,
+  strict mypy PASS (150 source file), web 7 unit + 12 browser test, lint/type/build PASS.
+  Startup thật hai retriever + Hybrid smoke top 3 đúng ba điều học cải thiện;
+  164 canonical payload PASS. Không gọi LLM thật; live route quality/rerank
+  ablation và cleanup cache lịch sử còn mở ở G/H. Facet completeness vẫn do
+  generator/verifier kiểm; semantic FAIL không tự kích hoạt retrieval escalation.
+
 ### T77 [x] — Repository cleanup và GitHub prototype v0.1.0
 
 - [x] Xác nhận remote đích `DangShark/edu-law-chatbot`; đọc ADR-0042/runtime.

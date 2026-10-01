@@ -18,8 +18,9 @@ suy ra trạng thái triển khai từ cấu trúc đích trong Specification.
   `data/main_data/`.
 - Bản text 3626/2022 là `EXTRACTION_SUPPORT`, không phải document thứ tư. Trang
   và citation phải ánh xạ về bản scan canonical.
-- Giữ kiến trúc Adaptive Tree–Graph RAG với các nhánh `STANDARD_RAG`,
-  `HIERARCHICAL_RAG` và `GENERAL_LLM`, cùng Clarification và Citation Verifier.
+- Giữ Adaptive Tree–Graph RAG: LLM router chọn `HYBRID_RAG` (dense + BM25 + RRF)
+  hoặc `HIERARCHICAL_RAG` (BookRAG), cùng Clarification/Citation Verifier và
+  `GENERAL_LLM` từ chối ngoài phạm vi. Không thay cả Adaptive bằng BookRAG.
 - QLoRA Qwen 2B/4B là nhánh thí nghiệm đã định nghĩa theo ADR-0020, không tự ý bỏ hoặc thay
   bằng mục tiêu khác.
 - Không thêm tài liệu, mô hình hay nhánh kiến trúc ngoài phạm vi nếu chưa cập

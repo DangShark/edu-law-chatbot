@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-10-02
+
+- Khôi phục Adaptive với LLM router chọn Hybrid dense/BM25/RRF hoặc Hierarchy/BookRAG.
+- So sánh trực tiếp nhiều quy chế không tự bị ép Hierarchy; trace ghi escalation.
+- Dùng chung pinned AITeamVN encoder, kiểm payload Hybrid theo canonical content.
+- Giữ citation/semantic gates và revision v0.1.0 bất biến; chưa chấm live-router/rerank.
+
 ## 0.1.0 — 2026-10-01
 
 ### Added

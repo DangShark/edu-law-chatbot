@@ -1,15 +1,19 @@
 # Edu-Law Chatbot
 
-## Prototype v0.1.0 (01/10/2026)
+## Runtime Adaptive (02/10/2026, ADR-0043)
 
-Runtime grounded dùng BookRAG-style + `AITeamVN/Vietnamese_Embedding` 2.048,
-bundle `data/indexes/bookrag-aiteamvn-2048-v1/`. Luồng Hybrid/v4.2 cũ chỉ còn
-ở evaluation offline. Xem [plan](tasks/edu-law-bookrag-integration-plan.md),
-[ADR-0042](docs/decisions/0042-bookrag-retrieval-va-aiteamvn-2048.md) và
-[hướng dẫn vận hành](docs/operations/bookrag-integration-20261001.md).
+LLM router chọn **Hybrid (dense AITeamVN + BM25 + RRF)** hoặc **Hierarchy/BookRAG**.
+Hybrid dùng index `data/indexes/standard-v1-3/`; Hierarchy dùng bundle
+`data/indexes/bookrag-aiteamvn-2048-v1/`. Cùng pinned encoder AITeamVN 2.048.
+So sánh trực tiếp nhiều quy chế có thể dùng Hybrid, không tự ép Hierarchy.
+Xem [T78 plan](tasks/plan.md), [ADR-0043](docs/decisions/0043-khoi-phuc-adaptive-hybrid-bookrag.md).
+Tag v0.1.0 đã phát hành vẫn giữ snapshot một retriever; thay đổi này chưa release.
 
 Clone mới: xem [hướng dẫn cài đặt và release asset](docs/operations/github-release-v0.1.0.md)
 để khôi phục bundle và tải embedding theo revision đã khóa trước khi chạy demo.
+Runtime hiện tại cần thêm index v1.3; regression asset chỉ có clean Tree/manifest,
+không chứa Qdrant vectors. Nếu chưa có index, chạy
+`uv run edu-law-rag build-index --config configs/retrieval/standard-v1-3.yaml`.
 
 ```powershell
 uv sync --locked
@@ -40,9 +44,9 @@ thiết và trả lời câu hỏi dựa trên bằng chứng đã lấy đượ
 - Corpus chỉ gồm ba quy chế: 3079/2010, 5115/2014 và 3626/2022.
 - Bản text của 3626/2022 chỉ hỗ trợ trích xuất; bản scan vẫn là nguồn canonical
   để đối chiếu trang và citation.
-- Runtime: `Clarification → Routing → BookRAG-style Hierarchical RAG → Answer → Verifier`.
+- Runtime: `Clarification → LLM router → Hybrid hoặc Hierarchy/BookRAG → Answer → Verifier`.
   Câu ngoài phạm vi đi `GENERAL_LLM` và nhận lời từ chối lịch sự.
-- Hybrid và Hierarchical v4.2 được giữ trong evaluation offline để đối chiếu.
+- Hierarchical v4.2 và workflow lịch sử được giữ trong evaluation offline để đối chiếu.
 - Nhánh QLoRA so sánh Qwen 2B/4B và nhánh `GENERAL_LLM` ngoài phạm vi quy
   chế vẫn thuộc thiết kế đã thống nhất.
 

@@ -1,5 +1,119 @@
 # Kế hoạch triển khai: Adaptive Legal Tree–Graph RAG
 
+## T78 — Khôi phục Adaptive RAG: LLM router + Hybrid + Hierarchy/BookRAG
+
+Ngày: 02/10/2026. **Yêu cầu đích đã được người thực hiện xác nhận lại.**
+Tiếp nối/điều chỉnh T72/T76, không xóa hoặc đóng backlog nghiên cứu/benchmark khác.
+**Cập nhật triển khai:** A–F đã thực hiện, core hai nhánh đã verification offline
+và startup/smoke local; full 733 tests PASS. G live route acceptance/rerank ablation
+và H cleanup lịch sử còn mở, không gọi LLM thật hoặc xóa cache trong lát này.
+
+### Hiện trạng và phạm vi
+
+Trước T78, runtime theo ADR-0042 chỉ có BookRAG, router ép mọi grounded question sang
+Hierarchy. Hybrid code còn ở namespace evaluation; index AITeamVN flat còn
+`standard-v1-3`. [Biên bản rà flow](../docs/status/adaptive-routing-flow-review-20261002.md)
+ghi bằng chứng theo file và verification 7 test + bundle PASS.
+
+BookRAG phải là implementation của **nhánh Hierarchy**, không thay cả Adaptive.
+Giữ corpus, Tree/Graph/Mapping, citation verifier, QLoRA offline và LLM provider
+hiện tại. Chưa chuyển Colab, chưa sửa baseline repo ngoài workspace, chưa push
+release mới. Không tune bằng 200 candidate/gold hoặc benchmark đã khóa.
+
+### Flow đích
+
+```text
+Question + context → scope/clarification → LLM router (JSON, temperature=0)
+  ├─ HYBRID_RAG → dense AITeamVN + BM25 → RRF → selected evidence
+  ├─ HIERARCHICAL_RAG → BookRAG planner/graph/tree → selected evidence
+  └─ GENERAL_LLM → từ chối ngoài phạm vi, không gọi model sinh
+Hai nhánh grounded → shared generator → shared verifier → answer/repair/abstain
+```
+
+Router phải chọn theo **nhu cầu xử lý**, tách khỏi document scope:
+
+- Tra cứu/list/so sánh quy định trực tiếp có thể chọn Hybrid, kể cả cả ba quy chế.
+- Áp dụng nhiều điều kiện, ngoại lệ, dẫn chiếu hoặc tính toán nhiều bước vào tình
+  huống chọn Hierarchy. Không dùng riêng độ dài, số quy chế, số vế hỏi, số có trong
+  câu hoặc từ khóa `so sánh` để ép route.
+- JSON sai/độ tin cậy thấp dùng fallback Hierarchy có trace; không ghi đè output
+  Hybrid hợp lệ. Hybrid thiếu evidence/coverage có thể nâng **một lần** sang
+  Hierarchy, ghi initial/final route và lý do. Generation/format/provider failure
+  không được mặc định coi là retrieval failure. Không chạy BOTH thường trực.
+- Phạm vi document/cohort vẫn do scope analysis ràng buộc; router/planner không
+  được tự thu hẹp nguồn hoặc gán khóa nhập học không được người dùng cung cấp.
+
+### Các lát triển khai có dependency
+
+1. **T78A — Contract/ADR:** tạo ADR-0043 supersede riêng single-retriever policy
+   của ADR-0042; đồng bộ Intent, Specification, status và root AGENTS. Phân biệt
+   target được chấp thuận với runtime chưa migrate. Acceptance: hai grounded
+   routes, scope độc lập routing, fallback/repair giới hạn được ghi rõ.
+   Verify: đối chiếu contract/doc links; không đổi corpus, metric hay QLoRA.
+2. **T78B — Hybrid core:** promote logic dense/BM25/RRF vào
+   `edu_law_rag.retrieval.hybrid`, có tên `HybridRetriever`; baseline dùng adapter
+   gọi cùng core, không copy logic và không import ngược eval từ runtime. Verify
+   fixture thật Qdrant: document filtering, fusion/dedup, provenance/covered IDs;
+   test offline RED trước GREEN. Giữ index AITeamVN v1.3 nếu hash/count hợp lệ;
+   không cần embed lại chỉ vì đổi tên nhánh. Phụ thuộc A.
+3. **T78C — LLM router:** prompt tiếng Việt/typed JSON chọn ba route hiện có;
+   bỏ multi-document bypass ép Hierarchy và bỏ coercion mọi grounded label.
+   Verify fake-provider tests: direct/list/compare → Hybrid; tình huống cần
+   nhiều tiền đề → Hierarchy; invalid/low confidence → fallback; outside-domain;
+   paraphrase/adversarial input và scope preservation. Không hardcode câu/Điều.
+   Phụ thuộc A.
+4. **T78D — Dispatch/sources:** runtime khởi tạo cả hai retriever; engine dispatch
+   theo route, không dùng một retriever cố định. Dùng chung pinned encoder nếu
+   contract khớp; serialize encoder access/worker thread để không nhân đôi model
+   hoặc block event loop. SourceResolver phải đúng text/page cho cả Điều aggregate
+   của Hybrid và leaf evidence BookRAG; không mở rộng source ngầm để chứng minh
+   claim. Verify branch-specific fake retrieval + aggregate/leaf citation fixtures
+   và runtime resource close. Phụ thuộc B,C.
+5. **T78E — Coverage/escalation:** giữ coverage từng document, điều kiện/ngoại lệ
+   và final-visible evidence audit. Hybrid retrieval chọn context cân bằng nguồn;
+   cap là cấu hình có trace, không dùng 4/12 item tùy ý để che thiếu căn cứ.
+   Escalation một lần chỉ khi thiếu retrieval support được nhận diện; semantic
+   verifier vẫn fail-closed, repair tối đa hai lượt như code hiện tại. Verify thiếu
+   một document, thiếu một vế, retrieval rỗng, semantic failure không đồng nghĩa
+   thiếu retrieval và không loop. Phụ thuộc D.
+6. **T78F — API/web/eval:** hiện đúng route chạy, original/final route và lý do
+   escalation trong trace; enum/schema giữ tương thích API hiện có khi có thể.
+   Thay test single-retriever policy bằng test Adaptive thật; test router online
+   không chỉ import legacy router. Verify API unit + browser E2E với cả hai nhánh;
+   renderer/citation/abstention không đổi chất lượng gate. Phụ thuộc E.
+7. **T78G — Acceptance/rerank:** kiểm hai nhánh với câu development mới/paraphrase
+   theo policy, không tối ưu để khớp output gold. Lưu route/retrieval final context/
+   citation/latency/token; đánh giá retrieval và answer tách biệt. Ban đầu giữ RRF
+   không cross-encoder mới; chỉ bật rerank nếu matched development ablation cho
+   thấy lợi ích đủ rõ và đáp ứng latency/VRAM. Không tự tải model/đổi dependency
+   lớn trong audit này. Chưa có ablation thì ghi deferred, không gọi là đã tối ưu.
+   Phụ thuộc F.
+8. **T78H — Cleanup sau verification:** kiểm mọi consumer cũ, lưu manifest/hash
+   và lineage báo cáo; chỉ dọn vector/model cache cũ đã xác định không còn consumer.
+   Không xóa v1.3/BookRAG mới, BM25 cache, source corpus, gold hay model QLoRA.
+   Resolve exact paths, tránh reparse point, ưu tiên backup có thể phục hồi; báo
+   dung lượng thực tế. Chỉ đánh dấu complete sau full verification. Phụ thuộc G.
+
+Mỗi lát core nhắm 2–5 file; nếu cần thay nhiều hơn thì chia code, adapter, tests
+thành increment riêng. Không gộp toàn migration vào một giant commit.
+
+### Checkpoints/verification
+
+- Sau B,C: Hybrid offline retrieval + router typed output pass; giữ BookRAG scope
+  regression. Human checkpoint báo kết quả trước wiring toàn workflow.
+- Sau D–F: end-to-end fake providers xác minh dispatch thật, citation aggregate/
+  leaf và bounded escalation; route hiển thị không chỉ là đổi tên.
+- Hoàn tất: `uv run --locked --offline pytest -q --basetemp=tmp/t78-full-tests -p no:cacheprovider`,
+  `uv run --locked --offline ruff check packages apps/api`,
+  `uv run --locked --offline mypy --python-version 3.12`,
+  `uv run --locked --offline edu-law-rag bookrag-verify`; trong `apps/web` chạy
+  `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run e2e`.
+- Focused tests từng lát dùng paths package tương ứng và basetemp dưới `tmp/`.
+  Unit tests không mạng. Live smoke/router quality cần opt-in riêng, không coi
+  fake-provider routing test là chứng minh chất lượng phân loại của model thật.
+- Runtime/README/API/package docs/repository-layout đồng bộ; audit no secret,
+  `git diff --check`; không cập nhật release v0.1.0/tag bất biến.
+
 ## T77 — Dọn repository và xuất bản prototype đầu tiên
 
 Ngày: 01/10/2026. Đích: `DangShark/edu-law-chatbot`, phiên bản `v0.1.0`.

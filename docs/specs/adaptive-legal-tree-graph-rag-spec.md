@@ -1,5 +1,16 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
+## Cập nhật 02/10/2026 — ADR-0043 / T78
+
+LLM router chọn Hybrid dense + BM25 + RRF hoặc Hierarchy/BookRAG. BookRAG là
+implementation nhánh Hierarchy, không thay cả Adaptive. Scope nhiều văn bản
+không tự ép Hierarchy; tra cứu/so sánh trực tiếp có thể dùng Hybrid. Output Hybrid
+hợp lệ được giữ; low-confidence/invalid fallback Hierarchy. Hybrid thiếu evidence/
+document coverage được nâng một lần có trace; không dùng BOTH thường trực.
+Giữ generator/verifier/repair có giới hạn và model AITeamVN đã pin.
+[ADR-0043](../decisions/0043-khoi-phuc-adaptive-hybrid-bookrag.md) thay policy
+single-retriever bên dưới; status/todo ghi tình trạng triển khai thực tế.
+
 ## Cập nhật đã chốt 01/10/2026 — ADR-0042
 
 Theo [ADR-0042](../decisions/0042-bookrag-retrieval-va-aiteamvn-2048.md), grounded
@@ -27,8 +38,8 @@ activate bundle ghi riêng. Code/artifact/verification hiện hành nằm trong
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.19.0 |
-| Ngày cập nhật | 2026-10-01 |
+| Phiên bản | 0.20.0 |
+| Ngày cập nhật | 2026-10-02 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
 | ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |

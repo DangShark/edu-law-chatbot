@@ -1,12 +1,15 @@
 # Rag Engine
 
-## Runtime hiện hành — BookRAG (01/10/2026)
+## Runtime hiện hành — Adaptive Hybrid + BookRAG (02/10/2026)
 
-Grounded query chạy BookRAG-style + AITeamVN 2.048 theo ADR-0042. Cấu hình:
-`configs/retrieval/bookrag-v1.yaml`; bundle `data/indexes/bookrag-aiteamvn-2048-v1/`.
-Planner dùng FPT; generator/verifier giữ DeepSeek hiện hành. Không dùng Qdrant,
-BM25 flat/Hybrid hoặc v4.2 làm fallback online. BM25 trong BookRAG chỉ chọn điểm
-trong family; dense source vectors là ma trận local được hash-bound.
+LLM router chọn Hybrid (dense AITeamVN + BM25 + RRF) hoặc Hierarchy/BookRAG
+theo ADR-0043. Hybrid core: `retrieval/hybrid.py`, config `standard-v1-3.yaml`;
+BookRAG config: `bookrag-v1.yaml`, bundle `bookrag-aiteamvn-2048-v1`.
+Runtime dùng chung pinned local encoder và lock cho hai retriever, không import
+evaluation. Router/answer/verifier dùng DeepSeek; chỉ planner BookRAG dùng FPT.
+Hybrid thiếu evidence/document coverage được nâng một lần có trace; không chạy
+BOTH thường trực. Repair tái dùng selected context và giữ verifier fail-closed.
+Reranker DISABLED, cần development ablation riêng trước khi bật.
 
 ```powershell
 uv run edu-law-rag bookrag-verify
@@ -18,8 +21,9 @@ Model cache pinned dùng local weights; CUDA tự được chọn nếu torch c�
 chạy hỗ trợ CUDA, ngược lại CPU. RTX 2050 dùng fp16, batch 4. Không đổi CUDA của
 môi trường khác. Runtime hiện tại `uv` là torch CPU; smoke CPU được ghi rõ.
 
-Các mục Standard/Hybrid/Hierarchical-v4.2 phía dưới mô tả baseline lịch sử.
-Implementation baseline được chuyển vào `edu_law_eval.legacy_retrieval`;
+Các mục triển khai lịch sử phía dưới không supersede policy ADR-0043 ở đầu file.
+Implementation Hybrid core được promote về rag_engine; historical Standard name
+là alias ở `edu_law_eval.legacy_retrieval`; Hierarchical-v4.2 vẫn offline;
 workflow adapter cũ vào `edu_law_eval.legacy_workflow`. RAG engine không import
 ngược evaluation. Test lịch sử vẫn kiểm tra hành vi cũ ở namespace offline,
 test BookRAG riêng kiểm tra scope/context/uncached question/PPR/planner mới.

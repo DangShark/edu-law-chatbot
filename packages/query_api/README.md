@@ -11,7 +11,9 @@ uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Runtime dùng `deepseek-flash` (DeepSeek‑V4.1‑Flash) qua API chính thức của
-DeepSeek, rồi kiểm bundle BookRAG, citation Tree và model local đã khóa revision.
+DeepSeek. Runtime kiểm cả index Hybrid v1.3 và bundle BookRAG, cùng citation Tree/
+model local đã khóa revision. LLM router chọn nhánh; trace.initialRoute giữ nhánh
+ban đầu và retrievalEscalationReason ghi khi Hybrid thiếu coverage nâng sang BookRAG.
 Planner cần FPT key; xem [cài đặt từ release](../../docs/operations/github-release-v0.1.0.md).
 Cần cấu hình
 `DEEPSEEK_API_KEY`, `DEEPSEEK_API_BASE_URL=https://api.deepseek.com` và

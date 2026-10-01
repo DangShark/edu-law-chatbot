@@ -1,5 +1,25 @@
 # Trạng thái hiện tại
 
+## 02/10/2026 — T78 đã khôi phục core Adaptive hai nhánh
+
+Người thực hiện xác nhận lại: Adaptive RAG phải có **LLM router chọn Hybrid
+hoặc Hierarchy**, BookRAG là implementation nhánh Hierarchy. Audit xác nhận bản
+runtime theo ADR-0042 đã rút Hybrid khỏi online và ép mọi grounded sang BookRAG.
+Runtime hiện có Hybrid dense/BM25/RRF và Hierarchy/BookRAG dùng chung pinned
+AITeamVN encoder/lock. LLM router không còn multi-document bypass hoặc coercion
+mọi grounded output. Hybrid thiếu document coverage/evidence nâng một lần có
+trace; semantic/provider failure không bị đồng nhất với retrieval gap.
+ADR-0043/Intent/Spec/README đã đồng bộ. Source viewer hỗ trợ Điều aggregate;
+verifier primary citation dùng selected text, descendant citation dùng node excerpt.
+
+Verification core: 733 Python test PASS (1 dependency deprecation warning), Ruff
+PASS, strict mypy PASS 150 source file; web 7 unit/12 browser test và lint/type/
+build PASS. Startup với artifact thật và Hybrid smoke PASS: top 3 Điều 28/2010,
+20/2014, 21/2022. Startup kiểm 164 payload theo canonical content; bundle PASS.
+Không gọi LLM thật hoặc xóa data/model. G live-router acceptance/rerank ablation
+và H cleanup lịch sử còn mở, không coi fake-provider test là độ chính xác router
+thật. Xem [T78 verification](../operations/adaptive-hybrid-restoration-20261002.md).
+
 ## Prototype GitHub v0.1.0 — đã phát hành 01/10/2026
 
 T77 chuẩn hóa Git ignore, README/API docs và cách phân phối dữ liệu qua release

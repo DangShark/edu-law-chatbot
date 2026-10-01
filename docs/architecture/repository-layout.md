@@ -8,19 +8,22 @@ model, cache, report và bản thảo `output/pdf/` giữ cục bộ. `scratch/`
 là dữ liệu cá nhân bị ignore. Xem
 [hướng dẫn release](../operations/github-release-v0.1.0.md).
 
-## Layout hiện hành sau ADR-0042 (01/10/2026)
+## Layout hiện hành sau ADR-0043 (02/10/2026)
 
 | Capability | Vị trí |
 | --- | --- |
 | Import/validate bundle, planner, dense/PPR/Skyline/family selection và encoder local | `packages/rag_engine/src/edu_law_rag/retrieval/bookrag/` |
-| Grounded runtime dùng một retriever, Clarification/generation/verifier | `packages/rag_engine/src/edu_law_rag/workflow/` |
+| Hybrid dense/BM25/RRF core | `packages/rag_engine/src/edu_law_rag/retrieval/hybrid.py` |
+| Flat index validation | `packages/rag_engine/src/edu_law_rag/retrieval/standard/validation.py` |
+| Adaptive LLM router/dispatch hai retriever, Clarification/generation/verifier | `packages/rag_engine/src/edu_law_rag/workflow/` |
 | Baseline Hybrid/v4.2 để tái lập offline | `packages/eval_harness/src/edu_law_eval/legacy_retrieval/` |
 | Adapter workflow/route lịch sử, không bind API | `packages/eval_harness/src/edu_law_eval/legacy_workflow/` |
 | Index BookRAG hiện hành, giữ source/provenance/status | `data/indexes/bookrag-aiteamvn-2048-v1/` |
 | Model local pinned (không commit) | `data/model_cache/bookrag-aiteamvn-dea33aa1/` |
 
-Runtime không đọc `D:/BookRAG`. Code baseline đã chuyển, không có hai implementation
-online song song. `data/processed/` v4.2 là artifact lịch sử/baseline, không được
+Runtime không đọc `D:/BookRAG`; evaluation adapter dùng chung Hybrid core, không
+copy logic/import ngược evaluation trong runtime. `data/processed/` v4.2 là artifact
+lịch sử/baseline, không được
 xóa như cache. Snapshot migration chỉ ở `tmp/bookrag-integration-20261001/before/`.
 
 

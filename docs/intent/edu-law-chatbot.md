@@ -32,10 +32,11 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
   Quốc gia Hà Nội (ĐHQGHN).
 - **Corpus:** Đúng ba quy chế đào tạo đại học ban hành theo Quyết định 3079/2010,
   5115/2014 và 3626/2022.
-- **RAG thích ứng (01/10/2026, ADR-0042):** giữ Clarification và Routing phạm vi;
-  mọi câu grounded dùng `HIERARCHICAL_RAG` với BookRAG-style + AITeamVN 2.048.
-  Hybrid/v4.2/BOTH chỉ phục vụ baseline offline, không còn nhánh online/fallback.
-  `GENERAL_LLM` và Citation Verifier giữ ranh giới hiện có.
+- **RAG thích ứng (02/10/2026, ADR-0043):** LLM router chọn `HYBRID_RAG`
+  (dense AITeamVN + BM25 + RRF) hoặc `HIERARCHICAL_RAG` (BookRAG-style).
+  BookRAG chỉ thay nhánh Hierarchy, không thay toàn workflow. So sánh trực tiếp
+  nhiều quy chế có thể dùng Hybrid; scope không tự quyết định route.
+  Giữ Clarification, `GENERAL_LLM`, Citation Verifier và QLoRA offline.
 - **Đầu ra:** Câu trả lời ngắn gọn, bám bằng chứng và có citation có thể kiểm tra.
 - **Đánh giá retrieval (15/09/2026, ADR-0025):** So sánh B1 Standard Dense RAG,
   B2 Hybrid RAG, B3 Knowledge-Graph RAG và Ours Adaptive Legal Tree–Graph RAG
