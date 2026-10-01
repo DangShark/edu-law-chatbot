@@ -53,7 +53,8 @@ def test_route_pilot_reports_confusion_without_leaking_expected_label_to_provide
     assert report.case_count == 2
     assert report.skipped_count == 1
     assert report.correct_count == 1
-    assert report.confusion["HIERARCHICAL_RAG"]["HIERARCHICAL_RAG"] == 1
+    assert report.confusion["HIERARCHICAL_RAG"]["HYBRID_RAG"] == 1
+    assert report.confusion["HYBRID_RAG"]["HYBRID_RAG"] == 1
     assert report.dataset_sha256 == manifest["dataSha256"]
     assert "expectedRoute" not in provider.calls[0][-1].content
     assert "expectedRoute" not in provider.calls[1][-1].content

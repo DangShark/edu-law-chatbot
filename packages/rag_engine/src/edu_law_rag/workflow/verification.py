@@ -157,13 +157,18 @@ class CitationVerifier:
             cited_claim: list[dict[str, object]] = []
             for reference in claim.references:
                 source = self._sources.resolve(reference.node_id)
+                item = evidence[int(reference.evidence_id[1:]) - 1]
                 cited_claim.append(
                     {
                         "evidenceId": reference.evidence_id,
                         "nodeId": reference.node_id,
                         "documentId": source.document_id,
                         "hierarchyPath": source.hierarchy_path,
-                        "excerpt": source.excerpt,
+                        # A primary citation is supported by the actual selected text,
+                        # not by extra children the Source API can display.
+                        "excerpt": (
+                            item.text if reference.node_id == item.node_id else source.excerpt
+                        ),
                     }
                 )
             cited_sources.append(cited_claim)

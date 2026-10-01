@@ -25,6 +25,7 @@ from edu_law_rag.workflow.contracts import (
     ClarificationResponse,
     ErrorResponse,
     QuestionContext,
+    RetrievalStrategy,
     Route,
     RouteDecision,
     RouteReason,
@@ -45,6 +46,7 @@ from edu_law_rag.workflow.grounded import (
     QuestionPart,
     SourceLookup,
 )
+from edu_law_rag.workflow.hybrid_context import select_hybrid_context
 from edu_law_rag.workflow.question_scope import analyze_question, extract_question_facets
 from edu_law_rag.workflow.routing import RoutingAgent
 from edu_law_rag.workflow.verification import CitationVerifier, VerificationResult
@@ -84,6 +86,8 @@ class AdaptiveWorkflow:
         deep_reasoning_provider: AsyncJsonChatProvider | None = None,
         retriever: Retriever,
         sources: SourceLookup,
+        hybrid_retriever: Retriever | None = None,
+        hybrid_context_bytes: int = 36000,
     ) -> None:
         self._clarification = ClarificationAgent(provider)
         self._routing = RoutingAgent(provider)
@@ -96,6 +100,10 @@ class AdaptiveWorkflow:
         self._deep_verifier = CitationVerifier(deep_provider, sources)
         self._sources = sources
         self._retriever = retriever
+        self._hybrid_retriever = hybrid_retriever
+        if hybrid_context_bytes < 1:
+            raise ValueError("Hybrid context budget must be positive")
+        self._hybrid_context_bytes = hybrid_context_bytes
 
     async def answer(
         self, question: str, context: QuestionContext, *, request_id: str
@@ -132,7 +140,10 @@ class AdaptiveWorkflow:
                 )
             with measure_stage("routing"):
                 route = await self._routing.route(state.question, clarification.normalized_context)
-            trace = WorkflowTrace(normalized_context=route.normalized_context, route_decision=route)
+            trace = WorkflowTrace(
+                normalized_context=route.normalized_context, route_decision=route,
+                initial_route=route.route,
+            )
             if route.route is Route.GENERAL_LLM:
                 return WorkflowRun(await self._general.answer(question, request_id, trace))
             active_context = route.normalized_context
@@ -151,6 +162,21 @@ class AdaptiveWorkflow:
             )
             with measure_stage("retrieval"):
                 selection, candidate_ids = await self._prepare_evidence(request, route, facets)
+            if self._hybrid_retriever is not None and route.route is Route.HYBRID_RAG and (
+                not candidate_ids or not selection.evidence or selection.missing_document_ids
+            ):
+                trace = trace.model_copy(update={
+                    "retrieval_escalation_reason": "HYBRID_EVIDENCE_OR_DOCUMENT_COVERAGE_GAP",
+                })
+                route = route.model_copy(update={
+                    "route": Route.HIERARCHICAL_RAG,
+                    "retrieval_strategy": RetrievalStrategy.HIERARCHICAL_ONLY,
+                })
+                with measure_stage("retrieval_escalation"):
+                    selection, hierarchy_ids = await self._prepare_evidence(request, route, facets)
+                candidate_ids = tuple(dict.fromkeys((*candidate_ids, *hierarchy_ids)))
+                trace = trace.model_copy(update={"route_decision": route})
+            assert route.route is not Route.GENERAL_LLM
             evidence = selection.evidence
             trace = trace.model_copy(
                 update={
@@ -412,16 +438,25 @@ class AdaptiveWorkflow:
         self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...]
     ) -> tuple[EvidenceSelection, tuple[str, ...]]:
         mode = _reasoning_mode(request.question, facets=facets, route_reason=route.reason)
-        if isinstance(self._retriever, BookRAGRetriever):
-            prepared = await self._retriever.retrieve_prepared(request)
+        retriever = self._retriever
+        if route.route is Route.HYBRID_RAG:
+            if self._hybrid_retriever is None:
+                raise ValueError("Hybrid route requires a configured Hybrid retriever")
+            retriever = self._hybrid_retriever
+        if isinstance(retriever, BookRAGRetriever):
+            prepared = await retriever.retrieve_prepared(request)
             evidence, candidate_ids = prepared.evidence, prepared.candidate_ids
             if prepared.plan_category != "SINGLE_HOP":
                 mode = ReasoningMode.DEEP
         else:
-            evidence = await self._retriever.retrieve(request)
+            evidence = await retriever.retrieve(request)
             candidate_ids = tuple(item.node_id for item in evidence)
         allowed = set(request.document_ids)
         evidence = tuple(item for item in evidence if not allowed or item.document_id in allowed)
+        if route.route is Route.HYBRID_RAG:
+            evidence = select_hybrid_context(
+                evidence, request.document_ids, self._hybrid_context_bytes
+            )
         present = {item.document_id for item in evidence}
         missing = tuple(doc for doc in request.document_ids if doc not in present)
         selection = EvidenceSelection(
@@ -441,7 +476,7 @@ class AdaptiveWorkflow:
         facets: tuple[str, ...],
         reason: RouteReason,
     ) -> tuple[Evidence, ...]:
-        # The bounded BookRAG context is already selected. Repair must not re-plan or truncate it.
+        # Both branches already selected visible context; repair must not silently change it.
         return evidence
 
     @staticmethod

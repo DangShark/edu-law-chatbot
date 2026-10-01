@@ -22,12 +22,13 @@ class PreparedRetrieval:
 
 class BookRAGRetriever:
     def __init__(
-        self, operators: PaperStyleRetriever, planner: QueryPlanner, context_bytes: int = 36000
+        self, operators: PaperStyleRetriever, planner: QueryPlanner, context_bytes: int = 36000,
+        *, lock: asyncio.Lock | None = None,
     ) -> None:
         self.operators = operators
         self.planner = planner
         self.context_bytes = context_bytes
-        self._lock = asyncio.Lock()
+        self._lock = lock or asyncio.Lock()
 
     def evidence_for_result(self, result: dict[str, Any]) -> tuple[Evidence, ...]:
         ranking = {key: i for i, key in enumerate(result["rankedNodeIds"])}

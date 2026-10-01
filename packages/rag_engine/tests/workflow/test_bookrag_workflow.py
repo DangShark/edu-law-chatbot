@@ -62,7 +62,7 @@ def test_new_workflow_keeps_twenty_selected_provisions_and_repair_reuses_them() 
     assert retriever.calls == 1
 
 
-def test_new_routing_never_activates_old_hybrid_on_a_direct_lookup() -> None:
+def test_routing_activates_hybrid_on_a_direct_lookup() -> None:
     provider = FakeJsonChatProvider(
         model="fake",
         responses=('{"route":"HYBRID_RAG","confidence":0.9,"reason":"DIRECT_PROVISION"}',),
@@ -72,8 +72,8 @@ def test_new_routing_never_activates_old_hybrid_on_a_direct_lookup() -> None:
             "Tra cứu quy chế 2022", QuestionContext(document_id="vnu_qd_3626_2022")
         )
     )
-    assert route.route is Route.HIERARCHICAL_RAG
-    assert route.retrieval_strategy is RetrievalStrategy.HIERARCHICAL_ONLY
+    assert route.route is Route.HYBRID_RAG
+    assert route.retrieval_strategy is RetrievalStrategy.HYBRID_ONLY
 
 
 def test_low_confidence_routes_to_bookrag_without_running_two_retrievers() -> None:

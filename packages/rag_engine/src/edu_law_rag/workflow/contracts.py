@@ -88,6 +88,8 @@ class Citation(ContractModel):
 
 
 class WorkflowTrace(ContractModel):
+    initial_route: Route | None = None
+    retrieval_escalation_reason: str | None = None
     clarification_required: bool = False
     missing_slots: tuple[ContextSlot, ...] = ()
     normalized_context: QuestionContext = Field(default_factory=QuestionContext)

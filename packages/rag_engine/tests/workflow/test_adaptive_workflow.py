@@ -1043,6 +1043,8 @@ def test_repair_can_succeed_but_keeps_initial_verdict_in_audit() -> None:
         "total",
     }.issubset(stage_timings)
     assert trace_payload == {
+        "initialRoute": "HYBRID_RAG",
+        "retrievalEscalationReason": None,
         "clarificationRequired": False,
         "missingSlots": [],
         "normalizedContext": {
