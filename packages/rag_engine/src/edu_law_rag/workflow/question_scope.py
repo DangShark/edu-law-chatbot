@@ -23,7 +23,6 @@ _DECISION = re.compile(
     r"\b(?:quyết\s*định|qđ)\s*(3079|5115|3626)(?:\s*/\s*qđ\s*-?\s*đhqghn)?\b",
     re.IGNORECASE,
 )
-_COMPARISON = re.compile(r"so\s+sánh|đối\s+chiếu|khác\s+nhau", re.IGNORECASE)
 _ADMISSION = re.compile(
     r"(?:tuyển\s*sinh|nhập\s*học|khóa\s*học|khóa)\s*(?:năm\s*)?(20\d{2})\b",
     re.IGNORECASE,
@@ -75,15 +74,28 @@ def _result(ids: tuple[str, ...], context: QuestionContext, question: str) -> Qu
     )
 
 
+def _requested_documents(question: str) -> tuple[str, ...]:
+    # Personal dates are applicability facts, not members of a regulation list.
+    references = _ADMISSION.sub("", _COHORT.sub("", question))
+    requested = {_BY_DECISION_NUMBER[number] for number in _DECISION.findall(references)}
+    named_years = {int(year) for year in _REGULATION.findall(references)}
+    locked_years = {int(year) for year in _LOCKED_YEAR.findall(references)}
+    if named_years or len(locked_years) >= 2:
+        named_years.update(locked_years)
+    requested.update(_BY_YEAR[year] for year in named_years)
+    return tuple(document for document in DOCUMENTS if document in requested)
+
+
 def analyze_question(question: str, context: QuestionContext) -> QuestionAnalysis:
-    """Bound document retrieval; a study year is not an admission-year assertion."""
+    """Keep requested retrieval scope separate from cohort/applicability context."""
+    requested = _requested_documents(question)
     if context.document_id:
-        return _result((context.document_id,), context, question)
+        return _result(requested or (context.document_id,), context, question)
     if context.admission_year is not None:
         document = _document_for_admission(context.admission_year)
         if document:
             normalized = context.model_copy(update={"document_id": document})
-            return _result((document,), normalized, question)
+            return _result(requested or (document,), normalized, question)
     cohort = _COHORT.search(context.cohort_code or question)
     if cohort:
         year = int(cohort.group(1))
@@ -92,25 +104,7 @@ def analyze_question(question: str, context: QuestionContext) -> QuestionAnalysi
             normalized = context.model_copy(
                 update={"cohort_code": f"QH{year}", "document_id": document}
             )
-            return _result((document,), normalized, question)
-    decision_ids = tuple(
-        dict.fromkeys(_BY_DECISION_NUMBER[number] for number in _DECISION.findall(question))
-    )
-    if decision_ids:
-        normalized = context.model_copy(
-            update={"document_id": decision_ids[0] if len(decision_ids) == 1 else None}
-        )
-        return _result(decision_ids, normalized, question)
-    named_years = {int(year) for year in _REGULATION.findall(question)}
-    locked_years = {int(year) for year in _LOCKED_YEAR.findall(question)}
-    if named_years and (len(locked_years) >= 2 or _COMPARISON.search(question)):
-        named_years.update(int(year) for year in _YEAR.findall(question) if int(year) in _BY_YEAR)
-    named = tuple(_BY_YEAR[year] for year in _BY_YEAR if year in named_years)
-    if named:
-        normalized = context.model_copy(
-            update={"document_id": named[0] if len(named) == 1 else None}
-        )
-        return _result(named, normalized, question)
+            return _result(requested or (document,), normalized, question)
     admission = _ADMISSION.search(question)
     if admission:
         year = int(admission.group(1))
@@ -119,10 +113,12 @@ def analyze_question(question: str, context: QuestionContext) -> QuestionAnalysi
             normalized = context.model_copy(
                 update={"admission_year": year, "document_id": document}
             )
-            return _result((document,), normalized, question)
-    if len(locked_years) >= 2:
-        documents = tuple(_BY_YEAR[year] for year in _BY_YEAR if year in locked_years)
-        return _result(documents, context.model_copy(update={"document_id": None}), question)
+            return _result(requested or (document,), normalized, question)
+    if requested:
+        normalized = context.model_copy(
+            update={"document_id": requested[0] if len(requested) == 1 else None}
+        )
+        return _result(requested, normalized, question)
     years = tuple(int(year) for year in dict.fromkeys(_YEAR.findall(question)))
     if len(years) == 1 and 2010 <= years[0] < 2014:
         normalized = context.model_copy(

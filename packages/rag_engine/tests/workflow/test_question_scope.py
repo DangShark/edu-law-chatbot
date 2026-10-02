@@ -1,3 +1,4 @@
+import pytest
 from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.question_scope import DocumentScope, analyze_question
 
@@ -83,3 +84,43 @@ def test_regulation_abbreviation_and_decision_number_define_single_scope() -> No
 
     assert abbreviated.document_ids == ("vnu_qd_5115_2014",)
     assert numbered.document_ids == ("vnu_qd_3626_2022",)
+
+
+@pytest.mark.parametrize(
+    "context",
+    [
+        QuestionContext(),
+        QuestionContext(cohort_code="QH2022"),
+        QuestionContext(admission_year=2022),
+        QuestionContext(document_id="vnu_qd_3626_2022"),
+    ],
+)
+def test_requested_comparison_scope_survives_cohort_context_and_reanalysis(
+    context: QuestionContext,
+) -> None:
+    question = "Sinh viên QH2022 muốn đối chiếu quy chế 2014 và 2022 về đăng ký học."
+    analysis = analyze_question(question, context)
+    assert analysis.document_ids == ("vnu_qd_5115_2014", "vnu_qd_3626_2022")
+    assert analysis.context.document_id == "vnu_qd_3626_2022"
+    assert analyze_question(question, analysis.context) == analysis
+
+
+@pytest.mark.parametrize(
+    "personal_reference",
+    ["Sinh viên QH-2022", "Sinh viên nhập học năm 2022", "Sinh viên khóa 2022"],
+)
+def test_personal_year_is_not_added_to_requested_regulation_year_list(
+    personal_reference: str,
+) -> None:
+    question = f"{personal_reference}: liệt kê quy định ở quy chế 2010 và 2014."
+    analysis = analyze_question(question, QuestionContext())
+    assert analysis.document_ids == ("vnu_qd_3079_2010", "vnu_qd_5115_2014")
+    assert analysis.context.document_id == "vnu_qd_3626_2022"
+    assert analyze_question(question, analysis.context).document_ids == analysis.document_ids
+
+
+def test_mixed_decision_and_regulation_references_are_combined() -> None:
+    analysis = analyze_question(
+        "Đối chiếu Quyết định 3079/QĐ-ĐHQGHN với QC 2014 về lịch học.", QuestionContext()
+    )
+    assert analysis.document_ids == ("vnu_qd_3079_2010", "vnu_qd_5115_2014")

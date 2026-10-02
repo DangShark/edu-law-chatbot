@@ -53,9 +53,11 @@ class Sources:
 class EmptyRetriever:
     def __init__(self) -> None:
         self.calls = 0
+        self.requests: list[RetrievalRequest] = []
 
     async def retrieve(self, request: RetrievalRequest) -> tuple[Evidence, ...]:
         self.calls += 1
+        self.requests.append(request)
         return ()
 
 
@@ -132,3 +134,30 @@ def test_online_workflow_answers_and_escalates_only_on_coverage_gap(empty_hybrid
     assert hybrid.calls == 1
     verifier_payload = json.loads(provider.calls[-1][-1].content)
     assert verifier_payload["citedSources"][0][0]["excerpt"] == "Điều kiện có căn cứ."
+
+
+@pytest.mark.parametrize("route", [Route.HYBRID_RAG, Route.HIERARCHICAL_RAG])
+def test_requested_scope_reaches_retrieval_after_clarification_and_router(route: Route) -> None:
+    hybrid, hierarchy = EmptyRetriever(), EmptyRetriever()
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=(json.dumps({
+            "route": route.value, "confidence": 0.9, "reason": "TEMPORAL_COMPARISON",
+        }),),
+    )
+    workflow = AdaptiveWorkflow(
+        provider=provider, retriever=hierarchy, hybrid_retriever=hybrid, sources=UnusedSources(),
+    )  # type: ignore[arg-type]
+    response = asyncio.run(workflow.answer(
+        "Sinh viên QH2022 muốn đối chiếu quy chế 2014 và 2022 về đăng ký học.",
+        QuestionContext(), request_id="scope-regression",
+    ))
+    assert response.type == "ABSTENTION"  # Deliberately empty corpus fixture.
+    assert response.trace.initial_route is route
+    assert response.trace.normalized_context.cohort_code == "QH2022"
+    requests = hybrid.requests + hierarchy.requests
+    assert requests
+    assert all(request.document_ids == (
+        "vnu_qd_5115_2014", "vnu_qd_3626_2022",
+    ) for request in requests)
+    assert len(provider.calls) == 1  # Clarification bypass; one routing call contract.
