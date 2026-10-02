@@ -162,6 +162,10 @@ uv run --locked --offline mypy --python-version 3.12 packages/data_pipeline/src 
 Snapshot 02/10/2026 sau review host: **798 pytest PASS** (80,04s), một Starlette/httpx deprecation warning;
 Ruff PASS; strict mypy Python 3.12 PASS **157 source file**. Notebook JSON/cell
 syntax được kiểm tra riêng, chưa chạy cell tải weights hoặc inference thật.
+Source ZIP đã audit allowlist: 12 file, 43.347 byte giải nén; import host/client
+trong subprocess Python `-I -S` chỉ thêm source ZIP và third-party dependencies
+PASS, không import root initializer/retrieval của checkout local. Đây là kiểm
+đóng gói code, không thay kiểm cài dependency hoặc CUDA/Transformers trên Colab.
 Không có model weights, vendor call hay live legal evaluation trong test offline.
 
 Activation chưa đạt: cài sạch/pin transitive dependencies, GPU/VRAM/context,
