@@ -1,0 +1,9 @@
+# Separate Colab environment. Do not install this into the local retrieval .venv.
+# Keep the Colab CUDA torch build; compatibility is checked in the notebook.
+transformers==5.18.0
+accelerate==1.15.0
+fastapi==0.142.2
+uvicorn==0.54.0
+pydantic==2.13.5
+httpx==0.28.1
+pillow==12.3.0
