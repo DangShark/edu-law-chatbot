@@ -11,6 +11,13 @@ Hybrid thiếu evidence/document coverage được nâng một lần có trace; 
 BOTH thường trực. Repair tái dùng selected context và giữ verifier fail-closed.
 Reranker DISABLED, cần development ablation riêng trước khi bật.
 
+Router prompt: `workflow/routing.py`, theo ADR-0044 chọn dựa trên phụ thuộc
+giữa căn cứ: tra cứu độc lập/đối chiếu trực tiếp → Hybrid; multi-hop → Hierarchy.
+Không phân loại theo số văn bản, tình huống cá nhân hoặc phép tính đơn giản.
+`workflow/question_scope.py` bảo toàn văn bản được yêu cầu dù có cohort/context;
+tách requested retrieval scope khỏi applicability. Tests fake/prompt contract
+không đo khả năng phân loại của LLM thật; live development acceptance ở T78G.
+
 ```powershell
 uv run edu-law-rag bookrag-verify
 uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
@@ -68,8 +75,13 @@ Question analysis giới hạn document trước retrieval: mốc học lịch s
 nguồn 2010 nhưng không suy thành năm tuyển sinh; khóa viết `QH-2022` hoặc
 `QH2022` chọn đúng văn bản 2022; câu tra cứu quy chế không có mốc
 lấy cả ba văn bản và trả lời có điều kiện. Hybrid (Dense + BM25 + weighted RRF)
-xử lý một document/ngữ cảnh; scope nhiều văn bản chạy Hybrid và Hierarchical độc lập theo từng văn bản rồi
-hợp nhất, đây không phải route thứ tư.
+xử lý một hoặc nhiều document. LLM chọn một retriever; phạm vi nhiều văn bản
+không tự ép Hierarchy. Document được nêu rõ để tra cứu không bị cohort thu hẹp.
+Các policy triển khai cũ được giữ ở đoạn dưới chỉ để giải thích adapter evaluation
+legacy, không mô tả runtime T78/T78I (không BOTH, không bỏ Router vì scope nhiều
+văn bản, không áp dụng cap 4/12 evidence). Runtime dùng retriever được LLM chọn;
+scope nhiều văn bản và cohort được bảo toàn theo ADR-0044 ở đầu file.
+
 Câu có 2–4 vế hỏi tường minh (`?`, `;` với từ hỏi/yêu cầu, hoặc danh sách đánh số)
 truy xuất thêm từng vế qua retriever đã chọn, vẫn giữ truy vấn toàn câu và
 hợp nhất theo RRF với tối đa 100 candidate mỗi văn bản/truy vấn. Với scope nhiều

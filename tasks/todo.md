@@ -1,5 +1,20 @@
 # Backlog: Adaptive Legal Tree–Graph RAG
 
+### T78I [x] — Router dựa trên phụ thuộc bằng chứng và requested document scope
+
+- [x] Review + plan được người thực hiện yêu cầu triển khai, giữ T78G/H còn mở.
+- [x] Scope: RED/GREEN cohort/context + explicit documents; không bỏ nguồn,
+  không nhầm năm cohort thành nguồn so sánh, normalized-context idempotence.
+- [x] Prompt tiếng Việt: independent lookup vs multi-hop/dependent evidence,
+  simple arithmetic vs multi-rule calculation; không hardcode gold.
+- [x] Integration: scope đi qua clarification/router tới retrieval không thu hẹp.
+- [x] Spec/ADR/README đồng bộ; full test + Ruff + strict mypy + review diff.
+- **Depends:** T78A–F. **Verify:** lệnh và acceptance tại T78I trong plan.md.
+- **Status:** IMPLEMENTED_AND_OFFLINE_VERIFIED. 745 full tests PASS (một
+  dependency deprecation warning), Ruff PASS, strict mypy PASS 150 source file.
+  Live LLM classification thuộc T78G, không báo fake provider test như bằng chứng
+  model phân loại đúng. [Verification](../docs/operations/router-scope-refinement-20261002.md).
+
 ### T78 [ ] — Khôi phục LLM-routed Hybrid + Hierarchy/BookRAG
 
 - [x] Audit flow thật: router ép Hierarchy, runtime một BookRAG retriever;

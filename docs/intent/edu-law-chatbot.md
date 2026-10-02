@@ -36,6 +36,8 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
   (dense AITeamVN + BM25 + RRF) hoặc `HIERARCHICAL_RAG` (BookRAG-style).
   BookRAG chỉ thay nhánh Hierarchy, không thay toàn workflow. So sánh trực tiếp
   nhiều quy chế có thể dùng Hybrid; scope không tự quyết định route.
+  ADR-0044 làm rõ: multi-hop là phụ thuộc giữa căn cứ, không phải số văn bản;
+  requested scope không bị cohort/context làm mất nguồn cần đối chiếu.
   Giữ Clarification, `GENERAL_LLM`, Citation Verifier và QLoRA offline.
 - **Đầu ra:** Câu trả lời ngắn gọn, bám bằng chứng và có citation có thể kiểm tra.
 - **Đánh giá retrieval (15/09/2026, ADR-0025):** So sánh B1 Standard Dense RAG,

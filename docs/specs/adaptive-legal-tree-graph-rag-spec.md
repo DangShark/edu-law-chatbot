@@ -1,5 +1,13 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
+## Cập nhật 02/10/2026 — ADR-0044 / T78I
+
+Router phân biệt tra cứu độc lập với phụ thuộc giữa căn cứ (multi-hop), không
+theo số văn bản/tình huống cá nhân hoặc phép tính đơn giản. Requested documents
+trong question được bảo toàn qua cohort/context và các lượt phân tích lại.
+Năm cohort/nhập học không được thêm vào danh sách năm quy chế. Fallback online
+là Hierarchy-only, không BOTH. Xem [ADR-0044](../decisions/0044-router-phu-thuoc-can-cu-va-requested-scope.md).
+
 ## Cập nhật 02/10/2026 — ADR-0043 / T78
 
 LLM router chọn Hybrid dense + BM25 + RRF hoặc Hierarchy/BookRAG. BookRAG là
@@ -38,7 +46,7 @@ activate bundle ghi riêng. Code/artifact/verification hiện hành nằm trong
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.20.0 |
+| Phiên bản | 0.21.0 |
 | Ngày cập nhật | 2026-10-02 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
@@ -239,9 +247,11 @@ Ví dụ: câu hỏi về một quy trình gồm nhiều bước hoặc ngoại 
 
 ### 5.3 Câu hỏi so sánh nhiều văn bản hoặc giai đoạn
 
-1. Router chọn `HIERARCHICAL_RAG` với reason `TEMPORAL_COMPARISON`.
+1. Router chọn `HYBRID_RAG` khi đối chiếu các quy định trực tiếp độc lập;
+   chọn `HIERARCHICAL_RAG` khi cần nối căn cứ/chuyển tiếp/phạm vi áp dụng để
+   kết luận. Reason `TEMPORAL_COMPARISON` không tự ép nhánh.
 2. Retrieval lấy riêng evidence của các văn bản/giai đoạn cần so sánh.
-3. Graph/tree relation hỗ trợ nối quy định cũ–mới khi có bằng chứng.
+3. Ở nhánh Hierarchy, graph/tree relation hỗ trợ nối căn cứ khi có bằng chứng.
 4. Câu trả lời nhóm citation theo giai đoạn và không trộn quy định.
 
 ### 5.4 Câu hỏi ngoài phạm vi
@@ -530,9 +540,10 @@ Route hợp lệ: `HYBRID_RAG`, `HIERARCHICAL_RAG`, `GENERAL_LLM`.
 | AGENT-SCOPE-001 | Context tường minh của người dùng thắng dự đoán LLM; năm học lịch sử có thể giới hạn nguồn nhưng không được tự biến thành năm tuyển sinh. |
 | AGENT-SCOPE-002 | Retrieval chỉ nhận evidence thuộc tập document đã phân tích và giữ coverage đa văn bản trong ngân sách cố định. |
 | AGENT-SCOPE-003 | Khóa `QH-2022` và `QH2022` phải cho cùng phạm vi; câu một văn bản có nhiều vế hỏi tường minh có thể truy xuất từng vế và hợp nhất trong ngân sách evidence cuối, không dùng nhãn gold ở runtime. |
+| AGENT-SCOPE-004 | Văn bản yêu cầu tường minh trong question không bị cohort/context làm mất; tách requested retrieval scope khỏi applicability. Phân tích lại normalized context giữ scope; năm cohort/nhập học không tự là năm văn bản yêu cầu. |
 | AGENT-ROUTE-001 | Router trả route, confidence `[0,1]` và reason code bằng typed schema. |
-| AGENT-ROUTE-002 | Direct provision mặc định Standard; multi-provision/temporal/exception/structural mặc định Hierarchical. |
-| AGENT-ROUTE-003 | Câu in-scope confidence thấp hoặc output router không hợp lệ dùng route Hierarchical với `retrievalStrategy=BOTH`; hợp nhất evidence một lần, không fallback General. |
+| AGENT-ROUTE-002 | Tra cứu/list/đối chiếu trực tiếp các căn cứ độc lập dùng Hybrid; multi-hop/dẫn chiếu/điều kiện–ngoại lệ–hệ quả phụ thuộc dùng Hierarchy. Số văn bản/câu hỏi/tình huống cá nhân/con số và reason code không tự quyết định route. |
+| AGENT-ROUTE-003 | Confidence dưới 0.6 hoặc output router không hợp lệ dùng Hierarchy với `retrievalStrategy=HIERARCHICAL_ONLY`, có reason fallback; không fallback General. Confidence là self-report của phân loại, không phải xác suất đáp án đúng. |
 | AGENT-ROUTE-004 | Câu rõ ràng ngoài miền đi General LLM. |
 | AGENT-ROUTE-005 | Route decision và retrieval strategy có trong trace, không truy cập benchmark label ở runtime và không tạo route thứ tư. |
 
@@ -853,7 +864,8 @@ Lệnh cho retrieval, evaluation, API và frontend chỉ được thêm khi modu
 ### End-to-end test
 
 - Câu trực tiếp có answer/citation.
-- Câu cấu trúc hoặc so sánh chạy `HIERARCHICAL_RAG`.
+- Đối chiếu trực tiếp đa văn bản có thể chạy Hybrid; câu multi-hop/quan hệ
+  cấu trúc cần thiết chạy `HIERARCHICAL_RAG`.
 - Câu ngoài phạm vi chạy `GENERAL_LLM`, có notice và không citation.
 - Thiếu evidence trả `ABSTENTION`.
 - Lỗi provider hiển thị trạng thái có thể hiểu được.

@@ -2,6 +2,10 @@
 
 ## Unreleased — 2026-10-02
 
+- Router phân biệt tra cứu độc lập với multi-hop theo phụ thuộc giữa căn cứ;
+  tình huống cá nhân, nhiều văn bản hoặc phép tính đơn giản không tự ép Hierarchy.
+- Bảo toàn phạm vi văn bản được yêu cầu khi có cohort/context, không nhầm năm
+  nhập học với năm quy chế và không thu hẹp scope ở lượt phân tích lại.
 - Khôi phục Adaptive với LLM router chọn Hybrid dense/BM25/RRF hoặc Hierarchy/BookRAG.
 - So sánh trực tiếp nhiều quy chế không tự bị ép Hierarchy; trace ghi escalation.
 - Dùng chung pinned AITeamVN encoder, kiểm payload Hybrid theo canonical content.

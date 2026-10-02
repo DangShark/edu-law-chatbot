@@ -1,5 +1,32 @@
 # Kế hoạch triển khai: Adaptive Legal Tree–Graph RAG
 
+## T78I — Làm rõ router theo quan hệ bằng chứng, bảo toàn requested scope
+
+Ngày 02/10/2026; tiếp nối T78 theo review đã được người thực hiện yêu cầu triển khai.
+Không thay retrieval, corpus/gold, model, public response schema hoặc verifier.
+
+1. **Scope (RED/GREEN):** tách văn bản được yêu cầu tra cứu khỏi cohort/applicability.
+   Văn bản nêu rõ trong câu hỏi không bị context/cohort làm mất; không coi năm
+   cohort/nhập học là năm quy chế trong danh sách so sánh. Phân tích lại normalized
+   context phải giữ nguyên scope. Test cùng câu qua clarification/router/retrieval.
+2. **Prompt:** định nghĩa independent lookup so với dependent evidence/multi-hop;
+   phân biệt arithmetic một công thức với lựa chọn công thức/ngoại lệ nhiều bước.
+   Tình huống cá nhân, nhiều câu, nhiều văn bản không tự quyết định route. Giữ JSON
+   route/confidence/reason, fallback 0.6 và temperature=0/non-thinking; không thêm
+   classifier từ khóa, ví dụ gold hoặc gọi model thêm trong runtime.
+3. **Contract/docs:** đồng bộ intent/spec/README/ADR, bỏ policy hiện hành mặc định
+   comparison → Hierarchy và fallback BOTH. Test prompt contract chỉ kiểm cấu trúc,
+   không được gọi là độ chính xác LLM. Live development acceptance vẫn ở T78G.
+
+Verification: focused scope/router/dispatch/route-pilot tests (RED trước GREEN),
+full `uv run --locked --offline pytest -q --basetemp=tmp/t78i-full -p no:cacheprovider`,
+Ruff `packages apps/api`, strict mypy Python 3.12; review diff/no secrets.
+Không đọc `.env`, gọi API, đổi data/model hoặc push/merge release trong lát này.
+Hoàn tất implementation/offline verification: 745 test PASS, Ruff PASS, strict
+mypy PASS 150 source file; RED 10 failure trước fix. Chi tiết tại
+[T78I verification](../docs/operations/router-scope-refinement-20261002.md).
+Live model classification vẫn mở ở T78G; không suy ra accuracy từ fake tests.
+
 ## T78 — Khôi phục Adaptive RAG: LLM router + Hybrid + Hierarchy/BookRAG
 
 Ngày: 02/10/2026. **Yêu cầu đích đã được người thực hiện xác nhận lại.**

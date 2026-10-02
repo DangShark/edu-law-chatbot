@@ -1,5 +1,22 @@
 # Trạng thái hiện tại
 
+## 02/10/2026 — T78I: router theo phụ thuộc căn cứ, không làm mất requested scope
+
+Prompt router tiếng Việt phân biệt tra cứu độc lập/đối chiếu trực tiếp với
+multi-hop theo quan hệ giữa căn cứ; không ép Hierarchy vì số văn bản, tình
+huống cá nhân hoặc phép tính đơn giản. Giữ temperature=0/non-thinking, JSON
+schema, threshold/fallback và cả hai retriever như T78.
+Scope parser giữ document được yêu cầu dù có cohort/context; không trộn năm
+nhập học vào năm quy chế và không thu hẹp ở lượt phân tích normalized context.
+ADR-0044/Spec v0.21.0/README/plan/todo đã đồng bộ, policy cũ được chỉ rõ historical.
+
+Verification: RED 10 failure trước fix; GREEN focused/integration; full **745
+tests PASS**, một dependency warning đã có; Ruff PASS, strict mypy PASS 150
+source file. Không gọi API thật, đọc `.env`, tune gold hay đổi data/model.
+T78I complete ở phạm vi implementation/offline; T78G live-router acceptance/
+rerank và T78H cleanup vẫn mở. Chưa công bố router Macro-F1 hoặc answer accuracy.
+Xem [biên bản T78I](../operations/router-scope-refinement-20261002.md).
+
 ## 02/10/2026 — T78 đã khôi phục core Adaptive hai nhánh
 
 Người thực hiện xác nhận lại: Adaptive RAG phải có **LLM router chọn Hybrid
