@@ -16,6 +16,10 @@ là dữ liệu cá nhân bị ignore. Xem
 | Hybrid dense/BM25/RRF core | `packages/rag_engine/src/edu_law_rag/retrieval/hybrid.py` |
 | Flat index validation | `packages/rag_engine/src/edu_law_rag/retrieval/standard/validation.py` |
 | Adaptive LLM router/dispatch hai retriever, Clarification/generation/verifier | `packages/rag_engine/src/edu_law_rag/workflow/` |
+| Qwen query-time remote settings/client/factory; DeepSeek offline client giữ riêng | `packages/rag_engine/src/edu_law_rag/providers/` |
+| Inference host contract/auth/context/backend (không chứa retrieval) | `packages/rag_engine/src/edu_law_rag/serving/` + package tests |
+| Colab host entrypoint và setup notebook mỏng | `apps/llm_host/main.py`, `notebooks/colab-llm-host.ipynb` |
+| Host direct dependency pins và runbook, không nâng uv local | `configs/llm/colab-requirements.txt`, `docs/operations/colab-qwen-query-time.md` |
 | Baseline Hybrid/v4.2 để tái lập offline | `packages/eval_harness/src/edu_law_eval/legacy_retrieval/` |
 | Adapter workflow/route lịch sử, không bind API | `packages/eval_harness/src/edu_law_eval/legacy_workflow/` |
 | Index BookRAG hiện hành, giữ source/provenance/status | `data/indexes/bookrag-aiteamvn-2048-v1/` |
@@ -104,7 +108,8 @@ UI và Playwright E2E. Frontend không chứa credential và chỉ gọi API cù
 qua loopback rewrite. Xem [API contract](../specs/adaptive-workflow-api-v1.md).
 
 `providers/chat.py` khóa `DeepSeekChatSettings` và `DeepSeekOpenAIChatClient`
-cho query-time, Graph extraction/review và judge vào model `deepseek-flash`;
+cho Graph extraction/review và judge offline vào model `deepseek-flash`;
+query-time dùng `providers/remote.py` + `query_factory.py` theo ADR-0045.
 `providers/workflow.py` giữ async adapter/fake dùng chung. Adapter
 chuyển client đồng bộ sang worker thread, không sửa validation của Graph.
 `providers/telemetry.py` chỉ ghi latency/token metadata theo request, không giữ
@@ -121,6 +126,7 @@ edu-law-chatbot/
 │   ├── data/                       # allowlist/cấu hình pipeline dữ liệu
 │   ├── evaluation/                 # rubric/config development evaluation
 │   ├── retrieval/                  # cấu hình retrieval đã khóa
+│   ├── llm/                        # direct dependency pins của host Colab riêng
 │   └── graph/                      # cấu hình extraction/build entity graph
 ├── data/
 │   ├── main_data/
@@ -148,6 +154,7 @@ edu-law-chatbot/
 │   │   │   ├── retrieval/          # contract, source, ranking, Standard/Hierarchical
 │   │   │   ├── graph/              # entity, relation, review, publication, quality
 │   │   │   ├── workflow/           # adaptive nodes, verifier, runtime wiring
+│   │   │   ├── serving/            # Qwen inference host contract/auth/backend
 │   │   │   └── cli/                # main và đăng ký command theo capability
 │   │   └── tests/                  # phản chiếu providers/retrieval/graph/workflow/cli
 │   ├── query_api/
@@ -161,8 +168,10 @@ edu-law-chatbot/
 ├── output/
 │   └── archives/                   # processed/report lịch sử + ZIP, local/ignored
 ├── tasks/                          # plan và backlog
+├── notebooks/                      # setup Colab mỏng, không copy business logic
 ├── apps/
 │   ├── api/                        # ASGI entrypoint mỏng
+│   ├── llm_host/                   # entrypoint GPU host, không chứa retrieval
 │   └── web/                        # Next.js App Router demo và browser tests
 ├── AGENTS.md
 ├── README.md

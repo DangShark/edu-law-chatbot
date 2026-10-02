@@ -1,5 +1,30 @@
 # Trạng thái hiện tại
 
+## 02/10/2026 — T79: Qwen query-time đã wiring; chờ Colab live pilot
+
+Người thực hiện chốt Qwen3.5-4B trên Colab Pro/L4 cho toàn bộ LLM query-time;
+DeepSeek giữ ở data-building/extraction/review và LLM-as-a-judge offline.
+[ADR-0045](../decisions/0045-colab-remote-inference-query-time.md) ACCEPTED cho code;
+[contract](../specs/colab-remote-llm-inference-v1.md) và
+[runbook](../operations/colab-qwen-query-time.md) phân biệt implementation/live gates.
+
+Runtime/CLI nay dùng remote factory cho decision/fast/deep/planner; host text-only
+BF16 một checkpoint, revision/tokenizer pin, greedy temperature=0, non-thinking
+mặc định. Host đếm prompt sau template + output reserve, không cắt context âm thầm.
+Giữ cả Hybrid và Hierarchy/BookRAG, pinned AITeamVN, citation/verifier/repair.
+Mock E2E kiểm hai nhánh qua remote adapter, không có vendor request.
+
+Chưa đọc/sửa `.env`, tải weights hoặc chạy trên L4, chưa mở tunnel. Cấu hình cũ
+chỉ có key DeepSeek **không đủ cho chat**; thiếu REMOTE_LLM_* fail trước network.
+Client không tự dùng DeepSeek khi Colab tắt. Lệnh web/API giữ nguyên nhưng cần
+remote endpoint hợp lệ để trả lời. DeepSeek offline vẫn hoạt động theo contract cũ.
+
+T79 tổng thể còn mở: transport/policy, cài sạch L4/dependency lock/VRAM/context,
+workflow deadline/cancellation/dedup/restart và quality/latency development.
+Không coi mock tests là chất lượng pháp lý hoặc benchmark; không đóng T78G/H.
+Verification: full **798 test PASS** (80,04s; một dependency warning), Ruff PASS,
+strict mypy Python 3.12 PASS **157 source file**. Chi tiết và giới hạn tại runbook.
+
 ## 02/10/2026 — T78I: router theo phụ thuộc căn cứ, không làm mất requested scope
 
 Prompt router tiếng Việt phân biệt tra cứu độc lập/đối chiếu trực tiếp với

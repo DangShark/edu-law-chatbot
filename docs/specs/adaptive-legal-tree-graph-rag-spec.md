@@ -1,5 +1,17 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
+## Cập nhật 02/10/2026 — ADR-0045 / T79
+
+Toàn bộ query-time LLM (clarification/router/BookRAG planner/generator/semantic
+verifier/bounded repair) dùng Qwen3.5-4B remote trên Colab Pro/L4. DeepSeek chính
+thức giữ cho xây dữ liệu và LLM-as-a-judge offline; QLoRA vẫn là thí nghiệm riêng.
+Không fallback thương mại, không đổi Hybrid/BookRAG/local AITeamVN/citation gates.
+Greedy temperature=0, non-thinking mặc định; deep thinking opt-in để ablation.
+Client/host/wiring đã test offline, **chưa activation L4/transport/quality pilot**.
+[Contract](colab-remote-llm-inference-v1.md) và
+[ADR-0045](../decisions/0045-colab-remote-inference-query-time.md) supersede phần
+query-time DeepSeek/FPT/high ở mô tả lịch sử dưới đây, không supersede dữ liệu/judge.
+
 ## Cập nhật 02/10/2026 — ADR-0044 / T78I
 
 Router phân biệt tra cứu độc lập với phụ thuộc giữa căn cứ (multi-hop), không
@@ -46,14 +58,14 @@ activate bundle ghi riêng. Code/artifact/verification hiện hành nằm trong
 |---|---|
 | Tên đề tài | Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng |
 | Trạng thái | Phạm vi đã xác nhận; chi tiết kỹ thuật chờ duyệt trước khi triển khai từng giai đoạn |
-| Phiên bản | 0.21.0 |
+| Phiên bản | 0.22.0 |
 | Ngày cập nhật | 2026-10-02 |
 | Chủ sở hữu | Người thực hiện khóa luận |
 | Ý định nguồn | `docs/intent/edu-law-chatbot.md` |
 | ADR phạm vi corpus | `docs/decisions/0001-khoa-pham-vi-corpus-quy-che-dao-tao-dai-hoc.md` |
 | ADR kiến trúc | `docs/decisions/0002-giu-kien-truc-adaptive-tree-graph-rag.md` |
 | ADR giới hạn model/deadline | `docs/decisions/0020-gioi-han-qlora-va-deadline-khoa-luan.md` |
-| ADR LLM API hiện hành | `docs/decisions/0035-chuyen-sang-deepseek-v4-1-flash-chinh-thuc.md` |
+| ADR LLM query-time / offline | `docs/decisions/0045-colab-remote-inference-query-time.md` / ADR-0035 cho DeepSeek offline |
 | ADR embedding hiện hành | `docs/decisions/0041-chuyen-sang-aiteamvn-vietnamese-embedding.md` |
 | ADR prompt và trình bày căn cứ | `docs/decisions/0033-prompt-va-can-cu-doc-duoc-cho-sinh-vien.md` |
 | ADR phạm vi đánh giá | `docs/decisions/0021-gioi-han-danh-gia-tang-2-va-3.md` |

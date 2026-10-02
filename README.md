@@ -1,6 +1,14 @@
 # Edu-Law Chatbot
 
-## Runtime Adaptive (02/10/2026, ADR-0043)
+## Runtime Adaptive (02/10/2026, ADR-0043/0045)
+
+**Query-time LLM đã chuyển sang Qwen3.5-4B remote**, gồm router, planner,
+generation và verifier/repair. DeepSeek giữ cho xây dữ liệu và judge offline.
+Code được kiểm thử offline; **chưa activation phiên Colab L4/endpoint**.
+Thiếu `REMOTE_LLM_*` thì chat không tự dùng key DeepSeek. Xem
+[notebook](notebooks/colab-llm-host.ipynb) và
+[runbook khởi động/gate kết nối](docs/operations/colab-qwen-query-time.md).
+Lệnh API/web bên dưới không đổi; cần host Qwen sẵn sàng trước khi thử trả lời.
 
 LLM router chọn **Hybrid (dense AITeamVN + BM25 + RRF)** hoặc **Hierarchy/BookRAG**.
 Hybrid dùng index `data/indexes/standard-v1-3/`; Hierarchy dùng bundle
@@ -54,8 +62,9 @@ thiết và trả lời câu hỏi dựa trên bằng chứng đã lấy đượ
 
 Runtime dùng bundle BookRAG tự chứa: 1.513 tree node, 3.667 graph node và 2.726
 semantic edge. Citation được chiếu về Clean Tree v1.1 và PDF canonical.
-Planner dùng DeepSeek-V4-Flash qua FPT; generator/verifier và judge dùng
-DeepSeek chính thức (`deepseek-flash`). Cấu hình key nằm trong `.env` cục bộ.
+Planner/router/generator/verifier dùng Qwen remote qua factory query-time;
+DeepSeek chính thức (`deepseek-flash`) chỉ giữ cho data-building/judge offline.
+Cấu hình endpoint/token và key riêng nằm trong cấu hình private của backend.
 Các bản graph v4.2/v5 phục vụ tái lập lịch sử. `data/processed/` chỉ
 còn 10 artifact v1.1/v4.2/v5. 22 bản Tree–Graph lịch sử giữ nguyên hash ở
 `output/archives/legacy-processed/` và ZIP dự phòng (đều bị Git bỏ qua).

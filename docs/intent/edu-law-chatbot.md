@@ -24,6 +24,14 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
 
 ## Ý định đã xác nhận
 
+- **LLM hiện hành (02/10/2026, ADR-0045):** toàn bộ query-time LLM dùng
+  `Qwen/Qwen3.5-4B` self-host trên Colab Pro/L4; DeepSeek chính thức giữ cho
+  xây dữ liệu/extraction/review và LLM-as-a-judge offline. Query-time wiring đã
+  có code, chưa activation trên phiên L4. Không fallback thương mại. Greedy
+  temperature=0, non-thinking mặc định; deep thinking chỉ opt-in để đánh giá.
+  Không thay Adaptive hai nhánh, embedding, dữ liệu hoặc QLoRA. Các policy
+  query-time DeepSeek/high bên dưới là lịch sử, được ADR-0045 supersede.
+
 - **Phạm vi đánh giá (07/09/2026, ADR-0021):** chỉ Tầng 2 — hiểu câu hỏi/retrieval
   và Tầng 3 — sinh/kiểm tra câu trả lời. Không yêu cầu metric nghiên cứu riêng
   cho dữ liệu/Tree/Graph hoặc điểm tổng end-to-end; quality gate và test sản phẩm

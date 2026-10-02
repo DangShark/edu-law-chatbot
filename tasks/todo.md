@@ -1,5 +1,29 @@
 # Backlog: Adaptive Legal Tree–Graph RAG
 
+### T79 [ ] — Qwen Colab query-time; DeepSeek xây dữ liệu và judge
+
+- [x] Phân tích call sites; user duyệt implementation và giữ DeepSeek offline.
+- [x] Pin Qwen3.5-4B weights/tokenizer; ADR-0045/Intent/Specification đồng bộ.
+- [x] T79C: remote client/factory, auth/errors/redirect/no fallback, HTTP mock.
+- [x] T79D/E code: toàn bộ query-time wiring; planner/repair Việt, CLI chung factory;
+  fake E2E cả Hybrid và Hierarchy, không dùng vendor key.
+- [x] T79B code: một host BF16/L4, token budget/final JSON, auth/schema/queue tests.
+- [x] T79F phần offline: bounded probe/queue/request/decode timeout, lỗi dịch vụ;
+  không đổi API/SSE thành stream draft chưa verifier.
+- [x] T79H tài liệu: notebook mỏng/runbook/layout và regression offline.
+- [ ] T79A/B live: Colab sạch, dependency lock đầy đủ, GPU/VRAM/context thực tế;
+  duyệt phương án transport phù hợp policy, không tự mở tunnel.
+- [ ] T79F còn lại: tổng workflow deadline/cancellation/in-flight dedup;
+  disconnect/restart/recovery trên endpoint thật.
+- [ ] T79G: chốt ngưỡng rồi paired quality/latency/VRAM, judge DeepSeek opt-in.
+- [ ] T79H activation: reproduce sạch và đạt live gates trước khóa cấu hình demo.
+- **Depends:** T78 core/ADR-0043/44; QLoRA và T78G/H vẫn mở.
+- **Acceptance/Verify:** [T79 plan](plan.md), [contract](../docs/specs/colab-remote-llm-inference-v1.md),
+  [runbook](../docs/operations/colab-qwen-query-time.md).
+- **Status:** PARTIALLY_IMPLEMENTED_OFFLINE_VERIFIED_AWAITING_COLAB_PILOT.
+  Không đọc/sửa `.env`, tải weights hoặc mở endpoint trong lượt triển khai này.
+  Fake tests không chứng minh chất lượng/latency Qwen thật.
+
 ### T78I [x] — Router dựa trên phụ thuộc bằng chứng và requested document scope
 
 - [x] Review + plan được người thực hiện yêu cầu triển khai, giữ T78G/H còn mở.

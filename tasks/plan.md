@@ -1,5 +1,54 @@
 # Kế hoạch triển khai: Adaptive Legal Tree–Graph RAG
 
+## T79 — Qwen query-time trên Colab, DeepSeek xây dữ liệu/judge
+
+Ngày 02/10/2026. Người thực hiện **đã yêu cầu triển khai** và chốt DeepSeek cho
+xây dữ liệu/LLM-as-a-judge; toàn bộ query-time LLM dùng Qwen3.5-4B trên Colab Pro/L4.
+[Contract](../docs/specs/colab-remote-llm-inference-v1.md),
+[ADR-0045 ACCEPTED](../docs/decisions/0045-colab-remote-inference-query-time.md).
+Giữ T78G/H, gold/corpus/index và QLoRA offline; không migrate baseline ngoài repo.
+
+### Thứ tự và checkpoint thực tế
+
+| Task | Dependency | Acceptance và trạng thái | Verification |
+| --- | --- | --- | --- |
+| T79A | Model/Pro/L4 đã chọn | Contract/ADR và revision đã pin; **GPU/context/transport và ngưỡng live còn mở** | Docs chính thức, model metadata; cần live preflight/policy review |
+| T79B | A contract | Host BF16 một checkpoint, JSON/capabilities/token budget có code; **chưa chạy L4** | Host auth/schema/body/context/thinking tests offline; còn warm/cold/VRAM |
+| T79C | A contract | **Hoàn tất offline** remote settings/client/factory, không vendor fallback | HTTP mock RED/GREEN: auth/redirect/timeout/busy/JSON/truncation; probe đúng revision |
+| T79D | C + host contract | **Hoàn tất wiring/offline** router/clarification/generation/verifier/repair | Hybrid fake E2E qua remote adapter, giữ scope/citation/API/SSE; live còn mở |
+| T79E | D | **Hoàn tất wiring/offline** planner BookRAG/repair tiếng Việt + CLI chung factory | Planner tests, Hierarchy fake E2E, zero vendor requests qua mock |
+| T79F | D,E | Queue 1+2, auth bounds, probe timeout và decode deadline có code; **total workflow deadline/cancellation/dedup/restart recovery còn mở** | Offline host/transport/API regression; không retry generation tự động |
+| T79G | F + live gates/ngưỡng | **Chưa chạy** paired fixed-evidence/full flow, quality/latency/VRAM | Manifest/per-case outputs; judge DeepSeek offline opt-in, không tune gold |
+| T79H | G đạt gate để activation | Notebook/runbook/layout đã viết; **reproduce Colab sạch và activation chưa hoàn tất** | Offline regression + notebook syntax; cần clean L4 session/live evidence |
+
+### Code và cấu hình
+
+- `providers/remote.py`, `query_factory.py`: một checkpoint, profiles decision/planner
+  1.024, fast 8.192, deep 16.384 output token; temperature=0, non-thinking mặc định.
+- `workflow/runtime.py` và CLI dùng factory này; `providers/chat.py` DeepSeek offline
+  không thay. Planner prompt Việt; Hybrid/BookRAG/local AITeamVN không đổi.
+- `serving/` trong rag_engine sở hữu host contract/backend; app mỏng
+  `apps/llm_host/main.py`, notebook `notebooks/colab-llm-host.ipynb`.
+  Không tạo package rỗng hay copy workflow lên notebook.
+- `configs/llm/colab-requirements.txt` là direct-version pins của môi trường host,
+  không upgrade Torch/CUDA/uv local. Revision weights/tokenizer cố định.
+- Không đọc/sửa `.env`, không tải weights local, không gọi vendor hoặc mở tunnel.
+  Backend mới cần REMOTE_LLM_*; key DeepSeek không được dùng thay cấu hình thiếu.
+
+### Verification
+
+```powershell
+uv run --locked --offline pytest -q --basetemp=tmp/t79-full-final -p no:cacheprovider
+uv run --locked --offline ruff check packages apps/api apps/llm_host
+uv run --locked --offline mypy --python-version 3.12 packages/data_pipeline/src packages/rag_engine/src packages/eval_harness/src packages/query_api/src apps/llm_host
+```
+
+Đọc [runbook](../docs/operations/colab-qwen-query-time.md) cho notebook và smoke
+có opt-in; test offline không gọi mạng. Không đánh dấu T79 hoàn tất khi chưa có
+L4 pilot/transport/quality gate. Verification offline: **798 test PASS** (một
+dependency warning), Ruff PASS, strict mypy PASS **157 source file**;
+notebook syntax kiểm riêng, không chạy weights/GPU.
+
 ## T78I — Làm rõ router theo quan hệ bằng chứng, bảo toàn requested scope
 
 Ngày 02/10/2026; tiếp nối T78 theo review đã được người thực hiện yêu cầu triển khai.

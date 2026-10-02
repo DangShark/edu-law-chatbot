@@ -6,7 +6,9 @@ LLM router chọn Hybrid (dense AITeamVN + BM25 + RRF) hoặc Hierarchy/BookRAG
 theo ADR-0043. Hybrid core: `retrieval/hybrid.py`, config `standard-v1-3.yaml`;
 BookRAG config: `bookrag-v1.yaml`, bundle `bookrag-aiteamvn-2048-v1`.
 Runtime dùng chung pinned local encoder và lock cho hai retriever, không import
-evaluation. Router/answer/verifier dùng DeepSeek; chỉ planner BookRAG dùng FPT.
+evaluation. Theo ADR-0045, toàn bộ query-time LLM dùng Qwen3.5-4B remote,
+kể cả planner; DeepSeek chỉ giữ cho data-building/judge offline. Code đã test
+offline, chưa activation trên Colab L4. Không fallback thương mại.
 Hybrid thiếu evidence/document coverage được nâng một lần có trace; không chạy
 BOTH thường trực. Repair tái dùng selected context và giữ verifier fail-closed.
 Reranker DISABLED, cần development ablation riêng trước khi bật.
@@ -41,11 +43,34 @@ Xem [plan tích hợp](../../tasks/edu-law-bookrag-integration-plan.md) và
 [báo cáo vận hành](../../docs/operations/bookrag-integration-20261001.md).
 
 
-## Giai đoạn 4 — Adaptive workflow
+## Qwen remote query-time — T79
+
+`providers/remote.py` + `query_factory.py` giữ settings/client/profiles chung
+cho runtime và CLI; `serving/` giữ typed host contract, FastAPI boundary và
+BF16/L4 backend. App `apps/llm_host/main.py` và notebook chỉ wiring/setup.
+Host environment tách qua `configs/llm/colab-requirements.txt`, không đổi uv local.
+Prompt planner/repair Việt; schema/citation/semantic/arithmetic gates giữ nguyên.
+Temperature=0/greedy, non-thinking mặc định; deep thinking opt-in để ablation.
+Revision/context/output/auth/queue contract và live gate tại
+[runbook](../../docs/operations/colab-qwen-query-time.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/providers packages/rag_engine/tests/serving packages/rag_engine/tests/workflow -q --basetemp=tmp/t79-rag-tests -p no:cacheprovider
+uv run --locked --offline ruff check packages/rag_engine apps/llm_host
+uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src apps/llm_host
+```
+
+Runtime thiếu remote config fail trước network; key DeepSeek không thay thế
+Colab token. Local API health CONFIGURED không chứng minh GPU host còn sống;
+CLI `workflow-provider-smoke --confirm-live-api` probe rồi inference (opt-in).
+Route dev report yêu cầu `--output` JSON mới dưới tmp/ hoặc data/reports/.
+Không có live model/GPU verification trong mock tests.
+
+## Giai đoạn 4 — lịch sử DeepSeek workflow, superseded query-time bởi ADR-0045
 
 `providers/chat.py` giữ `DeepSeekChatSettings` và
-`DeepSeekOpenAIChatClient` dùng chung cho query-time, Graph extraction/review và
-LLM judge. Provider khóa API chính thức `https://api.deepseek.com`, model
+`DeepSeekOpenAIChatClient` giữ cho Graph extraction/review và LLM judge offline;
+trước T79 còn dùng query-time. Provider khóa API chính thức `https://api.deepseek.com`, model
 `deepseek-flash` (DeepSeek‑V4.1‑Flash), JSON mode theo ADR-0035/ADR-0036.
 Clarification/Router dùng non-thinking ở `temperature=0`; Grounded Generator và
 Verifier chọn mức suy luận theo ADR-0037: fast path dùng non-thinking ở

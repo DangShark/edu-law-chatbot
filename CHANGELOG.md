@@ -2,6 +2,11 @@
 
 ## Unreleased — 2026-10-02
 
+- Chuyển toàn bộ query-time LLM sang Qwen3.5-4B remote factory; DeepSeek giữ
+  cho xây dữ liệu và LLM-as-a-judge offline, không fallback thương mại.
+- Thêm host BF16/L4 có auth/schema/context/queue bounds, pinned revision,
+  notebook và runbook. Chưa activation Colab/transport hoặc đánh giá chất lượng live.
+
 - Router phân biệt tra cứu độc lập với multi-hop theo phụ thuộc giữa căn cứ;
   tình huống cá nhân, nhiều văn bản hoặc phép tính đơn giản không tự ép Hierarchy.
 - Bảo toàn phạm vi văn bản được yêu cầu khi có cohort/context, không nhầm năm
