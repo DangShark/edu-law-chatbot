@@ -1,8 +1,10 @@
 import asyncio
 import json
 
+import httpx
 import pytest
-from edu_law_rag.providers.workflow import FakeJsonChatProvider
+from edu_law_rag.providers.remote import QWEN_MODEL, RemoteChatClient, RemoteChatSettings
+from edu_law_rag.providers.workflow import AsyncChatAdapter, FakeJsonChatProvider
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
 from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.workflow.contracts import QuestionContext, Route, RouteDecision, RouteReason
@@ -59,6 +61,75 @@ class EmptyRetriever:
         self.calls += 1
         self.requests.append(request)
         return ()
+
+
+@pytest.mark.parametrize("route", [Route.HYBRID_RAG, Route.HIERARCHICAL_RAG])
+def test_remote_qwen_answers_both_routes_without_vendor_calls(route: Route) -> None:
+    node = "hybrid" if route is Route.HYBRID_RAG else "hierarchy"
+    responses = iter(
+        [
+            json.dumps({"route": route.value, "confidence": 0.9, "reason": "DIRECT_PROVISION"}),
+            json.dumps(
+                {
+                    "sections": [
+                        {
+                            "questionId": "Q1",
+                            "status": "ANSWERED",
+                            "claims": [
+                                {
+                                    "text": "Điều kiện có căn cứ.",
+                                    "references": [{"evidenceId": "E1", "nodeId": node}],
+                                }
+                            ],
+                        }
+                    ]
+                }
+            ),
+            '{"claims":[{"supported":true}],"complete":true,"applicable":true,"granular":true}',
+        ]
+    )
+    calls: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        payload = json.loads(request.content)
+        assert payload["model"] == QWEN_MODEL
+        return httpx.Response(
+            200,
+            json={
+                "model": QWEN_MODEL,
+                "choices": [{"message": {"content": next(responses)}, "finish_reason": "stop"}],
+            },
+        )
+
+    with RemoteChatClient(
+        RemoteChatSettings.from_mapping(
+            {
+                "REMOTE_LLM_BASE_URL": "https://colab.example/v1",
+                "REMOTE_LLM_TOKEN": "test-only",
+            }
+        ),
+        httpx.Client(transport=httpx.MockTransport(handle)),
+    ) as client:
+        provider = AsyncChatAdapter(client)
+        workflow = AdaptiveWorkflow(
+            provider=provider,
+            reasoning_provider=provider,
+            deep_reasoning_provider=provider,
+            retriever=RecordingRetriever("hierarchy"),
+            hybrid_retriever=RecordingRetriever("hybrid"),
+            sources=Sources(),
+        )
+        result = asyncio.run(
+            workflow.answer(
+                "Theo quy chế 2022, điều kiện đăng ký học là gì?",
+                QuestionContext(document_id="vnu_qd_3626_2022"),
+                request_id="remote-test",
+            )
+        )
+    assert result.type == "ANSWER" and result.route is route
+    assert len(calls) == 3
+    assert set(calls) == {"https://colab.example/v1/chat/completions"}
 
 
 @pytest.mark.parametrize("route", [Route.HYBRID_RAG, Route.HIERARCHICAL_RAG])

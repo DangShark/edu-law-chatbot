@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 from qdrant_client import QdrantClient
 
-from edu_law_rag.providers.chat import DeepSeekChatSettings, DeepSeekOpenAIChatClient
+from edu_law_rag.providers.query_factory import QueryProviders, build_query_providers
 from edu_law_rag.providers.workflow import AsyncChatAdapter
 from edu_law_rag.retrieval.bookrag.bundle import (
     MODEL_ID,
@@ -19,7 +19,7 @@ from edu_law_rag.retrieval.bookrag.bundle import (
 )
 from edu_law_rag.retrieval.bookrag.encoder import load_encoder
 from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
-from edu_law_rag.retrieval.bookrag.planner import FPTPlannerProvider, QueryPlanner
+from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
 from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.bookrag.vectors import EmbeddingStore
 from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
@@ -31,8 +31,6 @@ from edu_law_rag.workflow.engine import AdaptiveWorkflow
 
 BOOKRAG_CONFIG = Path("configs/retrieval/bookrag-v1.yaml")
 HYBRID_CONFIG = Path("configs/retrieval/standard-v1-3.yaml")
-WORKFLOW_DECISION_MAX_OUTPUT_TOKENS = 8192
-WORKFLOW_REASONING_MAX_OUTPUT_TOKENS = 65_536
 
 
 @dataclass
@@ -62,15 +60,12 @@ def bookrag_sources(root: Path) -> SourceResolver:
 
 
 def build_workflow_runtime(root: Path, environment: Mapping[str, str]) -> WorkflowRuntime:
-    decision_settings = DeepSeekChatSettings.from_mapping(
-        environment, max_tokens=WORKFLOW_DECISION_MAX_OUTPUT_TOKENS
-    )
-    reasoning_settings = DeepSeekChatSettings.from_mapping(
-        environment,
-        max_tokens=WORKFLOW_REASONING_MAX_OUTPUT_TOKENS,
-        thinking="enabled",
-        reasoning_effort="high",
-    )
+    with ExitStack() as resources:
+        providers = resources.enter_context(build_query_providers(environment))
+        return _build_runtime(root, providers, resources)
+
+
+def _build_runtime(root: Path, providers: QueryProviders, resources: ExitStack) -> WorkflowRuntime:
     root = root.resolve()
     config = load_bookrag_config(root)
     records, allowed, bundle = load_bundle(root, config)
@@ -90,17 +85,11 @@ def build_workflow_runtime(root: Path, environment: Mapping[str, str]) -> Workfl
         repository_root=root,
         aggregate_articles=True,
     )
-    with ExitStack() as resources:
-        planner_provider = FPTPlannerProvider(environment)
-        resources.callback(planner_provider.close)
-        decision_provider = DeepSeekOpenAIChatClient(decision_settings)
-        resources.callback(decision_provider.close)
-        reasoning_provider = DeepSeekOpenAIChatClient(reasoning_settings)
-        resources.callback(reasoning_provider.close)
+    with ExitStack() as retrieval_resources:
         encoder = load_encoder(root, config.model_cache_path)
         encoder_lock = asyncio.Lock()
         client = QdrantClient(path=str(root / hybrid_config.index_path))
-        resources.callback(client.close)
+        retrieval_resources.callback(client.close)
         manifest = IndexManifest.model_validate_json(
             (root / hybrid_config.manifest_path).read_text(encoding="utf-8")
         )
@@ -120,17 +109,19 @@ def build_workflow_runtime(root: Path, environment: Mapping[str, str]) -> Workfl
         store = EmbeddingStore(root / config.bundle_path / "vectors.npz", encoder)
         operators = PaperStyleRetriever(records, allowed, bundle, store)
         retriever = BookRAGRetriever(
-            operators, QueryPlanner(planner_provider), config.context_bytes, lock=encoder_lock,
+            operators, QueryPlanner(AsyncChatAdapter(providers.planner)),
+            config.context_bytes, lock=encoder_lock,
         )
         workflow = AdaptiveWorkflow(
-            provider=AsyncChatAdapter(decision_provider),
-            reasoning_provider=AsyncChatAdapter(decision_provider),
-            deep_reasoning_provider=AsyncChatAdapter(reasoning_provider),
+            provider=AsyncChatAdapter(providers.decision),
+            reasoning_provider=AsyncChatAdapter(providers.fast),
+            deep_reasoning_provider=AsyncChatAdapter(providers.deep),
             retriever=retriever,
             hybrid_retriever=hybrid,
             hybrid_context_bytes=config.context_bytes,
             sources=sources,
         )
+        resources.callback(retrieval_resources.pop_all().close)
         return WorkflowRuntime(workflow=workflow, sources=sources, resources=resources.pop_all())
 
 
@@ -140,6 +131,4 @@ __all__ = [
     "build_workflow_runtime",
     "bookrag_sources",
     "load_bookrag_config",
-    "WORKFLOW_DECISION_MAX_OUTPUT_TOKENS",
-    "WORKFLOW_REASONING_MAX_OUTPUT_TOKENS",
 ]

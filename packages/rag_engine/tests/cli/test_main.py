@@ -33,27 +33,69 @@ def test_workflow_provider_smoke_requires_explicit_live_confirmation(
 def test_workflow_route_report_requires_separate_eighteen_call_confirmation(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    exit_code = main(["workflow-route-dev-report"])
+    exit_code = main(["workflow-route-dev-report", "--output", "tmp/test-route.json"])
 
     captured = capsys.readouterr()
     assert exit_code == 2
     assert "--confirm-18-live-calls" in captured.err
 
 
-def test_workflow_route_report_uses_larger_bounded_token_limit(
+def test_workflow_route_report_uses_shared_query_provider_factory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     workflow_commands = importlib.import_module("edu_law_rag.cli.workflow_commands")
-    captured: dict[str, object] = {}
+    captured: list[object] = []
 
-    def fake_settings(values: object, *, max_tokens: int, timeout_seconds: float) -> object:
-        captured["max_tokens"] = max_tokens
+    def fake_settings(values: object) -> object:
+        captured.append(values)
         raise workflow_commands.ProviderSettingsError("stop-before-network")
 
     monkeypatch.setattr(workflow_commands, "load_dotenv", lambda **kwargs: None)
-    monkeypatch.setattr(workflow_commands.DeepSeekChatSettings, "from_mapping", fake_settings)
-    assert main(["workflow-route-dev-report", "--confirm-18-live-calls"]) == 2
-    assert captured["max_tokens"] == 1024
+    monkeypatch.setattr(workflow_commands, "build_query_providers", fake_settings)
+    assert (
+        main(
+            [
+                "workflow-route-dev-report",
+                "--confirm-18-live-calls",
+                "--output",
+                "tmp/test-route.json",
+            ]
+        )
+        == 2
+    )
+    assert len(captured) == 1
+
+
+@pytest.mark.parametrize(
+    "destination", ["data/main_data/result.json", "../result.json", "tmp/existing.json"]
+)
+def test_route_report_rejects_unsafe_or_existing_output_before_provider(
+    destination: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workflow_commands = importlib.import_module("edu_law_rag.cli.workflow_commands")
+    existing = tmp_path / "tmp/existing.json"
+    existing.parent.mkdir()
+    existing.write_text("preserve", encoding="utf-8")
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        pytest.fail("Invalid report destination must fail before secrets/network access")
+
+    monkeypatch.setattr(workflow_commands, "load_dotenv", forbidden)
+    monkeypatch.setattr(workflow_commands, "build_query_providers", forbidden)
+    assert (
+        main(
+            [
+                "workflow-route-dev-report",
+                "--repository-root",
+                str(tmp_path),
+                "--confirm-18-live-calls",
+                "--output",
+                destination,
+            ]
+        )
+        == 2
+    )
+    assert existing.read_text(encoding="utf-8") == "preserve"
 
 
 def test_full_entity_extraction_requires_explicit_live_confirmation(
