@@ -1,62 +1,64 @@
-from __future__ import annotations
+"""Strict remote-v1 inputs and sanitized service failures."""
 
-from dataclasses import dataclass
-from typing import Literal, Protocol, Self
+from typing import Annotated, Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
-from edu_law_rag.providers.chat import ChatMessage
-from edu_law_rag.providers.remote import QWEN_MODEL, QWEN_REVISION
+from .settings import MODEL, REVISION
 
 
-class TemplateOptions(BaseModel):
+class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    enable_thinking: bool = False
 
 
-class JsonFormat(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    type: Literal["json_object"] = "json_object"
+class Message(StrictModel):
+    role: Literal["system", "user", "assistant"]
+    content: str = Field(min_length=1, max_length=2_000_000)
 
 
-class CompletionRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    model: str
-    model_revision: str
-    messages: list[ChatMessage] = Field(min_length=1, max_length=64)
-    temperature: Literal[0] = 0
-    max_tokens: int = Field(ge=128, le=32768)
-    stream: Literal[False] = False
-    response_format: JsonFormat = Field(default_factory=JsonFormat)
-    chat_template_kwargs: TemplateOptions = Field(default_factory=TemplateOptions)
+class TemplateSettings(StrictModel):
+    # Deep thinking remains disabled until a separate live acceptance test.
+    enable_thinking: Literal[False] = False
+
+
+class JsonSchema(StrictModel):
+    name: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    schema_definition: dict[str, Any] = Field(alias="schema")
+    strict: Literal[True] = True
+
+
+class ResponseFormat(StrictModel):
+    type: Literal["json_object", "json_schema"] = "json_object"
+    json_schema: JsonSchema | None = None
 
     @model_validator(mode="after")
-    def validate_model(self) -> Self:
-        if self.model != QWEN_MODEL or self.model_revision != QWEN_REVISION:
-            raise ValueError("Model/revision mismatch")
+    def validate_schema(self) -> "ResponseFormat":
+        if (self.type == "json_schema") != (self.json_schema is not None):
+            raise ValueError("json_schema format requires exactly one schema")
         return self
 
 
-class HostFailure(RuntimeError):
-    def __init__(self, code: str, status: int) -> None:
+class CompletionRequest(StrictModel):
+    model: Literal["Qwen/Qwen3.5-4B"] = MODEL
+    model_revision: Literal["851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"] = REVISION
+    messages: list[Message] = Field(min_length=1, max_length=32)
+    temperature: Literal[0] = 0
+    max_tokens: Annotated[StrictInt, Field(ge=128, le=32768)]
+    chat_template_kwargs: TemplateSettings = Field(default_factory=TemplateSettings)
+    response_format: ResponseFormat = Field(default_factory=ResponseFormat)
+    stream: Literal[False] = False
+
+
+class HostFailure(Exception):
+    def __init__(self, status: int, code: str) -> None:
         super().__init__(code)
-        self.code = code
         self.status = status
+        self.code = code
 
 
-@dataclass(frozen=True)
-class GenerationOutput:
-    content: str
-    prompt_tokens: int
-    completion_tokens: int
-    finish_reason: str = "stop"
+class Backend(Protocol):
+    async def is_ready(self) -> bool: ...
 
+    async def token_count(self, request: CompletionRequest) -> int: ...
 
-class InferenceBackend(Protocol):
-    def complete(self, request: CompletionRequest) -> GenerationOutput: ...
-    def capabilities(self) -> dict[str, object]: ...
-
-
-def check_context_budget(prompt_tokens: int, output_tokens: int, context_tokens: int) -> None:
-    if prompt_tokens + output_tokens > context_tokens:
-        raise HostFailure("CONTEXT_LIMIT", 422)
+    async def complete(self, request: CompletionRequest, request_id: str) -> dict[str, Any]: ...
