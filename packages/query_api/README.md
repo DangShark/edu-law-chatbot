@@ -1,5 +1,28 @@
 # Query API v1
 
+CLARIFICATION supports optional `missingFacts:[{name,question}]` (at most6).
+At least one missing slot or missing fact is required. Empty facts are omitted
+from legacy REST/SSE/final responses; new fact-only decisions may have
+`missingSlots:[]`. Clients must support this additive extension before ON demo.
+Rule references/reasons and private drafts never enter public responses.
+The production factory remains LEGACY; this extension does not enable T130C.
+
+T109B dùng entrypoint opt-in riêng `apps.api.development_smoke:app`, runtime
+injection/journal chung cho HTTP và SSE; không đổi entrypoint thường. Chỉ local,
+single process/no reload và output mới; xem [receipt/runbook](../../docs/operations/provider-workflow-web-smoke-20261011.md).
+Test preflight: `uv run --locked --offline pytest packages/query_api/tests/test_development_smoke_entrypoint.py -q -p no:cacheprovider`.
+
+## Trace failure diagnostics — T112
+
+HTTP/SSE chỉ thêm metadata an toàn trong `trace.failures`/`outputAttempts` và
+`providerCalls[].finishReason`; ERROR/status code không đổi. Private context
+snapshots, raw error và unverified drafts không serialize vào API hoặc SSE.
+[Contract/receipt](../../docs/operations/workflow-failure-diagnostics-20261010.md).
+
+```powershell
+uv run --locked --offline pytest packages/query_api/tests/test_app_failure_diagnostics.py -q -p no:cacheprovider
+```
+
 `edu_law_api` chỉ sở hữu HTTP contract; workflow, retriever, citation verifier và
 runtime nằm trong `edu_law_rag`. ASGI entrypoint mỏng: `apps/api/main.py`.
 
@@ -10,18 +33,16 @@ uv sync
 uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Runtime dùng `deepseek-flash` (DeepSeek‑V4.1‑Flash) qua API chính thức của
-DeepSeek. Runtime kiểm cả index Hybrid v1.3 và bundle BookRAG, cùng citation Tree/
-model local đã khóa revision. LLM router chọn nhánh; trace.initialRoute giữ nhánh
-ban đầu và retrievalEscalationReason ghi khi Hybrid thiếu coverage nâng sang BookRAG.
-Planner cần FPT key; xem [cài đặt từ release](../../docs/operations/github-release-v0.1.0.md).
-Cần cấu hình
-`DEEPSEEK_API_KEY`, `DEEPSEEK_API_BASE_URL=https://api.deepseek.com` và
-`DEEPSEEK_MODEL=deepseek-flash` trước khi khởi động API. Cấu hình
-sai hoặc artifact thiếu cho health 503. Startup không sinh token và không gọi
-provider; một smoke live riêng xác nhận khả năng truy cập DeepSeek. Không đưa dịch
-vụ này ra Internet: demo chưa có
-authentication hoặc rate limiting.
+Runtime query-time hiện hành dùng EmpirioLabs `qwen3-5-4b` cho router/planner/
+generation/verification/repair theo ADR-0063; DeepSeek API chỉ dùng cho offline
+data/judge, không phải fallback. Điền `EMPIRIOLABS_API_KEY` trong `.env` riêng và
+chọn `WORKFLOW_LLM_PROVIDER=EMPIRIOLABS`; xem
+[runbook hiện hành](../../docs/operations/empiriolabs-query-time.md).
+Runtime kiểm Hybrid index và bundle BookRAG/AITeamVN/citation Tree đã khóa.
+Trace giữ nhánh ban đầu và lý do escalation nếu Hybrid thiếu coverage.
+Config sai/artifact thiếu cho health503; live smoke tách riêng, không coi startup
+READY là kiểm accuracy. Không đưa demo ra Internet: chưa có authentication/rate
+limiting. Các hướng dẫn release cũ không thay profile hiện hành.
 
 API:
 
@@ -30,7 +51,7 @@ API:
   `ANSWER`, `CLARIFICATION`, `GENERAL_ANSWER`, `ABSTENTION`, `ERROR`.
 - `POST /api/v1/answer-streams`: SSE `status`, rồi event phù hợp (`route`,
   `clarification`, `citations`, `delta`, `error`), cuối cùng `done`. `delta` hiện
-  chứa **toàn bộ câu trả lời sau workflow**, chưa phải token streaming từ DeepSeek.
+  chứa **toàn bộ câu trả lời sau workflow**, chưa phải token streaming từ provider.
 - `GET /api/v1/sources/{document_id}/nodes/{node_id}`: chỉ node của ba văn bản
   đã khóa, trả đoạn nguồn và trang PDF canonical; không lộ filesystem path.
 

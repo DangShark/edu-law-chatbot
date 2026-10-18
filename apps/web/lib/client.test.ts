@@ -3,6 +3,17 @@ import { describe, expect, it } from "vitest";
 import { parseWorkflowResponse, SseDecoder } from "./client";
 
 describe("parseWorkflowResponse", () => {
+  it("accepts missing facts outside the legacy slots and preserves legacy shape", () => {
+    const base = { type: "CLARIFICATION", requestId: "facts", question: "GPA?", trace: {} };
+    const missingFacts = [{ name: "GPA", question: "GPA của bạn là bao nhiêu?" }];
+    expect(parseWorkflowResponse({ ...base, missingSlots: [], missingFacts })).toEqual({
+      ...base, missingSlots: [], missingFacts,
+    });
+    expect(parseWorkflowResponse({ ...base, missingSlots: ["COHORT"] })).not.toHaveProperty("missingFacts");
+    for (const facts of [[], [{ name: "GPA" }], [{ name: "", question: "?" }], Array(7).fill(missingFacts[0])]) {
+      expect(() => parseWorkflowResponse({ ...base, missingSlots: [], missingFacts: facts })).toThrow();
+    }
+  });
   it("accepts a grounded answer with trusted citation fields", () => {
     const response = parseWorkflowResponse({
       type: "ANSWER",

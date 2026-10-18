@@ -168,7 +168,10 @@ def create_app(*, runtime_factory: Callable[[], RuntimeHandle]) -> FastAPI:
             )
         if response.type == "CLARIFICATION":
             yield ServerSentEvent(
-                data={"question": response.question, "missingSlots": response.missing_slots},
+                data=response.model_dump(
+                    mode="json", by_alias=True,
+                    include={"question", "missing_slots", "missing_facts"},
+                ),
                 event="clarification",
             )
         elif response.type == "ANSWER":
@@ -201,7 +204,9 @@ def create_app(*, runtime_factory: Callable[[], RuntimeHandle]) -> FastAPI:
             raise HTTPException(status_code=404) from exc
         if metadata.document_id != document_id:
             raise HTTPException(status_code=404)
-        return SourceResponse.model_validate(metadata.model_dump(exclude={"canonical_path"}))
+        return SourceResponse.model_validate(
+            metadata.model_dump(include=set(SourceResponse.model_fields))
+        )
 
     return app
 
