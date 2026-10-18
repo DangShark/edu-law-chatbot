@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter, model_validator
 
+from edu_law_rag.providers.diagnostics import ProviderFailureCode
+from edu_law_rag.providers.telemetry import FinishReason
 from edu_law_rag.retrieval.contracts import ContractModel, Evidence
 
 
@@ -71,6 +73,9 @@ class QuestionContext(ContractModel):
 
 
 class RouteDecision(ContractModel):
+    fallback_cause: Literal[
+        "INVALID_JSON", "INVALID_SCHEMA", "LOW_CONFIDENCE", "ROUTE_REASON_CONFLICT"
+    ] | None = None
     route: Route
     confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
     reason: RouteReason
@@ -85,6 +90,42 @@ class Citation(ContractModel):
     document_number: str = Field(min_length=1)
     hierarchy_path: tuple[str, ...] = Field(min_length=1)
     canonical_page: int = Field(ge=1)
+
+
+class ProviderCallTrace(ContractModel):
+    stage: str | None = None
+    elapsed_ms: float = Field(ge=0)
+    prompt_tokens: int | None = Field(default=None, ge=0)
+    completion_tokens: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
+    finish_reason: FinishReason | None = None
+
+
+class OutputAttemptTrace(ContractModel):
+    stage: str | None = None
+    attempt: int = Field(ge=1)
+    schema_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    input_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    response_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    error_code: Literal[
+        "INVALID_SCHEMA", "INVALID_ENVELOPE", "INVALID_JSON", "EMPTY_CONTENT",
+        "TRUNCATED", "INCOMPLETE", "PROVIDER_REQUEST_ERROR", "PROVIDER_CONTEXT_LIMIT",
+        "PROVIDER_TIMEOUT", "PROVIDER_RATE_LIMIT", "UNCLASSIFIED_FAILURE",
+    ] | None = None
+    field_paths: tuple[str, ...] = ()
+    status_code: int | None = Field(default=None, ge=100, le=599)
+    finish_reason: FinishReason | None = None
+
+
+class WorkflowFailureTrace(ContractModel):
+    """Allowlisted failure metadata only; never raw exception text or model output."""
+
+    stage: str
+    error_code: ProviderFailureCode
+    response_code: Literal[
+        "INVALID_ENVELOPE", "INVALID_JSON", "EMPTY_CONTENT", "TRUNCATED", "INCOMPLETE",
+    ] | None = None
+    status_code: int | None = Field(default=None, ge=100, le=599)
 
 
 class WorkflowTrace(ContractModel):
@@ -106,6 +147,11 @@ class WorkflowTrace(ContractModel):
     provider_completion_tokens: int | None = Field(default=None, ge=0)
     provider_reasoning_tokens: int | None = Field(default=None, ge=0)
     provider_total_tokens: int | None = Field(default=None, ge=0)
+    provider_max_prompt_tokens: int | None = Field(default=None, ge=0)
+    provider_max_total_tokens: int | None = Field(default=None, ge=0)
+    provider_calls: tuple[ProviderCallTrace, ...] = ()
+    failures: tuple[WorkflowFailureTrace, ...] = ()
+    output_attempts: tuple[OutputAttemptTrace, ...] = ()
     first_verification: VerificationStatus | None = None
     first_issues: tuple[str, ...] = ()
     repair_eligible: bool = False
@@ -146,12 +192,26 @@ class AnswerResponse(ContractModel):
     trace: WorkflowTrace = Field(default_factory=WorkflowTrace)
 
 
+class MissingFact(ContractModel):
+    name: str = Field(min_length=1, max_length=120)
+    question: str = Field(min_length=1, max_length=500)
+
+
 class ClarificationResponse(ContractModel):
     type: Literal["CLARIFICATION"] = "CLARIFICATION"
     request_id: str = Field(min_length=1)
     question: str = Field(min_length=1)
-    missing_slots: tuple[ContextSlot, ...] = Field(min_length=1)
+    missing_slots: tuple[ContextSlot, ...]
+    missing_facts: tuple[MissingFact, ...] = Field(
+        default=(), max_length=6, exclude_if=lambda value: not value,
+    )
     trace: WorkflowTrace = Field(default_factory=WorkflowTrace)
+
+    @model_validator(mode="after")
+    def require_missing_information(self) -> ClarificationResponse:
+        if not self.missing_slots and not self.missing_facts:
+            raise ValueError("Clarification requires missingSlots or missingFacts")
+        return self
 
 
 class GeneralAnswerResponse(ContractModel):
@@ -202,6 +262,7 @@ __all__ = [
     "ContextSlot",
     "ErrorResponse",
     "GeneralAnswerResponse",
+    "MissingFact",
     "QuestionContext",
     "RetrievalStrategy",
     "Route",

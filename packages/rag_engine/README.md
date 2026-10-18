@@ -1,17 +1,579 @@
 # Rag Engine
 
+## T140 profiles (16/10/2026, ADR-0098, default OFF until dev gate)
+
+| Biến môi trường / tham số runtime | Giá trị mới | Cũ (mặc định) |
+| --- | --- | --- |
+| `ADAPTIVE_CLARIFICATION_PROFILE` | `APPLICABILITY_V1`: không hỏi lại khi đã biết quy chế áp dụng; chặn phải có quote; lỗi output → trả lời | `LEGACY` (ADR-0054) |
+| `ADAPTIVE_HYBRID_PROFILE` | `FAMILY_V1`: legal family + RRF theo `configs/retrieval/family-hybrid-v1.yaml` | `ARTICLE_LEGACY` |
+| `ADAPTIVE_ROUTER_PROFILE` | `V2`: Hybrid-first, fallback Hybrid | `LEGACY` |
+| `ADAPTIVE_HIERARCHY_ORDER` | `RELEVANCE_V1` (đo dev kém hơn, không promote) | `LEGACY` |
+| `ADAPTIVE_ANSWER_PROFILE` | `COMPACT_V2`: nguồn con không lặp, không holistic veto, giữ bản nháp hợp lệ | `LEGACY` |
+
+| `ADAPTIVE_EVIDENCE_UNIT_PROFILE` (T141, ADR-0099) | `ARTICLE_MERGE_V1`: trong 5 đơn vị đầu, Điều ≤ 1.800 byte được đưa nguyên văn (`workflow/article_merge.py`, `configs/retrieval/article-merge-v1.yaml`); áp dụng cả Hybrid và Hierarchy | `LEGACY` |
+
+`retrieval/family_hybrid.py` còn có `MultiQueryHybridRetriever` (ADR-0099 P2): đã bị
+bác ở gate dev, không nối vào runtime. `EmbeddingStore.encode_queries` làm mới mục trúng
+cache trước khi cắt LRU (bug T141).
+
+Kiểm tra: `uv run pytest packages/rag_engine/tests -q`.
+
+## T135 typed clarification (15/10/2026, experimental OFF)
+
+The trusted Python options `source_reference_clarification=True` and
+`typed_clarification=True` select one typed post-retrieval decision wire.
+Default remains LEGACY; no env, HTTP or question field enables it.
+`workflow/typed_clarification.py` owns mode/sourceRef/callerRef compilation and
+reuses T121B's catalog/materializer plus the existing domain/source callback.
+It derives redundant flags, never a legal verdict; generator/verifier/repair
+stay unchanged. Native common baselines inherit the same option.
+[Contract](../../docs/specs/t135-typed-clarification-wire-v1.md)/
+[ADR0095](../../docs/decisions/0095-typed-clarification-offline-prototype.md).
+Technical checks do not establish quality or permit promotion/T137.
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_typed_clarification.py packages/rag_engine/tests/workflow/test_typed_clarification_wiring.py packages/rag_engine/tests/workflow/test_source_reference_wiring.py -q -p no:cacheprovider --basetemp=tmp/t135-focused-new
+```
+
+T130C/T134 ANSWER_LED is CLOSED/QUALITY_FAIL/OFF; the older T130C status below
+is historical, not the next task. T135–T137 are coordinated in tasks/plan.md.
+
+## T133: mapping alignment review (15/10/2026)
+
+The active T128 mapping remains byte-identical: all3979raw pairs/three views
+were checked against current Graph/Tree and replayed T128 source decisions.
+Primary directly reread247priority entities/559bindings; no confirmed mapping
+correction identified within the recorded scope.3970serving pairs exclude6retired pairs and3document-root
+pairs. No embedding inputs changed, no new release or runtime policy.
+[Report and limitations](../../docs/operations/t133-mapping-review-20261015.md).
+Completed verification:3028root tests passed/1existing warning,RuffPASS,
+mypy264source filesPASS,bookrag-verifyPASS; active consumers and historical
+raw seals unchanged. This is not an exhaustive all-mentions annotation or gain claim.
+
+`bookrag.mapping_audit.inspect_mapping_alignment` owns offline pair accounting
+and inherited review/source hashes, not semantic approval by matching.
+`write_mapping_audit` writes a new inventory/priority packets only under
+data/reports; it neither mutates nor activates the serving bundle.
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/retrieval/test_mapping_audit.py packages/rag_engine/tests/retrieval/test_bookrag_data_audit.py -q -p no:cacheprovider --basetemp=tmp/t133-tests-fresh
+```
+
+## T130C answer-led common workflow (experimental, default OFF)
+
+Controls remain unqualified: A24negative rejections passed, but B ended
+INCOMPLETE because primary-audit input failed after two workflow outputs.
+Keep candidate OFF; this is not a legal-quality release or superiority result.
+[Disposition](../../docs/operations/t130c-answer-led-20261015.md).
+
+Trusted Python callers may choose
+`build_workflow_runtime(..., answer_workflow_profile="ANSWER_LED_V1")`.
+The default is `LEGACY`; no env, HTTP or question field can enable it.
+`answer_led.py` owns four typed outcomes/source compilation, `answer_led_review.py`
+owns one combined review, and `answer_led_execution.py` owns one bounded repair.
+Initial context/router/retrieval stay unchanged; ON skips post-retrieval release
+and legacy semantic/holistic calls. Source/arithmetic owners are shared.
+Research selection/review/rerank/support profiles cannot combine with ON.
+Native common baselines inherit the same profile; private snapshots dispatch by
+tag, never parse new sections as legacy GroundedDraft. Technical tests do not
+establish legal accuracy or promotion. See [contract](../../docs/specs/t130b-answer-led-common-workflow-v1.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_answer_led.py packages/rag_engine/tests/workflow/test_answer_led_review.py packages/rag_engine/tests/workflow/test_answer_led_wiring.py -q -p no:cacheprovider --basetemp=tmp/t130c-rag-tests-new
+```
+
+T129 evaluation-only factory option: `build_workflow_runtime(...,
+bookrag_config=BookRAGConfig(...))` selects a typed immutable release without
+rewriting the active YAML. Default remains the reviewed T128 bundle below;
+the option is not exposed through env/question/HTTP. Existing corpus/hash/tree/
+embedding and Hybrid compatibility checks still apply to overrides.
+
+## T128: exhaustive serving graph review (15/10/2026)
+
+Runtime selects `bookrag-aiteamvn-2048-v1-full-reviewed-20261015` after direct
+primary review of all nodes/semantic edges: 38 node repairs, 6 retirements,
+179 additional edge rejections, 3 retypes. Active: 3,661 nodes/2,540 semantic
+edges. Tree/mapping unchanged; exactly 28 changed label vectors re-embedded
+locally with the pinned encoder. Parent and original bundles remain immutable.
+[T128 report](../../docs/operations/t128-full-graph-review-20261015.md) and
+[ADR0092](../../docs/decisions/0092-full-source-reviewed-bookrag-graph.md)
+record source caveats, non-certification limits, verification and rollback.
+
+Offline APIs: `bookrag.bundle_audit.inspect_release` inspects all record bindings
+and source-alignment candidates; `bookrag.data_review.publish_graph_review`
+stages and validates the historical T127 ledger into a new directory.
+`bookrag.full_review` owns exhaustive source packets, explicit primary decisions
+and hash-bound coverage/patch validation; it does not automatically infer semantic
+approval. `bookrag.full_release.publish_full_graph_review` applies those decisions,
+checks scope/vector integrity and publishes a new immutable release through the
+same atomic staging owner. Publication does not itself activate the config.
+
+```powershell
+uv run --locked --offline edu-law-rag bookrag-verify
+uv run --locked --offline pytest packages/rag_engine/tests/retrieval/test_bookrag_data_audit.py packages/rag_engine/tests/retrieval/test_bookrag_data_review.py packages/rag_engine/tests/retrieval/test_full_graph_review.py packages/rag_engine/tests/retrieval/test_full_graph_release.py -q -p no:cacheprovider --basetemp=tmp/t128-focused-new
+```
+
+## T121B source-reference clarification (15/10/2026, experimental OFF)
+
+**CLOSED_FAILED_EXPERIMENT:** controls48/48,197Qwen/0judge; source-correct11/24
+per profile, zero paired gain despite errors8→4. KeepOFF; no conditional matrix
+or automatic promotion. [Disposition](../../docs/operations/t121b-source-reference-20261015.md).
+
+`build_workflow_runtime(..., source_reference_clarification=True)` changes only
+post-retrieval clarification's source wire. `source_references.py` owns immutable
+request catalogs; `source_reference_models.py` separates model-authored aliases
+from server-materialized quotes (UTF-8 byte bound). The adapter materializes inside
+the existing two-attempt boundary and runs the same source/domain callback.
+`diagnostics.py` owns a private profile-tagged review reader; call
+`validate_lineage(question=..., sources=...)` after loading to rebuild private
+witnesses. The public HTTP/SSE contract is unchanged.
+
+Initial clarification, router, retrieval, generation and verification keep their
+semantics. Flag defaults OFF, requires source-bound release, rejects other research
+profiles; no environment/web switch or automatic promotion. Provenance-valid aliases
+do not certify legal reasoning. [Approved contract](../../docs/specs/t121b-source-reference-profile-v1.md).
+
+## T113E — experimental question-bound answerability (default OFF)
+
+**Quality FAIL; not promoted.** The bounded experiment stopped on a released
+false condition after27observed slots. This profile must remain OFF; technical
+tests and valid citations did not establish legal correctness. See
+[disposition](../../docs/operations/t113e-question-bound-20261014.md).
+
+Python-only `question_bound_answerability=True` shares Vietnamese scope/fact/source
+policy across clarification, generation/repair and semantic/holistic verification.
+It does not add calls, schemas or weaken release/citation/arithmetic gates.
+`workflow/question_bound.py` owns policy/frame serialization; `source_catalog.py`
+owns visible own-node quotes using the existing witnesses. `SourceResolver.resolve_own`
+preserves intrinsic metadata before article aggregation; legacy `resolve` is unchanged.
+Custom source lookups without `resolve_own` must already return intrinsic metadata.
+Research profiles cannot combine; API/default stays OFF. See
+[contract](../../docs/specs/t113e-question-bound-answerability-v1.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_question_bound_catalog.py packages/rag_engine/tests/workflow/test_question_bound_prompts.py packages/rag_engine/tests/workflow/test_question_bound_own_resolver.py packages/eval_harness/tests/test_question_bound_wiring.py -q -p no:cacheprovider
+```
+
+## T113D: shared source/reference boundary
+
+`workflow/source_witness.py` owns bounded ASCII evidence labels, canonical
+node/document/page binding and visible source frames. Clarification, generation,
+verification and arithmetic share these checks; the same code serves both
+retrieval branches and common baselines. Primary frames remain selected text,
+including validated clipped/family/heading spans, never unselected canonical body.
+Secondary citations require the entire excerpt or every canonical fragment visible
+in that same evidence. Literal quotes additionally require an own-node contiguous
+span, allowing whitespace only. Provenance is not legal entailment.
+
+Malformed evidence labels use bounded schema correction (at most two attempts).
+Generation source ownership/page/visibility failures retain fail-fast behavior;
+verifier returns deterministic FAIL before semantic calls. Safe reason/path/hash
+diagnostics survive adapters; REST/SSE retain controlled provider-output errors.
+[Contract](../../docs/specs/t113d1-shared-source-boundary-v1.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_shared_source_boundary.py packages/rag_engine/tests/workflow/test_bounded_source_ids.py packages/query_api/tests/test_bounded_reference_errors.py -q -p no:cacheprovider
+```
+
+## T113C: source-bound clarification validation
+
+`workflow/source_witness.py` accepts only literal whitespace variants and retains
+the original presented/canonical spans with offsets. Both requirements and release
+anchors validate their own evidence/node/document/page; visible sibling text cannot
+authorize a different node. Caller facts remain exact question substrings. These
+checks prove provenance, not legal entailment or necessity of a missing slot.
+
+Within workflow telemetry, `structured_output_rejected` logs safe categories
+`JSON_SYNTAX`, `SCHEMA`, `SOURCE_BINDING`, `DOMAIN`, static reasons/paths and hashes.
+Existing public response/error unions remain unchanged; per-attempt source/domain
+failures use `INVALID_SCHEMA`, not a syntax diagnosis. Correction stays at two
+attempts and never rewrites semantic false verdicts or the question/evidence input.
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_clarification_source_witness.py packages/rag_engine/tests/workflow/test_output_rejection_categories.py packages/rag_engine/tests/workflow/test_shared_answer_contract_v3.py packages/rag_engine/tests/workflow/test_evidence_clarification.py packages/rag_engine/tests/workflow/test_structured_correction_constraints.py packages/rag_engine/tests/workflow/test_failure_diagnostics.py -q -p no:cacheprovider --basetemp=tmp/t113c/pytest-focused-new
+uv run --locked --offline ruff check packages
+uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src
+```
+
+[Contract](../../docs/specs/t113c-source-witness-v1.md),
+[offline verification](../../docs/operations/t113c-source-witness-20261014.md).
+
+## T118A — sources-first presentation, opt-in
+
+`sources_first_presentation=True` đổi duy nhất thứ tự top-level key trong user
+payload: citedSources/evidence trước question/context/draft. Nội dung, thứ tự
+evidence/claims, schema và system prompt không đổi. Dùng chung grounding,
+generation/repair và local/holistic verifier; runtime/common methods kế thừa
+policy khi chủ động opt-in. Mặc định **False**, không env switch và không kết hợp
+R1/research reviewers. Unit invariants không chứng minh model suy luận đúng.
+[Spec/experiment](../../docs/specs/t118-sources-first-presentation-v1.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_source_presentation.py packages/rag_engine/tests/workflow/test_shared_answer_contract_v3.py -q -p no:cacheprovider
+```
+
+## Shared answer contract v3 — T117B2c
+
+Runtime chuẩn bật `server_owned_coverage=True` và
+`source_bound_clarification_release=True`, độc lập R1. Server tính claim indices
+từ citation ownership; quyết định bỏ pending chưa giải quyết cần source-bound
+release. Conditional answer được giữ qua generation, repair và verifier.
+Common baseline workflows kế thừa cùng policy; không sửa retrieval/router.
+Standalone constructors giữ legacy defaults; replay runtime cũ phải truyền rõ
+hai options false, không được coi là cùng profile với kết quả mới.
+[Contract và giới hạn](../../docs/specs/shared-answer-contract-v3.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_answerability_propagation.py packages/rag_engine/tests/workflow/test_shared_answer_contract_v3.py -q -p no:cacheprovider
+```
+
+## Shared arithmetic layout — T113B
+
+CitationVerifier kiểm một equation hữu hạn có label, cho phép prose/citation
+phía trước/sau mà vẫn giữ source operands/exact arithmetic/rounding/units và
+conclusion agreement. Chained/additional equations không bị bỏ qua; conclusions
+trong cùng claim cũng được kiểm. Cùng policy cho Hybrid/Hierarchy/native common
+workflows, độc lập development reviewer flags. Không thêm LLM call.
+[Verification/giới hạn](../../docs/operations/calculation-layout-t113b-20261013.md).
+
+## R1 frozen requirements — opt-in, chưa promote web
+
+Theo [ADR0080](../../docs/decisions/0080-frozen-requirements-and-answer-owned-judge-witnesses.md),
+`build_workflow_runtime(..., development_requirements_review=True)` hoặc
+`AdaptiveWorkflow(..., frozen_requirement_review=True)` khóa nghĩa vụ từ question,
+raw caller context và selected source trước draft. Generator và verifier dùng
+cùng ledger; target/dependencies/anchors không được bỏ/default. RULE anchors là
+đoạn nguyên văn có offsets; dẫn cùng E-label nhưng sai đoạn không đủ ownership.
+Ownership/immutability không chứng minh legal entailment hoặc planner đầy đủ.
+Profile mới thay vòng semantic review/repair cũ, không kết hợp profile premise;
+valid semantic FAIL giữ FAIL, không tự sinh lại. Private snapshots lưu ledger/
+raw caller trước các bước có thể lỗi; public API không lộ facts/ledger.
+Không env switch/default-on; phải đạt controls rồi workflow/web/SSE mới promote.
+LiveR1 original8 đã FAIL; hypothesis kết thúc/defaultOFF, không chạy fresh hoặc
+web/SSE. [Receipt13/10](../../docs/operations/t109-t116-next-mechanism-20261013.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_frozen_requirements.py packages/rag_engine/tests/workflow/test_requirements_workflow.py packages/rag_engine/tests/workflow/test_requirements_verifier.py -q -p no:cacheprovider
+```
+
+## T109 integrated correction và entailment controls
+
+Theo [ADR-0075](../../docs/decisions/0075-t109-integrated-entailment-and-output-correction.md),
+`complete_structured` giữ input/effective schema và hai attempts, thêm safe
+field/type/bounds/length diagnostics khi validation lỗi; không chép raw values.
+Premise prompt kiểm chính target claim, không lấy source recitation làm proof.
+Full server/semantic gates và defaultOFF giữ nguyên; live controls vẫn chưa đạt,
+không coi thay đổi này là profile web đã promote.
+[Kết quả xuyên suốt và giới hạn](../../docs/operations/t109-integrated-completion-20261012.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_structured_correction_constraints.py packages/rag_engine/tests/workflow/test_premise_target_contract.py -q -p no:cacheprovider
+```
+
+## Premise-bound local review — T109G3B development only
+
+`CitationVerifier(..., premise_bound_rule_review=True)` cần isolated/server-owned
+review, không cùng `source_first_rule_review`. Catalog RULE/FACT giữ nguyên dòng
+nguồn/offsets và facts caller, không dùng draft làm fact. Compact output vẫn
+kiểm application/completeness/applicability/granularity; missing premise là
+FAIL hợp lệ. Ownership không chứng minh model hiểu đúng luật.
+Runtime Python opt-in `development_premise_review=True` cần
+`development_source_review=True`; common workflows kế thừa policy cả FAST/DEEP.
+DefaultOFF/no env switch; live controls phải đạt trước full workflow/promotion.
+[Contract](../../docs/specs/t109g3b-premise-bound-review-v1.md).
+
+Theo [ADR-0074](../../docs/decisions/0074-premise-generation-grammar-and-server-acceptance.md),
+development request dùng `premise_transport_schema`: typed bounds/kind/index/
+status grammar không chứa constructs provider từ chối. `premise_review_schema`
+và server validator vẫn kiểm full acceptance, kể cả unique/RULE/check-code.
+Grammar-valid không đồng nghĩa accepted hoặc đúng pháp lý; hai schemas được
+phân biệt trong prompt. Defaults và hai-attempt maximum không đổi.
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_premise_bound_review.py packages/rag_engine/tests/workflow/test_runtime.py -q -p no:cacheprovider
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_premise_transport_schema.py -q -p no:cacheprovider
+```
+
+## Source-first local review — T109G development only
+
+`CitationVerifier(..., source_first_rule_review=True)` yêu cầu isolated
+server-owned rule review. Schema/input đọc nguồn trước claim; flag false phải
+có reason, flag true reason null. Wire schema và validator đồng nhất; effective
+schema visible trong system instructions. Giữ riêng nguồn/claim, bounded
+corrections/feedback và holistic gate; reason/paraphrase không là legal proof.
+Runtime opt-in `development_source_first_review=True` cần
+`development_source_review=True`; `AdaptiveWorkflow.source_first_rule_review`
+read-only, common native baselines kế thừa. Không env switch/default web change.
+Offline đã kiểm, live positive/negative gate **chưa đạt**; không promote.
+[Contract](../../docs/decisions/0072-source-first-reasoned-local-verification.md),
+[receipt/limits](../../docs/operations/t109-source-first-verification-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_source_first_rule_review.py packages/rag_engine/tests/workflow/test_runtime.py -q -p no:cacheprovider
+```
+
+## Full-context audit sau local FAIL — T109F development only
+
+`CitationVerifier(..., isolated_rule_review=True)` giữ holistic audit sau valid
+local review dù verdict FAIL, để tìm căn cứ/ngoại lệ chưa được dùng. Giữ local
+FAIL; holistic PASS không cứu citation sai. Bounded private source warnings đi
+vào repair như phản biện không tin cậy, không public response. Legacy batch
+fail-fast/default web và provider/deterministic error boundaries không đổi.
+Fixed-context diagnostic khôi phục warning nhưng local semantic controls vẫn
+FAIL; chưa promote. [Contract](../../docs/decisions/0071-audit-full-context-after-local-verification-failure.md),
+[receipt](../../docs/operations/t109-holistic-repair-audit-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_failed_local_holistic_audit.py packages/rag_engine/tests/workflow/test_isolated_rule_verification.py -q -p no:cacheprovider
+```
+
+## Whole-source backfill — T109E development only
+
+`SourceSelector(..., backfill_nominations=True)` chỉ hợp lệ với server-owned
+bounded scan và `preserve_fitting_nominations=True`. Sau quota consolidation,
+giữ selected sources rồi dùng global bytes còn dư cho missing whole nominees,
+nhỏ trước/tie theo nomination order; append theo nomination order. Giữ identity/
+provenance/UTF-8 budget, không cắt text hoặc thêm provider call. Đây không là
+semantic rerank; nguồn quan trọng chưa nominated hoặc quá lớn vẫn có thể mất.
+
+Development source-review profile bật flag; default constructor False, web và
+comparison legacy không đổi. Replay/live đã giữ thêm nguồn nhưng scan/answer/
+verifier controls còn lỗi nên chưa promote. [Contract](../../docs/decisions/0070-backfill-source-nominations-with-unused-budget.md),
+[receipt và giới hạn](../../docs/operations/t109-source-backfill-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_source_selection_backfill.py packages/rag_engine/tests/workflow/test_source_selection_wiring.py -q -p no:cacheprovider
+```
+
+## Bounded DEEP thinking — T109D development only
+
+`build_query_providers(environment, development_deep_thinking=True)` opt-in
+EmpirioLabs DEEP với request budget1024; roles khác giữ OFF, temperature0.
+Không có env switch; default runtime/web/comparison không đổi. Parser chỉ nhận
+final JSON, không dùng reasoning để cứu invalid/truncated output. Live paired
+diagnostic có lợi ở một số inputs nhưng còn thiếu-premise/claim-review defects
+và một output failure, nên **chưa promote/readiness PASS**.
+[Contract](../../docs/decisions/0069-bounded-deep-thinking-diagnostic.md),
+[receipt và giới hạn](../../docs/operations/t109-bounded-thinking-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/providers/test_empiriolabs_thinking.py -q -p no:cacheprovider
+```
+
+## Source review — T109 development only
+
+`build_workflow_runtime(..., development_source_review=True)` hoặc audited
+`build_smoke_runtime(..., development_source_review=True)` opt-in ADR-0066–0068:
+source-owned node selection, bounded scan, isolated indexed rule review và
+private repair feedback. Runtime constructor mặc định False; web không tự bật.
+Pending clarification review trước answer focus/packing; dừng sớm nếu thiếu fact.
+Live controls **chưa đạt readiness**, không dùng unit PASS để promote.
+[Contract](../../docs/decisions/0068-bounded-source-scanning-and-isolated-rule-review.md),
+[verification và failures](../../docs/operations/t109-source-review-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_source_focus_clarification_boundary.py packages/rag_engine/tests/workflow/test_source_selection_scanning.py packages/rag_engine/tests/workflow/test_isolated_rule_verification.py -q -p no:cacheprovider
+```
+
+## Server-owned coverage — T109C3 development opt-in
+
+`GroundedGenerator(..., server_owned_document_coverage=True)` nhận coverage
+declarations chỉ status/missingInformation; server derive indices từ citation
+canonical đã validated, reject thiếu/thừa docs, contradictory status hoặc citation
+sai. Không thêm citation, không persist bookkeeping vào public draft/response.
+Default False giữ web/comparison cũ, không có auto-fallback hoặc biến env mới.
+Hai fixed-input generation calls đã qua schema nhưng bản nháp còn lỗi ngữ nghĩa;
+chưa promote, source selection/verifier và full readiness vẫn mở.
+[Contract](../../docs/decisions/0065-server-owned-document-coverage-development.md),
+[tests/live diagnosis](../../docs/operations/t109c3-coverage-and-selection-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_server_owned_document_coverage.py -q -p no:cacheprovider
+```
+
+## Shared workflow defect fixes — T109C
+
+Diagnostics phân biệt JSON syntax/schema/section alignment; correction chỉ rõ
+ordered question IDs, giữ parser strict và two-attempt cap. Private
+`WorkflowRun.clarification_reviews` giữ pending/validated resolved/evidence,
+kể cả failure, không có trong HTTP/SSE. Hai clarification prompts dùng chung
+policy: liệt kê điều kiện không tự thay kết luận cá nhân thiếu dữ kiện quyết định.
+
+Verifier chạy holistic coverage audit cả khi một claim/một document còn selected
+evidence chưa dẫn. Uncited không mặc định relevant; audit FAIL mới đưa vào bounded
+repair hiện có. Có thể thêm call/token/latency; không chứng minh model hết bỏ sót
+ngoại lệ. Pipeline chung áp dụng cả baseline. Không đổi retrieval/gold/scorer/
+provider. Grounded clarification có tối đa2 schema/grounding attempts, giữ exact
+quote/known-slot checks. Coverage cần cả model verdict và citation/source linkage;
+exact source overlap hợp lệ nhưng cùng parent không đủ. Document claim links sai
+được ghi là INVALID_SCHEMA, không JSON syntax. Live readiness còn mở:
+[live confirmation/giới hạn](../../docs/operations/workflow-live-confirmation-20261011.md).
+[Contract, giới hạn và verification](../../docs/operations/workflow-defect-fixes-20261011.md).
+
+## Bounded development runtime — T109B
+
+`workflow/development_smoke.py` cấp journal/cap40 dùng chung mọi EmpirioLabs
+role; `development_smoke_runtime.py` bọc runtime thật, lưu private replay runs
+dưới tmp, không đưa draft/context vào public API. Existing directory bị từ chối;
+chỉ dùng single process/no reload. Không đổi production entrypoint/policy.
+Launcher và kết quả có lỗi: [T109B runbook](../../docs/operations/provider-workflow-web-smoke-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_development_smoke.py -q -p no:cacheprovider
+```
+
+## Role-schema smoke — T109A
+
+`workflow/provider_smoke.py` gọi agent/prompt/parser thật của clarification,
+router, planner, generation, verification và repair với căn cứ được cấp rõ.
+CLI chỉ nối source/factory và lưu receipt mới; không đo retrieval/legal accuracy.
+Cap10 inference kể cả correction nội bộ; dừng tại role lỗi, không retry toàn lượt.
+Không đọc key vào trace hoặc bật Modal/judge. Basic smoke cũ giữ tương thích.
+
+```powershell
+uv run --locked --offline edu-law-rag workflow-role-smoke --help
+uv run --locked --offline edu-law-rag workflow-role-smoke --output tmp/t109/role-smoke-v1.json --confirm-max-10-live-calls
+```
+
+Lệnh thứ hai gọi API có phí, cần user opt-in. `--offline` chỉ áp dụng uv dependency
+resolution, **không** ngăn inference. [Runbook](../../docs/operations/empiriolabs-query-time.md).
+
+`AdaptiveWorkflow.run(..., evidence_presentation=callback)` là boundary opt-in
+cho controlled evaluation: callback nhận selected evidence, trả whole units đã
+trình bày; chạy sau retrieval/escalation, trước grounded clarification/generation.
+Default `None` giữ production/API behavior. Common comparison dùng source-bound
+heading policy/cap từ eval_harness cho cả4methods; không đổi prompt/schema/router.
+[Contract/giới hạn](../../docs/decisions/0064-common-canonical-heading-presentation.md).
+
+## Clarification guards — T114
+
+Tra cứu rõ ràng giữ fast path; tín hiệu yêu cầu kết luận cá nhân đưa qua LLM
+phân tích, không tự bắt buộc hỏi lại. Pending không chặn retrieval: grounded
+review phải dẫn quote và giải thích slot ảnh hưởng ý đang hỏi; không có evidence
+thì abstain. Requested document scope giữ độc lập với cohort/applicability.
+Giá trị context mới không xuất hiện trong câu hỏi không được coi là fact user;
+literal appearance không thay kiểm nghĩa/phủ định. Giữ schema sáu slot hiện có.
+[Contract, giới hạn và verification](../../docs/operations/clarification-guards-20261010.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow -q -p no:cacheprovider
+```
+
+## Calculation guards — T113
+
+`workflow/arithmetic.py` phân biệt lookup/đối chiếu ngưỡng từ GPA đã cho với
+yêu cầu tính số mới. Không dùng GPA + số lượng con số để ép `Phép tính:`.
+Yêu cầu tính tường minh hoặc kết quả GPA/tín chỉ còn thiếu mới vẫn cần bước tính;
+mọi phép tính có nhãn vẫn qua exact arithmetic/source/rounding checks.
+Legal applicability, loại số/đơn vị và suy luận ngầm vẫn do semantic verifier
+kiểm; guard không phải parser ngôn ngữ toàn diện. Không thêm provider call.
+[Contract/receipt](../../docs/operations/calculation-guards-20261010.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_arithmetic.py packages/rag_engine/tests/workflow/test_verification.py packages/rag_engine/tests/workflow/test_hybrid_dispatch.py -q -p no:cacheprovider
+```
+
+## Failure diagnostics — T112
+
+Workflow giữ private `context_snapshots` trước generation/verification/repair,
+kể cả failure trước khi có verifier audit. Public trace chỉ thêm `failures`,
+`outputAttempts` (schema/input/response hashes, safe field paths) và provider
+`finishReason`; không trả bản nháp hoặc raw error. Giữ retry/gates hiện có.
+[Contract và verification](../../docs/operations/workflow-failure-diagnostics-20261010.md).
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_failure_diagnostics.py packages/rag_engine/tests/workflow/test_output_attempts.py -q -p no:cacheprovider
+```
+
+## Query-time EmpirioLabs — T106–T108 (10/10/2026)
+
+Profile hiện hành theo [ADR-0063](../../docs/decisions/0063-empiriolabs-small-model-evaluation-scope.md):
+`WORKFLOW_LLM_PROVIDER=EMPIRIOLABS`, model `qwen3-5-4b`, key riêng
+`EMPIRIOLABS_API_KEY`. [Cấu hình và chạy demo](../../docs/operations/empiriolabs-query-time.md).
+`providers/empiriolabs.py` là transport riêng; `query_factory.py` cấp cùng model
+cho clarification/router/planner/generator/verifier/repair và role phụ nếu bật.
+Rerank/support vẫn DISABLED; DeepSeek official giữ riêng cho data-building/judge.
+Không thay retrieval/index, không bật Modal, fine-tune hoặc ACD.
+
+Temperature 0, thinking/web search false; schema từng call vẫn qua ContextVar và
+validators local. Catalog probe không chứng minh inference/accuracy hay revision.
+Config được kiểm trước HTTP clients/artifacts; thiếu key dừng, không fallback.
+Profile `QWEN_REMOTE` cũ vẫn tương thích cho cấu hình/lượt chạy lịch sử; không
+tự chọn nó khi EmpirioLabs lỗi. `.env.example` chọn EMPIRIOLABS rõ ràng. Adapter
+kiểm bằng mock; live/schema/web acceptance T109 cần key + opt-in của user.
+Các runner comparison lịch sử còn khóa QWEN_REMOTE: migration baseline/manifest
+theo T115, **chưa** được xem là EmpirioLabs-ready chỉ vì web runtime đã wired.
+
+Verification offline:
+
+```powershell
+uv run --locked --offline pytest packages/rag_engine/tests/providers -q -p no:cacheprovider
+uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api
+uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src
+```
+
+## Tạm dừng — 08/10/2026
+
+Modal đã stopped để ngừng compute. Các lệnh deploy/run/serve và launcher bên
+dưới bị khóa mặc định trước credentials/network. Giữ code và cache, chưa xóa key.
+Chỉ khi người dùng yêu cầu dùng lại: đặt EDU_LAW_MODAL_ENABLED=1 trong process
+chạy lệnh và deploy lại; thao tác này có thể phát sinh phí. Không đưa opt-in này
+vào cấu hình tự động. [Receipt](../../docs/operations/modal-pause-20261008.md).
+
+
+T103: public `RequirementCoverageVerifier.verify(CoverageRequest)` kiểm một
+requirement/source bundle bằng request riêng, strict span ownership/scope/gap.
+Không đổi runtime/defaults; chỉ nối selector sau calibration gatePASS.
+[Contract](../../tasks/verified-coverage-plan.md).
+
+T103 COMPLETE/GateFAIL:48controls/0errors, falseSUPPORTED6/24; chưa đủ tin cậy
+để chọn proof tự động. Không nối online/defaults không đổi.
+[Results](../../docs/operations/verified-coverage-20261008.md).
+
+T102 opt-in `BOOKRAG_SUPPORT_MODE=SPAN_SUPPORT` dùng question/evidence span IDs
+và code derive nguyên văn; module `retrieval/span_support.py`. Spans không đổi
+text/citation units; AND proof guard chung T101, default DISABLED. ID hợp lệ chỉ
+chứng minh provenance. [Contract/gates](../../tasks/span-support-plan.md).
+
+T102 COMPLETE08/10: fresh Adaptive91,19%@5(n87),Hybrid95,40%; same-trace
+gain+1,53pp nhưng CI đi qua0 và support còn thiếu căn cứ. Giữ DISABLED.
+[Results](../../docs/operations/span-support-20261007.md).
+
+## Rerank căn cứ — development opt-in T98
+
+`BOOKRAG_EVIDENCE_RERANK_MODE=DISABLED` là mặc định. Có thể chọn RELEVANCE hoặc
+FACET_COVERAGE để dùng Qwen hiện có xếp lại atomic evidence sau BookRAG selection.
+Không thay text/units/coverage/router; Hybrid không rerank. Lỗi model/schema/quote
+giữ thứ tự cũ, diagnostics `evidenceReranking` và stage token cost ghi riêng.
+Không dùng gold làm runtime input. [Contract](../../docs/decisions/0056-question-grounded-evidence-reranking.md).
+
+T98 đã đo A/B: saved A tăng nhẹ, fresh B giảm Recall@5 Book/Adaptive dù context
+và router trùng baseline. Giữ DISABLED, chưa promote; quote validation không
+đảm bảo relevance. [Kết quả/chi phí](../../docs/operations/evidence-reranking-20261006.md).
+
 ## Runtime hiện hành — Adaptive Hybrid + BookRAG (02/10/2026)
 
 LLM router chọn Hybrid (dense AITeamVN + BM25 + RRF) hoặc Hierarchy/BookRAG
 theo ADR-0043. Hybrid core: `retrieval/hybrid.py`, config `standard-v1-3.yaml`;
-BookRAG config: `bookrag-v1.yaml`, bundle `bookrag-aiteamvn-2048-v1`.
+BookRAG config: `bookrag-v1.yaml`, current bundle
+`bookrag-aiteamvn-2048-v1-full-reviewed-20261015` (ADR0092).
 Runtime dùng chung pinned local encoder và lock cho hai retriever, không import
-evaluation. Theo ADR-0045, toàn bộ query-time LLM dùng Qwen3.5-4B remote,
+evaluation. Theo ADR-0050, toàn bộ query-time LLM dùng Qwen3.5-4B remote,
 kể cả planner; DeepSeek chỉ giữ cho data-building/judge offline. Code đã test
-offline, chưa activation trên Colab L4. Không fallback thương mại.
+offline; host Modal đã deploy, READY/provider smoke PASS. Capacity/latency và
+workflow acceptance ở [báo cáo live](../../docs/operations/modal-qwen-verification.md).
+Không fallback thương mại.
 Hybrid thiếu evidence/document coverage được nâng một lần có trace; không chạy
 BOTH thường trực. Repair tái dùng selected context và giữ verifier fail-closed.
 Reranker DISABLED, cần development ablation riêng trước khi bật.
+
+T82/ADR-0052 bổ sung JSON schema riêng cho generator/verifier, correction lỗi
+schema tại chính verifier, literal anchor cho câu đổi một ký hiệu điểm và trace
+usage từng call. Selected text và excerpt từng citation giữ nguyên ở cả generator/
+verifier; đã rút lại thử nghiệm span do Qwen 4B dẫn sai nguồn. Câu phức tạp và
+Hierarchy giữ context rộng. Hai câu context rỗng và C+ live đạt; B+ 6 selected/
+4 calls/30.585 total tokens. Xem [plan T82](../../tasks/query-evidence-efficiency-plan.md)
+và [kết quả/giới hạn](../../docs/operations/query-evidence-efficiency-20261004.md).
 
 Router prompt: `workflow/routing.py`, theo ADR-0044 chọn dựa trên phụ thuộc
 giữa căn cứ: tra cứu độc lập/đối chiếu trực tiếp → Hybrid; multi-hop → Hierarchy.
@@ -43,28 +605,37 @@ Xem [plan tích hợp](../../tasks/edu-law-bookrag-integration-plan.md) và
 [báo cáo vận hành](../../docs/operations/bookrag-integration-20261001.md).
 
 
-## Qwen remote query-time — T79
+## Qwen remote query-time — client độc lập nền tảng
 
 `providers/remote.py` + `query_factory.py` giữ settings/client/profiles chung
-cho runtime và CLI; `serving/` giữ typed host contract, FastAPI boundary và
-BF16/L4 backend. App `apps/llm_host/main.py` và notebook chỉ wiring/setup.
-Host environment tách qua `configs/llm/colab-requirements.txt`, không đổi uv local.
-Prompt planner/repair Việt; schema/citation/semantic/arithmetic gates giữ nguyên.
-Temperature=0/greedy, non-thinking mặc định; deep thinking opt-in để ablation.
-Revision/context/output/auth/queue contract và live gate tại
-[runbook](../../docs/operations/colab-qwen-query-time.md).
+cho API/runtime/CLI, theo [ADR-0050](../../docs/decisions/0050-retire-colab-host-before-modal.md).
+Đã gỡ host cũ; `serving/` wrapper Modal L4 FP8 đã deploy, provider smoke và
+native-capacity đã kiểm live. [Runbook](../../docs/operations/modal-qwen.md) và
+[plan](../../tasks/modal-qwen-plan.md) ghi auth/setup/verification. Client có revision/
+health/payload riêng, xem [contract](../../docs/specs/remote-llm-inference-v1.md)
+trước khi nối server mới. Không mặc định mọi OpenAI-compatible host sẽ tương thích.
+
+Giữ model/tokenizer pin Qwen3.5-4B, toàn bộ query-time roles, output budgets,
+greedy/non-thinking, timeout 240s (`REMOTE_LLM_TIMEOUT_SECONDS` override) và
+JSON/truncation/context errors. Native 262144 là trần model; active context/VRAM/
+FP8/BF16-KV và EOS/final JSON của host mới còn phải live verification. Frontend không biết
+remote URL/token. Thiếu config fail trước network, key DeepSeek không thay thế.
+Local health CONFIGURED không chứng minh GPU READY. CLI
+`workflow-provider-smoke --confirm-live-api` là probe + inference opt-in.
+
+Host verification: `uv run --locked --offline pytest packages/rag_engine/tests/serving -q
+--basetemp=tmp/t81/host -p no:cacheprovider`. Host chỉ non-thinking, native total
+262144, deadline 120s, không tự truncate/fallback. ACD/training chưa triển khai.
 
 ```powershell
-uv run --locked --offline pytest packages/rag_engine/tests/providers packages/rag_engine/tests/serving packages/rag_engine/tests/workflow -q --basetemp=tmp/t79-rag-tests -p no:cacheprovider
-uv run --locked --offline ruff check packages/rag_engine apps/llm_host
-uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src apps/llm_host
+uv run --locked --offline pytest packages/rag_engine/tests/providers packages/rag_engine/tests/workflow -q --basetemp=tmp/t80-rag-tests -p no:cacheprovider
+uv run --locked --offline ruff check packages/rag_engine
+uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src
 ```
 
-Runtime thiếu remote config fail trước network; key DeepSeek không thay thế
-Colab token. Local API health CONFIGURED không chứng minh GPU host còn sống;
-CLI `workflow-provider-smoke --confirm-live-api` probe rồi inference (opt-in).
-Route dev report yêu cầu `--output` JSON mới dưới tmp/ hoặc data/reports/.
-Không có live model/GPU verification trong mock tests.
+Không có live model/GPU/quality verification trong mock tests. Prompt Việt,
+planner/repair, schema/citation/semantic/arithmetic gates và retrieval giữ nguyên.
+Route dev report cần `--output` JSON mới dưới tmp/ hoặc data/reports/.
 
 ## Giai đoạn 4 — lịch sử DeepSeek workflow, superseded query-time bởi ADR-0045
 
@@ -644,3 +1215,106 @@ uv run pytest packages/rag_engine/tests -q
 uv run ruff check packages/rag_engine
 uv run mypy packages/rag_engine/src
 ```
+# Retrieval evaluation boundary
+
+T86/ADR-0054: clarification required trước retrieval là pending. Router/nhánh
+truy xuất chạy trước; gate sau retrieval phải dẫn slot/evidenceId/nodeId/quote
+và xác nhận không trả hữu ích theo điều kiện được. Known slots/schema/grounding
+không hợp lệ fail closed; thiếu evidence abstain. Bỏ ưu tiên tuyệt đối regex
+limited-condition khi personal eligibility cũng có mặt, không thêm regex mới.
+BookRAG selector nhận toàn merged union đã bounded theo subqueries trong budget.
+`retrieve(..., router_only=True)` là diagnostic bỏ clarification, không production.
+`run(..., retrieval_route=Route.HYBRID_RAG|Route.HIERARCHICAL_RAG)` ép nhánh
+grounded cho answer evaluation, giữ router GENERAL guard/clarification/verifier;
+fixed Hybrid không escalate. Không dùng những override này từ API chatbot.
+Verification: `uv run --locked --offline pytest packages/rag_engine/tests
+packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t86/pytest`;
+tạo `tmp/t86` trước; Ruff và mypy Python 3.12 theo [plan T86](../../tasks/evidence-grounded-clarification-evaluation-plan.md).
+
+T84 giữ Adaptive hai nhánh. BookRAG bổ sung lexical family candidates trong
+scope, xếp proof trước support heading, chọn nguyên CLAUSE + toàn bộ POINT.
+Evidence ghép theo source order, giữ node/trang/provenance; không cắt ngẫu nhiên
+điểm hoặc lấy một phần family để lấp budget. Hai nhánh tính budget theo UTF-8
+text (36.000 bytes), metadata được ghi riêng. Clarification phân biệt tra cứu
+quy định/xét riêng điều kiện với áp dụng toàn hồ sơ cá nhân. Role LLM có schema
+riêng; router fallback ghi nguyên nhân chuẩn hóa.
+
+`hybrid_only=True` chỉ dành baseline evaluation, bỏ router/clarification/escalation;
+không dùng cùng `bookrag_only`. `RetrievalRun.diagnostics` giữ plan, family ranks,
+packing và grouped text bytes để audit. Các thay đổi này không bảo đảm mọi câu
+đủ căn cứ; phải đo context thực và câu trả lời. Xem
+[ADR-0053](../../docs/decisions/0053-evidence-first-adaptive-retrieval.md).
+
+Generator nhiều văn bản dùng internal `documentCoverage` theo requested document:
+`ANSWERED`/`CONDITIONAL` có `claimIndices` trỏ đến claims dẫn chính văn bản đó;
+`INSUFFICIENT_EVIDENCE` có lý do và không tạo claim giả. Local validation có
+feedback cụ thể trong retry bounded. `document_coverage.py` chỉ kiểm hợp đồng
+này; citation/semantic verifier vẫn quyết định chấp nhận, public response không
+thêm field. Lượt gọi một văn bản giữ wire sections cũ.
+Sinh sections trước rồi ánh xạ claimIndices, maxItems theo số question parts;
+local validator kiểm unique/bounds/citation của từng index. Không gửi
+`uniqueItems` vì vLLM XGrammar không hỗ trợ; retry báo lỗi coverage cụ thể.
+
+`AdaptiveWorkflow.retrieve(question, context, request_id=...)` dùng chung routing,
+scope, selection và escalation với `run`, dừng trước generation/verification.
+Trả `RetrievalRun`: selected evidence, candidate IDs, missing document IDs, status
+và telemetry. `bookrag_only=True` là override chỉ dùng cho evaluation baseline,
+bỏ clarification/router và giữ hierarchy retriever/planner production. Full chatbot
+`run` không bật override này. Tests và verification: [T83](../../tasks/router-aware-retrieval-evaluation-plan.md).
+
+## T99: Vietnamese cross-encoder (opt-in)
+
+`RETRIEVAL_RERANKER=VIETNAMESE_REMOTE` requires process environment
+`RERANKER_BASE_URL` and `RERANKER_TOKEN`. Default `DISABLED`; cannot run together
+with T98. The scorer reorders intact final evidence in both branches after
+selection/escalation, using the original question. Errors retain the original
+order and record explicit fallback diagnostics. It does not invoke another RAG
+branch. Host contracts and complete token windows live in `reranking/`;
+HTTP client and evidence permutation live in `retrieval/cross_encoder.py`.
+See [T99 plan](../../tasks/vietnamese-reranker-improvement-plan.md) and
+[Modal app](../../apps/modal_reranker/README.md) for verification and cleanup.
+
+Saved T99 reduced Book/Adaptive Recall@5, with zero host failures and unchanged
+full coverage. Keep DISABLED; fresh confirmation was skipped by the predeclared
+gate. [Results](../../docs/operations/vietnamese-reranker-20261007.md).
+
+## T100: facet-aware legal-family packing
+
+`BOOKRAG_SELECTION_POLICY=FACET_COVERAGE` is an experimental alternative to
+the default `FUSED` selector. It uses distinct planner subquery rankings to
+choose complementary complete families within the existing UTF-8 budget.
+The broad original question is excluded from facets; fewer than two facets
+retain FUSED ordering. Required-document reservations and optional headings
+are preserved. Rank coverage is a proxy, not a legal sufficiency judgment.
+The flag is incompatible with T98/T99 reranking and is validated before
+provider construction. `PaperStyleRetriever.select_from_trace` is the shared
+production/offline selection boundary; it accepts no gold or benchmark IDs.
+Verification and promotion gates: [T100](../../tasks/facet-evidence-selection-plan.md).
+
+Saved T100 failed the gate: Book/Adaptive @5 declined by 2.87 percentage points,
+with unchanged evidence sets/full coverage. Keep FUSED; no fresh/gap retrieval
+was run. [Results](../../docs/operations/facet-evidence-selection-20261007.md).
+
+## T101: rule requirements and support groups (experimental)
+
+`BOOKRAG_SUPPORT_MODE=REQUIREMENT_SUPPORT` enables a question-only
+`RequirementPlanner` and a separate SUPPORT call in the BookRAG branch.
+Default `DISABLED`; use `REMOTE_LLM_PLANNER_MAX_TOKENS=2048` and
+`REMOTE_LLM_SUPPORT_MAX_TOKENS=4096` for the experiment. Hybrid/router stay
+unchanged. This mode cannot run with T98/T99 reranking or T100 facet policy.
+Every requirement/requested-document assessment needs an intact AND-proof
+group with visible quotes and qualifications checked. A complete proof union
+of at most five units is prioritized in original FUSED order; all remaining
+units stay intact. Missing/invalid/oversized support retains the old order.
+This still changes evidence order, but uses no relevance scores/rank proxy.
+Quote checks prove provenance only, not legal entailment; citation verification
+remains required. Gaps are diagnostic, not permission for a second retrieval.
+Contracts/tests/gates: [T101](../../tasks/requirement-support-plan.md).
+
+Saved A completed with a small gain (Adaptive+0.38pp@5, Book+0.96pp), CI touching
+zero; six APPLIED proof unions miss gold requirements. Fresh confirmation
+completed300records with32planner errors; gateFAILED. Invalid planner output
+causes retrieval ERROR in runtime; the saved
+ablation's unchanged-context fallback does not establish end-to-end stability.
+The default stays DISABLED. No prompt/schema changes were made after scores.
+[Results/audits/cleanup](../../docs/operations/requirement-support-20261007.md).

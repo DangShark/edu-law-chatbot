@@ -37,7 +37,7 @@ def _evidence() -> Evidence:
         node_id="article-46",
         covered_node_ids=("article-46", "point-1"),
         document_id="vnu_qd_3626_2022",
-        text="Điều kiện công nhận tốt nghiệp gồm đạt chuẩn đầu ra ngoại ngữ.",
+        text=FakeSources().resolve("point-1").excerpt,
         hierarchy_path=("Điều 46",),
         page_start=31,
         page_end=31,

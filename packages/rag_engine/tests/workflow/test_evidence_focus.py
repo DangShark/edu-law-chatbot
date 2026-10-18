@@ -287,7 +287,15 @@ def test_workflow_keeps_candidate_audit_but_bounds_context_when_focus_has_no_mat
     }
     provider = FakeJsonChatProvider(
         model="fake",
-        responses=(json.dumps(routing), json.dumps(draft), json.dumps(verification)),
+        responses=(
+            json.dumps(routing), json.dumps(draft), json.dumps(verification),
+            json.dumps({
+                "evidenceAudit": [
+                    {"evidenceId": f"E{index}", "relevant": index == 2, "covered": index == 2}
+                    for index in range(1, 5)
+                ], "consistent": True, "applicable": True,
+            }),
+        ),
     )
     workflow = AdaptiveWorkflow(
         provider=provider,
@@ -345,6 +353,10 @@ def test_workflow_generates_and_verifies_from_focused_three_document_clauses() -
                 ],
             }
         ]
+    }
+    draft["documentCoverage"] = {
+        document: {"status": "ANSWERED", "claimIndices": [index], "missingInformation": None}
+        for index, document in enumerate(DOCUMENTS)
     }
     verification = {
         "claims": [{"supported": True} for _ in articles],
@@ -423,6 +435,10 @@ def test_compound_question_keeps_full_evidence_and_full_output_budget() -> None:
                 ],
             }
         ]
+    }
+    draft["documentCoverage"] = {
+        document: {"status": "ANSWERED", "claimIndices": [index], "missingInformation": None}
+        for index, document in enumerate(DOCUMENTS)
     }
     verification = {
         "claims": [{"supported": True} for _ in articles],

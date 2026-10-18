@@ -7,14 +7,18 @@ import re
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from fractions import Fraction
 
+from edu_law_rag.providers.diagnostics import OutputConstraintError
 from edu_law_rag.retrieval.contracts import Evidence
 from edu_law_rag.workflow.grounded import GroundedClaim
+from edu_law_rag.workflow.source_witness import evidence_index
 
-_CALCULATION_PREFIX = re.compile(r"^Phép tính:\s*", re.IGNORECASE)
 _CALCULATION_LABEL = re.compile(r"\bPhép tính\s*:", re.IGNORECASE)
 _EQUATION = re.compile(
-    r"^(?P<expression>.+?)\s*(?P<relation>=|≈)\s*"
-    r"(?P<result>-?\d+(?:[.,]\d+)?(?:/\d+)?)(?:\s+(?P<unit>[^\d=≈]+))?\.?$"
+    r"^(?P<expression>[^=≈;\n]+?)\s*(?P<relation>=|≈)\s*"
+    r"(?P<result>-?\d+(?:[.,]\d+)?(?:/\d+)?)[ \t]*"
+    r"(?P<unit>%|tín[ \t]+chỉ|GPA|điểm(?:[ \t]+thưởng)?|"
+    r"năm|tháng|ngày|giờ|phút|học[ \t]+kỳ)?[ \t]*"
+    r"(?:\[E[1-9][0-9]*\][ \t]*)*(?=$|[.;](?!\d)|\r?\n)", re.IGNORECASE,
 )
 _CREDIT_REMAINDER = re.compile(r"còn\s+thiếu\s*(\d+(?:[.,]\d+)?)\s*tín\s*chỉ", re.I)
 _GPA_CONCLUSION = re.compile(
@@ -24,10 +28,26 @@ _GPA_CONCLUSION = re.compile(
     re.I,
 )
 _NUMBER = re.compile(r"(?<!\w)\d+(?:[.,]\d+)?(?!\w)")
-_YEAR_TOKEN = re.compile(r"[0-9]{4}")
-_ARITHMETIC_INTENT = re.compile(
-    r"\btính\b|\bcòn thiếu\b|\bgpa\b|\btỷ lệ\b|\btỉ lệ\b|phần trăm",
+_COMPUTATION_REQUEST = re.compile(
+    r"\btính\s+(?:(?:giúp|cho)\s+(?:tôi|mình|em)\s+)?"
+    r"(?:gpa\b|điểm\s+trung\s+bình\b|t[ỷỉ]\s+lệ\b|tổng\b|hiệu\b|"
+    r"số\b|thời\s+hạn\b|ngưỡng\b|\d)",
     re.IGNORECASE,
+)
+_COMPUTATION_LOOKUP_PREFIX = re.compile(
+    r"(?:cách|công\s+thức|phương\s+pháp|quy\s+tắc|quy\s+trình|"
+    r"có\s+cần|không(?:\s+cần)?|được|việc)\s*$", re.IGNORECASE,
+)
+_REMAINDER_REQUEST = re.compile(
+    r"\b(?:còn\s+thiếu|cần\s+học\s+thêm)\s+bao\s+nhiêu\b", re.IGNORECASE,
+)
+_RATIO_REQUEST = re.compile(
+    r"\b(?:t[ỷỉ]\s+lệ\s+(?:là\s+)?bao\s+nhiêu|chiếm\s+bao\s+nhiêu\s+phần\s+trăm)\b",
+    re.IGNORECASE,
+)
+_RATIO_OPERANDS = re.compile(
+    r"(?<!\w)\d+(?:[.,]\d+)?\b[^?!;\n]{0,80}\b(?:trên|trong)\b"
+    r"[^?!;\n]{0,40}(?<!\w)\d+(?:[.,]\d+)?\b", re.IGNORECASE,
 )
 _ROUNDING_RULE = re.compile(
     r"(?:làm tròn|lấy đến)[^.\n]{0,40}?(?P<places>[0-4]|một|hai|ba|bốn)\s+"
@@ -53,6 +73,25 @@ def _source_numbers(question: str, evidence: tuple[Evidence, ...]) -> set[Decima
         for text in (question, *(item.text for item in evidence))
         for match in _NUMBER.finditer(text)
     }
+
+
+def _cited_evidence(claim: GroundedClaim, evidence: tuple[Evidence, ...]) -> tuple[Evidence, ...]:
+    return tuple(
+        evidence[evidence_index(reference.evidence_id, len(evidence))]
+        for reference in claim.references
+    )
+
+
+def _has_new_numeric_conclusion(
+    question: str, evidence: tuple[Evidence, ...], claims: tuple[GroundedClaim, ...]
+) -> bool:
+    for claim in claims:
+        available = _source_numbers(question, _cited_evidence(claim, evidence))
+        for pattern in (_CREDIT_REMAINDER, _GPA_CONCLUSION):
+            if any(_normalized_number(match.group(1)) not in available
+                   for match in pattern.finditer(claim.text)):
+                return True
+    return False
 
 
 def _evaluate(node: ast.AST, expression: str) -> tuple[Fraction, tuple[Decimal, ...]]:
@@ -110,43 +149,55 @@ def _allowed_rounding_places(question: str, evidence: tuple[Evidence, ...]) -> s
 
 
 def _needs_visible_calculation(question: str) -> bool:
-    if not _ARITHMETIC_INTENT.search(question):
-        return False
-    count = 0
-    for match in _NUMBER.finditer(question):
-        token = match.group()
-        if _YEAR_TOKEN.fullmatch(token) and 2000 <= int(token) <= 2100:
-            continue
-        count += 1
-        if count >= 2:
+    """Require a worked step for explicit derivation, not numeric rule application.
+
+    This deliberately does not infer arithmetic from GPA, operand count or a
+    legal outcome question. Implicit dependencies remain semantic-verifier work.
+    Each request is checked separately so a formula lookup cannot mask a later
+    explicit calculation. Operands may come from cited evidence, not the question.
+    """
+    for match in _COMPUTATION_REQUEST.finditer(question):
+        if not _COMPUTATION_LOOKUP_PREFIX.search(question[:match.start()]):
             return True
-    return False
+    return bool(_REMAINDER_REQUEST.search(question)) or bool(
+        _RATIO_REQUEST.search(question) and _RATIO_OPERANDS.search(question)
+    )
 
 
 def calculation_issues(
-    question: str, evidence: tuple[Evidence, ...], claims: tuple[GroundedClaim, ...]
+    question: str, evidence: tuple[Evidence, ...], claims: tuple[GroundedClaim, ...],
+    *, allow_inline: bool = False, computation_question: str | None = None,
 ) -> tuple[str, ...]:
     """Check arithmetic only; legal applicability and input types remain semantic checks."""
+    try:
+        for claim in claims:
+            for reference in claim.references:
+                evidence_index(reference.evidence_id, len(evidence))
+    except OutputConstraintError:
+        return ("UNKNOWN_EVIDENCE_LABEL",)
     issues: list[str] = []
     found = False
 
     for index, claim in enumerate(claims, 1):
-        prefix = _CALCULATION_PREFIX.match(claim.text)
-        if prefix is None:
-            if _CALCULATION_LABEL.search(claim.text):
-                found = True
-                issues.append(f"CALCULATION_INVALID_{index}")
+        labels = tuple(_CALCULATION_LABEL.finditer(claim.text))
+        if not labels:
             continue
         found = True
-        equation = _EQUATION.fullmatch(claim.text[prefix.end() :].strip())
-        if equation is None:
+        if (
+            len(labels) != 1
+            or (not allow_inline and labels[0].start() != 0)
+            or re.search(r"[=≈]", claim.text[:labels[0].start()])
+        ):
             issues.append(f"CALCULATION_INVALID_{index}")
             continue
-        cited_evidence = tuple(
-            evidence[evidence_index]
-            for reference in claim.references
-            if (evidence_index := int(reference.evidence_id[1:]) - 1) < len(evidence)
-        )
+        calculation_text = claim.text[labels[0].end():].strip()
+        equation = _EQUATION.match(calculation_text)
+        # Only the bounded equation is checked. Never silently accept a second
+        # equation in its prose suffix or executable/arithmetic result tails.
+        if equation is None or re.search(r"[=≈]", calculation_text[equation.end():]):
+            issues.append(f"CALCULATION_INVALID_{index}")
+            continue
+        cited_evidence = _cited_evidence(claim, evidence)
         available = _source_numbers(question, cited_evidence)
         rounding_places = _allowed_rounding_places(question, cited_evidence)
         try:
@@ -176,7 +227,7 @@ def calculation_issues(
             if int(denominator) == 0:
                 issues.append(f"CALCULATION_INVALID_{index}")
                 continue
-            reported_value = Fraction(int(numerator), int(denominator))
+            reported_value = Fraction(Decimal(numerator)) / int(denominator)
             reported_decimal = None
         else:
             reported_decimal = Decimal(result_text)
@@ -204,7 +255,7 @@ def calculation_issues(
                 issues.append(f"CALCULATION_MISMATCH_{index}")
                 continue
         if reported_decimal is not None:
-            unit = (equation.group("unit") or "").casefold()
+            unit = " ".join((equation.group("unit") or "").casefold().split())
             conclusion_pattern = None
             if "tín chỉ" in unit and "còn thiếu" in question.casefold():
                 conclusion_pattern = _CREDIT_REMAINDER
@@ -214,7 +265,6 @@ def calculation_issues(
                 conclusion_values = (
                     _normalized_number(match.group(1))
                     for other in claims
-                    if _CALCULATION_PREFIX.match(other.text) is None
                     for match in conclusion_pattern.finditer(other.text)
                 )
                 if any(value != reported_decimal for value in conclusion_values):
@@ -222,7 +272,12 @@ def calculation_issues(
 
     if (
         not found
-        and _needs_visible_calculation(question)
+        and (
+            _needs_visible_calculation(
+                question if computation_question is None else computation_question
+            )
+            or _has_new_numeric_conclusion(question, evidence, claims)
+        )
         and not any(
             re.search(r"chưa đủ dữ liệu|không đủ thông tin|chưa thể tính", claim.text, re.I)
             for claim in claims

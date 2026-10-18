@@ -26,7 +26,19 @@ class FakeRetriever:
 
 
 class FakeSources:
+    def __init__(self, evidence: tuple[Evidence, ...] = ()) -> None:
+        self.overrides = {item.node_id: item for item in evidence}
+
     def resolve(self, node_id: str) -> CitationMetadata:
+        if node_id in self.overrides:
+            item = self.overrides[node_id]
+            return CitationMetadata(
+                node_id=node_id, document_id=item.document_id,
+                document_number="Synthetic", document_title="Synthetic rule",
+                hierarchy_path=item.hierarchy_path, excerpt=item.text,
+                canonical_path="data/main_data/canonical/synthetic.pdf",
+                canonical_page_start=item.page_start, canonical_page_end=item.page_end,
+            )
         if node_id.startswith("noise-"):
             _, year, index = node_id.split("-", 2)
             document_id = {
@@ -203,7 +215,8 @@ def _holistic_pass(evidence_count: int) -> str:
 
 
 def _workflow(
-    responses: tuple[str, ...], evidence: tuple[Evidence, ...] = EVIDENCE
+    responses: tuple[str, ...], evidence: tuple[Evidence, ...] = EVIDENCE,
+    *, sources: FakeSources | None = None,
 ) -> tuple[AdaptiveWorkflow, FakeRetriever, FakeRetriever]:
     standard = FakeRetriever(evidence)
     hierarchical = FakeRetriever(evidence)
@@ -213,7 +226,7 @@ def _workflow(
             provider=provider,
             standard_retriever=standard,
             hierarchical_retriever=hierarchical,
-            sources=FakeSources(),
+            sources=sources if sources is not None else FakeSources(),
         ),
         standard,
         hierarchical,
@@ -245,11 +258,24 @@ def _wide_multi_document_evidence() -> tuple[Evidence, ...]:
     return tuple(items)
 
 
+def _with_document_coverage(content: str, claims_by_document: dict[str, tuple[int, ...]]) -> str:
+    payload = json.loads(content)
+    payload["documentCoverage"] = {
+        document: {
+            "status": "ANSWERED" if indices else "INSUFFICIENT_EVIDENCE",
+            "claimIndices": list(indices),
+            "missingInformation": None if indices else "No supported conclusion in this draft.",
+        }
+        for document, indices in claims_by_document.items()
+    }
+    return json.dumps(payload)
+
+
 def _three_document_draft(
     evidence_ids: tuple[str, str, str] = ("E1", "E5", "E9"),
 ) -> str:
     first, second, third = evidence_ids
-    return (
+    content = (
         '{"sections":[{"questionId":"Q1","status":"ANSWERED","claims":['
         '{"text":"Quy chế 2010 có quy định tương ứng.",'
         f'"references":[{{"evidenceId":"{first}","nodeId":"node-2010"}}]}},'
@@ -258,6 +284,9 @@ def _three_document_draft(
         '{"text":"Quy chế 2022 có quy định tương ứng.",'
         f'"references":[{{"evidenceId":"{third}","nodeId":"node-1"}}]}}]}}]}}'
     )
+    return _with_document_coverage(content, {
+        "vnu_qd_3079_2010": (0,), "vnu_qd_5115_2014": (1,), "vnu_qd_3626_2022": (2,),
+    })
 
 
 def test_direct_multi_document_lookup_selects_context_and_stays_on_fast_provider() -> None:
@@ -307,7 +336,11 @@ def test_fast_verification_failure_escalates_repair_to_deep_provider() -> None:
     evidence = _wide_multi_document_evidence()
     fast = FakeJsonChatProvider(
         model="fast",
-        responses=(_three_document_draft(), UNSUPPORTED),
+        responses=(
+            _three_document_draft(),
+            '{"claims":[{"supported":false},{"supported":true},{"supported":true}],'
+            '"complete":true,"applicable":true,"granular":true}',
+        ),
     )
     deep = FakeJsonChatProvider(
         model="deep",
@@ -584,6 +617,9 @@ def test_multi_document_facet_retrieval_preserves_both_regulations() -> None:
         '{"text":"Năm 2022 áp dụng quy định thứ hai.",'
         '"references":[{"evidenceId":"E2","nodeId":"node-1"}]}]}]}'
     )
+    draft = _with_document_coverage(draft, {
+        "vnu_qd_3079_2010": (0,), "vnu_qd_3626_2022": (1,),
+    })
     provider = FakeJsonChatProvider(
         model="fake",
         responses=(
@@ -792,22 +828,81 @@ def test_general_question_never_retrieves_or_cites() -> None:
     assert standard.calls == hierarchical.calls == []
 
 
-def test_clarification_stops_before_routing_or_answering() -> None:
-    workflow, standard, hierarchical = _workflow(
-        ('{"required":true,"missingSlots":["COHORT"],"question":"Bạn học khóa nào?"}',)
+def test_grounded_clarification_stops_after_retrieval_before_answering() -> None:
+    evidence = (
+        EVIDENCE[0].model_copy(update={"text": "Synthetic rule: eligibility depends on cohort."}),
     )
-    result = asyncio.run(workflow.answer("Áp dụng thế nào?", QuestionContext(), request_id="req-3"))
+    workflow, standard, hierarchical = _workflow(
+        (
+            '{"required":true,"missingSlots":["COHORT"],"question":"Bạn học khóa nào?"}',
+            DIRECT,
+            json.dumps(
+                {
+                    "required": True,
+                    "missingSlots": ["COHORT"],
+                    "question": "Bạn học khóa nào?",
+                    "answerableConditionally": False,
+                    "requirements": [
+                        {
+                            "slot": "COHORT",
+                            "evidenceId": "E1",
+                            "nodeId": "node-1",
+                            "quote": "eligibility depends on cohort",
+                            "reason": "The requested individual eligibility requires the cohort.",
+                        }
+                    ],
+                }
+            ),
+        ),
+        evidence,
+        sources=FakeSources(evidence),
+    )
+    result = asyncio.run(
+        workflow.answer(
+            "Áp dụng thế nào?",
+            QuestionContext(document_id="vnu_qd_3626_2022"),
+            request_id="req-3",
+        )
+    )
     assert result.type == "CLARIFICATION"
-    assert standard.calls == hierarchical.calls == []
+    assert standard.calls and hierarchical.calls == []
+    assert result.trace.route_decision.route is Route.HYBRID_RAG
+    assert result.trace.missing_slots == (ContextSlot.COHORT,)
+    assert "retrieval" in result.trace.stage_timings_ms
+    assert "clarification_grounding" in result.trace.stage_timings_ms
+    assert "generation" not in result.trace.stage_timings_ms
 
 
 def test_clarification_trace_keeps_recognized_context_without_answering() -> None:
+    evidence = (
+        EVIDENCE[0].model_copy(update={"text": "Synthetic rule: eligibility depends on cohort."}),
+    )
     workflow, standard, hierarchical = _workflow(
         (
             '{"required":true,"missingSlots":["COHORT"],'
             '"question":"Bạn thuộc khóa nào?",'
             '"normalizedContext":{"documentId":"vnu_qd_3626_2022"}}',
-        )
+            DIRECT,
+            json.dumps(
+                {
+                    "required": True,
+                    "missingSlots": ["COHORT"],
+                    "question": "Bạn thuộc khóa nào?",
+                    "answerableConditionally": False,
+                    "requirements": [
+                        {
+                            "slot": "COHORT",
+                            "evidenceId": "E1",
+                            "nodeId": "node-1",
+                            "quote": "eligibility depends on cohort",
+                            "reason": "The personal applicability request needs the cohort.",
+                        }
+                    ],
+                }
+            ),
+        ),
+        evidence,
+        sources=FakeSources(evidence),
     )
     result = asyncio.run(
         workflow.answer("Quy chế 2022 áp dụng cho tôi?", QuestionContext(), request_id="req-3b")
@@ -815,7 +910,10 @@ def test_clarification_trace_keeps_recognized_context_without_answering() -> Non
     assert result.type == "CLARIFICATION"
     assert result.trace.normalized_context.document_id == "vnu_qd_3626_2022"
     assert result.trace.missing_slots == (ContextSlot.COHORT,)
-    assert standard.calls == hierarchical.calls == []
+    assert len(standard.calls) == 1 and hierarchical.calls == []
+    assert standard.calls[0].document_ids == ("vnu_qd_3626_2022",)
+    assert "clarification_grounding" in result.trace.stage_timings_ms
+    assert "generation" not in result.trace.stage_timings_ms
 
 
 def test_recognized_clarification_context_reaches_route_trace() -> None:
@@ -830,7 +928,7 @@ def test_recognized_clarification_context_reaches_route_trace() -> None:
     )
     result = asyncio.run(
         workflow.answer(
-            "Điều kiện?",
+            "Điều kiện? Tôi học chương trình Chính quy.",
             QuestionContext(document_id="vnu_qd_3626_2022"),
             request_id="req-3c",
         )
@@ -971,6 +1069,24 @@ def test_no_date_lookup_repairs_answer_until_all_three_documents_are_cited() -> 
         '{"text":"Quy định 2022.","references":[{"evidenceId":"E3","nodeId":"node-1"}]}'
         "]}]}"
     )
+    # Explicit insufficiency still reaches the verifier; typed coverage never
+    # turns this incomplete first answer into a fabricated positive result.
+    incomplete_draft = _with_document_coverage(
+        incomplete_draft,
+        {
+            "vnu_qd_3079_2010": (),
+            "vnu_qd_5115_2014": (),
+            "vnu_qd_3626_2022": (0,),
+        },
+    )
+    complete_draft = _with_document_coverage(
+        complete_draft,
+        {
+            "vnu_qd_3079_2010": (0,),
+            "vnu_qd_5115_2014": (1,),
+            "vnu_qd_3626_2022": (2,),
+        },
+    )
     workflow, standard, hierarchical = _workflow(
         (incomplete_draft, complete_draft, SUPPORTED_THREE, HOLISTIC_PASS_THREE),
         EVIDENCE_ALL,
@@ -1031,6 +1147,19 @@ def test_repair_can_succeed_but_keeps_initial_verdict_in_audit() -> None:
     trace_payload = run.response.trace.model_dump(mode="json", by_alias=True)
     stage_timings = trace_payload.pop("stageTimingsMs")
     assert trace_payload.pop("providerCallCount") == 6
+    assert trace_payload.pop("providerMaxPromptTokens") is None
+    assert trace_payload.pop("providerMaxTotalTokens") is None
+    call_usage = trace_payload.pop("providerCalls")
+    assert len(call_usage) == 6
+    assert all(call["promptTokens"] is None for call in call_usage)
+    assert all(call["finishReason"] is None for call in call_usage)
+    assert trace_payload.pop("failures") == []
+    attempts = trace_payload.pop("outputAttempts")
+    assert [item["stage"] for item in attempts] == [
+        "generation", "verification", "repair_generation", "repair_verification",
+    ]
+    assert all(item["errorCode"] is None and item["fieldPaths"] == [] for item in attempts)
+    assert all(len(item["schemaSha256"]) == len(item["inputSha256"]) == 64 for item in attempts)
     assert {
         "clarification",
         "routing",
@@ -1056,10 +1185,11 @@ def test_repair_can_succeed_but_keeps_initial_verdict_in_audit() -> None:
             "period": None,
         },
         "routeDecision": {
-                "route": "HYBRID_RAG",
+            "fallbackCause": None,
+            "route": "HYBRID_RAG",
             "confidence": 0.9,
             "reason": "DIRECT_PROVISION",
-                "retrievalStrategy": "HYBRID_ONLY",
+            "retrievalStrategy": "HYBRID_ONLY",
             "normalizedContext": {
                 "subject": None,
                 "program": None,
