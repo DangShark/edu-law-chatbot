@@ -1,0 +1,13 @@
+# ADR-0101/0102 BookRAG GRAPH_PRIOR_V1 with graph pool, selected on the T140 dev split
+# (T144D/D2, 17/10/2026, 0 LLM, 125 grounded dev cases; held-out never used).
+# Selection rule: R@5/MRR not below legacy skyline and Hybrid T141, FCR within the
+# user-approved 0.006 tolerance; the graph-pool variant equals the rule's pick on
+# R@5/MRR and has higher FCR (user: choose it if it is the best).
+profile: GRAPH_PRIOR_V1
+graphWeight: 0.0
+questionWeight: 1.0
+subqueryWeight: 0.0
+correspondenceWeight: 0.0
+graphPool: true
+bundlePath: data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017
+selectionReceipt: tmp/t144/bookrag-ranking-grid-dev-v2/report.json

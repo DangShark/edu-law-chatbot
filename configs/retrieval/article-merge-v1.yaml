@@ -1,0 +1,6 @@
+# ADR-0099 ARTICLE_MERGE_V1 — chosen on the T140 dev split only (0 LLM).
+# Constraint: mean top-5 bytes <= 1.1 x HybridRAG native scored-context mean (6057 B),
+# and no main retrieval metric below the unmerged branch.
+maxArticleBytes: 1800
+headUnits: 5
+selectionReceipt: tmp/t141/article-merge-grid-dev-v2/report.json

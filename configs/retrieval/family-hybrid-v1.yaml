@@ -1,0 +1,8 @@
+# ADR-0098 FAMILY_V1 Hybrid branch, selected by the dev-only offline grid (T140C,
+# 16/10/2026, 0 LLM calls, 125 dev grounded cases; held-out never used).
+# Objective fixed before the grid: mean(Recall@5, MRR@5, Final-context recall).
+denseRrfWeight: 1.0
+lexicalRrfWeight: 1.0
+candidateLimit: 50
+rankConstant: 60
+selectionReceipt: tmp/t140/hybrid-grid-dev-v2/report.json

@@ -15,6 +15,7 @@ from edu_law_rag.providers.chat import (
     ProviderSettingsError,
     ProviderTimeoutError,
 )
+from edu_law_rag.providers.output_schema import output_schema
 from edu_law_rag.providers.telemetry import record_provider_call
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
 
@@ -41,6 +42,7 @@ def _usage_counter(value: object) -> int | None:
 
 
 class RetrievalPlan(BaseModel):
+    model_config = {"extra": "forbid"}
     category: Literal["SINGLE_HOP", "MULTI_HOP", "GLOBAL_AGGREGATION"]
     subqueries: list[str] = Field(min_length=1, max_length=4)
     entities: list[str] = Field(default_factory=list, max_length=8)
@@ -72,21 +74,25 @@ class QueryPlanner:
             ChatMessage(role="system", content=SYSTEM_PROMPT),
             ChatMessage(role="user", content=question),
         ]
-        first = await self.provider.complete_json(messages)
+        schema = RetrievalPlan.model_json_schema()
+        schema["required"] = ["category", "subqueries", "entities"]
+        with output_schema(schema):
+            first = await self.provider.complete_json(messages)
         try:
             return parse_plan(first)
         except ValueError:
-            repair = await self.provider.complete_json(
-                [
-                    *messages,
-                    ChatMessage(role="assistant", content=first),
-                    ChatMessage(
-                        role="user",
-                        content="Chuyển output trước thành đúng JSON schema đã yêu cầu; "
-                        "không thêm trường, suy diễn dữ kiện hoặc trả lời câu hỏi.",
-                    ),
-                ]
-            )
+            with output_schema(schema):
+                repair = await self.provider.complete_json(
+                    [
+                        *messages,
+                        ChatMessage(role="assistant", content=first),
+                        ChatMessage(
+                            role="user",
+                            content="Chuyển output trước thành đúng JSON schema đã yêu cầu; "
+                            "không thêm trường, suy diễn dữ kiện hoặc trả lời câu hỏi.",
+                        ),
+                    ]
+                )
             try:
                 return parse_plan(repair)
             except ValueError as exc:
