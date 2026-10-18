@@ -6,6 +6,7 @@ requires-python = ">=3.11,<3.13"
 dependencies = [
   "fastapi>=0.140,<0.141",
   "httpx>=0.28,<1",
+  "jsonschema>=4.26,<5",
   "networkx>=3.4,<4",
   "pillow>=11,<13",
   "pydantic>=2.11,<3",
@@ -25,6 +26,7 @@ dev = [
   "pytest-cov>=6.2,<7",
   "ruff>=0.12,<1",
   "types-pyyaml>=6.0,<7",
+  "types-jsonschema>=4.25,<5",
 ]
 
 [project.scripts]
@@ -81,6 +83,90 @@ mypy_path = [
 [tool.coverage.run]
 source = ["edu_law_data"]
 branch = true
+
+[tool.edu-law.verification]
+retrieval100-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_retrieval_benchmark.py -q -p no:cacheprovider --basetemp=tmp/t138-tests-new"
+retrieval100-lint = "uv run --locked --offline ruff check packages/eval_harness"
+retrieval100-types = "uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src"
+typed-clarification-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_typed_clarification.py packages/rag_engine/tests/workflow/test_typed_clarification_wiring.py packages/rag_engine/tests/workflow/test_source_reference_wiring.py packages/eval_harness/tests/test_grounding_bottleneck.py packages/eval_harness/tests/test_saved_workflow_diagnostics.py -q -p no:cacheprovider --basetemp=tmp/t135-tests-new"
+typed-clarification-types = "uv run --locked --offline mypy --python-version 3.12 packages/data_pipeline/src packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+t136-controls-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_typed_clarification_protocol.py packages/eval_harness/tests/test_typed_clarification_experiment.py -q -p no:cacheprovider --basetemp=tmp/t136-tests-new"
+current-branch-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_current_branch_measurement.py packages/eval_harness/tests/test_branch_ablation_protocol.py packages/eval_harness/tests/test_branch_ablation_execution.py packages/eval_harness/tests/test_branch_ablation_runner.py packages/eval_harness/tests/test_branch_ablation_report.py -q -p no:cacheprovider --basetemp=tmp/t132c-tests-new"
+graph-impact-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_graph_impact_protocol.py packages/eval_harness/tests/test_graph_impact_run.py packages/eval_harness/tests/test_v6_judgment.py packages/rag_engine/tests/workflow/test_runtime.py -q -p no:cacheprovider --basetemp=tmp/t129-tests-new"
+graph-impact-lint = "uv run --locked --offline ruff check packages"
+graph-impact-types = "uv run --locked --offline mypy packages/data_pipeline/src packages/rag_engine/src packages/eval_harness/src packages/query_api/src --python-version 3.12"
+answer-led-controls-prepare = "uv run --locked --offline python -m edu_law_eval.answer_led_experiment --prepare --freeze tmp/t130c/freeze-new.json"
+answer-led-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_answer_led.py packages/rag_engine/tests/workflow/test_answer_led_review.py packages/rag_engine/tests/workflow/test_answer_led_wiring.py packages/eval_harness/tests/test_answer_led_common.py packages/eval_harness/tests/test_answer_led_protocol.py packages/eval_harness/tests/test_answer_led_experiment.py packages/query_api/tests/test_missing_facts.py -q -p no:cacheprovider --basetemp=tmp/t130c-tests-new"
+saved-diagnostic-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_saved_workflow_diagnostics.py packages/eval_harness/tests/test_rank_stage_diagnostics.py -q -p no:cacheprovider"
+saved-diagnostic-lint = "uv run --locked --offline ruff check packages"
+saved-diagnostic-types = "uv run --locked --offline mypy packages/data_pipeline/src packages/rag_engine/src packages/eval_harness/src packages/query_api/src --python-version 3.12"
+serving-data-audit-tests = "uv run --locked --offline pytest packages/rag_engine/tests/retrieval/test_bookrag_data_audit.py packages/rag_engine/tests/retrieval/test_bookrag_data_review.py -q -p no:cacheprovider --basetemp=tmp/t127-tests-new"
+source-reference-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_source_reference_models.py packages/rag_engine/tests/workflow/test_source_reference_catalog.py packages/rag_engine/tests/workflow/test_source_reference_resolution.py packages/rag_engine/tests/workflow/test_source_reference_audit.py packages/rag_engine/tests/workflow/test_source_reference_wiring.py packages/eval_harness/tests/test_source_reference_protocol.py packages/eval_harness/tests/test_source_reference_experiment.py packages/eval_harness/tests/test_source_reference_reporting.py -q -p no:cacheprovider"
+source-reference-lint = "uv run --locked --offline ruff check packages"
+source-reference-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+question-bound-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_question_bound_catalog.py packages/rag_engine/tests/workflow/test_question_bound_prompts.py packages/rag_engine/tests/workflow/test_question_bound_own_resolver.py packages/eval_harness/tests/test_question_bound_wiring.py packages/eval_harness/tests/test_question_bound_experiment.py packages/eval_harness/tests/test_question_bound_protocol.py -q -p no:cacheprovider"
+question-bound-lint = "uv run --locked --offline ruff check packages"
+question-bound-types = "uv run --locked --offline mypy --python-version 3.12"
+branch-ablation-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_branch_ablation.py packages/eval_harness/tests/test_branch_ablation_protocol.py packages/eval_harness/tests/test_branch_ablation_execution.py packages/eval_harness/tests/test_branch_ablation_runner.py packages/eval_harness/tests/test_branch_ablation_report.py packages/eval_harness/tests/test_branch_judge_audit.py -q -p no:cacheprovider --basetemp=tmp/t121a/pytest-new"
+branch-ablation-lint = "uv run --locked --offline ruff check packages"
+branch-ablation-types = "uv run --locked --offline mypy --python-version 3.12"
+diagnostic-v5-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_diagnostic_budget.py packages/eval_harness/tests/test_diagnostic_protocol.py packages/eval_harness/tests/test_diagnostic_web.py -q -p no:cacheprovider --basetemp=tmp/pytest-v5-new"
+diagnostic-v5-lint = "uv run --locked --offline ruff check packages/eval_harness packages/query_api"
+diagnostic-v5-types = "uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src packages/query_api/src"
+benchmark-qc-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_benchmark_qc.py packages/eval_harness/tests/test_benchmark_review_packet.py -q -p no:cacheprovider --basetemp=tmp/t111/pytest"
+benchmark-qc-lint = "uv run --locked --offline ruff check packages/eval_harness"
+benchmark-qc-types = "uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src"
+full-answer-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t104/pytest -p no:cacheprovider"
+full-answer-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+full-answer-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+full-answer-sample = "uv run --locked --offline edu-law-eval answer-sample --candidates data/benchmarks/gold-300-candidates-v1.json --output-dir tmp/t104/sample --size 50 --seed 20261008"
+full-answer-live = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-answer.ps1 -Candidates tmp/t104/sample/sample.json -OutputDir tmp/t104/answers-v1 -IncludeNonGrounded -DeferJudging"
+full-answer-judge = "uv run --locked --offline edu-law-eval answer-judge-consistent --source-dir tmp/t104/answers-v1 --output-dir tmp/t104/judge-v1 --env-file .env --confirm-live-api"
+coverage-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t103/pytest -p no:cacheprovider"
+coverage-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+coverage-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+coverage-calibration = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-coverage.ps1 -OutputDir tmp/t103/calibration-v1"
+span-support-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t102/pytest -p no:cacheprovider"
+span-support-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+span-support-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+span-support-saved = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-support.ps1 -SpanReferences -OutputDir tmp/t102/saved-v3"
+span-support-fresh = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-support.ps1 -SpanReferences -Fresh -OutputDir tmp/t102/fresh-v3"
+requirement-support-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t101/pytest -p no:cacheprovider"
+requirement-support-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+requirement-support-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+requirement-support-saved = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-support.ps1 -OutputDir tmp/t101/saved-v2"
+requirement-support-fresh = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-support.ps1 -Fresh -OutputDir tmp/t101/fresh-v1"
+facet-selection-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t100/pytest -p no:cacheprovider"
+facet-selection-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+facet-selection-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+facet-selection-saved = "uv run --locked --offline edu-law-eval facet-selection-saved --candidates tmp/t97/input-201-300.json --source-dir tmp/t97/retrieval-201-300-20261006 --output-dir tmp/t100/saved-v1"
+vietnamese-reranker-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t99/pytest -p no:cacheprovider"
+vietnamese-reranker-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api apps/modal_reranker"
+vietnamese-reranker-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+vietnamese-reranker-smoke = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_reranker/run-experiment.ps1 -Mode Smoke -OutputDir tmp/t99/smoke"
+vietnamese-reranker-saved = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_reranker/run-experiment.ps1 -Mode Saved -OutputDir tmp/t99/saved"
+evidence-grounded-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t86/pytest"
+evidence-grounded-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+evidence-grounded-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+evidence-grounded-retrieval = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-retrieval.ps1 -OutputDir tmp/t86/retrieval-current -IncludeHybrid -IncludeRouterOnly"
+evidence-grounded-answer = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-answer.ps1"
+consistent-judge-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_judge_consistency.py packages/eval_harness/tests/test_saved_answer_judgment.py packages/eval_harness/tests/test_saved_judge_recovery.py packages/eval_harness/tests/test_consistent_judge_cli.py -q --basetemp=tmp/t86/pytest-judge-consistency"
+consistent-judge-live = "uv run --locked --offline edu-law-eval answer-judge-consistent --source-dir tmp/t86/answer-scenario50-v2 --output-dir tmp/t86/answer-scenario50-consistent-judge-v3 --env-file .env --confirm-live-api"
+evidence-grounded-cleanup = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/stop-containers.ps1 -ReportPath tmp/t86/gpu-cleanup.json"
+evidence-first-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t84/pytest -p no:cacheprovider"
+evidence-first-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
+evidence-first-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
+evidence-first-live = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-retrieval.ps1 -OutputDir tmp/t84/retrieval-current -IncludeHybrid"
+retrieval-comparison-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_hybrid_dispatch.py packages/eval_harness/tests/test_retrieval_comparison.py -q --basetemp=tmp/t83/pytest"
+retrieval-comparison-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness"
+retrieval-comparison-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src"
+retrieval-comparison-live = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-retrieval.ps1"
+modal-host-tests = "uv run --locked --offline pytest packages/rag_engine/tests/serving -q --basetemp=tmp/t81/host -p no:cacheprovider"
+modal-isolation-tests = "uv run --locked --offline pytest packages/rag_engine/tests/providers/test_remote_isolation.py packages/rag_engine/tests/workflow/test_context_isolation.py packages/rag_engine/tests/serving/test_modal_host.py -q --basetemp=tmp/t81/isolation -p no:cacheprovider"
+modal-host-lint = "uv run --locked --offline ruff check packages/rag_engine apps/modal_qwen"
+modal-host-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src"
+modal-result-tests = "uv run --locked --offline pytest packages/rag_engine/tests/providers/test_modal_continuation.py -q --basetemp=tmp/t81/continuation -p no:cacheprovider"
+modal-live-smoke = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/client.ps1 -Mode Smoke"
 
 [tool.coverage.report]
 show_missing = true
