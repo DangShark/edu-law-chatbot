@@ -1,0 +1,73 @@
+{
+  "task": "T94",
+  "status": "PASS",
+  "originalFileCount": 36,
+  "activeFileCount": 11,
+  "keptOriginalFiles": 10,
+  "movedFiles": 25,
+  "historicalArchiveFiles": 24,
+  "deletedFiles": 1,
+  "allRetainedHashesMatch": true,
+  "caseSchemaPass": 300,
+  "datasets": [
+    {
+      "path": "data/benchmarks/gold-pilot-200-candidates-v2.json",
+      "sha256": "646c1f3fec40217e64b3c3b4c93f20eaf27392f119fb18b00ccf55cee2f3db4a",
+      "cases": 200,
+      "groundedCases": 181,
+      "schemaPass": 200,
+      "publicLoader": "PASS",
+      "candidateStatusCounts": {
+        "CANDIDATE_UNREVIEWED": 200
+      }
+    },
+    {
+      "path": "data/benchmarks/gold-50-candidates-v8.json",
+      "sha256": "95cf95cbcd976ff612380a8ded9cf931dea4f519937729a2555fce4221993525",
+      "cases": 50,
+      "groundedCases": 37,
+      "schemaPass": 50,
+      "publicLoader": "PASS",
+      "candidateStatusCounts": {
+        "CANDIDATE_UNREVIEWED": 50
+      }
+    },
+    {
+      "path": "data/benchmarks/gold-scenario-50-candidates-v9.json",
+      "sha256": "faf611cff86312e0f12d5b482be68270b6c463bff3702b21ef6b6cbd88472caa",
+      "cases": 50,
+      "groundedCases": 50,
+      "schemaPass": 50,
+      "publicLoader": "PASS",
+      "candidateStatusCounts": {
+        "CANDIDATE_UNREVIEWED": 50
+      }
+    }
+  ],
+  "sourceSchemaTreeHashesUnchanged": {
+    "data/benchmarks/gold-pilot-candidate-v1.schema.json": true,
+    "data/indexes/bookrag-aiteamvn-2048-v1/citation-tree.json": true,
+    "data/interim_markdown/documents/vnu_qd_3079_2010.md": true,
+    "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf": true,
+    "data/interim_markdown/documents/vnu_qd_5115_2014.md": true,
+    "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf": true,
+    "data/interim_markdown/documents/vnu_qd_3626_2022.md": true,
+    "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf": true
+  },
+  "consumerPathsChanged": [
+    "apps/modal_qwen/evaluate-answer.ps1",
+    "apps/modal_qwen/evaluate-retrieval.ps1",
+    "packages/eval_harness/src/edu_law_eval/cli.py",
+    "packages/eval_harness/tests/test_development_quality_check.py",
+    "packages/eval_harness/tests/test_retrieval_comparison.py",
+    "packages/eval_harness/tests/test_saved_retrieval_rescore.py"
+  ],
+  "otherCodeAndConfigFilesUnchanged": 351,
+  "relocatedAndNewLinksChecked": 44,
+  "testsPassed": 175,
+  "lint": "PASS",
+  "powershellParser": "PASS",
+  "diffWhitespace": "PASS",
+  "modelOrNetworkCalls": 0,
+  "humanApprovalNotPromoted": true
+}

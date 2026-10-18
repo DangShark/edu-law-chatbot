@@ -1,5 +1,8 @@
 # ADR-0045 — Qwen query-time trên Colab, DeepSeek offline
 
+> Phần hosting/vận hành đã được ADR-0050 supersede ngày 03/10/2026.
+> Bản ghi dưới đây là lịch sử; xem [quyết định hiện hành](0050-retire-colab-host-before-modal.md).
+
 Ngày: 02/10/2026. **ACCEPTED cho contract và triển khai code** theo xác nhận của
 người thực hiện. Activation live vẫn chờ phiên L4 và gate kết nối/đánh giá.
 
@@ -49,7 +52,7 @@ quality/latency với judge DeepSeek độc lập (opt-in). Chốt ngưỡng tr�
 không tune gold. Workflow deadline/cancellation/in-flight dedup và restart recovery
 còn gate T79F. Không automatic retry generation khi client timeout.
 
-Contract: [Remote inference v1](../specs/colab-remote-llm-inference-v1.md).
-Vận hành: [runbook](../operations/colab-qwen-query-time.md).
+Contract: [Remote inference v1](../archive/colab/colab-remote-llm-inference-v1.md).
+Vận hành: [runbook](../archive/colab/colab-qwen-query-time.md).
 Nguồn: [Qwen model card](https://huggingface.co/Qwen/Qwen3.5-4B),
 [Transformers Qwen3.5](https://huggingface.co/docs/transformers/model_doc/qwen3_5).

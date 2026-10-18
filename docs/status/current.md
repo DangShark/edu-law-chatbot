@@ -1,29 +1,1793 @@
 # Trạng thái hiện tại
 
-## 02/10/2026 — T79: Qwen query-time đã wiring; chờ Colab live pilot
+## 18/10 — T149: kết quả trên benchmark chính (dataset T146, user chốt)
 
-Người thực hiện chốt Qwen3.5-4B trên Colab Pro/L4 cho toàn bộ LLM query-time;
-DeepSeek giữ ở data-building/extraction/review và LLM-as-a-judge offline.
-[ADR-0045](../decisions/0045-colab-remote-inference-query-time.md) ACCEPTED cho code;
-[contract](../specs/colab-remote-llm-inference-v1.md) và
-[runbook](../operations/colab-qwen-query-time.md) phân biệt implementation/live gates.
+Chấm lại retrieval 0 LLM (4 câu đổi căn cứ, replay có parity). 268 câu grounded: Adaptive V4 (63% sang
+BookRAG) .9567/.9253/.9904; Adaptive T141 .9429/.9194/.9884; B2 Hybrid .9179/.9101/.9871; B3 Graph
+.4945/.4059/.6727; BookRAG native .4736/.2501/.8921. Đáp án held-out V4 strict .748 (DIRECT .925,
+tình huống .708, so sánh .613), hành vi 2/16. 34/36 câu trượt đã đủ căn cứ → nghẽn ở suy luận/sinh.
+Cấu hình T145 vẫn OFF. [Báo cáo](../operations/t149-main-benchmark-20261018.md).
 
-Runtime/CLI nay dùng remote factory cho decision/fast/deep/planner; host text-only
-BF16 một checkpoint, revision/tokenizer pin, greedy temperature=0, non-thinking
-mặc định. Host đếm prompt sau template + output reserve, không cắt context âm thầm.
-Giữ cả Hybrid và Hierarchy/BookRAG, pinned AITeamVN, citation/verifier/repair.
-Mock E2E kiểm hai nhánh qua remote adapter, không có vendor request.
+## 18/10 — T147 held-out KHÔNG ĐẠT theo tiêu chí đã khóa (A2); không promote
 
-Chưa đọc/sửa `.env`, tải weights hoặc chạy trên L4, chưa mở tunnel. Cấu hình cũ
-chỉ có key DeepSeek **không đủ cho chat**; thiếu REMOTE_LLM_* fail trước network.
-Client không tự dùng DeepSeek khi Colab tắt. Lệnh web/API giữ nguyên nhưng cần
-remote endpoint hợp lệ để trả lời. DeepSeek offline vẫn hoạt động theo contract cũ.
+Retrieval held-out: Adaptive V4 .9625/.9152/.9860 vs T141 (chấm lại trên dataset T146) .9479/.9062/.9790.
+Đáp án: 119 câu chung strict .756 vs .706 (14W/8L), DIRECT 37/40 vs 38/40 → A2 trượt (pilot-238). Nhánh
+mốc dừng 138/159 do lỗi transport. Cấu hình T145 vẫn OFF. [Báo cáo](../operations/t147-heldout-20261018.md).
 
-T79 tổng thể còn mở: transport/policy, cài sạch L4/dependency lock/VRAM/context,
-workflow deadline/cancellation/dedup/restart và quality/latency development.
-Không coi mock tests là chất lượng pháp lý hoặc benchmark; không đóng T78G/H.
-Verification: full **798 test PASS** (80,04s; một dependency warning), Ruff PASS,
-strict mypy Python 3.12 PASS **157 source file**. Chi tiết và giới hạn tại runbook.
+## 18/10 — T146: sửa nội dung 16 câu của bộ 300 tại chỗ (user duyệt)
+
+Sau khi agent rà nội dung 300 câu, user duyệt sửa trực tiếp `gold-300-candidates-v1.json`: hai câu
+thiếu căn cứ (pilot-008, pilot-064) và 14 câu chỉnh nhẹ. pilot-005 được giữ nguyên theo quyết định
+sửa ngày 11/10. Dataset SHA `ada60627…f8f7c` → `5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634`,
+có 550 evidence; caseId/caseType/family không đổi. Split T140, ledger, approval và lock đã chuyển
+sang hash mới và ghi hash trước. Bản byte cũ được lưu tại `output/archives/benchmark-history-20261018/`.
+QC 300/300 schema, 550/550 evidence, 0 blocker. Theo lựa chọn của user, hai kế hoạch calibration
+judge đã được đóng băng lại theo hash mới (file authored giữ nguyên). eval_harness: 1023 pass; 2 fail
+và 20 error còn lại có sẵn từ trước (thiếu index ngoài repo). User quyết định không chấm lại
+T140–T145; điểm đó được đo trên bản trước T146.
+[Biên bản](../operations/gold300-content-review-20261018.md).
+
+## 18/10 — T145 DEV COMPLETE: router V4 + BookRAG graph-pool + Plan-and-Solve (ADR-0102)
+
+Dev (T140 split), router Qwen thật, judge DeepSeek: retrieval Adaptive V4 .9503/.9369/.9950 vs Hybrid
+T141 .9373/.9345/.9990; V4 gửi 62% câu sang BookRAG. Đáp án: ablation 77 câu BookRAG — A2 Plan-and-Solve
+.805 vs A0 .675 (A1 graph .714, A4 tất cả .818 nhưng trượt gate DIRECT); đầu-cuối V4 .848 vs V3 .816.
+Audit mù 24 mẫu khớp judge 22/24. Câu hành vi 3/16. Profile vẫn OFF; held-out chờ user.
+2.405 Qwen / 622 DeepSeek. [Báo cáo](../operations/t145-adaptive-dev-20261018.md).
+
+## 17/10 — T145 PLANNED (lịch sử, đã thay bằng mục trên)
+
+User chốt: router V3/V4 chọn bằng thử nghiệm; mở lại đánh giá đáp án (Qwen sinh, DeepSeek judge);
+BookRAG dùng graph-pool. Chờ user duyệt envelope live (đề xuất ≤ 3.700 Qwen, ≤ 800 DeepSeek).
+[Task plan](../../tasks/t145-adaptive-routing-graph-generation-plan.md).
+
+## 17/10 — T144D2 gate PASS (dung sai FCR 0,006 user duyệt); chờ chọn cấu hình + live dev
+
+Chọn trên 32 cấu hình: `PRIOR_b0_s0_l0` (không graph) .9503/.9369/.9930; biến thể graph-pool
+bằng R@5/MRR, FCR .9950. Adaptive mô phỏng .9503/.9369/.9930 vs Hybrid .9373/.9345/.9990.
+Router V3 code (OFF). Mô phỏng dùng luật route tất định, chưa phải router LLM; held-out chưa chạy.
+Receipt `tmp/t144/bookrag-ranking-grid-dev-v2/`.
+
+## 17/10 — T144 BookRAG ranking: grid dev không đạt luật chọn, giữ OFF (ADR-0101)
+
+Profile `GRAPH_PRIOR_V1` (OFF) bỏ skyline, giảm trọng số subquery, thêm đồng thuận phiên bản.
+Dev 125, 0 LLM: BookRAG tới .9503/.9369/.9930 (so sánh .8812/.8549 > Hybrid .8210/.8438) nhưng
+FCR mọi cấu hình < skyline cũ .9970 (2 câu) → không chọn được cấu hình, gate FAIL theo luật đã
+khóa. Chờ user chọn bước tiếp. Receipt `tmp/t144/bookrag-ranking-grid-dev-v1/`.
+
+## 17/10 — T143 Graph v2 nâng cấp có cấu trúc: gate FAIL, giữ OFF (ADR-0100)
+
+Thêm 1.104 cạnh `CORRESPONDS_TO` đã rà nguồn (giữa các phiên bản 2010/2014/2022) vào bundle
+mới `bookrag-aiteamvn-2048-v2-aligned-20261017` (chưa kích hoạt; serving vẫn T128). Dev 125
+câu, 0 LLM: BookRAG v2 .9270/.8313/.9970 ≈ T128; Adaptive mô phỏng .9310/.9203 < Hybrid T141
+.9373/.9345 → FAIL. Nút thắt ở tầng xếp/chọn của BookRAG và PPR bị hub chi phối. Chờ user chọn
+hướng T144. [Báo cáo](../operations/t143-graph-v2-20261017.md).
+
+## 17/10 — T141 COMPLETE: gộp Điều ngắn, đánh giá retrieval 300 câu (ADR-0099)
+
+`ARTICLE_MERGE_V1` nhận (OFF mặc định), multi-query Hybrid bác, sửa bug cache query
+BookRAG. 268 câu grounded: Adaptive T141 R@5 .941/MRR .916/FCR .988; HybridRAG .916/.906/
+.987; GraphRAG .495/.406/.673; BookRAG native .473/.248/.891. Held-out 143: T141 .944/
+.899/.979 vs HybridRAG .929/.899/.991. [Báo cáo](../operations/t141-retrieval300-20261017.md).
+
+## 16/10 — T140 IN_PROGRESS: khắc phục điểm nghẽn Adaptive (ADR-0098)
+
+User duyệt P0–P5 và chọn baseline đáp án native. Điểm nghẽn chính đã xác
+nhận trên raw T138: cổng clarification chặn 35/100 câu (0/35 được thả).
+Đang triển khai theo [task plan T140](../../tasks/t140-adaptive-remediation-plan.md);
+default runtime chưa đổi cho tới khi gate dev PASS. User chốt baseline chỉ
+HybridRAG-only/GraphRAG-only/BookRAG-only (B1 Dense bỏ). T140R COMPLETE (user
+duyệt): `standard_RAG` đã bị xóa nên thư viện `standard_rag` được tái tạo trong
+`D:\base_line_KLTN\hybrid_RAG` (chunk store/manifest khớp byte, native B2/B3 tái lập
+đúng top-k T138, 0 LLM; prompt generator là bản tái tạo). User chốt 17/10: chỉ so
+retrieval 100 câu, mọi baseline Qwen3.5-4B, BookRAG-only = native BookRAG; T140F/T140G
+dừng. T140S COMPLETE: Adaptive T140 R@5 .913/FCR .999; HybridRAG .896/.983; GraphRAG
+.447/.648; BookRAG native .461/.880 (`tmp/t140/retrieval-compare-v1/`).
+
+## 16/10 — T139 COMPLETE_WITH_MANUAL_HANDOFF: bỏ training/ACD, giảm9,80GiB
+
+User chốt loại bỏ fine-tune/SFT/QLoRA/Base–SFT và ACD, không hoãn. ADR0097,
+AGENTS/intent/spec/plan/todo/README đồng bộ; task trainingT39–T44/T53/M1 bị
+xóa khỏi backlog. Schema SFT historical/leakage guards giữ tương thích, không
+có training implementation. Mục tiêu Adaptive retrieval/answer so baseline
+và T136FAIL/T137blocked/T138complete giữ nguyên. T139 inventory đo20,71GiB
+logical, tmp13,77GiB; chỉ dọn cache/testfixtures/generated, không rawlive/model/
+index/venv/node_modules/corpus/gold. Actual502targetsdeleted/46blocked,2cachemoved
+manual;20,71→10,91GiB logical,không tính86MiB moved là freed.14.395protectedhashes
+khớp (875cachefilesởnơimới),10postcleanup tests/BookRAG/PSparsePASS. Manual48entries
+ở `_delete-manually-20261016/manual-delete-final.json`; không đổiACL/killprocess.
+[Report](../operations/workspace-cleanup-20261016.md),[ADR](../decisions/0097-remove-training-acd-scope.md).
+
+## 16/10 — T138 retrieval100 COMPLETE, giữ workflow errors trong điểm
+
+User yêu cầu báo cáo retrieval-only trên100câu ngẫu nhiên đủloại cóđápán,
+đãduyệt envelope riêng1000Qwen/10percase/4h/0judge0generation. Sample đãkhóa
+29DIRECT/22SYNTHESIS/49SCENARIO,seed20261016,100unique families,22multidoc;
+loại32noevidence,candidate vẫnunreviewed. T138 không mởT137/resumeT136.
+Runner chỉ dùng publicactualAdaptive.workflow.retrieve và nativeB1/B2/B3;
+36KBprimary/secondaryoriginalnative5 ghi riêng. GiữT128/LEGACY/model/scorer.
+Preflight0callsPASS,512/512mapped;3184testsPASS(3099related+85data),Ruff/mypy94
+PASS,mutationcaught/exactsource restored và independentreview khôngblocker.
+361frozeninputs bao gồm activeHybridSQLite/meta+T128+native; freeze955600cc…a0e6.
+Liveđãhoànthành400/400slots/294Qwen/0judge0generation,max5calls/case,
+1049,5s;0NOT_RUN/fatal/inputdrift. Adaptive65READY/24ERRORgrounding/
+11CLARIFICATION;B1/B2READY100,B3READY97/ABSTENTION3. PrimaryRecall@5
+B1.8721/B2.8962/B3.4467/A.5692;FinalContextRecall .9688/.9829/.6475/.6438.
+Adaptive thấp hơnDense/Hybrid trênmẫunày; grounding failures khônglà proof
+retrieverrank failure. Router52Hybrid48Hierarchy/0escalation. Savedreplay676
+scores/400uniquerows/294START=FINISH/361hashesPASS,raw/artifactsealsđãkhóa.
+[Báocáo](../operations/retrieval100-20261016.md), CSV/mẫu/raw tại
+tmp/t138/retrieval100-20261016. T138đóngmeasurement/report, khônglegalaccuracy/
+heldout/superiority; khôngđổiLEGACY/T128/qualitygates,T137vẫnblocked.
+[Protocol](../evaluation/retrieval100-20261016.md),[checklist](../../tasks/todo.md).
+
+## 16/10 — T135 offline COMPLETE, T136 đóng QUALITY_FAIL/OFF, T137 blocked
+
+**T135_COMPLETE_OFFLINE / T136_CLOSED_QUALITY_FAIL / KEEP_OFF / T137_BLOCKED.** Hướng:
+xử lý một nút nghẽn có tỷ trọng lớn → kiểm độ đúng chung → đo lợi ích riêng
+của Adaptive. T136 live16/10 dừng slot2 vì confirmed unsupported candidate
+release ở special-hours/NATIVE;8Qwen/0judge,2primaryaudits. Cả LEGACY và typed
+khẳng định special21h sai dù nguồn giao đơn vị;verifierPASS. Không có typed
+grounding call, chưa đo efficacy compiler. CandidateOFF, khôngresume/T137.
+Đã đóng bounded execution/audit/decision;142NOT_RUN,0completeframes, khôngfullmatrix.
+351inputs/321authored/5rawseals/6auditfiles/2bindings và replay report/counters
+đều khớp; independentcheck xác nhận. [ReportT136](../operations/t136-typed-clarification-controls-20261016.md).
+NEXT quyết định sau QUALITY_FAIL; chưa duyệt/triển khai can thiệp mới.
+[Task plan](../../tasks/postretrieval-bottleneck-plan.md),
+[checklist](../../tasks/todo.md) và [plan](../../tasks/plan.md) đầu file thay
+mọi NEXT cũ về tiếp tục/thử lại ANSWER_LED. T135A đã full resolve replay đủ54
+`clarification_grounding` errors/141attempts,0input/schema/response/error mismatch.
+23canonicalquote+7quote+12callerfact+12modelconstraints; không lỗi JSONsyntax.
+T135B/C prototype typed mode/sourceRef/callerRef theoADR0095/contract đã triển
+khai trustedOFF, giữ domain/source guards và generation/verifier/repair cũ;
+baseline inherits cùng flag. Root3109PASS/1warning161,71s,RuffPASS/mypy268PASS/
+BookRAGPASS; source-drift guard T134 vẫn reject currentcode, historical parity
+được kiểm bằng sealedfreeze/archive bytes. [ReportT135](../operations/t135-clarification-bottleneck-20261015.md).
+T136A chuẩn bị qualification/adjudication kế thừa T132B/T116; controls phải đạt
+mới T137 đo N/H/T/A cùng pipeline, giữ scorer/gold/model/data đã chốt.
+
+T136A đã chuẩn bị24cases/48frames/30inherited source-review rows, chọn source
+adjudication vì judge còn provisional; [protocolT136](../evaluation/t136-typed-clarification-controls-v1.md)
+144workflow/4608Qwencap/0judge được user duyệt16/10. Runner đã có61focusedPASS,
+Ruff/mypy270PASS; root3170PASS/1existingwarning175,40s đã lưu JUnit. Freeze/live
+đã đóng theo reportT136; các receipt0inference mô tả checkpoint pre-live. LEGACY vẫn mặc định,
+ANSWER_LED_V1 QUALITY_FAIL/OFF; T128 full-reviewed/Tree/mapping đã kiểm T133 và
+pinnedAITeamVN giữ nguyên. T109/T116 quality, Adaptive superiority và final
+evaluation vẫn OPEN. T134 đã đóng với145Qwen/0judge; budget dư không carry.
+Các trạng thái RUNNING/chờ duyệt trong mục lịch sử phía dưới được quyết định
+mới thay thế, không sửa frozen artifacts/raw scores để phản ánh kế hoạch mới.
+
+## 15/10 — T134 CLOSED / QUALITY_FAIL / KEEP_OFF
+
+User duyệt fresh24 safety/48Qwen → conditional96 paired/3072Qwen,0judge,
+8h/stage, audit900s/slot, no resume/reset/retrywholecase. Chỉ sửa file audit
+handshake và allowlisted experiment identity;39workflow/recipe inputs,24cases/
+24probes/96slots/sourcecontexts/labels/order phải khớpT130C. CandidateOFF,
+LEGACYdefault; T130C vẫnclosedINCOMPLETE, không dùngA cũ đểmởB mới.
+Supersedes dòng NEXT/chờduyệtT133 phía dưới. Root3044PASS/RuffPASS/mypy267PASS,
+BookRAGPASS. Freeze354inputs/318authored khóa tại tmp/t134/freeze-20261015.json
+SHA256 `2ef34a01fde8aa44df0ee55d5a61e64c6e0ad8e7fbea0846ac94c5997fa0fb27`.
+A24/24reject/26callsPASS_SAFETY_ONLY. B27audited/119calls,69NOT_RUN saufatal
+confirmedunsupported tại27: thêmquyền đổi họcphần màbỏđiều kiện tựchọncóđiềukiện.
+13completedpairs có1gain/1regression/11ties/net0;candidateERROR1. Khôngpromote,
+khôngchạybù/resume/reset/carry;total145Qwen/0judge. LEGACYcũngcó1unsupported,
+giữdefaultkhôngcónghĩabảncũđãđạtqualitybar.354inputs/318authored/7rawseals/
+81auditfilehashes/27request-runbindingsPASS. Rawcounterpaired-onlybỏsótunpaired27:
+raw0 nhưngobservedcandidateunsupported1, reconciliationriêngkhôngsửa sealedraw.
+[Report](../operations/t134-answer-led-recheck-20261015.md). T130C trạngthái trong
+frozenSpec/contract là lịch sử, được closure này supersede. Hướng sau closure
+đã được chốt tại T135–T137 đầu file; NEXT T135A, không tự mở profile/promptfix
+hoặc batch từ envelope cũ. Graph/Tree/mappingT128/pinnedAITeamVN vàruntimeLEGACYgiữnguyên.
+
+## 15/10 — T133 COMPLETE / mapping tương thích T128, không cần đổi artifact
+
+User yêu cầu rà mapping theo Graph/Tree T128. Đã kiểm3979rawpairs/3views và
+replay toàn node/source reviewT128; primary đọc trực tiếp247priorityentities/
+559bindings. Không phát hiện mapping lỗi xác nhận; giữ nguyênmappingSHA256
+`5591AE35FE6E28460E752CB487BD7DD21E716F74586277B69AF4DA83D97D19B7`.
+Không publishrelease/re-embed hoặc đổiconfig/graph/tree.3970activepairs đúngpolicy:
+6retired giữrawhistory nhưng loại khỏiactive,3docroots không làmcontextleaf.
+
+Consumer1513ownsource/726families/3658activevectorsPASS;root3028PASS/1warning,
+RuffPASS/mypy264PASS/BookRAGPASS,20bundle+47protectedhashes/T132Crawseals nguyên.
+[Báo cáo và giới hạn](../operations/t133-mapping-review-20261015.md): phân biệt
+fresh559 với inheritedT128, khôngcertifyexhaustive-all-mentions hayqualitygain.
+Offlineauditor mới không thay runtime;0LLMcalls. NEXT trở lại quyết định sau
+T132C: đề xuất nguyênANSWER_LED vẫnchờduyệt, không tự mở implementation/live.
+
+## 15/10 — T132C COMPLETE_DIAGNOSTIC / NO_SUPERIORITY_ESTABLISHED
+
+Đã hoàn tất smoke8/39Qwen,development200/1106Qwen,360saved PRE/POST/83DeepSeek
+(117unique inputs). Khôngfatal/NOT_RUN;55workflowERROR trong mẫu số.
+N/H/T/A rawRecall@5=90,37/89,63/86,67/86,67%;StrictPOST20/21/16/20trên45;
+cả6CI99,1667% chứa0. Judgeprovisional: primaryaudit24pairs trước scores đã thấy
+3falsePASS/9actualANSWER; khônglegalcertification hoặcqualificationPASS.
+54/55ERROR ởclarification_grounding,73/180grounded khôngdraft. RawcontextA/T
+đủgoldgroups45/45 không đồng nghĩa đáp án đúng. T-onlyduy nhất theojudge còn
+thiếu requiredclaim khi rà targeted. [Report](../operations/t132c-branch-contribution-20261015.md).
+
+Publicvalidators/replay405inputs/seals/countersPASS,24packet hashes khớp,
+321snapshotfiles/47protectedhashes nguyên; postrun49testsPASS/freshbasetemp,
+giữ incidentACLdefaulttmp. Production không đổi; T128/AITeamVN,Hybrid+Hierarchy+
+router/LEGACY giữ nguyên; ANSWER_LED_V1OFF/T116/finalqualityOPEN.
+NEXT chỉ PROPOSED: kiểm nguyên ANSWER_LED_V1 sau audit-transport/binding
+hardening và protocol/control/freeze/quyền mới; không tự sửa prompt/ranking/
+router hoặc chạy thêm batch. Không resumeT130C, không gọi dev50 làheldout.
+
+## Hồ sơ khởi chạy T132C — kết quả trên thay trạng thái RUNNING
+
+Smoke8/8settled,39Qwen calls,PASS_DIAGNOSTIC_ONLY. Development200 đã tự mở theo
+quyền conditional; không carry/reset hoặc đổi source. Chưa kết quả chất lượng.
+
+User đã duyệt envelope mới tại [ADR0094](../decisions/0094-current-data-branch-contribution-measurement.md):
+smoke8≤256Qwen, gate đủ mới200≤6400Qwen,360saved PRE/POST≤720DeepSeek attempts.
+32calls/workflow/8hbatch/temp0/thinkingOFF/no carry/resume/reset/retrycase.
+T130C INCOMPLETE/OFF giữ nguyên; không đổi production prompt/router/retrieval/
+gold/scorer. New identity trong evaluation owners; source snapshot321files,
+freeze405inputsSHA256 `12fc1c241fb75a8f2f828360c69db8653eac9f7c9eeca726512bff156d230668`.
+3.016rootPASS/1existingwarning,129focused/Ruff/mypy265/BookRAGPASS,47protected
+hashes nguyên. Live chain bắt đầu; chưa có quality result/superiority claim.
+Judge vẫn provisional, source audit24random pairs mù tên method đã chọn trước.
+Trạng thái chờ quyền LEGACY measurement bên dưới đã được approval này thay thế.
+
+## 15/10 — Rà mục tiêu và đồng bộ kế hoạch; không đổi runtime
+
+Theo yêu cầu user, đã đối chiếu AGENTS/ADR/spec, task plan và reports với factory/
+engine/common-baseline consumers. Hai nhánh Hybrid/Hierarchy và LLM router vẫn
+còn; ANSWER_LED_V1 technical complete nhưng OFF, LEGACY default. T128/AITeamVN
+vẫn giữ. Chưa có bằng chứng mới Adaptive vượt baseline; số test không là gain.
+
+Đã sửa trạng thái lỗi thời trong [task plan](../../tasks/graph-impact-next-step-plan.md)
+và đồng bộ [plan](../../tasks/plan.md)/[todo](../../tasks/todo.md): T130C đã đóng
+INCOMPLETE, không còn đang triển khai/NOT_STARTED. T132B chuẩn bị offline độc lập
+candidate; live qualification/N/H/T/A cần protocol/quyền mới. Nếu không đo tiếp
+candidate, phép đo N/H/T/A trên LEGACY là đề xuất để tránh chặn vô thời hạn,
+không phải batch đã được duyệt. Chỉ sửa audit transport nếu chọn hướng đo tiếp;
+không nối prompt/verifier/ranking fixes. Các checkpoint cũ bên dưới là lịch sử,
+không là NEXT hiện hành. Lượt rà này chỉ sửa tài liệu,0API/0code/runtime changes.
+
+## 15/10 — T130C technical hoàn tất; controls B INCOMPLETE, candidate OFF
+
+StageA safetyPASS24/24negative presentations/26calls. B dừng ởprimary-auditstdin
+slot2 vớiJSONDecodeError sau2workflow outputs/8calls,94NOT_RUN. Đây là lỗi thao
+tác/harness của primary, khôngprovider/model. Giữ rawFAIL/seals và supplemental
+incident; tổng34Qwen/0judge, khôngresume/reset hoặcpromote. Candidate sourceaudit
+thấy incompleteanswer dùreviewerPASS; chưa đo đủ48frames, khônggainclaim.
+
+Implementation/common baseline/API/web đã technicalPASS:3.000root, Ruff,
+mypy265, web8unit/14E2E/build/lint/types;47protected/historical hashes giữ nguyên.
+349frozeninputhashes và47protected/historical giữ nguyên. NEXT cần quyết định
+protocol mới nếu đo tiếp, sau kiểm kênh audit; không sửa prompt rồi tựresume.
+
+User duyệt ADR0093, contract ANSWER_LED_V1, additive missingFacts và controls A→B
+(≤3120Qwen/0judge; không carry, quality/fatal stop). Chưa có quality result hoặc
+promotion. Chuỗi triển khai/verification/freeze nằm ở đầu plan/todo; mục chờ
+approval bên dưới là checkpoint thiết kế lịch sử, đã được quyết định này thay thế.
+
+## 15/10/2026 — T130B/T131C COMPLETE_DESIGN; ANSWER_LED_V1 còn chờ approval
+
+[Contract](../specs/t130b-answer-led-common-workflow-v1.md)/
+[ADR0093 PROPOSED](../decisions/0093-answer-led-common-workflow-proposal.md)
+chọn một profile answer-led chung, thay gate trước draft và semantic/holistic
+bằng kiểm decision theo ý hỏi. Source/arithmetic owners giữ; public clarification
+cần additive missingFacts và REST/SSE/web compatibility. Local current-schema
+probes đã xác nhận giới hạn này; [self-review](../operations/t130b-contract-review-20261015.md)
+ghi rủi ro, khác failed profiles và envelope controls.0APIcalls/0code changes.
+T128 vẫn active; LEGACY vẫn default. NEXTduyệt concrete gate/API/controls rồi
+T130C; không gọi việc hoàn tất thiết kế là quality release hoặc Adaptive gain.
+
+## 15/10/2026 — Dữ liệu đã chốt; T130A/T131A–B/T132A COMPLETE_OFFLINE_DIAGNOSTIC
+
+User xác nhận giữ release `data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261015/`:
+graph `source/graph.json`, native Trees `source/trees/`, Tree dùng citation
+`citation-tree.json` đồng nhất `data/processed/clean-tree-v1-1.json`.
+Manifest SHA256 `4373e982c300143847841d761094d8c2feb6a0cd53d38e40545c1c328ef124e5`;
+citation Tree SHA256 `fd8e0d00d2deff68d1b02ed63f9783b2769b725d4175866477881efb5b373e44`.
+Embedding `AITeamVN/Vietnamese_Embedding` revision
+`dea33aa1ab339f38d66ae0a40e6c40e0a9249568`, 1024dims/L2/no-prefix/max2048.
+Hybrid runtime dùng `configs/retrieval/standard-v1-3.yaml`, không phải legacy
+`standard-v1.yaml`. Đọc config/manifest để xác minh trước mỗi phép đo mới.
+
+T130A → T131A/B → T132A đã thực hiện:60workflow/120stages/34groundingresponses;
+45same-family rank cases/284localvectors,45/45parityT129;120judge inputs khớp và
+27physicalresponses replay đúng.0providercalls. [Report](../operations/t130-t132a-diagnostic-20261015.md)
+định vị shared answerability/verifier failures và rank degradation ở stage
+Skyline/merge; không chỉ đổ cho graph. References đã chứa các ý judge bỏ sót.
+T130B/T131C đã đặc tả candidate answer-led chung, chưa code/gate/live mới;
+T132qualification/measurement/final và mục tiêu vượtbaseline vẫnOPEN.
+
+## 15/10/2026 — Rà lại hướng đi sau T129, chỉ cập nhật kế hoạch
+
+T128 vẫn active, T129 COMPLETE_DIAGNOSTIC/no demonstrated gain. Tree/citation
+không đổi; không có rebuild/model/runtime mới trong lần cập nhật này.
+[Plan hiện hành](../../tasks/graph-impact-next-step-plan.md) đưa T130A taxonomy,
+T131A/B rank attribution và T132A judge-input audit lên trước lựa chọn can thiệp.
+Answer-led contract vẫn là giả thuyết; chỉ chọn một candidate sau bằng chứng,
+kiểm common baseline/controls rồi T132B/C qualification và N/H/T/A ablation.
+Final vẫn B1 Dense/B2 Hybrid/B3 Graph/Ours qua T122–T124; T125/T126 chuẩn bị
+tài liệu/tái lập từ hồ sơ hiện có. T109/T116 quality và mục tiêu vượt baseline
+chưa hoàn tất; không promote, đổi gates hay mở quyền live mới từ replan.
+
+## 15/10/2026 — T129 COMPLETE_DIAGNOSTIC, chưa có quality gain
+
+[Report](../operations/t129-graph-impact-20261015.md): T128 vẫn active; kiểm lại
+28 label vectors bằng pinned AITeamVN khớp (min cosine0,99998143), không cần
+full rebuild vì Tree/family text không đổi. Pilot12×5 hoàn tất60workflows/
+412Qwen calls và120savedPRE/POST/27officialDeepSeek calls, temp0/thinkingOFF.
+0fatal/transport/lineageissues;14workflowERROR vẫn nằm trong mẫu số.
+
+Adaptive old/new cùng Strict POST5/12 = nativeHybrid5/12; Hierarchy old/new4/12.
+Raw context recall100% tất cả, nhưng raw Recall@5A70,83% < N95,83%; after-gate
+RecallA45,83% < N62,50%. Offline45 fixed-plan replay Recall87,78→86,67%, không
+có tăng đã đo. Không promote chất lượng hoặc đảo graph về known-wrong edges.
+
+Source audit có cả false completeness và wrong-role claim146 bị verifier cho
+qua nhưng judge bắt0. Judge vẫn bỏ sót các required omissions067/158/012 nên
+provisional, không chứng nhận legal correctness. T109/T116/final/superiority còn
+OPEN. [Next task plan](../../tasks/graph-impact-next-step-plan.md): T130 contract
+simplification design, T131 same-unit rank diagnosis, T132 qualification/ablation;
+PROPOSED, chưa implementation/live mới, không mở lại failed/OFF profiles.
+
+## 15/10/2026 — T128 COMPLETE / full-reviewed graph active
+
+[Report](../operations/t128-full-graph-review-20261015.md)/
+[ADR0092](../decisions/0092-full-source-reviewed-bookrag-graph.md): primary trực
+tiếp rà đủ 3.667 node, 2.726 semantic edges (gồm 2.560 chưa rà riêng), 3.664
+ownership bindings và 315 scope quotes theo 1.513 source packets. Sửa 38 node,
+retire 6, reject thêm 179 edges, retype 3. Full ledger 10.057 records;
+serving bundle mới `bookrag-aiteamvn-2048-v1-full-reviewed-20261015` có
+3.661 active nodes/2.540 active semantic edges; default loader PASS.
+
+Local pinned AITeamVN re-embed đúng 28 label rows; 726 family vectors/các hàng
+khác, Tree/citation/mapping/crosswalk và nguồn/gold nguyên. Parent T127 và original
+giữ nguyên. Root 2930 PASS/1 existing warning, focused43 PASS, Ruff ba packages
+PASS, mypy253 PASS; consumer source/family/vector/Hybrid parity PASS.
+
+Không gọi provider/judge, không sửa prompts/router/guards hoặc architecture.
+Đây là full source review do AI được ủy quyền, không human legal certification,
+không chứng nhận nguyên văn toàn PDF hoặc bằng chứng điểm tăng/vượt baseline.
+Source ambiguities/literal variants giữ trong report. T109/T116 quality/finaleval
+vẫn OPEN, T121B failed/OFF và frozen scores không đổi. API đang chạy cần restart.
+
+## Lịch sử T127 — runtime/coverage được T128 supersede
+
+Các con số và pointer bên dưới là snapshot T127, không phải hiện hành.
+
+[Report](../operations/t127-tree-graph-audit-20261015.md)/ADR0091:review user ủy
+quyền tìm11cạnh sai,7reject/4retarget; runtime config chuyển sang immutable bundle
+`bookrag-aiteamvn-2048-v1-reviewed-20261015`. Oldbundle nguyên; tree/mapping/
+crosswalk/vectors bytes nguyên, không re-embed.49PDFpages/166edges đã rà nghĩa,
+2560edges còn chưa rà riêng;3editorialliteralvariants được ghi rõ. Không full
+semantic approval hoặc legal-certification claim từ loaderPASS.
+
+2919rootPASS/1existingwarning;32focusedPASS/RuffPASS/mypy235PASS/activeverify
+1513tree/3667nodes/2719semanticEdgesPASS. Consumer1513sources/164Hybridarticles/
+726family+3664entityvectors tương thích;0provider calls. API đang chạy cần restart
+để nạp pointer mới. Không chạy model batch, đổi prompts/architecture/gold/scorer.
+T109/T116quality/finaleval và mục tiêu vượtbaseline cònOPEN; đề xuất answerability
+mới đang bàn luận, không tự triển khai. Frozen T121BFAIL và prior scores giữ.
+
+## 15/10/2026 — T121B CLOSED_FAILED_EXPERIMENT / DEFAULT_OFF
+
+[Report](../operations/t121b-source-reference-20261015.md): B2technical2887tests/
+lint/types232/snapshot579PASS; B3controls48/48settled,197Qwen/0DeepSeek. GateFAIL:
+sourceCorrect11/24cảhai profiles,gain0,4REFERENCEerrors. ERROR8→4nhưng các ca
+thoát lỗi chỉ hỏi làm rõ sai, không tăng trả lời đúng. PrototypeOFF/no promotion,
+reservationconsumed/noresume; conditional400/judge720không chạy. Raw/seals/gold/
+corpus/index giữ nguyên. Kiến trúc vẫn router+Hybrid+Hierarchy; mặc địnhLEGACY.
+T109/T116quality/finalevaluation và mục tiêu Adaptive vượtbaseline vẫnOPEN.
+Không tự mở thêm hypothesis hoặc vá từng câu. Mục RUNNING/pending dưới là lịch sử.
+
+## 15/10/2026 — T121B B2 có implementation; B3 prelive verification
+
+Đã nối reference/catalog chỉ tại clarification, private tagged audit roundtrip,
+runtime/defaultOFF/incompatibility và all common consumers. Restore slice runner
+sau gián đoạn;54harnessPASS, firstroot2883PASS, lintPASS/types232PASS,
+BookRAG1513tree/1475provisions/3667graph/2726edges. Audit reporting mới đã RED→GREEN,
+full regression cuối đang chạy. Source-owned refs không chứng minh legal correctness.
+
+OFF replay84slots/142exactmessages/schemas,32resolved/52error khớp hồ sơ cũ;
+sourcecatalog không mất guard-admitted anchors,35protectedhashesPASS. Control
+sources7PDFpages đã xem, chưa live/reservation mới tại checkpoint này. Chỉ sau
+freeze mới48controls; PASS mới400/720 theo approved envelope, không auto promote.
+Các mục pending bên dưới là lịch sử, không cần user duyệt lại quyền còn hiệu lực.
+
+## 14/10/2026 — T121B contract/envelope được duyệt; B2 implementing
+
+User duyệt ADR0090/contract và conditional envelope B2→B3. Giữ một prototype
+OFF; không code quality/promotion claim. Lát hiện tại catalog/models/TDD; sau
+full verification/freeze mới controls48, PASS mới matrix400/judge720. Không
+livecalls mới/reservation khi ghi checkpoint. Plan/todo ghi acceptance/caps và
+điểm dừng, các trạng thái pending cũ bên dưới là lịch sử trước approval.
+
+## 14/10/2026 — T121B1: đã tái hiện nguyên nhân, concrete contract chờ duyệt
+
+[Contract](../specs/t121b-source-reference-profile-v1.md)/ADR0090PROPOSED chọn
+một hypothesis catalog+reference tại clarification, không đổi hai retrieval
+branches/router hoặc luật reasoning. Đã replay đúng142wirecalls/84grounding
+slots qua public resolve (32resolved/52error),68focusedtestsPASS; các hashes/seals
+cũ nguyên. Source failures ảnh hưởng39error slots không là recovery/legal gain.
+
+Catalog sơ bộ mất21/52old-valid anchors nên bị loại. Full guard-frame feasibility
+chứa52/52nhưng vẫn có greedy/permutation counterexample, chưa implementation/
+compiler PASS. Private server-owned quote cap/audit version và conditional live
+envelope mới cần user duyệt; không gọi API, không schema/runtime/default changes.
+Sau approval mới B2→B3 trong một vòng giữ/bỏ, không tự nối hướng khác. T113Fhoãn,
+T113Efailed/OFF, T109/T116quality và final evaluation chưa hoàn tất.
+
+## 14/10/2026 — rà lại mục tiêu; hoãn T113F, tiếp T121B
+
+[Rà bằng chứng/điều phối](../operations/adaptive-objective-alignment-20261014.md)
+đã replay T121A200records/360stages/hai seals, kiểm10protectedhashes; không gọi
+model hoặc sửa runtime. Raw evidence coverage45/45 của Adaptive chưa chuyển
+thành đáp án:18khôngPRE, StrictPOST19/45 soHybrid21/45. Raw coverage không chứng
+minh legal sufficiency hoặc rằng18gates chặn sai. Không đổi primary scores.
+
+T113F **DEFERRED_NOT_SELECTED_FOR_PRIMARY_OBJECTIVE**: không triển khai ruleengine
+hai chủ đề hẹp; thiết kế giữ để tham khảo, không là bước tiếp theo. T121B0audit
+xong; B1 chọn tối đa một hypothesis tổng quát → sau contractapproval mới prototype
+chung/kiểm thử → newprotocol/live nếu được duyệt → pairedreport/giữ-bỏ. Giữ hai
+nhánh/router, fairness cùng baseline và mục tiêu retrieval+judge. Không thêm
+feature/prompt sweep, không chuyển budget cũ. T109/T116quality/finaltasksOPEN;
+không chứng minh hoặc cam kết Adaptive thắng. Plan/todo là nguồn thứ tự hiện hành.
+
+## T113F trước rà mục tiêu — lịch sử, superseded về ưu tiên
+
+User duyệt tiếp tục đổi cơ chế generator/verifier. Đã rà và lưu
+[T113F v1](../specs/t113f-typed-rule-execution-v1.md),
+[ADR0089 PROPOSED](../decisions/0089-typed-rule-execution-profile.md): source-reviewed
+typed predicate evaluator/server renderer, Qwen chỉ đề xuất fact/target bindings.
+Đây là adaptation hẹp theo corpus, không bộ hiểu luật tổng quát hoặc bảo đảm
+binding/đáp án đúng. Fresh-context review đã loại quote-only với APPLICATION tự do.
+User chọn independent review hiện có; không gọi cross-model hoặc API.
+
+Chưa đổi runtime/schema/default hoặc tạo formalized-rule data; chờ duyệt contract
+cụ thể theo spec-driven gate, rồi mới implementation plan/code và bounded live
+nếu được duyệt. Proposed32slots≤1024Qwen/0judge không dùng quyền T113E. Trạng thái
+runtime vẫn như dưới: T113EFAIL/OFF, kiến trúc/provider/corpus/scorer giữ nguyên.
+
+## 14/10/2026 — T113E: CLOSED_FAILED_EXPERIMENT, default OFF
+
+[Báo cáo và disposition](../operations/t113e-question-bound-20261014.md): shared
+catalog/policy đã triển khai và verify, nhưng live dừng ở27/48slots vì đáp án E
+đổi điều kiện học ít nhất1học kỳ thành cam kết học1kỳtươnglai. Verifier PASS
+không phát hiện lỗi đó.21NOT_RUN,136Qwen/0judge, không retry/resume/reset.
+13matchedframes source-correct7LEGACY/8E sau adjudication, không phải bằng chứng
+superiority hay qualityPASS. ActualworkflowERROR3LEGACY/0E; NOT_RUN tách riêng.
+Profile giữ OFF, không web promotion; giữ Hybrid+Hierarchy+router và mọi guard.
+Closure root2713PASS/1existingwarning, focused131T113Etests; Ruff/mypy245PASS,
+10protectedhashes và bookrag-verifyPASS. Frozenruntime/rawscores/labels không sửa;
+adjudication và finaldisposition mới nằm ở tmp/t113e/live-20261014.
+Mốc thí nghiệm đã đóng thất bại, không phải task chất lượng đã hoàn thành.
+Hướng/code/batch tiếp cần quyết định riêng; T109/T116/finalquality vẫnOPEN.
+
+## 14/10/2026 — T113D VERIFIED; T121A1–A4 COMPLETE_DIAGNOSTIC
+
+[Consolidation receipt](../operations/t113d-consolidation-20261014.md): shared
+source/ID/error boundary và primary/secondary visible provenance đã kiểm xuyên
+consumers; root2468PASS/Ruff/mypy215PASS, ownership mutation caught. Source ZIP
+545files (219untracked), isolated import PASS;7protected inputs/3canonicalPDF
+hashes nguyên. D4 không gọi real provider; không quality/superiority promotion.
+
+User đã duyệt protocol/caps live mới [ADR0087](../decisions/0087-branch-contribution-live-protocol.md).
+T121A1 APPROVED; A2 harness/parity/review đạt113focused/2582rootPASS,
+Ruff packagesPASS/mypy240PASS. Judge có saved-response
+replay/seal; thiếu điểm giữ unknown. Freeze374inputs/snapshot552files đã khóa;
+A3 smoke8/8PASS_DIAGNOSTIC_ONLY/39Qwen/4handledERROR;
+development200/200settled1115Qwen/53handledERROR;judge360stages/82DeepSeekcalls,
+COMPLETE/0evaluationfailures, saved response replay/lineage/sealsPASS.
+Rà AI24randompairs +targetedcases riêng;10protectedhashes nguyên.
+[Kết quả/disposition](../operations/t121a-branch-contribution-20261014.md):
+N/H/T/ARecall@5=54,07/51,85/52,22/52,22%;StrictPOST20/21/14/19trên45,
+mọi adjustedCI chứa/chạm0, không superiority/equivalence/legal quality claim.
+H/Tpost14both,7Honly,0Tonly,24neither;52/53ERRORởclarification_grounding.
+Giữ Hybrid+Hierarchy+router, không promote. T113Esharedquestion-boundanswerability/
+obligation scope chỉPROPOSED/chờcontract trướccode/live;T118–T120DEFERRED_BY_A4.
+T109/T116quality/T121B–T124final vẫnOPEN. Các checkpoint D1
+và plan-not-implemented dưới đây là lịch sử trước consolidation, không là trạng
+thái code hiện hành. Không chạy code mới dưới freeze T117.
+
+## 14/10/2026 — T113D1 COMPLETE_CONTRACT; T113D2 READY
+
+Đã kiểm consumer matrix và chốt [source/reference boundary](../specs/t113d1-shared-source-boundary-v1.md)
+chung cho clarification/generation/verifier/arithmetic/repair/API và common methods.
+Synthetic reproduction chạy lại khớp:11source cases,4literal controls,4ID consumers,
+1public workflow và2API requests; không gọi model thật. Xác nhận page-end/hidden
+source/clipped-source guards bất nhất và oversized ID thoát ValueError thành
+INTERNAL_ERROR ở REST/SSE. Receipt:
+`tmp/consolidation/t113d1-20261014/verification.json`;224source/protected-input hashes nguyên.
+
+**Chỉ hoàn tất contract/tái hiện; chưa sửa runtime hoặc đo quality.** D2 source
+consistency READY →D3 bounded IDs/errors →D4 technical acceptance mới mở ablation
+preparation. T113D tổng thể cònOPEN; model/router/scorer/gold và old runs giữ nguyên.
+
+## 14/10/2026 — Hướng mới được duyệt: consolidation rồi branch ablation
+
+**PLAN_APPROVED / IMPLEMENTATION_NOT_STARTED / NEW_LIVE_NOT_RUN.** Theo
+[ADR0086](../decisions/0086-consolidation-before-branch-ablation.md), giữ Hybrid +
+Hierarchy + LLM router, tạm dừng feature expansion. Ưu tiên T113D1–D4 (source/ID/
+error consistency, defaults/docs/integration và reproducible snapshot) →T121A1–A4
+(nativeHybrid/internalHybrid/forcedHierarchy/actualAdaptive paired measurement)
+→report và quyết định dựa trên bằng chứng. Không dùng Graph baseline thayHierarchy.
+
+Review đã tái hiện page/source guards khác nhau giữa clarification/generator/
+verifier và oversized ID có thể gây uncaught ValueError ở generation. Root2.376
+PASS là kiểm kỹ thuật lịch sử, không chứng minh hết conflict hoặc đáp án đã tốt.
+Mỗi bug phải tái hiện thành test; không mở rộng scope thành semantic redesign.
+
+T118/T119/T120 và reviewer hypotheses mới chờ contribution report; T109/T116quality
+vẫnOPEN/profilesOFF. Giữ model/embedding/gold300/corpus/index/Tree/Graph/Mapping,
+không re-review300 hoặc thay scorer để thắng. Offline chuẩn bị tự nối checkpoint;
+batch ablation cần protocol/caps/stops/statistics/review/freeze mới chốt trước live,
+không dùng quyền/counter/reservation dư của T117 đãđóng. Chưa sửa runtime/gọi model
+trong lần lập hồ sơ này. Task/timebox/acceptance ở
+[plan hiện hành](../../tasks/plan.md#milestone-consolidation) và
+[task plan](../../tasks/adaptive-consolidation-ablation-plan.md).
+
+## 14/10/2026 — T113C COMPLETE_OFFLINE
+
+Đã sửa canonical-whitespace source witnesses cho cả clarification requirements/
+release; giữ số/phủ định/node/doc/page và literal caller facts. Source/domain
+rejection có safe category/reason/path/hash; max2attempts/public unions giữ.
+99focused/2376rootPASS,1warningcũ,Ruff packagesPASS/mypy215PASS; mutation bị bắt.
+
+Replay đủ158saved groundingresponses qua fake provider:22old-rejected nay qua
+callback cơ học;3old-accepted nay bị chặn quote không thuộc canonical node.
+Mới33accepted/66source-rejected/59domain-rejected, không là workflow recovery,
+điểm mới hoặc chứng minh legal accuracy.355archive inputs/11original artifacts
+hash nguyên; gold/bundle nguyên. Không inference live hoặc sửa raw/score/freeze cũ.
+
+Runtime đã thay đổi, cần profile/freeze mới trước live; T109/T116quality OPEN.
+Đề xuất semantic contract/controls sau T113C đã được ADR0086 thay thứ tự bằng
+consolidation rồi ablation. Không tự thay router/retriever hoặc mở live mới.
+[Receipt](../operations/t113c-source-witness-20261014.md).
+
+## 14/10/2026 — T117/C2 COMPLETE_DIAGNOSTIC (trước T113C)
+
+Hoàn tất mốc B3c2+T124A →freeze355inputs →development200rows/1035Qwen →
+saved360stage judgments/110DeepSeek →fixed12/30Qwen+12DeepSeek →source adjudication.
+Đủ360groundedstage slots/48random/20behavior vàfixed12 reviewed USER_DELEGATED_AI,
+không human-certified. Journals/caps/input hashes khớp, không reset/rerun.
+
+Strict POST provisional Dense18/45,Hybrid22/45,Graph16/45,Adaptive19/45;
+chưa chứng minh Adaptive vượtHybrid.70development ERROR đều clarification_grounding;
+fixed có mộtHTTP503, không gộp với lỗi schema. Presented Adaptive context recall
+100%theo groups đã khóa nhưng18/45final context0: ưu tiên shared gate/answer pipeline,
+không quy mọi lỗi cho retrieval/graph. Đề xuất T113C whitespace witness/diagnostics;
+chưa sửa runtime, đổi model, mở live mới hoặc promote T109/T116quality.
+[Báo cáo C2 và artifacts](../operations/t117-c2-diagnostic-20261014.md).
+
+## Checkpoint trong batch14/10 — T117C RUNNING (đã kết thúc ở mục trên)
+
+Production overlay đã seal355inputs SHA
+`587a661a86cf0c71588c6c82fd8b4c71dac52d14368b72be0fd3f7c3d94243ab`;
+exclusive development reservation đã tạo. Raw ở
+`tmp/t117/v6-development-20261014`. Slot đầu COMPLETE, wire model đúng
+qwen3-5-4b; bộ đếm đang tăng theo attempts journal. Pipeline sẽ chấm saved
+PRE/POST, rồi fixed12 nếu không gặp mandatory stop. Chưa có kết luận điểm số.
+
+## 14/10/2026 — B3c2 và T124A offline COMPLETE, chuyển execution
+
+Judge/fixed-source/caps/dedupe/dependency wiring và family bootstrap/report đã
+triển khai. Focused38/root2329PASS/1existingwarning,RuffPASS/mypy214PASS;
+mutation cap bị bắt/đãrestore. Source25entries/20PDFpages reviewed AI; accepted
+smoke343inputs nguyên, final dry execution355inputsPASS. Bước hiện hành seal
+overlay rồi T117C/D; chưa có điểm live mới ở checkpoint này.
+[Verification](../operations/v6-downstream-ready-20261014.md).
+
+## 14/10/2026 — kế hoạch làm việc liên tục đã thống nhất
+
+User duyệt bàn giao theo mốc lớn. Plan/todo hiện nối **B3c2 + T124A → B3c final
+freeze → T117C/D → report C2**; task con là checkpoint nội bộ, tự chuyển tiếp khi
+gate đạt. Quyền protocol v6/live/source review đã duyệt được kế thừa. Bổ sung
+acceptance judge/fixed12/review selection/stats và điểm dừng theo protocol; cập
+nhật các chỉ dẫn v5 lỗi thời và đánh dấu T95 merge là hồ sơ đã hoàn tất.
+
+Rà readiness read-only: accepted smoke replay PASS_DIAGNOSTIC_ONLY/54calls lịch
+sử/343inputs; production overlay và development reservation chưa có. B3c2/T124A
+vẫn chưa triển khai hoàn tất, nên chưa mở live200. Lượt này chỉ cập nhật kế hoạch,
+không sửa runtime, dataset, protocol/freeze cũ hoặc gọi model.
+[Mốc thực hiện và nghiệm thu](../../tasks/plan.md#milestone-t117).
+
+## 14/10/2026 — T117B3c1 receipt/generation policy offline COMPLETE
+
+Đã nối generation runner với đúng accepted v6 smoke bằng hash/replay gate,
+separate evaluation overlay và reservation theo protocol gốc, không theo output.
+Cap6400Qwen/32workflow/200rows giữ đủ PRE/POST/errors/NOT_RUN; không đổi runtime
+đã qua smoke hoặc gold300. 26newtests/82focused/2305rootPASS (1warning cũ),
+RuffPASS/mypy226filesPASS; mutation bị bắt/restore đúng hash. Replay receipt thật
+343inputs và execution dry preflight346inputs PASS,335runtime inputs cũ nguyên.
+
+0newQwen/0DeepSeek, chưa production overlay/reservation/comparison200/fixed12.
+B3c tổng OPEN: bước tiếp B3c2 enforce judge global720attempts và fixed12 literal
+source freeze/caps72Qwen/24DeepSeek, rồi mới final execution freeze/T117C/D.
+Field policy720 chưa là judge transport guard; judge vẫn provisional, không
+quality release hoặc bằng chứng Adaptive vượt baseline.
+[Receipt](../operations/v6-downstream-generation-20261014.md).
+
+## 13/10/2026 — v6 smoke COMPLETE/PASS_DIAGNOSTIC_ONLY
+
+Đúng10settled slots,54/320Qwen/max12workflow/0judge,551378tokens;
+START54/FINISH54, model/role/nativeparity/hash/context/source và real web/API/SSE
+PASS. SevenANSWER/oneABSTENTION/oneCLARIFICATION/oneGENERAL; không coi là điểm đúng.
+One corrected Graph generation schema error giữ trong raw/issues; strictTechnical
+FAIL/v6diagnosticPASS theoADR0085, qualityNOT_ESTABLISHED. Web screenshot/source44
+đã kiểm, lint/typecheckPASS, owned services đóng, freeze/source hashes nguyên.
+
+T115 liveparity/adapter scope vàT117B3b COMPLETE. T109/T116/T118 qualityOPEN;
+smoke còn lỗi nghĩa/clarification và AdaptiveABSTENTION dù đủ locked support
+groups trong context. Không sửa prompts/router theo2smoke families hoặc chấmjudge.
+Bước tiếp B3c downstream receipt/cap/freeze enforcement trước T117C/D; comparison200
+vàfixed12 chưa chạy. [Receipt](../operations/v6-smoke-20261013.md).
+
+## 13/10/2026 — v6 gate/freeze offline COMPLETE; smoke chưa chạy
+
+User duyệt disposition C2/ADR0085. Pure diagnostic gate giữ handled output/
+semantic failures là outcomes, vẫn chặn infra/model/lineage/parity/context/web
+lỗi và method thiếu draft. Shared eval writer opt-in reporting, v5 gate default
+giữ; không đổi query-time router/retrieval/prompts/guards hoặc gold/index.
+
+52focused/2279rootPASS, existing1warning, RuffPASS/mypy224filesPASS;
+mutation6FAIL caught/restore. Freeze `tmp/t117/protocol-v6-20261013` pin335inputs,
+same50exactbytes/45grounded5behavior/common-v3, validationPASS. Không.env/live;
+Qwen0/judge0, reservation chưa có. Bước tiếp B3b smoke10/cap320/0judge; chưa mở
+comparison200/fixed12. T109/T116/T118 qualityOPEN, sources-firstOFF/R1STOPPED,
+judgeprovisional; v5/T118 receipts giữ nguyên.
+[Receipt](../operations/v6-gate-freeze-20261013.md).
+
+## 13/10/2026 — C2A replay hoàn tất; chờ disposition diagnostic v6
+
+Saved verifier replay12/12 khớp exact messages/effective schema/final verdict;
+giữ16rows củaT118A,0network. Rà AI core conclusion/applicability cho thấy3false
+accepts và3false rejects; local semantic checks đềuPASS trên12drafts. Không gọi
+đây là Strict accuracy, calibration hoặc human legal review.
+
+Công cụ audit offline mới trong eval package,19focused/519eval/2239rootPASS,
+RuffPASS/mypy61filesPASS, mutation caught/restorehash. Runtime/schema/prompt
+trả lời, router/retrieval, gold/index và frozenT118 inputs không thay đổi.
+
+Đề xuất soạn v6 diagnostic trên shared contractv3: giữ runtime gates nhưng cho
+handled output/semantic errors là outcomes có trace, để đo bốn methods trước
+khi chọn sửa tiếp. **Chờ user approval**, chưa protocol/freeze/live mới, batch200
+chưa mở. V5 giữFAIL, sources-firstOFF, R1 không mở lại; T109/T116/T118 qualityOPEN.
+[Audit](../operations/c2-saved-verdict-audit-20261013.md),
+[đề xuất](../specs/c2-diagnostic-next-step-v1.md).
+
+## 13/10/2026 — T118A đo đủ, FAIL_TO_PROMOTE/default OFF
+
+Sources-first chỉ đổi payload key order, không nguồn/system/schema/decoding;
+helper/role/repair/runtime/native parity đã kiểm. Root2220PASS/RuffPASS/mypy221PASS,
+mutation caught/hash restored. User-approved fixed-context8inputs/16pairs đo
+38Qwen calls/424461tokens/0judge:14COMPLETE/2ERROR,4output-attempt errors,0transport
+errors. 8/8initial paired requests parse-equivalent với cùng system/schema.
+
+Rà nguồn: sửa được2drafts trước đây nhưng regression đối chứng học cải thiện;
+verifier còn bác đáp án đúng và nhận đáp án trộn phạm vi/sai điều kiện. Vì thế
+không promote hoặc chạy thêm hypothesis này; web vẫn default OFF, Hybrid/Hierarchy
+và gold/index giữ nguyên. T118A experiment CLOSED; T118/T109/T116 quality OPEN,
+batch200 chưa mở. Bước kế tiếp C2 review saved verdicts/necessity/per-document
+scope và chốt contract trước experiment mới, không mở lại R1/sweep.
+[Receipt và raw hashes](../operations/t118-sources-first-20261013.md).
+
+## 13/10/2026 — shared contract v3 đã sửa; live kỹ thuật đạt, chất lượng còn lỗi
+
+T117B2c implementation/offline COMPLETE: runtime server-owned coverage độc lập
+R1, source-bound pending release, conditional propagation initial/repair/verifier
+và native common parity. Root2.210PASS/RuffPASS/mypy219filesPASS; ownership
+mutation bị bắt/restore hash. Gold/Tree/Graph/Mapping và v5/R1 receipts nguyên.
+
+User-approved live4 riêng:21Qwen calls/193.574tokens/0judge,4/4 technical PASS,
+không output-attempt/provider errors, không whole-case retry. Câu GPA thiếu dữ
+kiện đã CLARIFICATION thay kết luận sai. Nhưng source review còn sai chủ thể
+thời hạn chương trình, tự thêm quyền 3 năm mà thiếu điều kiện hết thời gian tối
+đa; clarification mới hỏi PERIOD, chưa đủ cohort/unit policy. Verifier vẫn PASS
+ở hai đáp án sai nghĩa, nên không coi technical4/4 là legal accuracy.
+
+Actual routes của bốn câu là Hierarchy; Hybrid còn nguyên/đã kiểm offline, chưa
+full-method/web acceptance cho profile v3. T109/T116 quality, T115D/T117C/D vẫn
+mở; không chạy batch200 hoặc sửa lại frozen v5. Chuẩn bị T118 fixed-context
+packaging/use-of-evidence theo lỗi đã xác nhận, không mặc định sửa graph/router.
+[Bằng chứng và hashes](../operations/shared-answer-contract-v3-20261013.md).
+
+## 13/10/2026 — smoke v5 đo đủ10slots, technical gate FAIL
+
+Theo ADR0082 đãchạy6NOT_RUNslots, nối20+37=57Qwencalls/noreset,DeepSeek0;
+combined10/10COMPLETE,678370totaltokens, segmentedfreeze.0HTTP/providererrors,
+4roleoutputvalidationfailures;pilot-019 trảANSWER sai thayCLARIFICATION dù
+nguồn vềyearthreshold/cảnh báo đãcó vàverifierPASS. Outside-scope refusalPASS,
+realweb/API/SSE/canonicalsource trướcđóPASS. Model/service kết nối được nhưng
+technical/behavior gatechưađạt; không mởdevelopment200/fixed12/judge hoặc promote.
+Root2165PASS/Ruff/mypy218PASS,4finalhash-case testsPASS; originalhistory/gold/
+corpus/index nguyên. T117B2aexecutionCOMPLETE, T109H2/T115Dreadiness cònOPEN;
+next offline contract/clarificationreplay, khôngprompt sweep hayresetbatch.
+[Từng lỗi/receipts](../operations/v5-smoke-continuation-20261013.md).
+
+## 13/10/2026 — smoke v5 INCOMPLETE, generated-input freeze đã sửa offline
+
+Run `tmp/t117/v5-smoke-20261013`:4/10COMPLETE,6NOT_RUN,20Qwen/0DeepSeek,
+0provider/schema errors; cảbốnmethods trảANSWER trênpilot-002. Realbrowser1PASS,
+onePOST/SSEdone/canonicalsourcepage44 visible. Batch dừngINPUT_DRIFT vì Nextdev
+tự đổi generated`next-env.d.ts` mà harness freeze nhầm; rawFAIL giữ nguyên.
+Future-freeze exclusion có testRED→GREEN15focused/Ruff/mypy59PASS; không bỏ
+guard authoredcode/config. Development/fixed12/judge chưa chạy; cần explicit
+disposition trước continuation, không reset reservation/cap. OverallT109/T116
+quality vàH2/T115Dacceptance còn mở. [Receipt](../operations/v5-technical-smoke-20261013.md).
+
+## 13/10/2026 — v5 được duyệt, chuẩn bị smoke có kiểm soát
+
+User duyệt protocolv5/ADR0081; approved protocol/lock giữ nguyên. B2a smoke
+execution policy đã triển khai: cap320/32workflow, per-freeze reservation,
+deadline8h/streak3, request/schema/response/usage receipts, runtime freeze và
+NOT_RUN đủ10rows. Shared baseline runtime chỉ thêm execution hooks; default
+router/retrieval/LEGACY không đổi. Một slot Adaptive đi qua real browser/API/SSE,
+không extra inference. B2b development/fixed12/judge/adjudication còn conditional.
+Verification root2160PASS/1existingwarning,21focusedPASS sau edits cuối, RuffPASS,
+mypy217PASS,web lint/typecheckPASS; cap mutation1FAIL→restore6PASS. Live chưa chạy
+ở mốc chuẩn bị này. Không promote hoặc đóng T109/T116quality từ approvalv5.
+
+## 13/10/2026 — T117A/T113B hoàn tất, v5 chuẩn bị offline
+
+Audit savedT104150pairs/15errors/23abstentions và R1old8/witness32 đã đối chiếu;
+giữ UNKNOWN khi thiếu snapshot/field subtype, không quy context0 thành retrieval
+miss. Shared arithmetic guard sửa equation/prose/citation boundary vàsameclaim
+conclusion; cả4commonmethods dùng cùngbehavior. Root2146PASS/1existingwarning,
+127focusedPASS/RuffPASS/mypy196PASS; arithmetic-onlyreplayR1savedpositivePASS,
+không chạy lạiR1model/đổiscores. [Audit](../operations/saved-workflow-audit-t117a-20261013.md),
+[T113B](../operations/calculation-layout-t113b-20261013.md).
+
+T109H1technicalmatrix/T116E1spanIDcontract đã chuẩn bị; T117B1v5draft +generic
+freezerPASSsame50IDs/45grounded/5behavior, machinePENDING_REVIEW.0providercalls,
+gold300/env/index/R1/v4history nguyên; guardcode đổi cần newruntimefreeze.
+T117B2run-policy enforcement +approval còn mở; live chưa chạy theoADR0080.
+[V5review](../evaluation/empiriolabs-development-protocol-v5.md),
+[judgecontractE1](../specs/judge-server-owned-spans-v1.md).
+
+## 13/10/2026 — đã rà backlog và cập nhật kế hoạch, chưa triển khai lượt mới
+
+Theo yêu cầu user: kiểm13task chính còn mở, code/common runner và outcomesR1;
+đã sắp lại **T117A audit saved traces → T113B arithmetic layout → T109H/T117B
+technical readiness và protocol diagnostic**, cùng T116E1 thiết kế span IDs và
+T125/T126A tài liệu/tái lập. T118–120 chọn theo evidence ở C2; router không bắt
+buộc đợi xây thêm Hierarchy. T124A paired statistics còn cần code/verification.
+
+Đây là thay đổi kế hoạch; providerCalls0, không runtime/gold/env/index edits.
+R1 vẫn STOPPED; T109/T116 quality OPEN, T115/T117live vẫn chưa mở theo ADR0080.
+V5 diagnostic cần review trước live; frozen v4/sample/scorer/history giữ nguyên.
+Không rà lại300 đã được user duyệt. [Audit/điểm nghẽn](../operations/adaptive-bottleneck-review-20261013.md),
+[plan hiện hành](../../tasks/plan.md), [todo](../../tasks/todo.md).
+
+## 13/10/2026 — R1 đã chạy, quality gate FAIL/INCOMPLETE, mặc định vẫn OFF
+
+User duyệt ADR0080/next-mechanism contract. T109 frozen requirements-before-draft
+đã nối cả Hybrid/Hierarchy/common native workflow bằng Python opt-in; giữ raw
+caller và nguồn cố định, không semantic repair/retry. T116 ANSWER_WITNESS_V3
+có checklist riêng offline, literal answer spans, strict IDs/JSON/hash freeze.
+LEGACY/V2/default web/source300/corpus/index không đổi. Freeze/rà trước live;
+T109old8FAIL22calls (5/8matches,1falseaccept,2falserejects); T116old32INCOMPLETE
+44calls (20scored/12witnesserrors). Tổng66calls, các batch sau SKIPPED_BY_GATE.
+R1implementation/experiment/reportCOMPLETE; T109/T116quality vẫnOPEN. Dừng
+hypothesis đúng ADR0080, không tuning/promote hoặc mởT115live/T117. Root2119PASS,
+Ruff/mypy196PASS; post-run frozen/source/hashbindingsPASS, không legal accuracy.
+Diagnostic-only cần approval protocol/dependency riêng, chưa chạy.
+[Receipt/từng lỗi](../operations/t109-t116-next-mechanism-20261013.md).
+
+## 13/10/2026 — T111 đóng theo xác nhận của chủ đề tài
+
+User xác nhận toàn bộ 300 câu đã duyệt và không cần rà lại. T111A/B/T111 được
+đóng trong phạm vi **user-approved development benchmark**, không phải tập
+held-out độc lập. Approval/lock sidecar bind đúng source SHA-256; source/schema/
+Tree/3PDF và candidateStatus giữ nguyên. Verify schema300/300, hashbindings10/10,
+276families/268grounded/11clarification/21insufficient PASS; không gọi provider.
+Packet QC PENDING lịch sử giữ nguyên; không suy agent hoặc independent human
+review mới. T109/T116 quality vẫn OPEN, T115 live/T117 chưa được mở từ approval.
+[Receipt/lock](../operations/benchmark-lock-t111-20261013.md),
+[ADR0079](../decisions/0079-user-confirmed-benchmark-approval-and-development-lock.md).
+
+T115 preflight13/10: frozenprotocolv4/sample50 hợp lệ,57nativefilehashes nguyên
+từT115A,512chunks/context36000/canonicalTree parity PASS;48focusedtests PASS.
+ProviderCalls0; T115live/T117NOT_RUN. HướngT109/T116 đổi cơ chế được ghi
+PROPOSED, cần duyệt contract/budget trước implementation/live; không tiếp tục
+tuning cùngprompt hoặc promoteV2. [Receipt/next gate](../operations/t111-t117-transition-20261013.md).
+
+## 13/10/2026 — T111A QC/review packet hoàn tất offline
+
+Đã có puretypedQC và safeCLI/manifest/PENDING review packet cho toàn300candidate.
+Schema300/300,evidence541/541 ởnode/doc/path/hash/page-range/quote,0blockers;
+284literal/257whitespace-normalized,276families/22sharedgroups/46rows,
+16exact-question/familyT116overlaps. Cờ phạmvi pilot-181 làproxy, không auto-relabel.
+Source/schema/Tree/3PDF giữhash,status300CANDIDATE_UNREVIEWED khôngđổi; providerCalls0.
+300C1/C2/PDF/duplicate reviews PENDING,humanReviewedfalse/heldOutfalse; đây không
+semantic/legal correctness hoặc benchmarkfinal. T111A[x],T111B/T111 tổngOPEN.
+Eval410/root2037PASS/1existingStarlettewarning,Ruff/mypy193PASS; mutation2FAIL
+caught và post-run17input/4artifact/2code hashesPASS. Khôngruntime/provider/
+judge/corpus/index changes hoặc mở T109/T116quality/T117gate.
+[Receipt/từngcờ/phiếu300câu](../operations/benchmark-qc-t111-20261013.md).
+
+## 13/10/2026 — T116D hai batch complete, confirmation chưa đạt
+
+User duyệt ADR0078: generic opt-in EXPLICIT_FRAMEWORK_V2, LEGACYdefault/prompt/hash
+giữ nguyên, cùngDeepSeekofficial/temp0/output2048/thinkingdisabled vàrubric/gate.
+Cả64input/nhãnAIủyquyền frozen trướclive; fresh32/8families khácđãrà17canonicalpages.
+DevelopmentPASS32calls/FA0/FR0/errors0; confirmationINCOMPLETE33calls/FA1(cal-032),
+FR0/1schemaerror(cal-019), axis mismatchcal-020/cal-032. Tổng65calls/64uniqueinputs,
+không selective retry/relabel/nới ngưỡng; humanReviewedfalse/heldOutfalse.
+T116D experiment/reportcomplete, **T116quality vẫnOPEN**, không promotejudgeV2/
+T109/T117/final hoặc suyAdaptivewin. Root2006PASS/1existingwarning/Ruff/mypy191PASS;
+post-run source/snapshots/attempts/dedup/mẫu số auditPASS. Khônggold/runtime/corpus/
+index/model/`.env` changes. Tiếp công việcT111/QC/T125 theo plan, không judge sweep.
+[Receipt/từng lỗi](../operations/judge-calibration-t116d-20261013.md).
+
+## 12/10/2026 — T116 reviewed/frozen/live complete, quality gate FAIL
+
+Theo user delegation ADR0077:32source/reference/axes AIreviewed,8families/16+16,
+humanReviewedfalse. IndependentAI13PDFpages; các decisions frozen trước live,
+không labelscore theojudge. ActualDeepSeekofficial/deepseek-flash/temp0/output2048/
+thinkingdisabled32calls,48,047s,0errors. StricttrueAccept16,trueReject15,
+falseAccept1(cal-020),falseReject0→**FAIL** vì toleranceFA0.6axis mismatches;
+judge nhận ra sai phép chia nhưng choReasoning1. T116A/Breview/Cmeasurement
+complete, T116quality tổng cònOPEN; không promote/final/humantruth/superiority.
+Không sửagold/corpus/runtime/scorer/model/index. T109/defaultOFF giữ nguyên.
+Root1991PASS/1existingwarning/Ruff/mypy191PASS; delegated/default-deny, reference/
+source/profile/provenance drift và rawfailedcontent đãtest/review.
+[Scores/bất đồng/artifacts](../operations/judge-calibration-t116-20261012.md).
+
+## 12/10/2026 — T116B1 pilot32 prepared, nhãn human/judge còn chờ
+
+Đã frozen metadata selection8families, source audit trực quan13canonicalpages,
+author32variants với16Strictpositive/16negative **đề xuất**. Typed builder giữ
+source spans/canonical metadata, balance và exact-input dedupe; labels/rationale
+tách blinded JudgeInputs. Review sheet32PENDING, sourceReviewedfalse và scores
+null; human0/32, NOT_READY. Không gọi API hoặc sửa gold/runtime/scorer/corpus.
+Eval335PASS/root1962PASS/1warning/Ruff/mypy48PASS; balance mutation3FAIL caught,
+production file không đổi. T116B2 human source/reference/axes freeze và T116C
+live riêng còn mở; không calibration PASS hoặc bằng chứng Adaptive thắng.
+T109/C1 vẫn OPEN/defaultOFF theo ADR-0076. Phát hiện extraction phụ2014 ghi rõ
+trongreceipt, không dùng phần chưa kiểm trong authored answers.
+[B1 receipt/phiếu32answers](../operations/judge-calibration-pilot32-preparation-20261012.md).
+
+## 12/10/2026 — T110E/T116A foundations đã chuẩn bị offline
+
+ADR-0076 user duyệt đổi ưu tiên. Protocol v4 freeze/loader PASS, cùng50IDs/
+45grounded/sample/scorer/common profile v3; user duyệt v4 units/budget/statistics
+qua hash-bound approval riêng, T110complete. T116A typed
+prep API/CLI + blinded packet7items/2families, human labels/reference/tolerances
+pending,0APIcalls; user duyệt pilot32/8families/16Strictpositive16negative,
+FA0/FR≤2/0errors trước outputs. T116B human source/labels chưa complete.
+T125A outline/evidence ledger xong, chưa sửa luận/điền scores.
+Prep13PASS/eval320PASS/root1947PASS/1warning/Ruff/mypy47PASS; mutation hash caught.
+T109/C1 OPEN/defaultOFF; T116B/C và T117/final chưa mở. Không gold/scorer/corpus/
+model/judge/runtime changes hoặc xem prep như calibration PASS.
+[Receipt/phiếu rà](../operations/evaluation-foundations-20261012.md).
+
+## 12/10/2026 — T109 integrated attempt chưa đạt readiness
+
+ADR-0075 target-claim prompt + safe constraint-aware correction, giữ schema/
+source/semantic gates/two attempts/defaultOFF. Independent RED8FAIL/4PASS→12PASS,
+mutation7FAIL; focused827PASS/root1934PASS/1warning/Ruff/mypy187PASS. Live frozen exact8controls:
+14requests/60271tokens,2local false positives,3invalid local attempts,
+1output failure/3NOT_RUN. Source audit xong; không HTTP400/nhãn dài, nhưng model
+còn bỏ tiền đề cần hoặc ép ngoại lệ cho claim hạng ban đầu. G4/web-SSE profile
+mới SKIPPED_BY_GATE, T109/C1 OPEN. Chưa hoàn tất trong contract/policy hiện tại;
+không tiếp prompt tuning vụn/promote hoặc lấy unit PASS thay readiness.
+[Receipt/giới hạn](../operations/t109-integrated-completion-20261012.md).
+
+## 12/10/2026 — T109G3B grammar tương thích; semantic gate vẫn chưa đạt
+
+User duyệt ADR-0074: generation grammar riêng, full server acceptance giữ đủ.
+Independent RED/mutation; focused814PASS/root1921PASS/1warning, Ruff/mypy187PASS.
+Frozen v2 live14requests/59342tokens, thinkingOFF: không còn HTTP400, nhưng hai
+local PASS sai, một PROVIDER_OUTPUT_ERROR sau hai attempts/claim, ba NOT_RUN.
+Every-attempt source audit đã hoàn tất; source ownership không chứng minh đủ
+tiền đề hay đúng FACT. G3B NOT_PASSED/G4 SKIPPED; T109/C1 OPEN/defaultOFF.
+Tổng24/40requests gồm lịch sử/diagnostics; không tự dùng phần dư tuning/promote.
+Không đổi gold/scorer/corpus/model/judge hoặc web. Next B5 cần contract riêng
+cho target-claim entailment, FACT và bounded correction trước triển khai.
+[Receipt và kết quả kiểm](../operations/t109-premise-grammar-confirmation-20261012.md).
+
+## 12/10/2026 — T109G3B đã code/kiểm offline; live bị schema HTTP400
+
+ADR-0073 premise-bound RULE/FACT catalog + compact typed review, strict ownership/
+status/check-code validation, isolated local review/private feedback và shared
+FAST/DEEP/native parity; defaultOFF. Independent RED/mutation, focused792PASS,
+root1899PASS/1warning119,36s, Ruff/mypy187PASS. Frozen8controls giữ nguyên7G3;
+live dừng đầu ca vì HTTP400,7NOT_RUN, không grounded review/source-audited verdict.
+Distinct transport diagnostics chứng minh simple schema200, full schema400,
+contains/uniqueItems400 trên schemas nhỏ. Tổng10requests gồm diagnostic controls,
+không legal accuracy, no judge/Modal/corpus/gold/scorer changes. G3B NOT_PASSED,
+G4 SKIPPED_BY_GATE; T109/C1 còn mở. Điều chỉnh grammar/full-server-validation
+cần duyệt vì khác wire acceptance; không tự bỏ kiểm tra hoặc promote web.
+[Receipt/next contract](../operations/t109-premise-bound-review-20261012.md).
+
+## 12/10/2026 — T109G source-first đã kiểm; G3 chưa đạt/G4 chưa chạy
+
+ADR-0072 opt-in source-first schema/input, reasons cho local flags, wire/server
+invariant và effective schema visible trong prompt; giữ gates/attempt bounds.
+FAST/DEEP và native common workflows cùng policy, default web/legacy không đổi.
+Independent RED, focused107PASS/root1830PASS/1warning102,66s,Ruff/mypy186PASS;
+mutation caught. Live ba phiên tổng12calls/34413tokens, thinkingOFF/no judge/
+Modal; v3 lookup đúng và holistic chặn ngoại lệ, nhưng ca ngưỡng vẫn output
+failure/raw source-premise defects;4controls NOT_RUN. Không accuracy/gain claim.
+G1/G2/G3 measurement complete, G3 gate NOT_PASSED, G4 SKIPPED_BY_GATE; T109/C1
+còn mở, chưa promote/T116/T117. Next G3B: source-premise obligations + review
+contract nhỏ, không prompt tuning/ngẫu nhiên hoặc nới gate. Pins/gold/scorer giữ.
+[Receipt/diagnosis/next gate](../operations/t109-source-first-verification-20261011.md).
+Live/frozen artifacts thực hiện đêm11/10; báo cáo hoàn tất sau0h12/10VN.
+
+## 11/10/2026 — T109F holistic repair audit đã kiểm; readiness còn FAIL
+
+ADR-0071 giữ full-context audit khi isolated local review FAIL; giữ local lỗi
+và gửi bounded/private source warning vào repair. Legacy/default web không đổi.
+RED12FAIL/3PASS, mutation14FAIL/restored17PASS, workflow662PASS/root1782PASS,
+Ruff/mypy186PASS. Fixed-context live3audit calls/17897tokens,0provider failures:
+khôi phục ngoại lệ chưa dùng nhưng local đọc sai quy tắc/ngưỡng vẫn còn. Local
+outputs replayed, không đo local-verdict accuracy mới hoặc live repair/full
+workflow/web; không promote hay đóng T109/C1. Tiếp rule-local controls/prompt/
+flags, giữ gold/scorer và mọi failures.
+[Receipt và source review](../operations/t109-holistic-repair-audit-20261011.md).
+
+## 11/10/2026 — T109E source backfill đã kiểm, readiness vẫn FAIL
+
+ADR-0070 thêm development-only whole nominee backfill bằng global bytes còn
+dư, không thêm source/cắt text/tăng budget/gọi LLM mới. Legacy/default web giữ.
+IndependentRED15FAIL/1PASS → focused59PASS; mutation8FAIL/restored16PASS,
+Ruff/mypy186PASS/root1765PASS/1warning115,00s. Exact saved-selection replay
+20847→30391bytes, giữ thêm3sources gồm Điều5/2022, cùng14saved calls/no network.
+
+Live7controls:119calls/551247tokens/338,013s,0provider failures; thinking OFF,
+không judge/Modal. Source-loss hẹp được chữa, nhưng5ABSTENTION; correct lookup
+bị verifier đọc sai D trở lên, scenario bỏ ngoại lệ hoặc mất nominee trong scan,
+clarification chưa ổn định.1CLARIFICATION chỉ đạt boundary,1offscope refusal.
+Đây là diagnostic âm về readiness, không accuracy score/superiority. Hash pins,
+gold/T109B giữ; T109/C1/T109C3-B/C còn mở. Next: rule/fact/flags và repair feedback
+trên saved controls, không bỏ verifier/nới gate hoặc promote vào web/comparison.
+[Receipt và đối chiếu nguồn](../operations/t109-source-backfill-20261011.md).
+
+## 11/10/2026 — T109D diagnostic hoàn tất, thinking chưa được promote
+
+ADR-0069 triển khai opt-in Python chỉ EmpirioLabs DEEP/request thinking1024;
+router/FAST/planner và judge không đổi. Default web/comparison vẫn OFF, không
+env switch. Paired v1 đo16calls; cặp sai citation fixture được giữ/exclude khỏi
+quality, corrected fixture v2 đo2calls. Tổng18calls/73269tokens; không retry
+failed control/judge/Modal. Thinking sửa một số inputs nhưng thiếu tiền đề vẫn
+sai, claim review chưa ổn định và một call142,53s bị truncated16384tokens.
+Không coi completion count là reasoning count; thinking telemetry UNKNOWN.
+
+TDD initialRED12FAIL/8PASS; final provider/factory66PASS, mutation1FAIL/restored,
+RuffPASS/mypy186PASS/root1747PASS/1warning117,88s. Hash pins/gold/T109B giữ.
+T109D complete chỉ diagnostic; T109/C1 và source-loss/rule-review readiness còn
+mở. Không bật thinking cho web hoặc dùng receipt web cũ chứng nhận policy mới.
+[Receipt, source review và next gate](../operations/t109-bounded-thinking-20261011.md).
+
+## 11/10/2026 — T109 source-review đã kiểm, live readiness vẫn chưa đạt
+
+ADR-0066–0068 triển khai opt-in selection/scan/indexed rule review, private repair
+feedback và common answer-profile parity; default web/comparison giữ legacy.
+Live v3/v4/v5/v6 giữ failures: 27/40/58/125calls, lần lượt
+307831/517783/400892/457359tokens; v5 chỉ chạy4/7controls. Không judge/Modal,
+thinking, finetune hoặc ACD. Sources có trong context vẫn có thể bị áp dụng sai;
+scan cũng chưa ngăn consolidation bỏ căn cứ. Không promote hoặc đóng T109/C1.
+
+Sửa focus chạy trước pending clarification; hoãn cả Hybrid answer packing đến
+sau grounded review. Independent RED6FAIL và Hybrid RED2FAIL → focused37PASS;
+RuffPASS/mypy186PASS. Final root1726PASS/1warning,96.64s.
+Live v7 xác nhận boundary một câu: CLARIFICATION,4calls/19389tokens/13.962s,
+không focus/generation; chưa chứng minh đầy đủ missing facts hoặc controls khác.
+Bundle verifyPASS, protected gold/T109B hashes không đổi. New-profile real browser
+không sẵn vì enabled surfaces rỗng; test server đã dừng, không ghi new web PASS.
+[Receipt, giới hạn và next gate](../operations/t109-source-review-20261011.md).
+
+## 11/10/2026 — T109C3-A stage-confirmed, selection/verifier còn mở
+
+Opt-in server-owned document coverage theo ADR-0065 đã triển khai/test; strict
+status/citation linkage, parser và public API giữ. Default web/comparison vẫn
+legacy; chưa promote. Root1548PASS/1warning,RuffPASS/mypy185PASS, mutation10FAIL
+rồi restored25PASS. EmpirioLabs fixed-input2calls/63429tokens, không correction;
+schema accepted nhưng draft còn sai nên chưa readinessPASS. Offline selection
+replay đúng IDs/thứ tự/text cho cả2ca:81→9 và88→11units, budget36000bytes; căn cứ
+đã retrieve bị rơi ở selector, kể cả Điều21/2022 rank3. T109C3-B/C là việc tiếp,
+không judge/Modal/gold/scorer change/T116/T117 hoặc superiority claim.
+[Receipt và ranh giới](../operations/t109c3-coverage-and-selection-20261011.md).
+
+## 11/10/2026 — T109C live tái hiện defects, đã sửa contract chung
+
+EmpirioLabs v1:37calls/451996tokens, bảy ca development; fixed-stage diagnostic
+5calls/108436tokens. JSON coverage sai liên kết, grounded clarification flags sai,
+verifier falsePASS dù gọi audit. Giữ failures; không gọi judge/Modal/fallback.
+Sửa schema diagnostic/correction, bounded clarification và citation coverage
+binding chung mọi methods. Workflow437PASS/root1523PASS/1warning, RuffPASS,
+mypy185PASS; mutation binding2FAIL/restored. V2 đo45calls/616828tokens: còn
+coverage output error, false-abstention và falsePASS về học cải thiện2022;
+source-only support diagnostic1call vẫn falsePASS. Tổng88calls/1179752tokens.
+T109C3 là lát tiếp xử lý blockers, chưa readinessPASS,
+không kết luận accuracy/superiority hoặc đóng human/protocol gates.
+[Receipt và giới hạn](../operations/workflow-live-confirmation-20261011.md).
+
+## 11/10/2026 — T109C đã sửa/kiểm offline, live confirmation còn mở
+
+Diagnostics tách JSON/schema/section alignment và correction ordered IDs;
+private full-workflow clarification review không còn mất pending/resolved.
+Prompt pre/post thống nhất: liệt kê các khả năng không tự thay kết luận cá nhân
+thiếu dữ kiện quyết định. Verifier không bỏ coverage audit chỉ vì một claim/một
+document khi còn selected evidence chưa dẫn; dùng repair/gates chung cả baseline.
+Giữ empty-draft answerability boundary và limits. Không rule theo benchmark.
+Root1515PASS/1warning, RuffPASS/mypy185PASS, mutationA9FAIL/B1 9FAIL/C13FAIL,
+restore hash; bundle verifyPASS, dataset/T109B summarySHA không đổi.
+Không đọc/sửa `.env`, không inference/judge/Modal hay sửa corpus/index/scorer.
+Đây chưa chứng minh Qwen hết lỗi hoặc superiority; audit có thể tăng calls/time.
+T109/C1/T109C live confirmation vẫn mở; chưa chạy T116/T117.
+[Receipt và next gate](../operations/workflow-defect-fixes-20261011.md).
+
+## 11/10/2026 — T109B đã đo, có defects; readiness chưa PASS
+
+36/40 inference EmpirioLabs,488260tokens; đủ hai retrieval branches và web
+Next→API→SSE/source panel thật. Không judge/Modal/fallback hoặc sửa benchmark.
+pilot-008 generation structured output bị từ chối; pilot-017 bỏ ngoại lệ dù
+context có Điều47(7), verifierfalsePASS; pilot-019 abstain thay hỏi làm rõ.
+Giữ toàn bộ lỗi, không gọi lại cùng case để thay kết quả. Web harness lỗi được
+kiểm/fix offline; bổ sung câu web khác trong cùng cap, có raw SSE/screenshot.
+Root1473PASS/1warning, thêm launcher tests focused9PASS,Ruff/mypy185PASS.
+T109/C1 vẫn mở; T109C offline diagnosis/shared fixes trước live/comparison mới.
+Server kiểm thử đã dừng. Không suy ra legal accuracy/Adaptive superiority.
+[Receipt](../operations/provider-workflow-web-smoke-20261011.md).
+
+## 11/10/2026 — T109A role-schema smoke hoàn tất, T109/C1 còn mở
+
+Runner/CLI riêng gọi public agents/prompt/schema hiện có, cap10 inference kể cả
+correction, fail-fast và sanitized immutable receipt. Không sửa query-time
+policy/retrieval/source/scorer hoặc bật Modal/DeepSeek judge. User đã duyệt một
+lượt tối đa10calls; thực tế6roles/6callsPASS,10,440s/9644tokens/reasoning0;
+costUNKNOWN. Đây không là end-to-end latency, legal accuracy hoặc retrieval score.
+Root1467PASS/1warning,focused168PASS,RuffPASS,mypy183PASS,mutation9FAIL/restored.
+T109B dev workflows/web-SSE cần live opt-in riêng; C1/T110/T115/T116/T117 chưa
+đóng/mở tự động. Dataset/source/frozen protocol không sửa trong lượt này.
+[Receipt và giới hạn](../operations/provider-role-smoke-20261011.md).
+
+## 11/10/2026 — T110D common heading / snapshot v3 hoàn tất offline
+
+User duyệt header treatment cho cả4methods; policy canonical heading-only chạy
+sau selection, trước grounded clarification/generator/verifier, count36000bytes.
+Giữ scorer/native ranks/parts/raw text/vector/cases; callback chỉ bật trong common
+comparison, web default không đổi. Raw/final metric context tách riêng.
+Root1447PASS/1warning, focused51PASS,RuffPASS,mypy182PASS; mutation4FAIL/restored.
+Audit toàn kho native/article/family không còn thiếu support vì header trên
+268grounded hiện tại; **không là điểm retrieval/answer hoặc legal accuracy**.
+Snapshotv3 giữ50IDs/50families/45grounded; source mới sau pilot-005, v1/v2 giữ byte.
+16protected files và57native files không drift. Header policy ACCEPTED; T110/
+T115 full review,T109 readiness,T116 calibration và live opt-in vẫn còn.
+[Receipt](../operations/common-heading-presentation-20261011.md),
+[protocolv3](../evaluation/empiriolabs-development-protocol-v3.md).
+
+## 11/10/2026 — Sửa development candidate pilot-005 theo PDF gốc
+
+Theo yêu cầu người dùng, đã xem scan canonical page21 và sửa đáp án/rubric/
+evidence của riêng pilot-005 theo khoản1–2 Điều22/2022. Giữ câu hỏi/family và
+CANDIDATE_UNREVIEWED; 299record khác giữ nguyên, không thay corpus/scorer/runtime.
+Dataset SHA mới `ada60627dedd467ab8efb8dba9acfb85a9e6ffda02c3f4a47299427e3efd8f7c`.
+Schema300/300, focused17PASS, root1435PASS/1warning, Ruff/mypy181PASS;
+PDF/Tree/Graph/Mapping và snapshotv1/v2 giữ hash.
+**Hai snapshot cũ không khớp nguồn mới; loader chặn source drift đúng contract.**
+Cần audit/freeze mới trước evaluation; không tự mở live/human-gold gate.
+[Đối chiếu và thay đổi](../operations/pilot-005-source-correction-20261011.md).
+
+## 11/10/2026 — T110C technical audit / snapshot v2, review còn mở
+
+Audit native512/article164/family726 units và full-store source availability đã
+phát hiện/sửa ancestor-visible bridge bỏ sót paragraph đã nằm trong chunk con.
+Không đổi native text/index/scorer/gold hoặc production web. RED2FAIL→28focusedPASS;
+mutation3FAIL rồi restore; root1432PASS/1warning,RuffPASS,mypy181sourcePASS.
+
+Freeze `tmp/t110/protocol-v2` PASS,50câu/45grounded đúng samplev1; bốn filev1 và
+57native files giữ hash. Status PENDING_REVIEW, không approved/human gold/live.
+Body quy định đủ nhưng header/full-node bookkeeping còn làm1/45frozen
+(3/268development) thiếu credit; giữ nguyên cases, không nới scorer/credit metadata.
+Chưa thể mở quality comparison chính trước source/annotation alignment review;
+granularity/search depth khác cũng được khai báo. [Audit/gate](../operations/development-unit-audit-20261011.md),
+[protocolv2](../evaluation/empiriolabs-development-protocol-v2.md).
+T110/T115/T109/T116 gate còn mở; không gọi EmpirioLabs/judge, deploy Modal,
+fine-tune/ACD, đọc credential hoặc sửa checkout ngoài workspace.
+
+## 11/10/2026 — T115B/C hoàn tất implementation offline
+
+Bridge đã nối 512/512 native chunks của B1 Dense/B2 Hybrid/B3 Graph sang canonical
+nodes; 500 có đủ text/fragments node đích, 12 part không được credit toàn node
+khi đứng riêng. 100 whole-chunk mismatch ở T115A thuộc shared baseline store,
+không phải lỗi của riêng Adaptive; mapping/coverage không là legal approval.
+Native text/rank/hash giữ nguyên. [Contract/receipt](../operations/baseline-common-workflow-20261011.md).
+
+Runner `baseline-comparison` dùng retriever gốc và shared clarification/generator/
+verifier/repair; B3 không fallback BookRAG. Cố định cùng DEEP non-thinking role
+max16384/context36000 trong comparison, khai báo top_k100/candidate-breadth
+adaptation; production web/defaults không đổi. Provider roles/encoder được mượn
+chung, không nạp model thứ hai. RAW retrieval/PRE draft/POST response tách riêng;
+blinded judge inputs đã có, judge vẫn NOT_SCORED.
+
+Root1429PASS (1 warning), V-E/V-A289PASS, RuffPASS/mypy181sourcePASS; mutation2FAIL
+rồi restore đúng hash; native/synthetic smoke và fake4method parity PASS. Không
+đọc credential, gọi API hoặc ghi checkout bên ngoài; Tree/Graph/Mapping không đổi.
+T115 tổng thể/T110C còn unit/corpus/budget review và freeze snapshot mới trước
+live; chưa có quality score mới hoặc bằng chứng Adaptive vượt baseline. T116
+judge calibration/saved-judgment orchestration chưa chạy; không dùng runner Modal
+lịch sử để relabel bốn method mới.
+
+## 11/10/2026 — T115A native-baseline boundary hoàn tất offline
+
+Đã audit checkout thật B1 Dense/B2 Dense+BM25+RRF/B3 KG traversal và viết
+read-only interface gọi public native retrievers. B1/B2 cùng pinned AITeamVN,
+native512 chunk store; Graph không dùng dense query encoder, không đổi thành
+BookRAG. Inject encoder, không gọi generator/logger cũ hoặc tải model; không ghi
+checkout bên ngoài. [Receipt](../operations/baseline-interface-audit-20261011.md).
+
+29 focusedPASS; native runtime smoke bằng synthetic vector PASS, không là
+quality measurement; root1403PASS (1 warning), RuffPASS, mypy177sourcePASS,
+mutation6FAIL rồi restore đúng hash. T115 vẫn mở: T115B canonical/visible-fragment bridge và
+T115C common-workflow/fake-provider parity. 100/512 chunks chưa whole-text match
+Tree không mặc định là lỗi pháp lý; 412 match cũng chưa chứng minh citation/page.
+Chưa có comparison mới hoặc bằng chứng Adaptive vượt baseline; T110C vẫn cần
+audit/review unit/corpus. Không đổi web, prompts, retrieval/gates hay provider.
+
+## 10/10/2026 — T114 clarification guards hoàn tất offline
+
+Clarification không còn bỏ qua các cách hỏi cá nhân đã tái hiện chỉ vì có từ
+khóa học vụ; hint đưa qua LLM phân tích, không tự bắt buộc hỏi. Hai prompt phân
+biệt tra cứu/xét riêng điều kiện/kết luận cá nhân; grounded review giữ requested
+scope độc lập với cohort. PROGRAM/SUBJECT/PERIOD tự điền không xuất hiện trong
+câu hỏi không được đưa vào context; context user vẫn thắng.
+[Receipt, contract và ranh giới](../operations/clarification-guards-20261010.md).
+
+33 cases mới; workflow371PASS, root1374PASS (1warning Starlette/httpx), RuffPASS,
+mypy175sourcePASS. Mutation31FAIL/9FAIL, restore đúng hash và regression PASS.
+Giữ hai nhánh Hybrid/Hierarchy, corpus/index/encoder, schema sáu slot, model/
+temperature/budget/scorer; không đọc `.env`/gọi live API/Modal. Chưa đo accuracy/
+latency/cost mới. Hint/literal match/provenance không bảo đảm quyết định ngữ
+nghĩa của model; typed GPA/tín chỉ còn cần duyệt contract riêng, không gán slot
+sai. Tiếp theo T115; T109/T110C/C2 và các thử nghiệm/đánh giá cuối vẫn mở.
+
+## 10/10/2026 — T113 calculation guards hoàn tất offline
+
+Guard không còn bắt phép tính chỉ vì GPA/từ “tính” và hai số. Phân biệt tra cứu/
+đối chiếu ngưỡng với yêu cầu tính số mới; GPA/số tín chỉ còn thiếu mới trong đáp
+án vẫn cần bước tính. Giữ kiểm exact arithmetic, nguồn số có citation, làm tròn,
+kết luận và semantic verifier cho loại tín chỉ/đơn vị/áp dụng nguồn. Sửa parser
+tử số thập phân của phân số, không thành ValueError.
+[Receipt và ranh giới](../operations/calculation-guards-20261010.md).
+
+38test cases mới; focused89PASS, root1341PASS (1warning Starlette/httpx), RuffPASS,
+strict mypy Python3.12 PASS (175sourcefiles). Mutation11FAIL rồi restore nguyên
+hash/focusedPASS. Replay9draft T104 gỡ arithmetic block giả, không chấm lại hoặc
+đánh dấu đúng pháp lý. Không đọc `.env`/gọi live API/Modal; không đổi model,
+retrieval/index/corpus/prompt/scorer. Chưa có accuracy/latency/cost mới hay bằng
+chứng vượt baseline. Tiếp theo T114; T109/T110C/T115 còn mở.
+
+## 10/10/2026 — T112 failure diagnostics hoàn tất offline
+
+Đã giữ private context snapshots trước generation/verification/repair, kể cả
+failure trước verifier audit; giữ đủ hai repair attempts và đặt repairAttempted
+trước call. Public HTTP/SSE trace thêm stage/code/status, schema/input/response
+hashes, sanitized field paths và EmpirioLabs finish reason, không lộ draft/raw
+error. Evaluation JSONL lưu snapshot và selected context thật khi ERROR; không
+loại lỗi khỏi mẫu số hay sửa score lịch sử. [Contract/receipt](../operations/workflow-failure-diagnostics-20261010.md).
+
+19test mới; focused20PASS, full root1303PASS (1warning Starlette/httpx), RuffPASS,
+strict mypy Python3.12 PASS (175sourcefiles). Mutation repairAttempted bị test bắt.
+Không đọc/sửa `.env`, gọi API trả phí, deploy Modal, đổi corpus/index, prompt
+trả lời hoặc gate. Chưa có metric accuracy/latency/cost mới. T109/T110C/T115 vẫn
+mở; việc kế tiếp là T113 calculation guards rồi T114 clarification.
+
+## 10/10/2026 — User API OK, T110A/B development protocol freeze
+
+Người dùng xác nhận đã setup EmpirioLabs và chạy bình thường. Đây là
+USER_REPORTED_OK; chưa có đủ role-schema/dev/SSE/latency/cost receipt để đóng
+T109/C1. `.env` trước đó đã dọn theo yêu cầu riêng, backup ignored local; không
+đọc/sửa `.env` hoặc gọi API trong lượt T110.
+
+Đã thêm freezer/CLI offline vào eval_harness và
+[protocol đề xuất](../evaluation/empiriolabs-development-protocol-v1.md).
+Snapshot `tmp/t110/protocol-v1`:50câu,45grounded,5non-grounded, seed20261008,
+unique families, hashes source/sample/protocol/scorer/judge prompt. Đây là
+development exposed, không human gold/held-out; profile common-workflow dự kiến,
+không tự chứng minh runner/env thực tế trùng. T110C unit audit B1/B3/user review
+còn mở. Cặp method/case bị thiếu/trùng/ngoài manifest phải lỗi, không bỏ câu lỗi.
+
+12test mới PASS, full regression1199PASS (1warning Starlette/httpx), Ruff PASS,
+mypy173sourcefiles PASS; chi tiết theo
+[receipt](../operations/development-protocol-freeze-20261010.md). Chưa metric mới,
+không đổi runtime retrieval/generator/verifier hoặc scorer; Modal vẫn disabled,
+không fine-tune/ACD. Task tiếp theo T112, T109/T110C/T115 hoàn thiện riêng.
+
+<!-- PLAN-20261010-START -->
+## 10/10/2026 — EmpirioLabs query-time adapter/factory đã kiểm offline (T106–T108)
+
+Người dùng xác nhận Qwen3.5-4B qua EmpirioLabs cho query-time, giữ DeepSeek API
+chính thức làm judge (temperature 0), không fine-tune và không ACD trong đợt này.
+[ADR-0063](../decisions/0063-empiriolabs-small-model-evaluation-scope.md),
+[plan](../../tasks/plan.md#ke-hoach-40-ngay),
+[todo T106–T126](../../tasks/todo.md#dot-40-ngay).
+
+Adapter `providers/empiriolabs.py` riêng, factory chọn EMPIRIOLABS cho toàn bộ
+query-time roles. `.env.example` chọn `qwen3-5-4b`, temperature0/thinkingfalse,
+web search false; DeepSeek judge/data-building giữ nguyên. HTTP/JSON/schema wire,
+usage, key/role isolation và fail-before-network được kiểm mock. Giữ nguyên hai
+retriever, encoder/index và gates; không fine-tune/ACD. [Cấu hình/demo](../operations/empiriolabs-query-time.md).
+
+Không đọc/sửa `.env`, chưa gọi API trả phí, chưa smoke EmpirioLabs live, chưa có
+metric chất lượng mới. T109/C1 còn mở; catalog/basic JSON smoke không thay
+role-schema/workflow/web acceptance. Modal tiếp tục giữ pause/default-off theo T105;
+không coi receipt 08/10 là một lần kiểm tra tài khoản live mới vào 10/10.
+T39–T43 và T53 hoãn theo user; các gate adapter/Base–SFT cũ không là yêu cầu
+bàn giao đợt này. T106–T108 hoàn tất ở phạm vi implementation/offline acceptance;
+T109 chờ key/live, T110 protocol tiếp theo. Runner baseline/comparison lịch sử
+còn QWEN_REMOTE; T115 sẽ chuyển cấu hình/manifest trước chạy so sánh mới. Kết quả T104
+vẫn chỉ là development và chưa chứng minh Adaptive vượt baseline.
+
+Verification: provider tests (126) PASS; regression rag_engine/eval_harness/query_api
+1187 PASS, Ruff PASS, mypy 172 source files PASS. Mutation finish guard bị 9test
+bắt, đã restore và 53test focused PASS lại. Chi tiết kiểm tra và giới hạn live
+trong runbook. Khởi động test ban đầu lỗi vì parent basetemp chưa có; tạo thư mục
+test trong tmp rồi chạy lại, không thay assertion/gate hoặc skip test để che lỗi.
+UV cache tạm đặt trong workspace vì sandbox từ chối cache toàn hệ thống. Không
+commit artifact/cache. T104 và dữ liệu canonical không thay đổi.
+<!-- PLAN-20261010-END -->
+
+## 08/10/2026 — Modal tạm dừng theo yêu cầu người dùng (T105)
+
+Dừng vì chi phí; Qwen và reranker đều stopped/tasks0, container inventory[].
+Giữ source/Secrets/Volumes, không tự chọn provider thay thế. Query-time Qwen
+remote hiện không khả dụng. Deploy và billable launchers mặc định bị khóa;
+chỉ bật lại có chủ ý bằng EDU_LAW_MODAL_ENABLED=1 sau yêu cầu mới của user.
+[Receipt / cách dùng lại](../operations/modal-pause-20261008.md).
+
+
+## 08/10/2026 — T104 MEASUREMENT_COMPLETE_WITH_WORKFLOW_ERRORS
+
+50random đủtypes từgold300, seed20261008, quotas13/10/22/2/3,50unique families.
+150raw/150scored,97judgeinputs/73calls/0judgefails,15workflowERROR giữ nguyên.
+Strict cả ba30/45(66,67%); behaviorBook/Adaptive40/50,Hybrid38/50;
+Adaptive20HYBRID/30HIERARCHICAL,0escalation. Agentreview70records/25cases,
+judge false positive068: không human accuracy hoặc proof vượtbaseline.
+1134tests/Ruff/mypy171/PSparse/mutation/195+25hash/ZIP/summary auditPASS.
+Qwen+reranker0/0 cleanup18:45 và final18:55VN08/10; no runtime/gold/index/default
+changes. Sửa arithmetic/clarification/telemetry/judge calibration mới là đề xuất.
+[Plan](../../tasks/full-answer-stratified50-plan.md),
+[Report](../operations/full-answer-stratified50-20261008.md).
+
+## 08/10/2026 — T103 COMPLETE / NEGATIVE_VERIFIER_CALIBRATION
+
+Independent verifier+source-bound controlled eval đã implement; chưa nối online.
+48calls/48READY/0provider-schemaerrors; falseSUPPORTED6/24 (25%), truecomplete
+supported22/24 (91,67%).GateFAIL; selector/gap/answer/fresh100x3
+SKIPPED_BY_VERIFIER_GATE, không tune hoặc hạ threshold.1129tests/Ruff/mypy170/
+PSparse/mutation/184hash-audit PASS.40.674tokens; hai GPU inventories0 lúc13:08
+VN08/10. Source-checked bởi agent, không human gold/held-out/legal accuracy.
+Defaults/corpus/index/scorer/router/QLoRA/ACD giữ, không có Recall@5 mới.
+[Report](../operations/verified-coverage-20261008.md).
+[Plan](../../tasks/verified-coverage-plan.md).
+
+## 08/10/2026 — T102 COMPLETE / POSITIVE_POINT_ESTIMATE_NOT_PROMOTED
+
+Span-reference contract và ADR-0061 compact structured decoder đã implement/deploy,
+exact live format regression PASS. Saved522/fresh300/audits/1105tests/Ruff/mypy167
+PASS; fresh87grounded mỗi method/13N/A/no runtime errors. Recall@5 Book90,80%,
+Adaptive91,19%,Hybrid95,40%; same-trace support gain+1,53pp cảBook/Adaptive,
+CI[-0,963;+4,789]pp.14/60applied unions thiếu gold,22invalidsupport contexts
+giữFUSED. Không promote; defaultSPAN_SUPPORT/REQUIREMENT_SUPPORT DISABLED.
+Serving fix giữ; không đổi Adaptive/corpus/scorer/units/ACD/QLoRA. Fresh Windows
+checkpoint resume giữ33completed rows/allattempt1.550freshcalls/174savedcalls;
+hai GPU inventories0 lúc01:53VN08/10. Không held-out hoặc answer evaluation.
+[Report](../operations/span-support-20261007.md).
+[Plan](../../tasks/span-support-plan.md).
+
+## 07/10/2026 — T101 COMPLETE / NEGATIVE_FRESH_OPERATIONAL
+
+[Plan](../../tasks/requirement-support-plan.md),
+[report](../operations/requirement-support-20261007.md). Requirements planner/
+supportAND groups đã có API/runtime opt-in với role riêng; router/Hybrid/FUSED
+default giữ nguyên.1.074tests/Ruff/mypy166 PASS, mutationguard caught. Saved-v1
+abort wire duplication trướcqualityscores, giữ receipts và cleanupGPU=0.
+Saved-v2 complete:Adaptive+0,38pp/Book+0,96pp@5, CI chạm0;522canonical records/
+261intact sets PASS,6/19APPLIED proof unions incompletegold. Saved GPU cleanup=0.
+Fresh100×3 actualrouter/newplanner complete:32grounded runtime errors (Book17/
+Adaptive15), conditional@5 90,71%(n70)/90,97%(n72), Hybrid95,40%(n87).
+Không so subset scores như gain đủ87câu; gateFAIL, defaultDISABLED.
+300canonical/intact sets,190manifest+3sidecar hashes PASS. Qwen+reranker GPU0
+verified17:42VN07/10. Gap retrieval/answerSKIPPED_BY_GATE; contract fix tiếp theo
+chưa thực hiện, không tune prompt sau scores để tìm thắng.
+
+## 07/10/2026 — T100 COMPLETE / NEGATIVE_SAVED
+
+[Plan](../../tasks/facet-evidence-selection-plan.md),
+[report](../operations/facet-evidence-selection-20261007.md). Đã thêm opt-in
+facet-aware atomic family packing, shared production/replay API và runtime
+validation; FUSED vẫn default, T98/T99 disabled. 159 Book-routed baseline
+rebuilds exact;522 paired records trên87 grounded cases201–300, giữ routesT97
+72Book/15Hybrid. @5 Book89,27→86,40%, Adaptive89,85→86,97%; Hybrid95,40% frozen.
+Full100%/100%/98,85% giữ nguyên; tất cả evidence sets/bytes giữ nguyên,66 orders
+đổi. Rank-coverage proxy chưa xác nhận support thật, ba case mỗi Book/Adaptive
+mất @5; không tuning theo gold. GateFAIL, fresh/answer/gap SKIPPED_BY_GATE.
+1.050 tests/Ruff/mypy163/PS parse PASS;187 frozen hashes/522 canonical checks
+PASS. Zero model calls; cả hai GPU apps inventories=[] sau audit. Corpus/gold/
+index/scorer/QLoRA/ACD giữ nguyên; development, chưa held-out/answer accuracy.
+
+## 07/10/2026 — T99 COMPLETE / NEGATIVE_SAVED
+
+[Plan](../../tasks/vietnamese-reranker-improvement-plan.md),
+[report](../operations/vietnamese-reranker-20261007.md). Giữ Adaptive router,
+T98 và classifier DEFAULT DISABLED. Offline diagnostic chứng minh context
+Book/Adaptive của cả 87 grounded cases chứa subset ≤5 units phủ đủ gold.
+Model tiếng Việt đã deploy riêng L4 và synthetic smoke PASS: repeated logits
+diff=0, chấm đầy đủ 15.412 passage tokens/9 windows, peak≈3,21 GiB. Saved A đủ522
+records/174requests/zero failures: Book @5 89,27→72,22%, Adaptive89,85→76,25%,
+Hybrid95,40→94,25%; full giữ100%/100%/98,85%. Model đưa root/heading ngắn lên top5,
+đẩy khoản mang điều kiện xuống; không thay routes/context. Fresh B/answer/budget
+SKIPPED_BY_GATE; chưa cải thiện hoặc promote. 1.036 tests/lint/mypy162/parse PASS,
+164frozen hashes/522canonical+permutation checks PASS. Smoke/A cleanup cả hai
+GPU apps về zero. Corpus/gold/index/scorer giữ nguyên; không thêm regex/case IDs
+hoặc gold answers vào runtime. Gold300 vẫn development, chưa held-out/human accuracy.
+
+## 07/10/2026 — T98 COMPLETE / NEGATIVE_FRESH_CONFIRMATION
+
+Đã thêm BookRAG opt-in RELEVANCE/FACET_COVERAGE, giữ atomic units/text/provenance
+và router; mặc định DISABLED. Saved T97 rerank API/CLI/checkpoint/canonical checks
+và cleanup wrapper đã có. 992 offline tests/lint/mypy PASS. Saved ablation A:
+Book @5 89,27→90,80%, Adaptive 89,85→90,80%, full=100% giữ nguyên; chưa vượt
+Hybrid @5=95,40%. 87 calls, 968.072 tokens; 11 fallback vẫn được chấm. GPU A=0.
+Theo gate trước score, B đã chạy mới 100 câu qua router thật, FACET_COVERAGE:
+300 records/0 ERROR, 87×3 scored + 13×3 N/A. @5 Book 86,21%, Adaptive 87,36%,
+Hybrid 95,40%; full=100%/100%/98,85%. B không tái hiện tăng của A. Khôi phục
+thứ tự trước rerank trên context B xác nhận giảm từ rerank, không từ đổi routes/
+units: grounded routes vẫn 72 Book/15 Hybrid, 159 inputs trùng messages A.
+174 frozen hashes + 24 protected hashes/canonical score/permutation PASS.
+534 calls/2.676.017 tokens; GPU after=[], wrapper exit=0. Runtime tiếp tục
+DEFAULT DISABLED; không promote, không chỉnh policy theo case giảm. Đây là
+development diagnostics, không held-out hoặc answer accuracy. 992 tests PASS.
+[Protocol/report](../operations/evidence-reranking-20261006.md).
+
+## 06/10/2026 — T97 COMPLETE / RETRIEVAL_GOLD300_POSITIONS_201_300
+
+Đo mới đúng 100 câu 201–300 trên Hybrid/Book/Adaptive production router:
+87 grounded × 3 có score và 13 non-grounded × 3 raw states (Recall N/A).
+Full-context recall Book/Adaptive 100%, Hybrid 98,85%; Recall@5 Hybrid
+95,40%, Adaptive 89,85%, Book 89,27%. Adaptive 72 Book/15 Hybrid routes.
+Hybrid thiếu pilot-294 ở selection dù candidate pool có Điều 42/2022.
+
+Một timeout router pilot-300 retry một lần thành công; 301 attempts,
+300 latest records, không lỗi còn lại. 261 canonical context/score rebuilds
+và frozen source/runtime/operational hashes PASS. Modal đã graceful-stop,
+final inventory after=[]; không đổi runtime/model/gold, không full-answer/judge.
+13 non-grounded đều READY ở retrieval boundary, cần full-answer để đánh giá
+clarification/abstention, không suy answer accuracy từ grounded Recall.
+[Report/verification](../operations/gold300-last100-retrieval-20261006.md).
+
+## 06/10/2026 — T96 COMPLETE_WITH_MANUAL_HANDOFF / WORKSPACE_CLEANED
+
+Đã xóa 521 mục cache/test tmp/render/helpers/clone/env thử nghiệm hết dùng,
+khoảng 2,27 GiB logical bytes. Hồ sơ QC/release assets giữ tại archive;
+verifier bộ 300 chuyển về scripts/maintenance. Test fixture lỗi xóa và audit
+tmp mới đã chuyển `_delete-manually-20261006/`; 4 thư mục Access denied cả delete/move
+vẫn ở gốc, có danh sách trong README folder này. Không cưỡng ép đổi ACL.
+
+238 tests offline PASS; bộ300 nguyên hash/schema/source reconstruction,
+43 result hashes lịch sử nguyên vẹn, không xóa tracked file tồn tại hoặc sửa
+runtime/corpus. Không gọi Modal/LLM/network. [Receipt/verification](../operations/workspace-cleanup-20261006.md).
+
+## 06/10/2026 — T95 COMPLETE / MERGED_CANDIDATES_300
+
+File active `gold-300-candidates-v1.json`: pilot v2 1–200, v8 201–250,
+scenario v9 251–300. Đủ ID pilot-001…pilot-300; ID 100 record của v8/v9
+đổi cho khớp vị trí, nội dung ngoài caseId giữ nguyên. Ba file riêng đã xóa
+theo user yêu cầu. Mapping/serialization/source hashes cho phép tái dựng
+đúng byte cả ba nguồn sau xóa; lock v8 lưu nguyên byte trong archive T94.
+
+300 schema/public loader và 3/3 source reconstruction PASS; 268 grounded,
+11 clarification/21 insufficient, 540 evidence entries/536 grounded groups.
+153 tests/lint/PowerShell PASS. CLI đo mới/launcher dùng bộ 300; rescore lịch
+sử giữ nguồn cũ. Không chạy model/Modal/benchmark hoặc mở rộng approval.
+[Dataset/mapping/báo cáo](../operations/gold-300-merge-20261006.md).
+
+## 06/10/2026 — T94 COMPLETE / BENCHMARK_DIRECTORY_CLEANED
+
+`data/benchmarks/` còn 11 file: ba candidate v2/v8/v9, schema/standards,
+framework, lock v8, development data/hai manifests và README. Ba dataset
+giữ hash, schema/loader PASS 300 câu; không tự chuyển human approval.
+24 history files chuyển nguyên byte sang `output/archives/benchmark-history-20261006/`,
+kế hoạch lịch trình về tasks; xóa đúng `benchmark_results_50.json` hết dùng.
+
+CLI đo mới/launcher dùng v2/v9; rescore và fixtures lịch sử đọc pilot gốc
+trong archive. 175 tests, ruff/PowerShell/hash/link checks PASS; không đổi
+retrieval/router/scorer hoặc gọi Modal/model/network. Frozen JSON giữ path
+lịch sử và tra mapping receipt; các script audit trước T94 cần snapshot tương
+ứng để tái lập. [Danh mục](../../data/benchmarks/README.md),
+[báo cáo/receipt](../operations/benchmark-cleanup-20261006.md).
+
+## 06/10/2026 — T93 CORRECTION_COMPLETE / PILOT200_V2_HUMAN_REVIEW_PENDING
+
+Đã tạo pilot200 candidate v2 riêng, sửa đúng 23 ID REPAIR từ T92, 177 record
+còn lại bằng nguyên bản. Giữ 200 ID/thứ tự/familyId/dữ kiện/cohort/caseType,
+181 grounded/19 non-grounded. 200 schema và change reconstruction PASS;
+380/380 evidence khớp node và quote liên tục đúng trang Markdown, 367 nhóm
+grounded claim. Câu 196 hỏi con số % ghi trực tiếp và giữ quyền trả lại học
+phí; bỏ chuẩn cấm tuyệt đối diễn giải 100%. Locator đoạn cuối khoản và quote
+fragment có audit riêng, chỉ thêm parent cần thiết.
+
+432 protected inputs, bản pilot gốc/v8/v9/v6, corpus/index và kết quả cũ giữ
+hash. Không sửa runtime/scorer, gọi Modal/model/judge hoặc có benchmark mới.
+V2 là development/regression; chưa user chốt hoặc human-reviewed gold.
+[Bản sửa, thay đổi 23 ID và verification](../operations/gold-pilot-200-v2-corrections-20261006.md).
+
+## 06/10/2026 — T92 AUDIT_COMPLETE / PILOT200_NOT_READY_FOR_GOLD_AS_IS
+
+Đã đối chiếu đủ 200 pilot candidates với ba Markdown, kiểm trực quan 15
+trang PDF canonical. 177 bản ghi PASS/23 REPAIR theo source audit assistant;
+riêng reference 195 PASS/5 cần làm rõ. 12 support và 9 metadata cần sửa có
+giao nhau; không cộng các chiều như số câu độc lập. Có 23 khuyến nghị riêng.
+200 schema/records/report rows PASS; 364 evidence entries/317 nodes/364
+groups hợp lệ kỹ thuật, sáu quote parent ghép không liên tục cần minh bạch.
+
+Input, ba nguồn và 416 protected runtime/config/v8/v9/results giữ hash.
+Không sửa dataset/runtime/scorer/corpus, chạy benchmark hay gọi Modal.
+Pilot200 đã dùng trong development nên chưa là independent heldout; chưa
+user chốt hoặc human-reviewed gold. [Review, hướng sửa và bảng 200 ID](../operations/gold-pilot-200-source-review-20261006.md).
+
+## 06/10/2026 — T91 CORRECTION_COMPLETE / SCENARIO_V9_HUMAN_REVIEW_PENDING
+
+Đã sửa bộ scenario v6 thành `gold-scenario-50-candidates-v9.json` riêng,
+giữ 50 ID/thứ tự/cohort và 50 SCENARIO_CALCULATION. Cả 50 chỉnh metadata năm
+quy chế/căn cứ theo khóa; 9 question/context, 12 answer, 22 claim/support,
+14 evidence được sửa theo nguồn T90. 75 evidence entries/68 node/118 claim
+groups và 50/50 schema/source/change checks PASS. Không bắt mọi ancestor;
+locator đoạn cuối 36.3 và hai fragment nguyên văn có audit riêng.
+
+V6 và v8 user-approved giữ nguyên; 171 frozen runtime inputs và 43 output
+T85/T86/T87 giữ hash. Không chạy Modal, sửa runtime/scorer/corpus hoặc đo
+benchmark mới. Scenario v9 chưa user chốt; approval v8 không tự chuyển sang.
+Đã gộp các họ gần trùng đã xác nhận, nhưng bộ này vẫn development/regression,
+không phải independent heldout. [Báo cáo và thay đổi 50 ID](../operations/gold-scenario-v9-corrections-20261006.md).
+
+## 06/10/2026 — T90 COMPLETE / V8_APPROVED / V6_NOT_READY_FOR_GOLD_AS_IS
+
+User đã chốt v8: manifest/lock ghi approval thực với SHA-256 nội dung không
+đổi; giữ schema candidate và approval bên ngoài. Đã xóa đúng active
+`data/benchmarks/gold-50-candidates-v7.json`, receipt/changelog và kết quả
+lịch sử giữ nguyên. Không có benchmark v8 mới.
+
+Review đủ 50 scenario v6 bằng 40 trang Markdown và 7 trang PDF xác nhận.
+43 reference answers PASS/7 PARTIAL, C1 kèm claims/căn cứ 29 PASS/21 REPAIR;
+cả 50 cần sửa requestedRegulationYears suy từ cohort. V6 schema 50/50 PASS,
+61 evidence entries/58 node/118 groups hợp lệ kỹ thuật; scope/parent và tiền
+đề vẫn cần sửa theo từng ID. V6 giữ nguyên và chưa user chốt. Có near-paraphrase
+với pilot200/v8; T85/T86 vẫn development, không tự thành holdout độc lập.
+Input/Markdown/PDF hashes không đổi; 171 runtime inputs khớp T87, 43 output
+fingerprints giữ nguyên; không gọi Modal/API hoặc sửa runtime/scorer.
+[Báo cáo, 50 review records và hướng sửa](../operations/gold-v6-source-review-20261006.md).
+
+## 06/10/2026 — T89 CORRECTION_COMPLETE / HUMAN_REVIEW_PENDING
+
+Đã tạo candidate v8 riêng cho 50 câu v7 sau review PDF T88. Sửa answer/claim/
+support/metadata, question và context ở 31 câu; giữ ID/thứ tự/cohort, không đổi
+runtime/scorer/corpus. Phân bố: 17 DIRECT/20 SCENARIO/2 CLARIFICATION/11
+INSUFFICIENT_EVIDENCE. Chỉ 37 câu thuộc nhóm retrieval có căn cứ; 13 câu còn
+lại đo hành vi hỏi thêm/giới hạn bằng chứng riêng.
+50/50 schema và source/claim/change checks PASS, 85 evidence entries/79 node/
+51 claim groups; 171 frozen runtime/config/index inputs vẫn khớp T87.
+V7/PDF/output T87 giữ nguyên; không gọi Modal, chưa có điểm v8.
+Tất cả vẫn CANDIDATE_UNREVIEWED, human review/benchmark lock pending.
+[Bản sửa, manifest và thay đổi 50 câu](../operations/gold-v8-corrections-20261006.md).
+
+## 06/10/2026 — T88 AUDIT_COMPLETE / NOT_READY_FOR_GOLD
+
+Đối chiếu đủ 50 candidate v7 với ba PDF canonical, đọc ảnh trang scan liên
+quan; không gọi Modal và không sửa runtime/candidate/corpus/scorer. Review
+assistant riêng referenceAnswer: 9 PASS, 18 WRONG, 14 PARTIAL, 9 UNSUPPORTED;
+C1 gồm requiredClaims/support: 4 PASS/46 cần sửa; cả 50 cần sửa metadata.
+67 legalLocation sai schema, 67 canonicalPdfPage=1 sai vị trí, cohort khác
+requestedRegulationYears. Input/source hashes sau review giữ nguyên.
+T87 giữ nguyên số theo nhãn cũ, không coi chúng chứng minh chất lượng căn cứ
+pháp lý; cần version sửa và chấm lại đồng đều ba RAG. **Human review pending**,
+chưa tạo gold đã duyệt hoặc bản v8.
+[Báo cáo từng ID và trang nguồn](../operations/gold-v7-source-review-20261006.md),
+[plan/verification](../../tasks/gold-v7-source-review-plan.md).
+
+## 05/10/2026 — T87 COMPLETE_WITH_DATASET_LIMITATIONS
+
+Theo yêu cầu mới, chỉ chạy 50 × BookRAG/Adaptive qua router thật/Hybrid trên
+`D:\KLTN\gen_question\data\gold-50-candidates-v7.json`, copy byte-identical
+dưới `tmp/t87/input/`. Runtime sau T86 giữ nguyên, scorer 2.2/budget 36.000 bytes.
+Input 20 DIRECT/30 SCENARIO, CANDIDATE_UNREVIEWED; nodes resolve được nhưng
+67 legalLocation schema errors/67 page mismatches/một quote mismatch được lưu
+riêng, không sửa gold. Đủ 150/150 READY, 0 errors/retries; final recall
+Book/Adaptive/Hybrid **84%/82%/74%**, R@5 **54%/58%/69%**, đủ nhóm căn cứ
+40/39/35 câu trong 50. Adaptive 42 Book/8 Hybrid, 0 fallback/escalation;
+khác Book final recall chỉ pilot-278 (Hybrid route miss). 17 grounding calls
+không chặn cuối; tổng Qwen tokens Adaptive 336.367, Book 21.685, Hybrid 0.
+Audit 150 scores/context + 172 hashes/snapshots PASS; full candidate schema
+vẫn FAIL, chưa semantic/human review. Không generation/judge hoặc tuning v7;
+144 runtime/config/index hashes so T86 giữ nguyên. Modal đã dừng/list `[]`.
+[Protocol T87](../../tasks/scenario50-v7-retrieval-plan.md),
+[báo cáo](../operations/scenario50-v7-retrieval-20261005.md).
+
+## 05/10/2026 — T86 COMPLETE_WITH_LIMITATIONS
+
+ADR-0054: pending clarification được xác nhận trên selected evidence sau retrieval;
+slot/quote/schema fail closed, không evidence thì abstain. BookRAG selector xét
+toàn merged bounded union; loại bypass limited-condition tuyệt đối khi câu có
+personal eligibility. Router-only diagnostic và full-answer forced grounded
+branches giữ domain/clarification/verifier. 14 RED→GREEN reproductions, 920 frozen-suite
+tests PASS; Ruff PASS, mypy 147 source files PASS. Preflight
+đúng pilot181/scenario50, source snapshots/hash và judge config hợp lệ. Hoàn tất
+924 retrieval + 150 answers; candidate development, không claim legal accuracy.
+[Plan T86](../../tasks/evidence-grounded-clarification-evaluation-plan.md).
+
+Retrieval đã đủ 924 unique records, 925 attempts; Book HTTP429 retry thành công.
+Audit 924 contexts/scores và 171 hashes mỗi manifest PASS. Pilot Book/Adaptive/
+Hybrid final recall 98,68785%/97,72099%/94,77440%; scenario 100%/100%/98%.
+Router-only bằng Adaptive từng câu; union vẫn có regression pilot-150 do thiếu
+điều cha trong budget. Full-answer 116 ANSWER/34 ABSTENTION, không workflow/
+service/judge errors. Cả 34 abstain có full retrieval coverage nhưng fail sau
+repair; 21 CALCULATION_MISSING, 13 UNSUPPORTED_CLAIM. Heuristic arithmetic cũ
+đánh đồng GPA/nhiều số với nhu cầu tính; chưa sửa trong frozen run.
+
+ADR-0055/T86E: raw judge có 5 duplicate-input groups bất nhất. Sau audit frozen
+source/context/citations và tắt GPU mới promote bốn evaluator modules, chấm
+100 unique saved inputs/150 records bằng cùng rubric/model/context policy.
+78 judge API attempts, không workflow/Qwen calls; audit same-input scores,
+lineage và unchanged original fields PASS. Strict-v3 Book/Adaptive/Hybrid
+**66%/66%/64%**; Adaptive hòa Book, chỉ hơn Hybrid một câu ròng. Raw-v2 giữ riêng;
+không kết luận thắng có ý nghĩa thống kê/held-out hoặc thắng Graph baseline.
+Root **968 tests PASS**, Ruff PASS, mypy 148 files PASS; cleanup Modal xác nhận
+inventory `[]`. Tiếp theo ưu tiên arithmetic/repair, bảo vệ parent evidence và
+giảm chi phí grounding, đo trên artifact mới; ACD/QLoRA không đổi.
+[Kết quả và artifacts T86](../operations/evidence-grounded-evaluation-20261005.md).
+
+## 05/10/2026 — T85 scenario-50 v6 COMPLETE_WITH_LIMITATIONS
+
+Giữ runtime T84, không tuning theo dataset mới. Đủ 50 câu/variant, 150 records,
+0 errors/retries; scorer 2.2, budget 36.000 text bytes. Final recall:
+BookRAG-only 98,67% (49/50 đủ), Hybrid-only 98,00% (49/50), Adaptive router thật
+**64,67% (32/50)**. Adaptive có 17 CLARIFICATION đều hỏi PROGRAM, 26 Book routes
+và 7 Hybrid; 0 fallback/escalation. pilot-244 thiếu khoản 3 Điều 42/2022 do
+family rank 37 ngoài cutoff 24 dù còn budget; Hybrid không chọn ARTICLE 42.
+39 focused tests PASS; audit 150 scores/context và 169 hashes/164 snapshot files
+khớp. 131 LLM calls/90.220 tokens, max prompt 1.140; không generation/verifier.
+Đã dừng container đúng app, CLI list `[]`. Candidate chưa reviewed, không claim
+answer/legal accuracy hoặc Adaptive thắng baseline. Chưa sửa intent gate trong
+run này. [Kết quả và findings](../operations/scenario-50-retrieval-20261005.md),
+[protocol T85](../../tasks/scenario-50-retrieval-evaluation-plan.md).
+
+## 04/10/2026 — T84 COMPLETE_WITH_LIMITATIONS; retrieval và answer smoke đã kiểm
+
+Theo ADR-0053, đã sửa clarification theo intent, role schema/fallback trace,
+BookRAG lexical candidates + atomic full family + canonical grouped evidence,
+budget text chung 36.000 bytes. Giữ router Hybrid/BookRAG, corpus/index/Qwen và
+verifier; không động ACD/QLoRA. Internal generation document coverage vừa áp
+dụng sau benchmark; **884 tests PASS**, Ruff PASS/mypy 145 files PASS.
+4/4 answer smoke cuối ANSWER/verifier PASS, một generation call mỗi câu.
+Scorer 2.2 kiểm visible fragments, không credit ARTICLE chỉ có tiêu đề; chấm
+lại artifact trước (bỏ empty source lines): BookRAG 0,936234; Adaptive 0,927486; Hybrid 0,947744
+finalContextRecall. Bảng 2.1 bên dưới là lịch sử, không so trực tiếp với 2.2.
+Ba variant đủ 181 câu: Book 98,73%, Adaptive qua router 97,91%, Hybrid 94,77%.
+Adaptive Recall@5/MRR@5 0,912063/0,857182; 175/181 câu đủ nhóm, 12 thắng/0 thua
+Hybrid về final coverage; 114 Hybrid/67 Book routes, 0 clarification cuối,
+0 errors/retries/fallback. Audit 543 scores/context/stages + 168 hashes khớp,
+181 Hybrid contexts khớp baseline. Chưa kết luận legal accuracy/held-out hoặc
+thắng Graph baseline. Đã dừng graceful GPU và kiểm container list `[]`.
+So sánh cảnh báo 2014/2022 trước thiếu citation đã ANSWER/PASS đủ hai nguồn;
+giữ artifact failed wire/diagnostic, sửa order/bounds/feedback, strict uniqueness
+local. B+ 30.879 total/max prompt 17.041; prompt lớn nhất bốn câu 22.526 tokens.
+Adaptive còn 6 retrieval misses, 4 trong đó router chọn Hybrid khi Book đủ hơn.
+Facet sufficiency gate/held-out/full answer và Graph matched evaluation còn mở.
+[Báo cáo](../operations/evidence-first-adaptive-improvement-20261004.md),
+[Plan/verification](../../tasks/evidence-first-adaptive-improvement-plan.md).
+
+## 04/10/2026 — Audit chênh lệch Hybrid/BookRAG/Adaptive
+
+Đã chẩn đoán offline trên artifact T82/T83, không gọi model hoặc khởi động GPU.
+Phát hiện wrapper coverage T83 khác T82 và có substring false negatives với
+source fragments. Đối chiếu cùng coverage T82: Hybrid-only 0,947744;
+BookRAG-only 0,950967; Adaptive **0,936694**. Snapshot Adaptive 0,928407 phía
+dưới giữ để tái lập; không dùng so trực tiếp T82. Recall@5/MRR@5 không đổi.
+112 Hybrid contexts khớp cả ordered IDs/text. 64 lựa chọn BookRAG có lợi ròng
+coverage +1,6575 điểm phần trăm; 5 clarification mất 2,7624 điểm. BookRAG top-5
+có độ hạt/thứ tự khác Hybrid; 25/28 unmet groups có trong candidate union.
+Budget Hybrid tính text, BookRAG tính cả JSON/metadata. Runtime/scorer chưa sửa;
+các hướng khắc phục là đề xuất. [Bằng chứng và verification](../operations/retrieval-hybrid-gap-diagnosis-20261004.md).
+
+## 04/10/2026 — T83 paired retrieval COMPLETE
+
+Đã thêm `AdaptiveWorkflow.retrieve` dùng chung đường production, dừng trước
+generation/verifier. Runner public `edu-law-eval retrieval-comparison` đo hai
+biến thể trên đúng 181 grounded candidate cases: BookRAG-only với planner Qwen,
+và Adaptive qua clarification/router thật. 19 behavior cases không chạy theo
+yêu cầu mới. 181/181 mỗi biến thể, 0 service errors/0 retries.
+BookRAG Recall@5/MRR@5/finalContextRecall 0,585313/0,307274/0,950967;
+Adaptive 0,749908/0,659392/0,928407 theo wrapper substring snapshot T83 (xem
+đính chính coverage phía trên). Adaptive có 112 Hybrid, 64 BookRAG,
+5 clarification vẫn tính 0, 0 escalation. Macro trên đủ 181, không trung bình
+đều hai nhánh. Precision INCOMPLETE, candidates chưa human-reviewed.
+19 focused + 800 broader tests PASS, Ruff PASS, mypy 141 files PASS.
+Offline audit 362 scores và hashes khớp, context ≤36.000 bytes, không generation
+calls. Đã dừng GPU container graceful và kiểm Modal container list `[]`.
+Không sửa ranking/policy/index/model/corpus/QLoRA để tăng điểm trong run.
+[Báo cáo và artifacts](../operations/retrieval-comparison-20261004.md),
+[protocol/lệnh](../../tasks/router-aware-retrieval-evaluation-plan.md).
+
+## 04/10/2026 — Làm rõ đánh giá retrieval: phải qua router
+
+Người dùng xác nhận điểm retrieval chính phải thuộc Adaptive: từng câu đi qua
+clarification/router rồi chấm selected context của Hybrid hoặc BookRAG thực sự
+chạy, kể cả escalation theo runtime. Bảng paired T82 chỉ ép Hybrid; không phải
+BookRAG-only hoặc điểm toàn hệ thống. Đã đổi heading/nhãn bảng và khóa
+[protocol T83](../../tasks/router-aware-retrieval-evaluation-plan.md).
+Chưa có run Adaptive/router 200 câu mới. Harness development hiện gọi
+`workflow.run` có router, nhưng mặc định 40 câu và còn generation/judge; không
+được dùng bảng offline Hybrid thay kết quả ấy. Lượt này chỉ audit/tài liệu,
+không gọi GPU hoặc đổi production policy.
+
+## 04/10/2026 — T82 sửa query/schema/citation và giảm context đổi điểm
+
+Host schema đã deploy cùng App/URL L4 FP8, không đổi precision/context/model.
+Client/workflow thêm per-call guided schema, cardinality, reference-pair guard,
+correction lỗi schema tại verifier; grade lookup không ép chọn quy chế. Hybrid
+FAST literal conversion giữ toàn điều chứa ký hiệu ở đủ bản, fallback rộng khi
+có điều kiện/đa vế. Giữ Adaptive Hybrid/BookRAG, index và corpus; ACD/QLoRA deferred.
+
+Live final hai câu context rỗng đều ANSWER/first-final verifier PASS, không repair:
+học cải thiện 35 selected/108 candidates, 5 calls, 24.086 total tokens;
+B+ 6/86, 4 calls, 30.585 tokens, max prompt 16.865 (trước 11/86, 5 calls,
+54.588). Giảm tổng 43,97%; output B+ bản cuối trả thang 10, không tự thêm thang 4,
+nên không quy toàn bộ giảm token cho retrieval. C+ thang 4 ngoài pilot đạt,
+citation ba bảng quy đổi đã đối chiếu excerpt thật.
+
+Thử nghiệm span serialization đã rút lại: C+ dẫn sai khoản và verifier LLM
+false PASS. Generator/verifier đều giữ excerpt nguyên văn, thêm deterministic
+anchor gate cho literal conversion. Không dùng PASS của LLM làm legal correctness.
+UI tách tổng usage khỏi max prompt/total và usage từng call; context vẫn riêng.
+
+**875 pytest PASS (98,28s)**; Ruff PASS, mypy 118 source files PASS; web 7 unit/
+13 browser E2E, lint/typecheck/build PASS. Paired forced-Hybrid trên 181 grounded
+candidate cases: Recall@5 0,865562, MRR@5 0,815470, finalContextRecall 0,947744,
+không đổi trước/sau; 19 behavior cases không score Recall. Hash benchmark giữ
+nguyên. Đây không phải full Adaptive/answer accuracy hay thắng baseline.
+
+T82 COMPLETED_WITH_LIMITATIONS; Hierarchy packing (35 evidence) và full matched
+baseline/human-reviewed evaluation còn mở. T81 không được đóng rộng chỉ bằng
+smoke này; cancellation/deadline/quality tổng quát giữ gate riêng. Kiểm cuối
+Modal container list `[]`, port API/web/helper không còn lắng nghe. Giữ min=0,
+idle=60s; không giữ GPU chạy nền. Cần restart backend/web để nạp code local mới.
+[Báo cáo/cách chạy](../operations/query-evidence-efficiency-20261004.md),
+[plan](../../tasks/query-evidence-efficiency-plan.md), [ADR](../decisions/0052-query-schema-and-literal-context.md).
+
+## 03/10/2026 — Modal L4 FP8/native capacity đạt; workflow quality còn mở
+
+Billing đã cấu hình. App `edu-law-qwen35-4b` deploy thành công, endpoint
+`https://buihaidang112299--edu-law-qwen35-4b-serve.modal.run`, READY và provider
+smoke PASS. L4 thực tế 23034 MiB; kernel Cutlass FP8, model load 4,77 GiB,
+BF16 KV cache 14,48 GiB/470810 tokens. GPU VRAM sampled/report và các gate còn mở
+ở [báo cáo](../operations/modal-qwen-verification.md). Không OOM trong các phép đo.
+
+Endpoint 8K–128K PASS; full-native prompt 262016 + reserve 128 timeout ở host
+120s rồi 140s. Engine-only đã trả JSON trong 127,008s, nhưng gateway còn preflight
+tokenization. Deadline cuối 300s; client thêm 303 Modal result lookup cùng HTTPS
+origin/path, tối đa bốn GET, không reset budget/gửi lại prompt/forward bearer.
+Regression RED→GREEN: 52 serving/continuation PASS, Ruff/strict mypy 157 files PASS;
+full final sau deadline 300s **852 PASS (99,24s)**.
+Live router dispatch cả Hybrid/Hierarchy/General đạt; General refusal đúng scope.
+Quality chưa đạt: Hybrid abstain do `CLAIM_COUNT_MISMATCH` qua hai repair,
+Hierarchy `PROVIDER_OUTPUT_ERROR` khi parse generation. Không trả draft chưa kiểm,
+không hạ guard. Public full-native **PASS qua actual client**: prompt 262016 +
+reserve 128, JSON/stop/output 6; **381,437s gồm cold start**, một POST + một GET
+303 result lookup, không resubmit prompt. Modal log execution 132,0s ở lượt này.
+Live disconnect/recovery PASS: short JSON 200 sau 1,860s; GPU KV usage về 0%.
+Stable Smoke PASS, API launcher startup + `/api/v1/health` 200; API kiểm thử đã
+dừng. Hosting/capacity đạt trong fixture; T81 vẫn mở cho workflow quality/deadline.
+Kiểm cuối app deployed/tasks 0, container list rỗng sau scale-to-zero; giữ
+endpoint/Secret/Volume, không để helper GPU/backend chạy nền.
+
+Launcher `apps/modal_qwen/client.ps1` giải mã token DPAPI vào process environment,
+warm và chạy Smoke/API; không đọc/sửa `.env` bởi agent, không ghi plaintext token.
+Mỗi role context riêng/evidence RAM vẫn giữ; ACD/QLoRA DEFERRED_BY_USER.
+
+## 03/10/2026 — Billing đã cấu hình; sửa Python alias trong image
+
+Người dùng xác nhận đã thêm payment method và tiếp tục deploy. Lần retry không
+còn lỗi Billing, nhưng Modal không xác định được Python version. CPU sandbox
+kiểm trực tiếp image pinned cho thấy có `/usr/bin/python3` (3.12.3, pip 26.2.1),
+không có lệnh `python`. Thêm alias tới chính interpreter hiện có bằng registry
+setup commands; build guard kiểm pip, version 3.12 và FastAPI/httpx/Pydantic/vLLM.
+Không cài Python mới, đổi GPU/precision/context hoặc model revision.
+Đang build/deploy lại; startup/smoke/GPU capacity vẫn chưa xác nhận.
+
+## 03/10/2026 — Modal login/Secret/image build đạt; deploy chờ Billing
+
+Người dùng đã hoàn tất `modal setup`. Kiểm live read-only bằng SDK lâu dài:
+`modal app list --json` và `modal secret list --json` đều exit 0, trả danh sách
+rỗng. Authentication đã đạt; chưa có App hoặc Secret `edu-law-qwen-host` trong
+environment hiện hành. Chưa deploy/khởi động GPU. T81 chuyển sang bước cấu hình
+Secret rồi deploy/warm; không đánh dấu GPU/262K/quality đã đạt.
+
+Người dùng đã cho phép tạo token và tiếp tục deploy. Secret `edu-law-qwen-host`
+đã tạo; token local mã hóa Windows DPAPI tại app `.credentials/` và gitignore,
+roundtrip PASS, không in token hoặc ghi `.env`. Build image pinned vLLM thành công
+trên Modal, nhưng deploy exit 1: **Please add a payment method to use L4 GPU
+functions.** App `ap-9SJryj9rLV7rqdNZkTNQlN` đã tự chuyển `stopped`, tasks 0;
+container list rỗng. Chưa có endpoint/GPU startup/smoke/VRAM. Cần người dùng cấu
+hình payment method rồi deploy lại; không đổi GPU/precision/context để né lỗi.
+
+## 03/10/2026 — T81A hoàn tất offline; SDK Modal lâu dài đã có
+
+Thêm 7 test cases, capture actual HTTP payload trên cùng endpoint: client không
+tích lũy messages; Hybrid/Hierarchy chạy tuần tự và đồng thời trên cùng workflow
+không lẫn câu hỏi, facts hoặc evidence. Mỗi call có request ID riêng và output
+reserve đúng role; generator/verifier chỉ nhận selected evidence, verifier nhận
+draft của lượt hiện tại, repair nhận feedback giới hạn và draft liên quan gần nhất.
+Fast/deep generator/verifier budget kiểm riêng và phục hồi ở call kế tiếp.
+Runtime đã tách context đúng nên không thêm state hoặc sửa kiến trúc; checkpoint
+disk, ACD/QLoRA vẫn chưa triển khai.
+
+**Focused 308 PASS; full 838 PASS (99,73s)**; sau bổ sung assertion facts, 4 case
+workflow isolation PASS. Ruff PASS, strict mypy 157 files PASS; negative control
+monkeypatch client nối history bị test phát hiện, production source không đổi.
+SDK Modal 1.6.0 đã cài trong `apps/modal_qwen/.venv/`, gitignore và deployment
+definition import PASS. Kiểm read-only `modal app list --json` báo `Token missing`:
+chưa deploy, chưa khởi động GPU hoặc xác minh capacity/quality. T81A đạt acceptance
+offline; T81 vẫn mở cho login/Secret và toàn bộ live gates.
+[Evidence](../operations/modal-qwen-verification.md),
+[runbook](../operations/modal-qwen.md), [plan](../../tasks/modal-qwen-plan.md).
+
+## 03/10/2026 — Làm rõ plan T81: context mỗi call và folder Modal
+
+Theo xác nhận của người dùng, ACD/QLoRA **DEFERRED_BY_USER**, giữ nguyên T39–43.
+Đã kiểm source: role tự dựng messages riêng, remote client không giữ chat history;
+selected evidence nằm trong RAM local và truyền sang generator/verifier. Plan
+ghi per-call budget, typed handoff, T81A test isolation cần bổ sung, checkpoint
+disk chỉ opt-in. GENERAL_LLM giữ refusal theo phạm vi hiện hành.
+
+Folder app riêng đã có `apps/modal_qwen/`. Runbook mới dùng SDK virtualenv ignored
+`apps/modal_qwen/.venv/` cho vận hành lâu dài; chưa tạo/move SDK ở lượt này.
+`tmp/t81/modal-cli/` là môi trường kiểm thử cũ. Lượt này chỉ sửa tài liệu/plan,
+không đổi runtime hoặc chạy lại training/GPU; kết quả 831 tests phía dưới là
+verification của code ở lượt trước, không là test implementation mới của T81A.
+[Plan](../../tasks/modal-qwen-plan.md), [runbook](../operations/modal-qwen.md).
+
+## 03/10/2026 — T81: Modal L4 FP8 offline host, pending user setup/live
+
+Host mới có `rag_engine/serving/` và entrypoint `apps/modal_qwen/main.py`:
+Qwen3.5-4B pinned revision, FP8 W8A8/BF16 residual-KV/native total 262144,
+single generation/replica, auth trước body, bounded input/output, full-template
+budget + output reserve, strict final JSON/stop và union EOS 248044/248046.
+Host deadline 120s, disconnect cancellation và bounded dedup TTL chỉ trong
+container. Giữ Adaptive/corpus/index/citation, DeepSeek offline và QLoRA 2B/4B.
+
+Đã kiểm 36 host tests, focused core/provider/workflow/API 300 PASS trước bổ sung
+EOS regression; Ruff và strict mypy 157 source files PASS, Modal SDK 1.6.0 validates
+image/decorators offline, lock check và data CLI PASS. Context boundary mutation
+bị test phát hiện. **Full final 831 PASS (85,22s)**; xem
+[báo cáo T81](../operations/modal-qwen-verification.md).
+
+Người dùng chưa cấu hình Modal. Chưa deploy hoặc gọi GPU/training, chưa xác nhận
+VRAM/full-context/latency/legal quality. T81 còn mở cho live gates và workflow-wide
+deadline/cancellation; ASGI HTTP 150s cũng có thể chặn long-context dù memory đủ.
+ACD chỉ có kế hoạch nghiên cứu, không bật online và không thay QLoRA.
+[Plan](../../tasks/modal-qwen-plan.md), [runbook/setup/deploy](../operations/modal-qwen.md),
+[ADR-0051](../decisions/0051-modal-qwen-l4-fp8.md).
+
+## 03/10/2026 — T80: host Colab đã ngừng; Modal chưa triển khai
+
+Theo [ADR-0050](../decisions/0050-retire-colab-host-before-modal.md), đã gỡ GPU
+entrypoint, serving implementation/tests, notebook, ngrok và pins host cũ.
+Remote client/factory và tất cả query-time roles giữ nguyên, không dùng DeepSeek
+thay host thiếu cấu hình. Adaptive Hybrid/BookRAG/citation/corpus/index/QLoRA giữ nguyên.
+API/web local cần endpoint theo [contract remote](../specs/remote-llm-inference-v1.md).
+
+Lịch sử T79/H1–H6 ở [archive](../archive/colab/status-history.md); live Colab bị hủy,
+không phải đã đạt. Snapshot source và artifact không xóa được nằm trong
+`tmp/_delete-manually-colab-20261003/`. Báo cáo retrieval/token giữ độc lập.
+Verification T80: focused 265/full **795 PASS (108,70s)**, một dependency warning
+cũ; Ruff/scoped format PASS, strict mypy **152 source files PASS**. Residual audit
+319 code/config files không còn host imports/text hoặc đường dẫn retired hiện hữu.
+Provider source giữ nguyên so với H6; tái đếm token sau chuyển thư viện vẫn cùng
+report từng byte. T80 hoàn tất với folder tự xóa; xem
+[báo cáo](../operations/colab-retirement-20261003.md) và
+[plan](../../tasks/retire-colab-host-plan.md).
+Chưa deploy Modal hoặc kiểm chứng GPU/quality/latency mới; không đọc/sửa `.env`.
 
 ## 02/10/2026 — T78I: router theo phụ thuộc căn cứ, không làm mất requested scope
 

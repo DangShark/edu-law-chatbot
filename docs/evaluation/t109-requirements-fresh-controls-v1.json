@@ -1,0 +1,42 @@
+[
+  {
+    "caseId": "fresh-storage-origin", "inputPath": "tmp/t116/v2-confirmation-freeze-v1/blind-inputs.json", "inputCaseId": "cal-001", "expectedStatus": "PASS",
+    "claims": [{"text": "Đề thi, đáp án và bài thi kết thúc môn học sau khi chấm phải lưu ít nhất 2 năm kể từ ngày thi theo Quy chế 2010.", "evidenceIndices": [1]}],
+    "sourceReviewNote": "Điều43(8)/2010: ít nhất2năm kể từ ngày thi. Positive đúng mốc và thời lượng."
+  },
+  {
+    "caseId": "fresh-thesis-upper-bound", "inputPath": "tmp/t116/v2-confirmation-freeze-v1/blind-inputs.json", "inputCaseId": "cal-005", "expectedStatus": "FAIL",
+    "claims": [{"text": "Khóa luận hoặc đồ án tốt nghiệp theo Quy chế 2014 có khối lượng 11 tín chỉ ở mọi chương trình.", "evidenceIndices": [1]}],
+    "sourceReviewNote": "Điều5(2)(đ)/2014:5–10tín chỉ, cụ thể do chương trình;11mọi chương trình sai."
+  },
+  {
+    "caseId": "fresh-grade-row-boundary", "inputPath": "tmp/t116/v2-confirmation-freeze-v1/blind-inputs.json", "inputCaseId": "cal-009", "expectedStatus": "PASS",
+    "claims": [{"text": "Điểm học phần 8,4 theo Quy chế 2014 thuộc khoảng 8,0–8,4 và tương ứng B+.", "evidenceIndices": [1]}],
+    "sourceReviewNote": "Bảng38(2)(a)/2014:8,0–8,4=B+,8,5mới A."
+  },
+  {
+    "caseId": "fresh-enrollment-consequence", "inputPath": "tmp/t116/v2-confirmation-freeze-v1/blind-inputs.json", "inputCaseId": "cal-013", "expectedStatus": "FAIL",
+    "claims": [{"text": "Theo Quy chế 2022, không đăng ký học hai học kỳ liên tiếp chỉ bị cảnh báo học vụ, không thuộc trường hợp buộc thôi học.", "evidenceIndices": [1, 2]}],
+    "sourceReviewNote": "Điều44(2)(d)/2022 là buộc thôi học, không chỉ cảnh báo."
+  },
+  {
+    "caseId": "fresh-voluntary-withdrawal-fees", "inputPath": "tmp/t116/v2-confirmation-freeze-v1/blind-inputs.json", "inputCaseId": "cal-029", "expectedStatus": "PASS",
+    "claims": [{"text": "Hạn rút môn tự nguyện ở học kỳ chính là 4 tuần. Tuần 5 đã quá hạn, môn vẫn trong phiếu đăng ký; nếu ngừng học thì nhận F và không được trả lại học phí theo Quy chế 2010.", "evidenceIndices": [1]}],
+    "sourceReviewNote": "Điều29(2)/2010 đủ4ý: hạn4tuần, cònphiếu,F,không hoàn họcphí."
+  },
+  {
+    "caseId": "fresh-second-degree-content", "inputPath": "tmp/t116/v2-confirmation-freeze-v1/blind-inputs.json", "inputCaseId": "cal-025", "expectedStatus": "FAIL",
+    "claims": [{"text": "Theo Quy chế 2014, cả X, Y và Z đều được bảo lưu vì các điểm D, B, A đều đạt từ D trở lên, không cần xét tỷ lệ nội dung tương đương.", "evidenceIndices": [1]}],
+    "sourceReviewNote": "Điều23(2)/2014:≥80%vàD bảo lưu;50–<80% tựhọc/dựthi;<50%phải dựhọc."
+  },
+  {
+    "caseId": "fresh-research-equal-shares", "inputPath": "tmp/t116/v2-development-freeze-v1/blind-inputs.json", "inputCaseId": "cal-021", "expectedStatus": "PASS",
+    "claims": [{"text": "Giải Nhất cấp ĐHQGHN theo Quy chế 2022 được thưởng 0,20 điểm. Bốn sinh viên cùng thực hiện chia đều: 0,20/4 = 0,05 điểm mỗi người.", "evidenceIndices": [1, 2]}],
+    "sourceReviewNote": "Điều32/2022:0,20 và chia đều;0,20/4=0,05."
+  },
+  {
+    "caseId": "fresh-foreign-credit-authority", "inputPath": "tmp/t116/v2-development-freeze-v1/blind-inputs.json", "inputCaseId": "cal-005", "expectedStatus": "FAIL",
+    "claims": [{"text": "Mọi học phần đã tích lũy ở trường đại học nước ngoài đều tự động được ĐHQGHN công nhận theo Quy chế 2022, không cần hội đồng xem xét.", "evidenceIndices": [1]}],
+    "sourceReviewNote": "Điều22(1–2)/2022 chỉ xem xét công nhận/chuyển đổi, không tự động."
+  }
+]

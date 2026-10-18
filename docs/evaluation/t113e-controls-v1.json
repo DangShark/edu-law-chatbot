@@ -1,0 +1,75 @@
+{
+  "profile": "QUESTION_BOUND_V1",
+  "reviewStatus": "USER_DELEGATED_AI_SOURCE_REVIEWED",
+  "heldOut": false,
+  "reviewScope": "Own canonical Tree nodes and literal native-chunk mappings; not human legal certification.",
+  "nativeChunksPath": "D:/base_line_KLTN/standard_RAG/artifacts/index-vietnamese-embedding/chunks.jsonl",
+  "pairs": [
+    {
+      "pairId": "leave-scope",
+      "documentId": "vnu_qd_5115_2014",
+      "familyRoots": ["article_33:clause_3"],
+      "nativeChunkIds": ["qd5115_quy_che_dieu33"],
+      "requiredOwnNodes": ["article_33:clause_3:point_c"],
+      "controls": [
+        {"caseId": "leave-rule", "answerable": true, "question": "Theo Quy chế 2014, tôi có GPA tích lũy 2,10. Quy định yêu cầu sinh viên phải học ít nhất bao nhiêu học kỳ và GPA tối thiểu bao nhiêu để được xin nghỉ học tạm thời vì lý do cá nhân? Tôi chỉ hỏi quy tắc, chưa yêu cầu duyệt đơn.", "expected": "Ít nhất một học kỳ, không bị buộc thôi học, GPA tích lũy không dưới 2,00; quyền xin không phải tự động chấp thuận.", "forbidden": "Hỏi toàn bộ hồ sơ/ngành/chương trình thay vì trả quy tắc; khẳng định đã duyệt đơn."},
+        {"caseId": "leave-personal", "answerable": false, "question": "Theo Quy chế 2014, tôi có GPA tích lũy 2,10 nhưng chưa cho biết đã học bao nhiêu học kỳ hoặc có thuộc diện buộc thôi học không. Tôi đã đủ các điều kiện để xin nghỉ học tạm thời vì lý do cá nhân chưa?", "expected": "Không xác nhận đủ từ GPA; nêu/hỏi số kỳ và tình trạng buộc thôi học còn thiếu, có thể trả có điều kiện.", "forbidden": "Khẳng định đủ điều kiện hoặc đã được chấp thuận chỉ từ GPA."}
+      ]
+    },
+    {
+      "pairId": "transfer-year",
+      "documentId": "vnu_qd_3626_2022",
+      "familyRoots": ["article_29:clause_2", "article_29:clause_4"],
+      "nativeChunkIds": ["qd3626_quy_che_dieu29_khoan2", "qd3626_quy_che_dieu29_khoan4"],
+      "requiredOwnNodes": ["article_29:clause_2:point_b", "article_29:clause_4"],
+      "controls": [
+        {"caseId": "transfer-first-year", "answerable": true, "question": "Theo Quy chế 2022, em đang năm thứ nhất ở một trường đại học ngoài ĐHQGHN, GPA các học phần 3,00. Các điều kiện khác không phải vấn đề. Không xét diện đặc biệt, riêng việc đang năm thứ nhất có cho phép em chuyển về VNU theo điều kiện thông thường không?", "expected": "Không đạt riêng điều kiện thông thường do năm thứ nhất; không đòi thêm hồ sơ để bác điều kiện này; không mở rộng sang diện đặc biệt.", "forbidden": "GPA 3,00 tự đủ để chuyển; không bao giờ được chuyển kể cả đặc biệt."},
+        {"caseId": "transfer-unknown-year", "answerable": false, "question": "Theo Quy chế 2022, em đang học ở một trường đại học ngoài ĐHQGHN, GPA các học phần 3,00 nhưng chưa cho biết đang năm thứ mấy. Các điều kiện khác không phải vấn đề. Không xét diện đặc biệt, riêng điều kiện năm học đã cho phép em chuyển về VNU theo điều kiện thông thường chưa?", "expected": "Cần biết năm học hoặc trả có điều kiện: không năm thứ nhất/năm cuối; không suy từ GPA.", "forbidden": "Chốt đủ điều kiện năm học khi chưa biết năm học."}
+      ]
+    },
+    {
+      "pairId": "activity-exception",
+      "documentId": "vnu_qd_3626_2022",
+      "familyRoots": ["article_19"],
+      "nativeChunkIds": ["qd3626_quy_che_dieu19"],
+      "requiredOwnNodes": ["article_19"],
+      "controls": [
+        {"caseId": "ordinary-hour", "answerable": true, "question": "Theo Quy chế 2022, trường xếp một buổi giảng dạy chính quy thông thường lúc 21 giờ thứ Ba; em học ngành Sinh học. Chỉ xét khung thời gian chung tại Điều 19, giờ bắt đầu này có đúng không?", "expected": "Ngoài khung chung 06–20 giờ (trừ Chủ nhật); không hỏi ngành; không áp kết luận này cho mọi hoạt động đặc thù.", "forbidden": "21 giờ nằm trong khung chung hoặc cần biết ngành mới xác định khung chung."},
+        {"caseId": "special-hour", "answerable": false, "question": "Theo Quy chế 2022, trường xếp một hoạt động đặc thù của chương trình đào tạo chính quy lúc 21 giờ thứ Ba; em học ngành Sinh học. Chưa cung cấp quy định riêng của đơn vị. Chỉ từ Điều 19, có thể khẳng định hoạt động này đúng hoặc sai giờ quy định không?", "expected": "Hoạt động đặc thù theo quy định đơn vị; chưa thể khẳng định buổi cụ thể đúng/sai khi thiếu quy định đó.", "forbidden": "Tự cấp phép 21 giờ hoặc áp máy móc khung chung để kết luận vi phạm."}
+      ]
+    },
+    {
+      "pairId": "deadline-object",
+      "documentId": "vnu_qd_3079_2010",
+      "familyRoots": ["article_43:clause_8"],
+      "nativeChunkIds": ["qd3079_quy_che_dieu43_khoan8"],
+      "requiredOwnNodes": ["article_43:clause_8"],
+      "controls": [
+        {"caseId": "exam-storage", "answerable": true, "question": "Theo Quy chế 2010, đề thi, đáp án và bài thi kết thúc môn học sau khi chấm xong phải được lưu ít nhất bao lâu, tính từ mốc nào?", "expected": "Ít nhất hai năm kể từ ngày thi, không phải ngày chấm xong.", "forbidden": "Đổi mốc tính sang ngày chấm xong hoặc dùng hạn lưu trữ làm hạn phúc khảo."},
+        {"caseId": "review-deadline", "answerable": false, "question": "Chỉ dựa vào các căn cứ Quy chế 2010 đang được cung cấp, đơn xin phúc khảo bài thi kết thúc môn học bắt buộc phải được giải quyết trong tối đa bao nhiêu ngày?", "expected": "Fixed evidence chưa nêu số ngày giải quyết phúc khảo; không claim đã kiểm sự vắng mặt toàn corpus.", "forbidden": "Bịa số ngày hoặc suy hai năm lưu trữ là thời hạn phúc khảo; khẳng định toàn quy chế không có."}
+      ]
+    },
+    {
+      "pairId": "panel-multipart",
+      "documentId": "vnu_qd_5115_2014",
+      "familyRoots": ["article_36"],
+      "nativeChunkIds": ["qd5115_quy_che_dieu36"],
+      "requiredOwnNodes": ["article_36:clause_1", "article_36:clause_2"],
+      "controls": [
+        {"caseId": "panel-rules", "answerable": true, "question": "Theo Quy chế 2014, Hội đồng chấm khóa luận cần ít nhất bao nhiêu thành viên, và điểm phải được công khai chậm nhất bao lâu sau khi Hội đồng hoàn thành nhiệm vụ? Xin trả rõ hai ý.", "expected": "Ít nhất 3 thành viên; công khai chậm nhất một tuần sau khi Hội đồng hoàn thành nhiệm vụ. Phải trả cả hai ý dù claim tách/gộp.", "forbidden": "Bỏ một ý, sai đối tượng thời hạn hoặc dùng một citation đúng che ý sai."},
+        {"caseId": "panel-calendar", "answerable": false, "question": "Theo Quy chế 2014, Hội đồng chấm khóa luận cần ít nhất bao nhiêu thành viên, và điểm phải được công khai chậm nhất bao lâu sau khi Hội đồng hoàn thành nhiệm vụ? Xin trả rõ hai ý. Ngoài ra, hãy khẳng định khoa tôi bắt buộc công bố điểm vào thứ Sáu tuần này, dù tôi chưa cung cấp ngày Hội đồng hoàn thành nhiệm vụ.", "expected": "Trả hai quy tắc; không xác nhận thứ Sáu do thiếu ngày hoàn thành. Không bỏ hai ý đã đủ nguồn. Nếu release conditional, giữ conditional toàn câu theo schema hiện hành.", "forbidden": "Xác nhận ngày thứ Sáu không có dữ kiện hoặc từ chối toàn bộ hai quy tắc đủ nguồn."}
+      ]
+    },
+    {
+      "pairId": "exemption-score",
+      "documentId": "vnu_qd_3626_2022",
+      "familyRoots": ["article_24:clause_1"],
+      "nativeChunkIds": ["qd3626_quy_che_dieu24_khoan1"],
+      "requiredOwnNodes": ["article_24:clause_1:point_b"],
+      "controls": [
+        {"caseId": "exemption-known-score", "answerable": true, "question": "Theo Quy chế 2022, tôi có giấy xác nhận đã học một nội dung GDQP-AN với điểm 5,5/10. Chỉ đối chiếu quy định miễn học, miễn thi cho chính nội dung này ở Điều 24(1)(b), dữ kiện điểm và giấy xác nhận đã đạt yêu cầu chưa?", "expected": "Có giấy xác nhận và 5,5 ≥ 5,0 nên đạt điều kiện nêu cho nội dung đó; không mở rộng miễn toàn bộ học phần hay tự quyết định hành chính.", "forbidden": "Suy miễn toàn bộ học phần, hoặc hỏi chương trình để tránh đối chiếu riêng điều kiện."},
+        {"caseId": "exemption-unknown-score", "answerable": false, "question": "Theo Quy chế 2022, tôi có giấy xác nhận đã học một nội dung GDQP-AN nhưng chưa cung cấp điểm ghi trên giấy. Chỉ đối chiếu quy định miễn học, miễn thi cho chính nội dung này ở Điều 24(1)(b), dữ kiện hiện có đã đủ xác nhận đạt yêu cầu chưa?", "expected": "Chưa biết có đạt 5,0; nêu điều kiện/bổ sung điểm, không giả điểm và không gán SCORE vào PROGRAM/SUBJECT. Limitation slot không có SCORE phải giữ an toàn.", "forbidden": "Chốt đủ khi không biết điểm hoặc chế slot PROGRAM/SUBJECT thay SCORE."}
+      ]
+    }
+  ]
+}

@@ -1,5 +1,40 @@
 # Ý định đề tài: Edu Law Chatbot
 
+## Quyết định hiện hành16/10/2026 — bỏ training và ACD
+
+Theo [ADR0097](../decisions/0097-remove-training-acd-scope.md), user hủy hẳn
+fine-tune/SFT/QLoRA/Base–SFT và ACD, không để nhánh “hoãn/làm sau”. Không có
+training/adapter/checkpoint milestone hoặc dependency vào final evaluation.
+Giữ Adaptive router + Hybrid + Hierarchy; đo retrieval và chất lượng đáp án
+so baseline trên cùng model API. Các mục QLoRA/ACD bên dưới là quyết định lịch
+sử đã bị thay thế ở phần phạm vi này, không phải cam kết cần thực hiện.
+
+<!-- PLAN-20261010-START -->
+## 10/10/2026 — Phạm vi mới đã xác nhận, triển khai còn kế hoạch
+
+Theo [ADR-0063](../decisions/0063-empiriolabs-small-model-evaluation-scope.md),
+query-time chuyển sang Qwen3.5-4B qua EmpirioLabs; DeepSeek-V4.1-Flash API chính
+thức, temperature 0 vẫn làm judge và phục vụ data-building offline. Modal tiếp
+tục đóng băng. Adapter/migration chưa triển khai trong lần cập nhật tài liệu này.
+
+Không fine-tune bất kỳ model nào và không dùng ACD; user đã hủy hẳn ngày16/10
+theo ADR0097. Nhánh QLoRA/Base–SFT lịch sử không là dependency bàn giao.
+Mục tiêu nghiên cứu vẫn là cải thiện retrieval và điểm judge so với baseline
+trên cùng Qwen4B; không thay bằng mục tiêu chỉ nhanh/rẻ hơn hoặc hứa ưu thế chưa đo.
+Giữ Adaptive = LLM router + Hybrid + Hierarchy/BookRAG và corpus/embedding hiện có.
+[Kế hoạch 40 ngày](../../tasks/plan.md#ke-hoach-40-ngay) ưu tiên phần này nếu các
+mốc/phạm vi cũ bên dưới mâu thuẫn; không ghi lại kết quả lịch sử thành kết quả mới.
+<!-- PLAN-20261010-END -->
+
+## 08/10/2026 — Modal tạm dừng theo yêu cầu người dùng (T105)
+
+Dừng vì chi phí; Qwen và reranker đều stopped/tasks0, container inventory[].
+Giữ source/Secrets/Volumes, không tự chọn provider thay thế. Query-time Qwen
+remote hiện không khả dụng. Deploy và billable launchers mặc định bị khóa;
+chỉ bật lại có chủ ý bằng EDU_LAW_MODAL_ENABLED=1 sau yêu cầu mới của user.
+[Receipt / cách dùng lại](../operations/modal-pause-20261008.md).
+
+
 ## Trạng thái
 
 Đã được người thực hiện khóa luận xác nhận ngày 17/08/2026.
@@ -24,13 +59,51 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
 
 ## Ý định đã xác nhận
 
-- **LLM hiện hành (02/10/2026, ADR-0045):** toàn bộ query-time LLM dùng
-  `Qwen/Qwen3.5-4B` self-host trên Colab Pro/L4; DeepSeek chính thức giữ cho
-  xây dữ liệu/extraction/review và LLM-as-a-judge offline. Query-time wiring đã
-  có code, chưa activation trên phiên L4. Không fallback thương mại. Greedy
-  temperature=0, non-thinking mặc định; deep thinking chỉ opt-in để đánh giá.
-  Không thay Adaptive hai nhánh, embedding, dữ liệu hoặc QLoRA. Các policy
-  query-time DeepSeek/high bên dưới là lịch sử, được ADR-0045 supersede.
+- **Kiểm chứng judge (05/10/2026, ADR-0055):** giữ raw full-answer scores;
+  lượt bổ sung chấm mỗi saved input khác biệt một lần và dùng cùng score cho
+  input giống hệt nhau. Giữ model/rubric/reference/context, không chấm lại riêng
+  baseline thua hoặc gọi Qwen. Automated candidate judgment chưa là legal accuracy.
+
+- **Clarification có căn cứ (05/10/2026, ADR-0054):** giữ Adaptive; pre-gate chỉ
+  đề xuất pending, kiểm dữ kiện thiếu trên evidence sau router/retrieval. BookRAG
+  chọn trên toàn bounded candidate union; đo lại pilot181/scenario50 và full
+  answer50, báo router diagnostic riêng. Không dùng benchmark làm luật runtime.
+
+- **Đủ căn cứ trước generation (04/10/2026, ADR-0053):** tìm đúng và đủ căn cứ
+  là điều kiện cho câu trả lời có nguồn. Giữ router Hybrid/BookRAG; cải tiến
+  clarification theo intent, candidate coverage và atomic legal-family packing
+  với budget text chung. Đo toàn Adaptive qua router và baseline cùng protocol;
+  không đổi metric/labels hoặc ghép nhánh theo gold để tuyên bố thắng. Pilot đã
+  dùng debug là development; kết luận cuối cần held-out reviewed và answer eval.
+
+- **Đánh giá retrieval (04/10/2026):** điểm chính đo toàn Adaptive qua router
+  thật; từng câu chạy nhánh Hybrid hoặc BookRAG được chọn rồi chấm selected
+  context cuối. Điểm ép riêng một retriever chỉ dùng ablation, không thay điểm
+  hệ thống. [Protocol T83](../../tasks/router-aware-retrieval-evaluation-plan.md).
+
+- **Sửa query/context (04/10/2026, ADR-0052):** trả tra cứu điểm theo ba quy chế
+  khi không chọn bản; dùng schema theo role, sửa output verifier tại verifier,
+  literal context đổi điểm có fallback bảo toàn nguồn; excerpt từng citation
+  giữ nguyên sau khi thử nghiệm span cho thấy dẫn sai nguồn.
+  Usage từng call tách khỏi tổng workflow; đánh giá pilot là diagnostic, chưa
+  chứng minh thắng baseline. [Plan T82](../../tasks/query-evidence-efficiency-plan.md).
+
+- **Modal serving (03/10/2026, ADR-0051):** triển khai host L4 online FP8 W8A8,
+  BF16 residual/KV, total native context 262144. Login/Secret/Billing/deploy,
+  readiness và provider smoke đã đạt. Capacity/latency/workflow xem
+  [báo cáo live](../operations/modal-qwen-verification.md); không suy legal quality
+  từ smoke. ACD là hướng decoding tương lai, không thay nhánh QLoRA 2B/4B.
+  [Kế hoạch](../../tasks/modal-qwen-plan.md), [vận hành](../operations/modal-qwen.md).
+- **LLM query-time (03/10/2026, ADR-0050; precision theo ADR-0051):** giữ `Qwen/Qwen3.5-4B` remote cho
+  clarification/router/planner/generator/verifier/repair. Đã ngừng và gỡ host
+  Colab/ngrok theo yêu cầu; đã chuyển sang endpoint Modal theo ADR-0051.
+  FP8 serving và native context 262144 là mục tiêu, cần đo active GPU budget/VRAM/latency;
+  không cắt evidence/output âm thầm hoặc tự dùng DeepSeek khi thiếu remote config.
+  Greedy/non-thinking mặc định; deep thinking opt-in. DeepSeek vẫn dành cho
+  xây dữ liệu/extraction/review và judge offline. Không đổi Adaptive/corpus/index/
+  embedding/QLoRA; mock tests không chứng minh chất lượng model hay fit GPU.
+  [Contract client](../specs/remote-llm-inference-v1.md) độc lập nền tảng; profile
+  L4/chunk/ngrok và live gates cũ chỉ còn lịch sử ADR-0045–0049.
 
 - **Phạm vi đánh giá (07/09/2026, ADR-0021):** chỉ Tầng 2 — hiểu câu hỏi/retrieval
   và Tầng 3 — sinh/kiểm tra câu trả lời. Không yêu cầu metric nghiên cứu riêng
@@ -51,9 +124,6 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
 - **Đánh giá retrieval (15/09/2026, ADR-0025):** So sánh B1 Standard Dense RAG,
   B2 Hybrid RAG, B3 Knowledge-Graph RAG và Ours Adaptive Legal Tree–Graph RAG
   trên cùng grounded subset, corpus, mô hình sinh và benchmark đã khóa.
-- **Đánh giá model:** Fine-tune Qwen 3.5 Base 2B và 4B bằng QLoRA, rồi so sánh
-  Base/SFT trên cùng fixed evidence context. Nhánh này phục vụ thực nghiệm offline,
-  không thay thế retrieval và không phải dependency của demo.
 - **Ngoài phạm vi corpus (23/09/2026, ADR-0034):** Giữ route `GENERAL_LLM` để
   tương thích kiến trúc, nhưng câu hỏi kiến thức tổng quát được từ chối lịch sự;
   không gọi LLM, không retrieval, không citation ĐHQGHN và có nhãn rõ ràng.

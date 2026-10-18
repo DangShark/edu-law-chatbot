@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "benchmark-usage-v1",
+  "sourceSha256": "5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634",
+  "sourceUse": "DEVELOPMENT_REUSED",
+  "basis": "Dataset hiện hành đã được dùng trong phát triển/debug/metadata selection. Không khẳng định cả 300 câu đã chạy inference; không dùng ledger để chứng nhận chưa lộ dữ liệu hoặc held-out.",
+  "records": [
+    {
+      "kind": "DEVELOPMENT_SOURCE",
+      "paths": ["data/benchmarks/README.md", "docs/evaluation/empiriolabs-development-protocol-v4.md", "docs/evaluation/empiriolabs-development-protocol-v4-approval.md"],
+      "scope": "Protocol development chọn 50 IDs/50 families từ source300. Ledger ghi mức exposure của nguồn, không chọn câu theo điểm hoặc coi toàn300 đã chạy. Snapshot lịch sử giữ riêng."
+    },
+    {
+      "kind": "T116_AUTHORED_CALIBRATION_SOURCE_FAMILIES",
+      "paths": ["docs/evaluation/judge-calibration-family-plan-v1.json", "docs/evaluation/judge-calibration-fresh-family-plan-v1.json", "docs/evaluation/judge-calibration-authored-pilot32-v1.json", "docs/evaluation/judge-calibration-authored-fresh32-v1.json"],
+      "sourceCaseIds": ["pilot-001", "pilot-002", "pilot-003", "pilot-004", "pilot-005", "pilot-006", "pilot-007", "pilot-008", "pilot-009", "pilot-012", "pilot-013", "pilot-014", "pilot-015", "pilot-016", "pilot-017", "pilot-018"],
+      "scope": "16 họ làm nguồn cho 64 authored answers; đây không phải retrieval run trên64 câu gốc. Prior question ledger lưu đúng câu từ authored fixtures và hash nguồn; không đọc judge scores hoặc chọn phương pháp thắng."
+    },
+    {
+      "kind": "LEGACY_DEVELOPMENT_FIXTURE",
+      "paths": ["data/benchmarks/development-v1.jsonl"],
+      "scope": "22 fixture kiểm giao exact question/family; không tự chứng minh semantic độc lập nếu khác wording/family label."
+    }
+  ]
+}

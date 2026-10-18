@@ -1,0 +1,27 @@
+{
+  "family-2010-luu-tru-bai-thi": [{"claimId": "retention-origin", "text": "Đề thi, đáp án và bài thi sau khi chấm phải lưu ít nhất 2 năm kể từ ngày thi theo Quy chế 2010."}],
+  "family-2014-khoi-luong-khoa-luan": [{"claimId": "thesis-range", "text": "Khóa luận hoặc đồ án tốt nghiệp có 5–10 tín chỉ theo Quy chế 2014; số cụ thể do chương trình đào tạo quy định."}],
+  "family-2014-quy-doi-diem-84": [{"claimId": "grade-row", "text": "Điểm 8,4 thuộc hàng 8,0–8,4 và tương ứng B+ theo Quy chế 2014."}],
+  "family-2022-khong-dang-ky-hoc": [{"claimId": "consecutive-semesters", "text": "Không đăng ký học hai học kỳ liên tiếp là một trường hợp buộc thôi học theo Quy chế 2022."}],
+  "family-so-sanh-hoc-phan-khong-tinh-gpa": [
+    {"claimId": "2010-exclusions", "text": "2010 loại quốc phòng-an ninh, thể chất, kỹ năng mềm khỏi GPA học kỳ/tích lũy; tự chọn tự do không tính hai trung bình này để xét công nhận tốt nghiệp."},
+    {"claimId": "2014-exclusions", "text": "2014 loại ngoại ngữ, quốc phòng-an ninh, thể chất, kỹ năng bổ trợ khỏi các trung bình; tự chọn tự do đạt D trở lên không tính GPA học kỳ/tích lũy."},
+    {"claimId": "2022-condition-courses", "text": "2022 vẫn loại học phần điều kiện thể chất, quốc phòng-an ninh và kỹ năng bổ trợ khỏi ba trung bình; kỹ năng bổ trợ không bị bỏ khỏi nhóm loại trừ."},
+    {"claimId": "2022-free-and-pass", "text": "2022 tự chọn tự do đạt D trở lên không tính GPA học kỳ/tích lũy; học phần chỉ yêu cầu đạt, loại P từ 5,0 trở lên không tính trung bình học tập."},
+    {"claimId": "language-change", "text": "2014 nêu ngoại ngữ trong nhóm loại trừ; 2022 ngoại ngữ là bắt buộc tích lũy, không nằm trong danh sách điều kiện tại Điều5(2)(g), không suy mọi ngoại ngữ luôn tính GPA."}
+  ],
+  "family-so-sanh-pham-vi-khoa-ap-dung": [
+    {"claimId": "cohort-scopes", "text": "Quy chế 2010 áp dụng QH2010 trở đi; 2014 áp dụng QH2014 trở đi; 2022 áp dụng khóa tuyển sinh từ 2022."},
+    {"claimId": "special-cases", "text": "2022 có trường hợp đặc biệt do đơn vị báo cáo Giám đốc ĐHQGHN xem xét quyết định; không tự suy áp dụng mọi khóa cũ."}
+  ],
+  "family-2014-van-bang-hai-tuong-duong-hoc-phan": [
+    {"claimId": "x-retained", "text": "X có nội dung tương đương 85%≥80% và điểm D nên được bảo lưu."},
+    {"claimId": "y-self-study", "text": "Y có 65% thuộc khoảng 50% đến dưới 80%, không được bảo lưu nhưng được tự học và dự thi lấy điểm."},
+    {"claimId": "z-attendance", "text": "Z có 40% dưới 50% phải dự học mới dự thi; điểm A không thay điều kiện tương đương nội dung."}
+  ],
+  "family-2010-rut-mon-qua-han": [
+    {"claimId": "late-registration", "text": "Rút môn tự nguyện học kỳ chính hạn 4 tuần; tuần5 quá hạn và môn vẫn trong phiếu đăng ký."},
+    {"claimId": "stop-f", "text": "Nếu ngừng học môn vẫn đăng ký thì nhận điểm F."},
+    {"claimId": "fee-not-refunded", "text": "Không được trả lại học phí môn đó."}
+  ]
+}

@@ -1,18 +1,30 @@
 # Edu-Law Chatbot
 
-## Runtime Adaptive (02/10/2026, ADR-0043/0045)
+T99 Vietnamese reranker: [plan](tasks/vietnamese-reranker-improvement-plan.md),
+[kết quả và nguyên nhân](docs/operations/vietnamese-reranker-20261007.md).
+Saved experiment âm; giữ default DISABLED, không thay Adaptive router.
 
-**Query-time LLM đã chuyển sang Qwen3.5-4B remote**, gồm router, planner,
-generation và verifier/repair. DeepSeek giữ cho xây dữ liệu và judge offline.
-Code được kiểm thử offline; **chưa activation phiên Colab L4/endpoint**.
-Thiếu `REMOTE_LLM_*` thì chat không tự dùng key DeepSeek. Xem
-[notebook](notebooks/colab-llm-host.ipynb) và
-[runbook khởi động/gate kết nối](docs/operations/colab-qwen-query-time.md).
-Lệnh API/web bên dưới không đổi; cần host Qwen sẵn sàng trước khi thử trả lời.
+## Runtime Adaptive hiện hành (15/10/2026)
+
+T134 kiểm nguyênANSWER_LED_V1 đãđóng **QUALITY_FAIL/KEEP_OFF**; runtime vẫn
+LEGACY,khôngpromote candidate. [Kết quả và giới hạn](docs/operations/t134-answer-led-recheck-20261015.md).
+Các snapshot/proposal cũ không phải trạng thái đang phục vụ.
+
+Query-time dùng **Qwen3.5-4B qua EmpirioLabs** cho router/planner/generation/
+verifier/repair; chọn rõ `WORKFLOW_LLM_PROVIDER=EMPIRIOLABS` theo
+[hướng dẫn hiện hành](docs/operations/empiriolabs-query-time.md). DeepSeek chính
+thức giữ cho xây dữ liệu và judge offline, không là fallback query-time.
+API/web/retrieval vẫn local. Modal đóng băng, Colab host đã gỡ; các báo cáo
+Modal/Colab cũ là lịch sử, không phải hướng dẫn khởi chạy hiện hành. Fine-tune/
+QLoRA/Base–SFT và ACD đã bị loại hẳn khỏi phạm vi theo
+[ADR0097](docs/decisions/0097-remove-training-acd-scope.md), không để làm sau.
+Factory vẫn hỗ trợ host riêng khi chọn QWEN_REMOTE
+có chủ ý; thiếu cấu hình không tự deploy hoặc đổi provider.
 
 LLM router chọn **Hybrid (dense AITeamVN + BM25 + RRF)** hoặc **Hierarchy/BookRAG**.
 Hybrid dùng index `data/indexes/standard-v1-3/`; Hierarchy dùng bundle
-`data/indexes/bookrag-aiteamvn-2048-v1/`. Cùng pinned encoder AITeamVN 2.048.
+`data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261015/` (T128, mapping đã
+đượcT133kiểm). Cùng pinned encoder AITeamVN 2.048.
 So sánh trực tiếp nhiều quy chế có thể dùng Hybrid, không tự ép Hierarchy.
 Xem [T78 plan](tasks/plan.md), [ADR-0043](docs/decisions/0043-khoi-phuc-adaptive-hybrid-bookrag.md).
 Tag v0.1.0 đã phát hành vẫn giữ snapshot một retriever; thay đổi này chưa release.

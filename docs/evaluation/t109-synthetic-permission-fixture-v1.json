@@ -1,0 +1,13 @@
+[
+  {
+    "node_id": "synthetic:request-permission",
+    "document_id": "synthetic-control-only",
+    "document_number": "SYNTHETIC",
+    "document_title": "Synthetic permission fixture",
+    "hierarchy_path": ["Synthetic", "Review permission"],
+    "excerpt": "Nếu giả định các điều kiện chung đã được đáp ứng, người nộp đơn có chữ ký được đề nghị xem xét.\nQuyền đề nghị xem xét không đồng nghĩa tự động được phê duyệt.",
+    "canonical_path": "synthetic-control-only/no-corpus-file",
+    "canonical_page_start": 1,
+    "canonical_page_end": 1
+  }
+]
