@@ -50,7 +50,9 @@ class AdaptiveWorkflow(CurrentWorkflow):
         self._hierarchical = hierarchical_retriever
 
     async def _prepare_evidence(
-        self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...]
+        self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...],
+        *, force_mode: ReasoningMode | None = None,
+        defer_source_focus: bool = False,
     ) -> tuple[EvidenceSelection, tuple[str, ...]]:
         items: list[Evidence] = []
         for document_id in request.document_ids:
@@ -70,6 +72,7 @@ class AdaptiveWorkflow(CurrentWorkflow):
                 required_document_ids=request.document_ids,
                 facets=facets,
                 route_reason=route.reason,
+                force_mode=force_mode,
             )
         # Offline repair uses the original candidate pool; runtime has no such branch.
         self._legacy_candidates = candidates

@@ -14,7 +14,10 @@ from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod
 from edu_law_rag.workflow.contracts import AnswerResponse, Citation, Route
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-CANDIDATES = REPOSITORY_ROOT / "data/benchmarks/gold-pilot-200-candidates.json"
+CANDIDATES = (
+    REPOSITORY_ROOT
+    / "output/archives/benchmark-history-20261006/gold-pilot-200-candidates.json"
+)
 
 
 def test_stratified_sample_is_reproducible_and_covers_requested_dimensions() -> None:

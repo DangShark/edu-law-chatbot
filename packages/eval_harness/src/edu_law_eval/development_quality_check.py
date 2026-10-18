@@ -22,6 +22,7 @@ from edu_law_rag.retrieval.contracts import Evidence
 from edu_law_rag.workflow.contracts import (
     AnswerResponse,
     QuestionContext,
+    Route,
     WorkflowResponseAdapter,
 )
 from edu_law_rag.workflow.runtime import bookrag_sources, build_workflow_runtime
@@ -56,9 +57,7 @@ DEFAULT_ALLOCATION: dict[str, int] = {
     "CLARIFICATION": 2,
     "INSUFFICIENT_EVIDENCE": 2,
 }
-_GROUNDED_TYPES = frozenset(
-    {"DIRECT", "SYNTHESIS_COMPARISON", "SCENARIO_CALCULATION"}
-)
+_GROUNDED_TYPES = frozenset({"DIRECT", "SYNTHESIS_COMPARISON", "SCENARIO_CALCULATION"})
 _EXPECTED_RESPONSE_TYPE = {
     Behavior.GROUNDED_ANSWER: "ANSWER",
     Behavior.CLARIFICATION: "CLARIFICATION",
@@ -97,19 +96,11 @@ def load_candidate_cases(path: Path) -> list[dict[str, Any]]:
 def _sample_coverage(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return {
         "caseTypes": dict(Counter(str(case["caseType"]) for case in cases)),
-        "questionStyles": dict(
-            Counter(str(case["coverage"]["questionStyle"]) for case in cases)
-        ),
+        "questionStyles": dict(Counter(str(case["coverage"]["questionStyle"]) for case in cases)),
         "sourceForms": dict(
-            Counter(
-                str(form)
-                for case in cases
-                for form in case["coverage"].get("sourceForms", ())
-            )
+            Counter(str(form) for case in cases for form in case["coverage"].get("sourceForms", ()))
         ),
-        "sourceScopes": dict(
-            Counter(str(case["coverage"]["sourceScope"]) for case in cases)
-        ),
+        "sourceScopes": dict(Counter(str(case["coverage"]["sourceScope"]) for case in cases)),
         "regulationYears": dict(
             Counter(
                 str(year)
@@ -117,16 +108,16 @@ def _sample_coverage(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                 for year in case["applicability"].get("requestedRegulationYears", ())
             )
         ),
-        "uniqueQuestionFamilyCount": len(
-            {str(case["questionFamilyId"]) for case in cases}
-        ),
+        "uniqueQuestionFamilyCount": len({str(case["questionFamilyId"]) for case in cases}),
     }
 
 
-def _meets_sample_constraints(cases: Sequence[Mapping[str, Any]]) -> bool:
+def _meets_sample_constraints(
+    cases: Sequence[Mapping[str, Any]], allocation: Mapping[str, int] = DEFAULT_ALLOCATION
+) -> bool:
     coverage = _sample_coverage(cases)
     return (
-        len(cases) == sum(DEFAULT_ALLOCATION.values())
+        len(cases) == sum(allocation.values())
         and coverage["uniqueQuestionFamilyCount"] == len(cases)
         and set(coverage["questionStyles"]) >= {"NATURAL", "FORMAL", "ABBREVIATED"}
         and set(coverage["sourceForms"]) >= {"PROSE", "TABLE", "FORMULA", "EXCEPTION"}
@@ -136,13 +127,16 @@ def _meets_sample_constraints(cases: Sequence[Mapping[str, Any]]) -> bool:
 
 
 def select_stratified_sample(
-    cases: Sequence[dict[str, Any]], *, seed: int = DEFAULT_SAMPLE_SEED
+    cases: Sequence[dict[str, Any]], *, seed: int = DEFAULT_SAMPLE_SEED,
+    allocation: Mapping[str, int] = DEFAULT_ALLOCATION,
 ) -> tuple[list[dict[str, Any]], int]:
+    if not allocation or any(type(n) is not int or n < 1 for n in allocation.values()):
+        raise ValueError("sample allocation must contain positive integer counts")
     grouped = {
         case_type: [case for case in cases if case.get("caseType") == case_type]
-        for case_type in DEFAULT_ALLOCATION
+        for case_type in allocation
     }
-    for case_type, required_count in DEFAULT_ALLOCATION.items():
+    for case_type, required_count in allocation.items():
         if len(grouped[case_type]) < required_count:
             raise ValueError(f"not enough {case_type} cases for the requested sample")
     if any(case.get("candidateStatus") != "CANDIDATE_UNREVIEWED" for case in cases):
@@ -152,10 +146,10 @@ def select_stratified_sample(
     for attempt in range(1, 10_001):
         selected = [
             case
-            for case_type, count in DEFAULT_ALLOCATION.items()
+            for case_type, count in allocation.items()
             for case in rng.sample(grouped[case_type], count)
         ]
-        if _meets_sample_constraints(selected):
+        if _meets_sample_constraints(selected, allocation):
             return sorted(selected, key=lambda item: str(item["caseId"])), attempt
     raise ValueError("could not produce a stratified sample satisfying coverage constraints")
 
@@ -217,9 +211,7 @@ def _final_context(
     )
 
 
-def _judge_evidence(
-    evidence: Sequence[Evidence], response: object
-) -> tuple[JudgeEvidence, ...]:
+def _judge_evidence(evidence: Sequence[Evidence], response: object) -> tuple[JudgeEvidence, ...]:
     positions = set(range(min(5, len(evidence))))
     if isinstance(response, AnswerResponse):
         for citation in response.citations:
@@ -271,51 +263,68 @@ def _case_context(case: Mapping[str, Any]) -> dict[str, str]:
     return {"providedFacts": "\n".join(str(fact) for fact in facts)} if facts else {}
 
 
-async def _run_case(
+def make_candidate_judge_input(
+    *, case: Mapping[str, Any], response: object, evidence: Sequence[Evidence]
+) -> JudgeInput:
+    """Build the same judge boundary for live and immutable saved answers."""
+    return JudgeInput(
+        case_id=str(case["caseId"]),
+        stage=AnswerStage.POST_VERIFIER,
+        expected_behavior=_expected_behavior(case),
+        question=str(case["question"]),
+        context=_case_context(case),
+        reference_answer=(
+            str(case["referenceAnswer"]) if case.get("referenceAnswer") is not None else None
+        ),
+        gold_evidence=_gold_judge_evidence(case),
+        retrieved_evidence=_judge_evidence(evidence, response),
+        answer=response.answer if isinstance(response, AnswerResponse) else None,
+        citations=_judge_citations(response),
+    )
+
+
+async def run_candidate_answer_case(
     *,
     runtime: Any,
     judge: AnswerJudge,
     case: Mapping[str, Any],
+    retrieval_route: Route | None = None,
 ) -> dict[str, Any]:
+    from edu_law_eval.retrieval_comparison import visible_context
+
     case_id = str(case["caseId"])
     started = perf_counter()
     run = await runtime.workflow.run(
-        str(case["question"]), QuestionContext(), request_id=f"dev40-{case_id}-{uuid4().hex[:8]}"
+        str(case["question"]),
+        QuestionContext(),
+        request_id=f"dev-{case_id}-{uuid4().hex[:8]}",
+        **({"retrieval_route": retrieval_route} if retrieval_route is not None else {}),
     )
     latency_ms = (perf_counter() - started) * 1000
     response = run.response
     expected_behavior = _expected_behavior(case)
     expected_response_type = _EXPECTED_RESPONSE_TYPE[expected_behavior]
-    final_evidence = run.audit.final_evidence if run.audit is not None else ()
+    # Older saved/fake runs predate diagnostics. New runs retain the actual
+    # selected input even when generation or repair fails before a verifier audit.
+    snapshots = getattr(run, "context_snapshots", ())
+    final_evidence = (
+        snapshots[-1].evidence if snapshots
+        else run.audit.final_evidence if run.audit is not None else ()
+    )
 
     groups = (
-        evidence_requirement_groups(case)
-        if expected_behavior is Behavior.GROUNDED_ANSWER
-        else ()
+        evidence_requirement_groups(case) if expected_behavior is Behavior.GROUNDED_ANSWER else ()
     )
     retrieval_score = score_retrieval_case(
         groups,
-        _final_context(case, final_evidence),
+        visible_context(tuple(final_evidence), runtime.sources),
         evaluate_precision=True,
     )
-    answer = response.answer if isinstance(response, AnswerResponse) else None
-    judge_evidence = _judge_evidence(final_evidence, response)
+    judge_input = make_candidate_judge_input(case=case, response=response, evidence=final_evidence)
+    judge_evidence = judge_input.retrieved_evidence
     judge_result = await asyncio.to_thread(
         judge.evaluate,
-        JudgeInput(
-            case_id=case_id,
-            stage=AnswerStage.POST_VERIFIER,
-            expected_behavior=expected_behavior,
-            question=str(case["question"]),
-            context=_case_context(case),
-            reference_answer=(
-                str(case["referenceAnswer"]) if case.get("referenceAnswer") is not None else None
-            ),
-            gold_evidence=_gold_judge_evidence(case),
-            retrieved_evidence=judge_evidence,
-            answer=answer,
-            citations=_judge_citations(response),
-        ),
+        judge_input,
     )
     return {
         "caseId": case_id,
@@ -328,16 +337,29 @@ async def _run_case(
         "behaviorMatched": response.type == expected_response_type,
         "latencyMs": round(latency_ms, 3),
         "workflowResponse": response.model_dump(mode="json", by_alias=True),
+        "diagnosticsSchemaVersion": "workflow-diagnostics-v1",
+        "contextSnapshots": [item.model_dump(mode="json", by_alias=True) for item in snapshots],
         "candidateEvidenceIds": (
-            list(run.audit.candidate_evidence_ids) if run.audit is not None else []
+            list(snapshots[-1].candidate_evidence_ids) if snapshots
+            else list(run.audit.candidate_evidence_ids) if run.audit is not None else []
         ),
-        "finalContext": [
-            item.model_dump(mode="json", by_alias=True) for item in final_evidence
-        ],
+        "finalContext": [item.model_dump(mode="json", by_alias=True) for item in final_evidence],
         "judgeContextPolicy": JUDGE_CONTEXT_POLICY,
         "judgeContextEvidenceIds": [item.evidence_id for item in judge_evidence],
         "retrievalScore": retrieval_score.model_dump(mode="json", by_alias=True),
         "judgeScore": judge_result.model_dump(mode="json", by_alias=True),
+        "verificationAudit": {
+            "initialDraft": run.audit.initial_draft.model_dump(mode="json", by_alias=True),
+            "firstResult": run.audit.first_result.model_dump(mode="json", by_alias=True),
+            "repairedDraft": run.audit.repaired_draft.model_dump(mode="json", by_alias=True)
+            if run.audit.repaired_draft
+            else None,
+            "finalResult": run.audit.final_result.model_dump(mode="json", by_alias=True)
+            if run.audit.final_result
+            else None,
+        }
+        if run.audit is not None
+        else None,
     }
 
 
@@ -349,7 +371,11 @@ def _percentile_95(values: Sequence[float]) -> float | None:
     return ordered[min(index, len(ordered) - 1)]
 
 
-def _aggregate(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def summarize_candidate_answers(
+    results: Sequence[Mapping[str, Any]],
+    *,
+    expected: int = 40,
+) -> dict[str, Any]:
     retrieval_scores = tuple(
         RetrievalCaseScore.model_validate(item["retrievalScore"]) for item in results
     )
@@ -387,9 +413,7 @@ def _aggregate(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "caseCount": len(typed),
             "behaviorMatchedCount": sum(bool(item["behaviorMatched"]) for item in typed),
             "behaviorAccuracy": (
-                sum(bool(item["behaviorMatched"]) for item in typed) / len(typed)
-                if typed
-                else None
+                sum(bool(item["behaviorMatched"]) for item in typed) / len(typed) if typed else None
             ),
             "retrieval": summarize_retrieval(typed_retrieval).model_dump(
                 mode="json", by_alias=True
@@ -407,9 +431,7 @@ def _aggregate(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             item["caseId"] for item in results if item["actualResponseType"] == "ERROR"
         ],
         "retrievalZeroCaseIds": [
-            item["caseId"]
-            for item in results
-            if item["retrievalScore"]["recallAt5"] == 0
+            item["caseId"] for item in results if item["retrievalScore"]["recallAt5"] == 0
         ],
         "retrievalPartialCaseIds": [
             item["caseId"]
@@ -424,9 +446,7 @@ def _aggregate(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             and item["retrievalScore"]["finalContextRecall"] < 1
         ],
         "noAnswerCaseIds": [
-            item["caseId"]
-            for item in results
-            if item["judgeScore"]["status"] == "NO_ANSWER"
+            item["caseId"] for item in results if item["judgeScore"]["status"] == "NO_ANSWER"
         ],
         "strictAnswerFailureCaseIds": [
             item["caseId"]
@@ -450,7 +470,7 @@ def _aggregate(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
     return {
-        "expectedCaseCount": 40,
+        "expectedCaseCount": expected,
         "completedCaseCount": len(results),
         "behaviorDiagnostic": {
             "matchedCount": sum(bool(item["behaviorMatched"]) for item in results),
@@ -548,8 +568,8 @@ def _write_summary(path: Path, report: Mapping[str, Any]) -> None:
     )
     lines.extend(
         [
-        "See `report.json` for aggregates and `case-results.jsonl` for every question,",
-        "answer, citation, exact final context, retrieval score, judge score, and latency.",
+            "See `report.json` for aggregates and `case-results.jsonl` for every question,",
+            "answer, citation, exact final context, retrieval score, judge score, and latency.",
         ]
     )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -619,7 +639,7 @@ async def run_development_quality_check(
                 print(f"[{index}/40] resume {case_id}")
                 continue
             print(f"[{index}/40] run {case_id} ({case['caseType']})", flush=True)
-            result = await _run_case(runtime=runtime, judge=judge, case=case)
+            result = await run_candidate_answer_case(runtime=runtime, judge=judge, case=case)
             with results_path.open("a", encoding="utf-8", newline="\n") as stream:
                 stream.write(json.dumps(result, ensure_ascii=False) + "\n")
             completed[case_id] = result
@@ -641,7 +661,7 @@ async def run_development_quality_check(
         "status": "DEVELOPMENT_ONLY_CANDIDATES_UNREVIEWED",
         "sample": sample_manifest,
         "judge": judge_manifest.model_dump(mode="json", by_alias=True),
-        "aggregate": _aggregate(ordered_results),
+        "aggregate": summarize_candidate_answers(ordered_results),
         "caseResultPath": "case-results.jsonl",
     }
     (output / "report.json").write_bytes(_json_bytes(report))
@@ -686,9 +706,7 @@ async def retry_failed_development_judges(
             case_id = str(result["caseId"])
             case = sample_by_id[case_id]
             response = WorkflowResponseAdapter.validate_python(result["workflowResponse"])
-            final_evidence = tuple(
-                Evidence.model_validate(item) for item in result["finalContext"]
-            )
+            final_evidence = tuple(Evidence.model_validate(item) for item in result["finalContext"])
             print(f"[{index}/{len(failed)}] retry judge {case_id}", flush=True)
             retried = await asyncio.to_thread(
                 judge.evaluate,
@@ -727,9 +745,7 @@ async def retry_failed_development_judges(
     report_path = output / "report.json"
     report = _load_json_object(report_path)
     report["updatedAt"] = datetime.now(UTC).isoformat()
-    report["judge"] = judge_config_manifest(judge_settings).model_dump(
-        mode="json", by_alias=True
-    )
+    report["judge"] = judge_config_manifest(judge_settings).model_dump(mode="json", by_alias=True)
     report["judgeRetry"] = {
         "maxAttemptsPerCase": 3,
         "retried": retries,
@@ -737,7 +753,7 @@ async def retry_failed_development_judges(
             item["judgeScore"]["status"] == "EVALUATION_FAILED" for item in results
         ),
     }
-    report["aggregate"] = _aggregate(results)
+    report["aggregate"] = summarize_candidate_answers(results)
     report_path.write_bytes(_json_bytes(report))
     _write_summary(output / "summary.md", report)
     return report
@@ -785,9 +801,7 @@ async def rejudge_development_answers(
             response = WorkflowResponseAdapter.validate_python(result["workflowResponse"])
             if not isinstance(response, AnswerResponse):
                 raise ValueError("eligible rejudge result must contain an answer response")
-            final_evidence = tuple(
-                Evidence.model_validate(item) for item in result["finalContext"]
-            )
+            final_evidence = tuple(Evidence.model_validate(item) for item in result["finalContext"])
             bounded = _judge_evidence(final_evidence, response)
             print(f"[{index}/{len(eligible)}] rejudge {case_id}", flush=True)
             score = await asyncio.to_thread(
@@ -831,9 +845,7 @@ async def rejudge_development_answers(
     report_path = output / "report.json"
     report = _load_json_object(report_path)
     report["updatedAt"] = datetime.now(UTC).isoformat()
-    report["judge"] = judge_config_manifest(judge_settings).model_dump(
-        mode="json", by_alias=True
-    )
+    report["judge"] = judge_config_manifest(judge_settings).model_dump(mode="json", by_alias=True)
     report["judgeContextPolicy"] = {
         "name": JUDGE_CONTEXT_POLICY,
         "description": "Final top-5 context plus every evidence unit cited by the answer.",
@@ -846,7 +858,7 @@ async def rejudge_development_answers(
             item["judgeScore"]["status"] == "EVALUATION_FAILED" for item in results
         ),
     }
-    report["aggregate"] = _aggregate(results)
+    report["aggregate"] = summarize_candidate_answers(results)
     report_path.write_bytes(_json_bytes(report))
     _write_summary(output / "summary.md", report)
     return report
@@ -858,8 +870,11 @@ __all__ = [
     "JUDGE_CONTEXT_POLICY",
     "evidence_requirement_groups",
     "load_candidate_cases",
+    "make_candidate_judge_input",
     "rejudge_development_answers",
     "retry_failed_development_judges",
     "run_development_quality_check",
+    "run_candidate_answer_case",
     "select_stratified_sample",
+    "summarize_candidate_answers",
 ]

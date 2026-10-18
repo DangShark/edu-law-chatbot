@@ -66,6 +66,7 @@ def test_final_context_recall_reports_coverage_beyond_top_five_separately() -> N
             node_id="article",
             text="Tổng hợp Điều liên quan.",
             covered_node_ids=("required-child",),
+            covered_excerpts=(CoveredExcerpt(node_id="required-child", excerpt="Điều liên quan."),),
         ),
     )
 
@@ -136,15 +137,13 @@ def test_unjudged_precision_is_incomplete_not_zero() -> None:
 def test_no_required_groups_is_not_applicable_and_summary_uses_case_means() -> None:
     na = score_retrieval_case((), (_unit("A"),))
     hit = score_retrieval_case((_group(("A",)),), (_unit("A"),))
-    miss = score_retrieval_case(
-        (_group(("A",)),), (_unit("X"),), relevance_labels={"X": False}
-    )
+    miss = score_retrieval_case((_group(("A",)),), (_unit("X"),), relevance_labels={"X": False})
     summary = summarize_retrieval((na, hit, miss))
 
     assert na.recall_at_5 is None
     assert na.precision_status == "NOT_APPLICABLE"
     assert summary.evaluated_case_count == 2
-    assert summary.metric_protocol_version == "2.1-group-recall+final-context"
+    assert summary.metric_protocol_version == "2.2-fragment-visible-context"
     assert summary.recall_at_5 == 0.5
     assert summary.mrr_at_5 == 0.5
     assert summary.context_precision_at_5 == 0.1
@@ -163,6 +162,4 @@ def test_unjudged_case_prevents_publishing_aggregate_precision() -> None:
 
 def test_gold_relevance_cannot_be_overridden_by_negative_label() -> None:
     with pytest.raises(ValueError, match="conflicts"):
-        score_retrieval_case(
-            (_group(("A",)),), (_unit("A"),), relevance_labels={"A": False}
-        )
+        score_retrieval_case((_group(("A",)),), (_unit("A"),), relevance_labels={"A": False})
