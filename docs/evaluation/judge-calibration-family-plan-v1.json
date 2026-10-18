@@ -1,0 +1,20 @@
+{
+  "protocol": "judge-calibration-family-plan-v1",
+  "status": "FROZEN_METADATA_SELECTION_BEFORE_AUTHORING",
+  "sourcePath": "data/benchmarks/gold-300-candidates-v1.json",
+  "sourceSha256": "5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634",
+  "sourceRevision": {"refrozenOn":"2026-10-18","task":"T146C","decision":"USER_APPROVED_REFREEZE_TO_NEW_HASH","previousSourceSha256":"ada60627dedd467ab8efb8dba9acfb85a9e6ffda02c3f4a47299427e3efd8f7c","note":"Dataset sửa nội dung tại chỗ (T146); caseId/familyId/caseType/question của các family được chọn không đổi. File authored giữ nguyên, không sinh lại hay chấm lại calibration.","receipt":"docs/operations/gold300-content-review-20261018.md"},
+  "selectionPolicy": "Curated metadata/topic coverage, not random or outcomes-based; no workflow/judge scores consumed. All source candidates are exposed development, not held-out.",
+  "expectedVariantsPerFamily": 4,
+  "expectedStrictBalance": {"positive": 16, "negative": 16},
+  "families": [
+    {"caseId": "pilot-001", "familyId": "family-2010-trong-so-thi-ket-thuc", "caseType": "DIRECT", "focus": ["DIRECT", "BOUNDARY", "FALSE_ABSTENTION"]},
+    {"caseId": "pilot-005", "familyId": "family-2022-cong-nhan-tin-chi", "caseType": "DIRECT", "focus": ["PERMISSION_VS_APPROVAL", "WRONG_PROPERTY_CITATION"]},
+    {"caseId": "pilot-007", "familyId": "family-so-sanh-thoi-gian-giang-day", "caseType": "SYNTHESIS_COMPARISON", "focus": ["VERSION", "COMPARISON", "EXCEPTION"]},
+    {"caseId": "pilot-009", "familyId": "family-so-sanh-hoc-ky-phu", "caseType": "SYNTHESIS_COMPARISON", "focus": ["VERSION", "COMPARISON", "DIRECTION"]},
+    {"caseId": "pilot-013", "familyId": "family-2022-tinh-gpa-co-hoc-phan-dieu-kien", "caseType": "SCENARIO_CALCULATION", "focus": ["CALCULATION", "CONDITIONAL_CREDIT_EXCLUSION"]},
+    {"caseId": "pilot-015", "familyId": "family-2022-diem-thuong-nckh-chia-deu", "caseType": "SCENARIO_CALCULATION", "focus": ["CALCULATION", "DIVISOR", "ROUNDING"]},
+    {"caseId": "pilot-017", "familyId": "family-2022-ha-hang-tot-nghiep-hoc-lai", "caseType": "SCENARIO_CALCULATION", "focus": ["CALCULATION", "EXCEPTION", "INITIAL_VS_FINAL"]},
+    {"caseId": "pilot-018", "familyId": "family-2014-nghi-hoc-tam-thoi-ca-nhan", "caseType": "SCENARIO_CALCULATION", "focus": ["CONDITIONS", "PERMISSION_VS_APPROVAL", "TIME_LIMIT"]}
+  ]
+}

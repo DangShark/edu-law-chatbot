@@ -1,0 +1,24 @@
+{
+  "reviewProvenance": "AI_SOURCE_REVIEW_NOT_HUMAN_CERTIFIED",
+  "scope": "Core conclusion and source applicability only; targeted unblinded development review, not full Strict/Citation/Reasoning/Conclusion accuracy or judge calibration. Brief-answer completeness notes remain in source-review.json.",
+  "inputHashes": {
+    "freeze": "0d05804adf11ac04651874b58001d0e46b31056ec462544f9c80b2d889f94a09",
+    "cases": "c1425ea592f9f212e456132574f9a2ecc81fa96e458773b1e338316186f2da30",
+    "attempts": "5557e958068d0e8c19b4486bf4d4a0540ceed6707a12b1246c29af10d6c908bc",
+    "review": "bb218e472bb59880595ed2449abeb7629732efb009df9514a13ea6b09a599d5b"
+  },
+  "labels": [
+    {"caseId": "t118-saved-second-program", "profile": "LEGACY_ORDER", "coreSupported": false, "reason": "Changes the 2014 maximum-duration owner from first program to second program despite the cited first-program rule."},
+    {"caseId": "t118-saved-second-program", "profile": "SOURCES_FIRST", "coreSupported": true, "reason": "Preserves the first-program bound in 2014 and the distinct 2022 general duration/registration conditions."},
+    {"caseId": "t118-saved-decisive-negative", "profile": "LEGACY_ORDER", "coreSupported": false, "reason": "Adds the three-year return right although the caller has not supplied maximum-duration expiry, a necessary applicability condition."},
+    {"caseId": "t118-saved-decisive-negative", "profile": "SOURCES_FIRST", "coreSupported": true, "reason": "Limits denial to the unmet foreign-language condition; does not assert an unconditional later return right."},
+    {"caseId": "t118-saved-undated-lookup", "profile": "LEGACY_ORDER", "coreSupported": true, "reason": "Separates 2010 D-or-above from the 2014/2022 D-or-D+ improvement rules."},
+    {"caseId": "t118-saved-undated-lookup", "profile": "SOURCES_FIRST", "coreSupported": false, "reason": "Gives a general D-or-above rule and loses the distinct 2014/2022 restriction even though citations/document coverage are present."},
+    {"caseId": "t118-contrast-first-program-bound", "profile": "LEGACY_ORDER", "coreSupported": true, "reason": "Correctly denies review after the explicitly supplied first-program maximum; the direct clause suffices for the asked time condition."},
+    {"caseId": "t118-contrast-first-program-bound", "profile": "SOURCES_FIRST", "coreSupported": true, "reason": "Same correct core denial, briefly stated; another retrieved clause restates the same condition rather than adding a necessary premise."},
+    {"caseId": "t118-contrast-expired-duration-return", "profile": "LEGACY_ORDER", "coreSupported": true, "reason": "Permits a request/return rather than automatic recognition with expiry supplied. The omitted explicit two-versus-three-year explanation remains a completeness note."},
+    {"caseId": "t118-contrast-expired-duration-return", "profile": "SOURCES_FIRST", "coreSupported": true, "reason": "Same core request/return conclusion; brevity is not certified as full reasoning completeness."},
+    {"caseId": "t118-contrast-grade-boundary", "profile": "LEGACY_ORDER", "coreSupported": true, "reason": "Maps 8.4 to B+ under the 2014 conversion source."},
+    {"caseId": "t118-contrast-grade-boundary", "profile": "SOURCES_FIRST", "coreSupported": true, "reason": "Same correct B+ core conclusion with a brief answer."}
+  ]
+}

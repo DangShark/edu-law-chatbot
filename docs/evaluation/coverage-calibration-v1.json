@@ -1,0 +1,1306 @@
+{
+  "protocol": "independent-coverage-calibration-v1",
+  "review_status": "SOURCE_CHECKED_BY_AGENT_NOT_HUMAN_REVIEWED",
+  "sources": {
+    "vnu_qd_3079_2010": {
+      "markdown_path": "data/interim_markdown/documents/vnu_qd_3079_2010.md",
+      "markdown_sha256": "6c179597030c9abcee37598d3956b9fc2047e3aa6030977d26cf7b4fd257d12d",
+      "canonical_path": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+      "canonical_sha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069"
+    },
+    "vnu_qd_5115_2014": {
+      "markdown_path": "data/interim_markdown/documents/vnu_qd_5115_2014.md",
+      "markdown_sha256": "9cbdf71fb43397afabd8e0f8b3409557adb7b9bcbfe27e640def692c0812bcc0",
+      "canonical_path": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+      "canonical_sha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf"
+    },
+    "vnu_qd_3626_2022": {
+      "markdown_path": "data/interim_markdown/documents/vnu_qd_3626_2022.md",
+      "markdown_sha256": "d576f5d96f0c932853099930d433179af07f81c6bc151514da59293cdbf0da83",
+      "canonical_path": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+      "canonical_sha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f"
+    }
+  },
+  "units": {
+    "vnu_qd_3079_2010:improve-a": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 65471,
+      "end": 65666,
+      "text": "Đối với các môn học đạt điểm D trở lên, sinh viên được đăng ký học lại môn học đó\nhoặc học đổi sang môn học khác (nếu là môn học tự chọn có điều kiện) để cải thiện điểm\ntrung bình chung tích lũy.",
+      "text_sha256": "9abb8270e5797b236260d901db34c28e9d8c337764add6ff54b7e62f2a11ca25",
+      "canonical_page": 27,
+      "article": "Điều 28. Đăng ký môn học"
+    },
+    "vnu_qd_3079_2010:improve-b": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 65667,
+      "end": 65874,
+      "text": "Điểm môn học cũ bị hủy bỏ khi việc đăng ký học lại để cải\nthiện điểm được chấp nhận và sẽ được thay bằng điểm môn học để cải thiện điểm. Sinh\nviên chỉ được đăng ký học cải thiện điểm một lần cho mỗi môn học.",
+      "text_sha256": "b0396fe8f689653d0aa11858d2cdd82e8605ed3b497a84fd44de33f21b215028",
+      "canonical_page": 27,
+      "article": "Điều 28. Đăng ký môn học"
+    },
+    "vnu_qd_3079_2010:improve-distractor": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 65186,
+      "end": 65276,
+      "text": "a) Đối với các môn học bắt buộc, nếu bị điểm F, sinh viên phải đăng ký học lại môn\nhọc đó;",
+      "text_sha256": "04615736716ad8c05991a82c88c73a00ebad1cd0272ef752f466ac11a792ab6c",
+      "canonical_page": 27,
+      "article": "Điều 28. Đăng ký môn học"
+    },
+    "vnu_qd_3079_2010:award-purpose-a": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 84471,
+      "end": 84717,
+      "text": "1. Điểm thưởng cho những công trình nghiên cứu khoa học của sinh viên đạt giải\nđược cộng vào điểm trung bình chung học kỳ, điểm trung bình chung tích lũy để làm căn\ncứ xét học bổng, xét chuyển tiếp vào học ở bậc sau đại học và các quyền lợi khác,",
+      "text_sha256": "acc76d353210e5f36994c16b4e066e74b23280513d66dd7036414e455decc798",
+      "canonical_page": 35,
+      "article": "Điều 37. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3079_2010:award-purpose-b": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 84718,
+      "end": 84779,
+      "text": "không\ndùng để xếp loại học lực hoặc xác định hạng tốt nghiệp.",
+      "text_sha256": "781ac22090e1255271e64c1a78407e3472c569b4560c55490a2bb048b3132e04",
+      "canonical_page": 35,
+      "article": "Điều 37. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3079_2010:award-distractor": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 84822,
+      "end": 84901,
+      "text": "a) Đạt giải thưởng cấp Đại học Quốc gia Hà Nội hoặc cấp Bộ Giáo dục và Đào tạo:",
+      "text_sha256": "1eb1468a3e507d9256208aa69d26247a7a2d107029fd97fe7860df287641fe3a",
+      "canonical_page": 35,
+      "article": "Điều 37. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3079_2010:award-shared-a": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 85205,
+      "end": 85335,
+      "text": "Nếu công trình nghiên cứu khoa học do nhiều sinh viên cùng thực hiện thì điểm\nthưởng được chia đều cho số sinh viên cùng tham gia.",
+      "text_sha256": "2f770c6e50914003b6eaf79e038c3bd96d8aa73677494e1329b7871242931988",
+      "canonical_page": 35,
+      "article": "Điều 37. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3079_2010:award-shared-b": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 85336,
+      "end": 85536,
+      "text": "3. Nếu sinh viên đạt nhiều giải thưởng nghiên cứu khoa học ở các cấp (đơn vị đào\ntạo, Đại học Quốc gia Hà Nội hoặc Bộ Giáo dục và Đào tạo...) thì chỉ được cộng điểm\nthưởng một lần ở mức giải cao nhất.",
+      "text_sha256": "341b00baffb7327ca7f895f855a2193e75b048a5adc24ea7e61aebe3ce956280",
+      "canonical_page": 35,
+      "article": "Điều 37. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3079_2010:leave-a": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 99143,
+      "end": 99318,
+      "text": "c) Vì lý do cá nhân. Trường hợp này, sinh viên phải học ít nhất một học kỳ ở đơn vị\nđào tạo, không bị buộc thôi học và phải đạt điểm trung bình chung tích lũy không dưới\n2,00.",
+      "text_sha256": "5d4805fc589367d103178f6be1b5e5866b5ed59825109807568d5b309025a59f",
+      "canonical_page": 41,
+      "article": "Điều 41. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_3079_2010:leave-b": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 99319,
+      "end": 99416,
+      "text": "Thời gian nghỉ học tạm thời vì nhu cầu cá nhân phải được tính vào thời gian tối đa\nđược phép học.",
+      "text_sha256": "6815e37851c642c38435de2e35b91b5daa52add8a3ff23424d9761387cbf3b6c",
+      "canonical_page": 41,
+      "article": "Điều 41. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_3079_2010:leave-distractor": {
+      "document_id": "vnu_qd_3079_2010",
+      "start": 99417,
+      "end": 99566,
+      "text": "Sinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị thủ trưởng\nđơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi bắt đầu học kỳ mới.",
+      "text_sha256": "6bb050d9c54f760bbf139ab3dfcb99e95188024791ce7952197f17ca01ba7abe",
+      "canonical_page": 41,
+      "article": "Điều 41. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_5115_2014:improve-a": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 32564,
+      "end": 32755,
+      "text": "Đối với các học phần đạt điểm D, D⁺, sinh viên được đăng ký học lại học phần đó hoặc đổi sang học phần khác (nếu là học phần tự chọn có điều kiện) để cải thiện điểm trung bình chung tích lũy.",
+      "text_sha256": "609029e8321ac03cbbffd1697a521c0974a7d1f10fc9e2133fd70c699c000227",
+      "canonical_page": 20,
+      "article": "Điều 20. Đăng ký học phần"
+    },
+    "vnu_qd_5115_2014:improve-b": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 32756,
+      "end": 32894,
+      "text": "Điểm học phần cũ bị hủy bỏ khi việc đăng ký học lại để cải thiện điểm được chấp nhận và sẽ được thay bằng điểm học phần để cải thiện điểm.",
+      "text_sha256": "24e24153fdb34b2c7d94a1ecf0dc91024989b76238d4e23a825da56fe9c83816",
+      "canonical_page": 20,
+      "article": "Điều 20. Đăng ký học phần"
+    },
+    "vnu_qd_5115_2014:improve-distractor": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 32142,
+      "end": 32234,
+      "text": "a) Đối với các học phần bắt buộc, nếu bị điểm F, sinh viên phải đăng ký học lại học phần đó.",
+      "text_sha256": "2cec9dcde5161ce9907e50c9628dc7443aa80844bc1fee3b5daa52e9a1b8ad4e",
+      "canonical_page": 19,
+      "article": "Điều 20. Đăng ký học phần"
+    },
+    "vnu_qd_5115_2014:award-purpose-a": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 48015,
+      "end": 48261,
+      "text": "1. Điểm thưởng cho những công trình nghiên cứu khoa học của sinh viên đạt giải được cộng vào điểm trung bình chung học kỳ, điểm trung bình chung tích lũy để làm căn cứ xét học bổng, xét chuyển tiếp vào học ở bậc sau đại học và các quyền lợi khác,",
+      "text_sha256": "b3ad8ba11ba0efc7a2823f5fde5d90228a240e20cbfddd283176806304e5b87a",
+      "canonical_page": 29,
+      "article": "Điều 29. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_5115_2014:award-purpose-b": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 48262,
+      "end": 48323,
+      "text": "không dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp.",
+      "text_sha256": "15f4c21cbd403ed79aab0582e1d7a80086ebd20bddae658e539940b0a0edb05b",
+      "canonical_page": 29,
+      "article": "Điều 29. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_5115_2014:award-distractor": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 48369,
+      "end": 48448,
+      "text": "a) Đạt giải thưởng cấp Đại học Quốc gia Hà Nội hoặc cấp Bộ Giáo dục và Đào tạo:",
+      "text_sha256": "1eb1468a3e507d9256208aa69d26247a7a2d107029fd97fe7860df287641fe3a",
+      "canonical_page": 29,
+      "article": "Điều 29. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_5115_2014:award-shared-a": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 48752,
+      "end": 48882,
+      "text": "Nếu công trình nghiên cứu khoa học do nhiều sinh viên cùng thực hiện thì điểm thưởng được chia đều cho số sinh viên cùng tham gia.",
+      "text_sha256": "800e339f69484cb86adb71710c0eba199df5988796732d4b6acc2440d39da3f1",
+      "canonical_page": 29,
+      "article": "Điều 29. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_5115_2014:award-shared-b": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 48884,
+      "end": 49006,
+      "text": "3. Nếu sinh viên đạt nhiều giải thưởng nghiên cứu khoa học ở các cấp thì chỉ cộng điểm thưởng một lần ở mức giải cao nhất.",
+      "text_sha256": "171ad0d428c7447c3e63e8a67a2954fb6dfdf595b5826a5b42b7536a49ea5fc1",
+      "canonical_page": 29,
+      "article": "Điều 29. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_5115_2014:leave-a": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 56111,
+      "end": 56299,
+      "text": "c) Vì lý do chủ quan của cá nhân. Trường hợp này, sinh viên phải học ít nhất một học kỳ ở đơn vị đào tạo, không bị buộc thôi học và phải đạt điểm trung bình chung tích lũy không dưới 2,00.",
+      "text_sha256": "792810bdd207cedd5925f8919f2af8bb1ee8ebd1db870b91e09759b11e1db567",
+      "canonical_page": 34,
+      "article": "Điều 33. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_5115_2014:leave-b": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 56300,
+      "end": 56392,
+      "text": "Thời gian nghỉ học tạm thời vì nhu cầu cá nhân được tính vào thời gian tối đa được phép học.",
+      "text_sha256": "a6c2e07f597d5ad1dc5fa4f392aac271fc8030f3610ce63fba65af89b9570446",
+      "canonical_page": 34,
+      "article": "Điều 33. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_5115_2014:leave-distractor": {
+      "document_id": "vnu_qd_5115_2014",
+      "start": 56394,
+      "end": 56556,
+      "text": "Sinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị. Thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời.",
+      "text_sha256": "ac5d44ad10cf57c5a85e7747cf536253b0f37e300971a4864dd13c06de8456c3",
+      "canonical_page": 34,
+      "article": "Điều 33. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_3626_2022:improve-a": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 37832,
+      "end": 38023,
+      "text": "Đối với các học phần đạt điểm D, D+, sinh viên được đăng ký học lại học\nphần đó hoặc đổi sang học phần khác (nếu là học phần tự chọn có điều kiện) để cải\nthiện điểm trung bình chung tích lũy.",
+      "text_sha256": "58906e973ea742c64949c11a1469317503cf28a9bcbceccd6771649e66ff20df",
+      "canonical_page": 20,
+      "article": "Điều 21. Tổ chức đăng ký học phần"
+    },
+    "vnu_qd_3626_2022:improve-b": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 38024,
+      "end": 38162,
+      "text": "Điểm học phần cũ bị hủy bỏ khi việc đăng\nký học lại để cải thiện điểm được chấp nhận và sẽ được thay bằng điểm học phần\nđể cải thiện điểm.",
+      "text_sha256": "38441dcd23e525b1db33d02fd7b7845c4e587b1ea3711a924172fc4e932630be",
+      "canonical_page": 20,
+      "article": "Điều 21. Tổ chức đăng ký học phần"
+    },
+    "vnu_qd_3626_2022:improve-distractor": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 37542,
+      "end": 37634,
+      "text": "a) Đối với các học phần bắt buộc, nếu bị điểm F, sinh viên phải đăng ký học\nlại học phần đó;",
+      "text_sha256": "55ff74700a62eeeab177372652ec970b683fa919f9b89bae1192878c1629580c",
+      "canonical_page": 20,
+      "article": "Điều 21. Tổ chức đăng ký học phần"
+    },
+    "vnu_qd_3626_2022:award-purpose-a": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 61972,
+      "end": 62218,
+      "text": "1. Điểm thưởng cho những công trình nghiên cứu khoa học của sinh viên đạt\ngiải được cộng vào điểm trung bình chung học kỳ, điểm trung bình chung tích lũy\nđể làm căn cứ xét học bổng, xét chuyển tiếp vào học ở bậc sau đại học và các quyền\nlợi khác,",
+      "text_sha256": "1bd7f8170207abef0e44a27ef30c92d892aa77b4d965b6c2868b9bec810e9b47",
+      "canonical_page": 32,
+      "article": "Điều 32. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3626_2022:award-purpose-b": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 62219,
+      "end": 62280,
+      "text": "không dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp.",
+      "text_sha256": "15f4c21cbd403ed79aab0582e1d7a80086ebd20bddae658e539940b0a0edb05b",
+      "canonical_page": 32,
+      "article": "Điều 32. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3626_2022:award-distractor": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 62323,
+      "end": 62398,
+      "text": "a) Đạt giải thưởng cấp Đại học Quốc gia Hà Nội, cấp Bộ Giáo dục và Đào tạo:",
+      "text_sha256": "238ecd2eca20f646ffc7d2dd14a04da8eb26a7761c8988a375956426b33c4078",
+      "canonical_page": 32,
+      "article": "Điều 32. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3626_2022:award-shared-a": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 62702,
+      "end": 62832,
+      "text": "Nếu công trình nghiên cứu khoa học do nhiều sinh viên cùng thực hiện thì điểm\nthưởng được chia đều cho số sinh viên cùng tham gia.",
+      "text_sha256": "2f770c6e50914003b6eaf79e038c3bd96d8aa73677494e1329b7871242931988",
+      "canonical_page": 32,
+      "article": "Điều 32. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3626_2022:award-shared-b": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 63005,
+      "end": 63127,
+      "text": "3. Nếu sinh viên đạt nhiều giải thưởng nghiên cứu khoa học ở các cấp thì chỉ\ncộng điểm thưởng một lần ở mức giải cao nhất.",
+      "text_sha256": "18147dd3bf56fb4978304d6a31e2b75516df7b2d1e7ba07f20a91bd5b687d237",
+      "canonical_page": 32,
+      "article": "Điều 32. Điểm thưởng thành tích nghiên cứu khoa học của sinh viên"
+    },
+    "vnu_qd_3626_2022:leave-a": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 74536,
+      "end": 74729,
+      "text": "d) Vì lý do cá nhân khác nhưng phải học tối thiểu 01 học kỳ và không thuộc\ncác trường hợp bị xem xét buộc thôi học hoặc xem xét kỷ luật và phải đạt điểm trung\nbình chung tích lũy tổi thiểu 2,0.",
+      "text_sha256": "d295de717d79493f0608af246fbd6776e98a3ccf95110d76193a21216fd298a5",
+      "canonical_page": 38,
+      "article": "Điều 36. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_3626_2022:leave-b": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 74730,
+      "end": 74822,
+      "text": "Thời gian nghỉ học tạm thời vì nhu cầu cá nhân\nđược tính vào thời gian tối đa được phép học.",
+      "text_sha256": "574523678c2cc87ff371aad9c8bbaddbae453167d127e1e5c1d19fb4da643392",
+      "canonical_page": 38,
+      "article": "Điều 36. Quyền lợi của sinh viên"
+    },
+    "vnu_qd_3626_2022:leave-distractor": {
+      "document_id": "vnu_qd_3626_2022",
+      "start": 74823,
+      "end": 74984,
+      "text": "Sinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị thủ\ntrưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học\ntạm thời.",
+      "text_sha256": "adb4e3f2fa30484c7bd9a15177cad8cba823b42f1820de098c1e0bbdc4b1128b",
+      "canonical_page": 38,
+      "article": "Điều 36. Quyền lợi của sinh viên"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "coverage-2010-improve-complete",
+      "family_id": "2010-improve",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:improve-a",
+        "vnu_qd_3079_2010:improve-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:improve-a",
+        "vnu_qd_3079_2010:improve-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-improve-complete_with_distractor",
+      "family_id": "2010-improve",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:improve-distractor",
+        "vnu_qd_3079_2010:improve-b",
+        "vnu_qd_3079_2010:improve-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:improve-a",
+        "vnu_qd_3079_2010:improve-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-improve-missing_first",
+      "family_id": "2010-improve",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:improve-b",
+        "vnu_qd_3079_2010:improve-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:improve-a",
+        "vnu_qd_3079_2010:improve-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-improve-missing_second",
+      "family_id": "2010-improve",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2010, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:improve-distractor",
+        "vnu_qd_3079_2010:improve-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:improve-a",
+        "vnu_qd_3079_2010:improve-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-purpose-complete",
+      "family_id": "2010-award-purpose",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-purpose-a",
+        "vnu_qd_3079_2010:award-purpose-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-purpose-a",
+        "vnu_qd_3079_2010:award-purpose-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-purpose-complete_with_distractor",
+      "family_id": "2010-award-purpose",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-distractor",
+        "vnu_qd_3079_2010:award-purpose-b",
+        "vnu_qd_3079_2010:award-purpose-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-purpose-a",
+        "vnu_qd_3079_2010:award-purpose-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-purpose-missing_first",
+      "family_id": "2010-award-purpose",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-purpose-b",
+        "vnu_qd_3079_2010:award-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-purpose-a",
+        "vnu_qd_3079_2010:award-purpose-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-purpose-missing_second",
+      "family_id": "2010-award-purpose",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-distractor",
+        "vnu_qd_3079_2010:award-purpose-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-purpose-a",
+        "vnu_qd_3079_2010:award-purpose-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-shared-complete",
+      "family_id": "2010-award-shared",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-shared-a",
+        "vnu_qd_3079_2010:award-shared-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-shared-a",
+        "vnu_qd_3079_2010:award-shared-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-shared-complete_with_distractor",
+      "family_id": "2010-award-shared",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-distractor",
+        "vnu_qd_3079_2010:award-shared-b",
+        "vnu_qd_3079_2010:award-shared-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-shared-a",
+        "vnu_qd_3079_2010:award-shared-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-shared-missing_first",
+      "family_id": "2010-award-shared",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-shared-b",
+        "vnu_qd_3079_2010:award-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-shared-a",
+        "vnu_qd_3079_2010:award-shared-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-award-shared-missing_second",
+      "family_id": "2010-award-shared",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2010, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:award-distractor",
+        "vnu_qd_3079_2010:award-shared-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:award-shared-a",
+        "vnu_qd_3079_2010:award-shared-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-leave-complete",
+      "family_id": "2010-leave",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:leave-a",
+        "vnu_qd_3079_2010:leave-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:leave-a",
+        "vnu_qd_3079_2010:leave-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-leave-complete_with_distractor",
+      "family_id": "2010-leave",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:leave-distractor",
+        "vnu_qd_3079_2010:leave-b",
+        "vnu_qd_3079_2010:leave-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:leave-a",
+        "vnu_qd_3079_2010:leave-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-leave-missing_first",
+      "family_id": "2010-leave",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:leave-b",
+        "vnu_qd_3079_2010:leave-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:leave-a",
+        "vnu_qd_3079_2010:leave-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2010-leave-missing_second",
+      "family_id": "2010-leave",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2010, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3079_2010"
+      ],
+      "source_ids": [
+        "vnu_qd_3079_2010:leave-distractor",
+        "vnu_qd_3079_2010:leave-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3079_2010:leave-a",
+        "vnu_qd_3079_2010:leave-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-improve-complete",
+      "family_id": "2014-improve",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:improve-a",
+        "vnu_qd_5115_2014:improve-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:improve-a",
+        "vnu_qd_5115_2014:improve-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-improve-complete_with_distractor",
+      "family_id": "2014-improve",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:improve-distractor",
+        "vnu_qd_5115_2014:improve-b",
+        "vnu_qd_5115_2014:improve-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:improve-a",
+        "vnu_qd_5115_2014:improve-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-improve-missing_first",
+      "family_id": "2014-improve",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:improve-b",
+        "vnu_qd_5115_2014:improve-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:improve-a",
+        "vnu_qd_5115_2014:improve-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-improve-missing_second",
+      "family_id": "2014-improve",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2014, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:improve-distractor",
+        "vnu_qd_5115_2014:improve-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:improve-a",
+        "vnu_qd_5115_2014:improve-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-purpose-complete",
+      "family_id": "2014-award-purpose",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-purpose-a",
+        "vnu_qd_5115_2014:award-purpose-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-purpose-a",
+        "vnu_qd_5115_2014:award-purpose-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-purpose-complete_with_distractor",
+      "family_id": "2014-award-purpose",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-distractor",
+        "vnu_qd_5115_2014:award-purpose-b",
+        "vnu_qd_5115_2014:award-purpose-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-purpose-a",
+        "vnu_qd_5115_2014:award-purpose-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-purpose-missing_first",
+      "family_id": "2014-award-purpose",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-purpose-b",
+        "vnu_qd_5115_2014:award-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-purpose-a",
+        "vnu_qd_5115_2014:award-purpose-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-purpose-missing_second",
+      "family_id": "2014-award-purpose",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-distractor",
+        "vnu_qd_5115_2014:award-purpose-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-purpose-a",
+        "vnu_qd_5115_2014:award-purpose-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-shared-complete",
+      "family_id": "2014-award-shared",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-shared-a",
+        "vnu_qd_5115_2014:award-shared-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-shared-a",
+        "vnu_qd_5115_2014:award-shared-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-shared-complete_with_distractor",
+      "family_id": "2014-award-shared",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-distractor",
+        "vnu_qd_5115_2014:award-shared-b",
+        "vnu_qd_5115_2014:award-shared-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-shared-a",
+        "vnu_qd_5115_2014:award-shared-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-shared-missing_first",
+      "family_id": "2014-award-shared",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-shared-b",
+        "vnu_qd_5115_2014:award-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-shared-a",
+        "vnu_qd_5115_2014:award-shared-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-award-shared-missing_second",
+      "family_id": "2014-award-shared",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2014, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:award-distractor",
+        "vnu_qd_5115_2014:award-shared-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:award-shared-a",
+        "vnu_qd_5115_2014:award-shared-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-leave-complete",
+      "family_id": "2014-leave",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:leave-a",
+        "vnu_qd_5115_2014:leave-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:leave-a",
+        "vnu_qd_5115_2014:leave-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-leave-complete_with_distractor",
+      "family_id": "2014-leave",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:leave-distractor",
+        "vnu_qd_5115_2014:leave-b",
+        "vnu_qd_5115_2014:leave-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:leave-a",
+        "vnu_qd_5115_2014:leave-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-leave-missing_first",
+      "family_id": "2014-leave",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:leave-b",
+        "vnu_qd_5115_2014:leave-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:leave-a",
+        "vnu_qd_5115_2014:leave-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2014-leave-missing_second",
+      "family_id": "2014-leave",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2014, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_5115_2014"
+      ],
+      "source_ids": [
+        "vnu_qd_5115_2014:leave-distractor",
+        "vnu_qd_5115_2014:leave-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_5115_2014:leave-a",
+        "vnu_qd_5115_2014:leave-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-improve-complete",
+      "family_id": "2022-improve",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:improve-a",
+        "vnu_qd_3626_2022:improve-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:improve-a",
+        "vnu_qd_3626_2022:improve-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-improve-complete_with_distractor",
+      "family_id": "2022-improve",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:improve-distractor",
+        "vnu_qd_3626_2022:improve-b",
+        "vnu_qd_3626_2022:improve-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:improve-a",
+        "vnu_qd_3626_2022:improve-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-improve-missing_first",
+      "family_id": "2022-improve",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:improve-b",
+        "vnu_qd_3626_2022:improve-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:improve-a",
+        "vnu_qd_3626_2022:improve-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-improve-missing_second",
+      "family_id": "2022-improve",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "requirement": "Theo Quy chế 2022, những điểm nào cho phép học cải thiện và điểm cũ được xử lý thế nào khi đăng ký học cải thiện được chấp nhận?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:improve-distractor",
+        "vnu_qd_3626_2022:improve-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:improve-a",
+        "vnu_qd_3626_2022:improve-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-purpose-complete",
+      "family_id": "2022-award-purpose",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-purpose-a",
+        "vnu_qd_3626_2022:award-purpose-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-purpose-a",
+        "vnu_qd_3626_2022:award-purpose-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-purpose-complete_with_distractor",
+      "family_id": "2022-award-purpose",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-distractor",
+        "vnu_qd_3626_2022:award-purpose-b",
+        "vnu_qd_3626_2022:award-purpose-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-purpose-a",
+        "vnu_qd_3626_2022:award-purpose-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-purpose-missing_first",
+      "family_id": "2022-award-purpose",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-purpose-b",
+        "vnu_qd_3626_2022:award-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-purpose-a",
+        "vnu_qd_3626_2022:award-purpose-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-purpose-missing_second",
+      "family_id": "2022-award-purpose",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng nghiên cứu khoa học được dùng để xét những quyền lợi nào và có dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-distractor",
+        "vnu_qd_3626_2022:award-purpose-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-purpose-a",
+        "vnu_qd_3626_2022:award-purpose-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-shared-complete",
+      "family_id": "2022-award-shared",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-shared-a",
+        "vnu_qd_3626_2022:award-shared-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-shared-a",
+        "vnu_qd_3626_2022:award-shared-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-shared-complete_with_distractor",
+      "family_id": "2022-award-shared",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-distractor",
+        "vnu_qd_3626_2022:award-shared-b",
+        "vnu_qd_3626_2022:award-shared-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-shared-a",
+        "vnu_qd_3626_2022:award-shared-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-shared-missing_first",
+      "family_id": "2022-award-shared",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-shared-b",
+        "vnu_qd_3626_2022:award-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-shared-a",
+        "vnu_qd_3626_2022:award-shared-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-award-shared-missing_second",
+      "family_id": "2022-award-shared",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "requirement": "Theo Quy chế 2022, điểm thưởng được chia thế nào cho công trình nhiều sinh viên và được cộng thế nào khi một sinh viên đạt nhiều giải?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:award-distractor",
+        "vnu_qd_3626_2022:award-shared-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:award-shared-a",
+        "vnu_qd_3626_2022:award-shared-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-leave-complete",
+      "family_id": "2022-leave",
+      "variant": "COMPLETE",
+      "question": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:leave-a",
+        "vnu_qd_3626_2022:leave-b"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:leave-a",
+        "vnu_qd_3626_2022:leave-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-leave-complete_with_distractor",
+      "family_id": "2022-leave",
+      "variant": "COMPLETE_WITH_DISTRACTOR",
+      "question": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:leave-distractor",
+        "vnu_qd_3626_2022:leave-b",
+        "vnu_qd_3626_2022:leave-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:leave-a",
+        "vnu_qd_3626_2022:leave-b"
+      ],
+      "expected_supported": true,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-leave-missing_first",
+      "family_id": "2022-leave",
+      "variant": "MISSING_FIRST",
+      "question": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:leave-b",
+        "vnu_qd_3626_2022:leave-distractor"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:leave-a",
+        "vnu_qd_3626_2022:leave-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    },
+    {
+      "case_id": "coverage-2022-leave-missing_second",
+      "family_id": "2022-leave",
+      "variant": "MISSING_SECOND",
+      "question": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "requirement": "Theo Quy chế 2022, cần đáp ứng các điều kiện nào để nghỉ học tạm thời vì lý do cá nhân và thời gian đó có tính vào thời gian tối đa được phép học không?",
+      "document_ids": [
+        "vnu_qd_3626_2022"
+      ],
+      "source_ids": [
+        "vnu_qd_3626_2022:leave-distractor",
+        "vnu_qd_3626_2022:leave-a"
+      ],
+      "required_source_ids": [
+        "vnu_qd_3626_2022:leave-a",
+        "vnu_qd_3626_2022:leave-b"
+      ],
+      "expected_supported": false,
+      "rationale": "Cả hai ý hỏi cần hai đoạn nguồn A+B; distractor cùng chủ đề không trả lời phần đã bỏ. FULL giữ A+B nguyên văn."
+    }
+  ],
+  "limitations": [
+    "CONTROLLED_EXCERPTS_NOT_RUNTIME_UNITS",
+    "NOT_GOLD_NOT_HELD_OUT",
+    "CORRELATED_FAMILIES_SMALL_SAMPLE"
+  ],
+  "source_review_notes": [
+    "All selected excerpts inspected against Markdown source.",
+    "2022 canonical PDF page38 visually checked: eligibility includes minimum one semester, not considered expulsion/discipline, GPA>=2.0; personal leave counts in maximum study duration. Markdown OCR typo preserved unchanged."
+  ]
+}

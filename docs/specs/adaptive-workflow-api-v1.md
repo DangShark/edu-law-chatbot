@@ -1,5 +1,20 @@
 # Adaptive workflow API contract v1
 
+## Cập nhật hiện hành — 10/10/2026
+
+Profile query-time hiện hành theo ADR-0063 là EmpirioLabs Qwen3.5-4B,
+temperature0/thinkingfalse/web-searchfalse; DeepSeek giữ cho offline data/judge.
+Đoạn trạng thái 25/09 bên dưới là mốc lịch sử, không phải cấu hình provider/index
+hiện hành; [status](../status/current.md) và ADR mới hơn ưu tiên.
+
+T112 thêm các field có default rỗng/null trong trace, không đổi response union:
+`failures` chứa stage/code/status an toàn; `outputAttempts` chứa thứ tự/schema/
+input/response hashes, field paths và outcome; `providerCalls[].finishReason`
+được lọc bằng allowlist. Field paths không chứa value hay key lạ từ output.
+Private `WorkflowRun.context_snapshots` chỉ phục vụ evaluation, không serialize
+vào HTTP/SSE và không log. Lỗi provider/schema vẫn ERROR, không thành ABSTENTION.
+[Contract diagnostics / giới hạn](../operations/workflow-failure-diagnostics-20261010.md).
+
 Trạng thái: implementation contract của demo local, cập nhật 2026-09-25. Nguồn ưu tiên là
 Specification adaptive, ADR-0039, ADR-0037, ADR-0035, ADR-0033 và ADR-0026; tài liệu này không đổi kiến trúc hoặc tập
 corpus. Runtime mặc định dùng Hybrid (index `standard-v1-3`,
@@ -27,7 +42,7 @@ Mọi response có `type`, `requestId`, `trace`. Union phân biệt:
 | `type` | Trường riêng | Ranh giới |
 | --- | --- | --- |
 | `ANSWER` | `answerMode=GROUNDED`, `route`, `answer`, `citations[]` | Ít nhất một citation đã resolve sang node/trang canonical; verifier LLM PASS không đồng nghĩa phê duyệt pháp lý độc lập. |
-| `CLARIFICATION` | `question`, `missingSlots[]` | Không sinh kết luận pháp lý. |
+| `CLARIFICATION` | `question`, `missingSlots[]`, optional `missingFacts[{name,question}]` | Ít nhất một slot hoặc fact; tối đa6facts, không sinh kết luận pháp lý. Facts rỗng được bỏ khỏi legacy wire. |
 | `GENERAL_ANSWER` | `answerMode=GENERAL_KNOWLEDGE`, `route=GENERAL_LLM`, `answer`, `notice`, `citations=[]` | Lời từ chối ngoài phạm vi xác định; không retrieval hoặc provider LLM. Tên mode giữ để tương thích v1. |
 | `ABSTENTION` | `answerMode=INSUFFICIENT_EVIDENCE`, `route`, `reason`, `citations=[]` | Không suy đoán từ evidence thiếu. |
 | `ERROR` | `code`, `message` | Không lộ prompt/key/path; provider lỗi có code miền, lỗi bất ngờ thành `INTERNAL_ERROR`. |

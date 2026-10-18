@@ -1,0 +1,489 @@
+{
+  "task": "T96",
+  "status": "PASS_WITH_MANUAL_HANDOFF",
+  "modelOrNetworkCalls": 0,
+  "protectedSnapshotFiles": 9500,
+  "unchangedProtectedFileCount": 9469,
+  "allowedDocumentationUpdates": [
+    ".gitignore",
+    "data/benchmarks/README.md",
+    "docs/architecture/repository-layout.md",
+    "docs/operations/gold-300-merge-20261006.md",
+    "docs/operations/gold-v6-source-review-20261006.md",
+    "docs/operations/gold-v7-source-review-20261006.md",
+    "docs/status/current.md",
+    "tasks/gold-v7-source-review-plan.md",
+    "tasks/plan.md",
+    "tasks/todo.md"
+  ],
+  "approvedRemovedGeneratedFilesFromSnapshot": [
+    "apps/web/tsconfig.tsbuildinfo",
+    "tmp/release-v0.1.0/clean-clone/.gitignore",
+    "tmp/release-v0.1.0/clean-clone/AGENTS.md",
+    "tmp/release-v0.1.0/clean-clone/apps/web/AGENTS.md",
+    "tmp/release-v0.1.0/clean-clone/apps/web/README.md",
+    "tmp/release-v0.1.0/clean-clone/CHANGELOG.md",
+    "tmp/release-v0.1.0/clean-clone/data/main_data/README.md",
+    "tmp/release-v0.1.0/clean-clone/data/README.md",
+    "tmp/release-v0.1.0/clean-clone/docs/README.md",
+    "tmp/release-v0.1.0/clean-clone/packages/data_pipeline/README.md",
+    "tmp/release-v0.1.0/clean-clone/packages/eval_harness/README.md",
+    "tmp/release-v0.1.0/clean-clone/packages/query_api/README.md",
+    "tmp/release-v0.1.0/clean-clone/packages/rag_engine/README.md",
+    "tmp/release-v0.1.0/clean-clone/packages/rag_engine/src/edu_law_rag/retrieval/bookrag/README.md",
+    "tmp/release-v0.1.0/clean-clone/pyproject.toml",
+    "tmp/release-v0.1.0/clean-clone/README.md",
+    "tmp/release-v0.1.0/clean-clone/references/papers/README.md",
+    "tmp/release-v0.1.0/clean-clone/uv.lock",
+    "tmp/t81/modal-cli/.gitignore",
+    "tmp/t81/modal-cli/Lib/site-packages/modal/builder/README.md"
+  ],
+  "relocatedProtectedFiles": [
+    {
+      "source": "tmp/release-v0.1.0/cleanup-backup/.github--modernize--java-upgrade/.gitignore",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/cleanup-backup/.github--modernize--java-upgrade/.gitignore"
+    }
+  ],
+  "unapprovedHashChangesOrMissingFiles": [],
+  "trackedExistingFilesDeleted": [],
+  "preserveMoveChecks": [
+    {
+      "source": "tmp/t88/3079-article-locators.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3079-article-locators.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/3626-article-locators.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3626-article-locators.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/5115-article-locators.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/5115-article-locators.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/5115_2014_quy_che_dao_tao_dai_hoc.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/5115_2014_quy_che_dao_tao_dai_hoc.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/cases-condensed.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/cases-condensed.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/metadata-audit.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/metadata-audit.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/review-records.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/review-records.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/similarity-candidates.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/similarity-candidates.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/source-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/source-manifest.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/verification.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/verification.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t89/changes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/changes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t89/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/source-nodes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t89/source-nodes.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/source-nodes.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t89/t87-output-hashes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/t87-output-hashes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t89/verification.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/verification.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/markdown-3079-review.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-3079-review.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/markdown-3626-review.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-3626-review.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/markdown-5115-review.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-5115-review.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/markdown-page-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-page-inventory.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/metadata-audit.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/metadata-audit.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/overlap-review.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/overlap-review.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/pdf-review-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/pdf-review-inventory.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/prior-result-hashes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/prior-result-hashes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/review-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/review-manifest.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/review-records.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/review-records.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/source-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/source-manifest.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/source-nodes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t90/verification.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/verification.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t91/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t91/source-nodes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-001-020.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-001-020.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-021-040.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-021-040.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-041-060.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-041-060.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-061-080.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-061-080.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-081-100.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-081-100.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-101-120.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-101-120.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-121-140.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-121-140.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-141-160.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-141-160.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-161-180.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-161-180.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/cases-181-200.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-181-200.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/coverage.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/coverage.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/manual_notes.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/manual_notes.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/markdown-page-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/markdown-page-inventory.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/metadata-audit.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/metadata-audit.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/negative-search-traces.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/negative-search-traces.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/overlap-screen.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/overlap-screen.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/pdf-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/pdf-inventory.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/preflight-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/preflight-manifest.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t92/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/source-nodes.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t93/preflight.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t93/preflight.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t94/cleanup-plan.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t94/cleanup-plan.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t94/updated-links.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t94/updated-links.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t95/source-deletion-plan.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t95/source-deletion-plan.json",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t95/verify_merge.py",
+      "target": "scripts/maintenance/verify_gold300_merge.py",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/release-v0.1.0/cleanup-backup",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/cleanup-backup",
+      "status": "RETAINED_FILES_PASS",
+      "retainedFileCount": 6
+    },
+    {
+      "source": "tmp/release-v0.1.0/edu-law-runtime-v0.1.0.zip",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/edu-law-runtime-v0.1.0.zip",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/release-v0.1.0/edu-law-regression-data-v0.1.0.zip",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/edu-law-regression-data-v0.1.0.zip",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/release-v0.1.0/SHA256SUMS.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/SHA256SUMS.txt",
+      "status": "EXACT_BYTES_PASS"
+    },
+    {
+      "source": "tmp/t88/review.csv",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/review.csv",
+      "status": "EXACT_BYTES_PASS"
+    }
+  ],
+  "historicalResultHashesUnchanged": 43,
+  "preservedResultDirectoriesExist": [
+    "tmp/development-quality-check-40-seed-20260925",
+    "tmp/t83/retrieval-bookrag-adaptive-20261004",
+    "tmp/t84/before-rescored",
+    "tmp/t84/before-rescored-final",
+    "tmp/t84/retrieval-improved-20261004",
+    "tmp/t84/retrieval-improved-v2-20261004",
+    "tmp/t85/retrieval-scenario50-v6-20261005",
+    "tmp/t86/answer-scenario50-v2",
+    "tmp/t86/answer-scenario50-consistent-judge-v3",
+    "tmp/t86/retrieval-pilot181-v1",
+    "tmp/t86/retrieval-pilot181-v2",
+    "tmp/t86/retrieval-scenario50-v1",
+    "tmp/t86/retrieval-scenario50-v2",
+    "tmp/t86/evaluator-staging",
+    "tmp/t87/retrieval-v7"
+  ],
+  "gold300HashUnchanged": true,
+  "gold300SchemaAndSourceReconstruction": "PASS",
+  "offlineTests": {
+    "command": "uv run --locked --offline pytest packages/data_pipeline/tests packages/eval_harness/tests -q -p no:cacheprovider --basetemp=tmp/t96/verification-tests",
+    "passed": 238,
+    "failed": 0,
+    "elapsedSeconds": 12.2
+  },
+  "deletionStatusCounts": {
+    "DELETED": 521,
+    "BLOCKED_AT_ORIGINAL": 4,
+    "MOVED_FOR_MANUAL_DELETE": 1
+  },
+  "knownLogicalBytesBeforeUnderDeletedRoots": 2439613863,
+  "diskSpaceMeasurementNote": "Known logical file bytes before deletion; not a measured free-disk-space delta. Inaccessible contents and partial deletion under manual item excluded.",
+  "manualDeleteFolder": "_delete-manually-20261006",
+  "manualHandoff": [
+    {
+      "path": "tmp/pytest-retrieval-lab-runtime",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-tree-schema",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-tree-schema-red",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/retrieval-lab-stage/.pytest_cache",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.pytest-tmp-t72-full",
+      "status": "MOVED_FOR_MANUAL_DELETE",
+      "bytesBefore": 36482527,
+      "errorType": "DirectoryNotFoundException",
+      "hresult": -2147024893,
+      "manualPath": "D:\\edu-law-chatbot\\_delete-manually-20261006\\463\\.pytest-tmp-t72-full",
+      "moveError": null
+    }
+  ],
+  "verificationTestTmpRemoved": true,
+  "workingAuditTmpRemoved": true,
+  "additionalManualMoveResults": [
+    {
+      "source": "tmp/t96",
+      "target": "_delete-manually-20261006/t96-audit",
+      "status": "MOVED_FOR_MANUAL_DELETE",
+      "bytesBefore": 17866636,
+      "reason": "Automatic approval review rejected recursive audit-tmp deletion: blocked by policy; reversible move succeeded"
+    }
+  ],
+  "finalProtectedHashRecheck": "PASS",
+  "remainingCacheDirectoriesOutsideExcludedRoots": [
+    "tmp/retrieval-lab-stage/.pytest_cache"
+  ],
+  "finalInspectionAccessErrors": [
+    {
+      "path": "tmp/pytest-retrieval-lab-runtime",
+      "winerror": 5
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-tree-schema",
+      "winerror": 5
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-tree-schema-red",
+      "winerror": 5
+    },
+    {
+      "path": "tmp/retrieval-lab-stage/.pytest_cache",
+      "winerror": 5
+    }
+  ],
+  "preservedFileMoveCount": 60,
+  "remainingManualFolderEntries": [
+    "009",
+    "010",
+    "011",
+    "055",
+    "463",
+    "empty-tmp-folders",
+    "README.md",
+    "t96-audit"
+  ],
+  "additionalEmptyTmpDirectoryMoves": [
+    {
+      "source": "tmp/t88",
+      "target": "D:\\edu-law-chatbot\\_delete-manually-20261006\\empty-tmp-folders\\t88",
+      "status": "EMPTY_DIRECTORY_MOVED_FOR_MANUAL_DELETE"
+    }
+  ]
+}
