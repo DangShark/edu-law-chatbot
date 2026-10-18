@@ -1,1 +1,1 @@
-"""Text-only remote inference host. No retrieval or workflow decisions live here."""
+"""Standalone remote host; cloud imports require no retrieval dependencies."""

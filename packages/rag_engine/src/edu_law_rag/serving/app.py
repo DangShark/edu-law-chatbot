@@ -1,112 +1,171 @@
-from __future__ import annotations
+"""Authenticated, bounded remote-v1 gateway around an internal GPU backend."""
 
+import asyncio
+import hashlib
+import hmac
+import json
 import re
-import secrets
-import threading
+from collections import OrderedDict
+from time import monotonic
+from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from pydantic import ValidationError
 
-from edu_law_rag.providers.remote import MAX_RESPONSE_BYTES, QWEN_MODEL
-from edu_law_rag.serving.contracts import CompletionRequest, HostFailure, InferenceBackend
-
-
-def error(code: str, status: int) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"error": {"code": code}})
+from .contracts import Backend, CompletionRequest, HostFailure
+from .settings import MAX_BYTES, MODEL, NATIVE_CONTEXT, REVISION, HostSettings
 
 
-class HostBoundary:
-    """Authenticate before buffering; cap the actual streamed body, not just its header."""
+def _reject_constant(value: str) -> None:
+    raise ValueError("Non-finite JSON constant")
 
-    def __init__(self, app: ASGIApp, *, token: str) -> None:
-        self.app = app
-        self.authorization = f"Bearer {token}".encode()
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
+def validate_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Do not recover malformed JSON, strip special-token text, or accept truncation."""
+    try:
+        if result["model"] != MODEL or len(result["choices"]) != 1:
+            raise ValueError("Wrong model or choices")
+        choice = result["choices"][0]
+        content = choice["message"]["content"]
+        if choice["finish_reason"] != "stop" or not isinstance(content, str):
+            raise ValueError("Incomplete generation")
+        if not isinstance(json.loads(content, parse_constant=_reject_constant), dict):
+            raise ValueError("Not a JSON object")
+        envelope: dict[str, Any] = {
+            "model": MODEL,
+            "choices": [
+                {"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}
+            ],
+        }
+        usage = result.get("usage")
+        if isinstance(usage, dict):
+            envelope["usage"] = {
+                k: v
+                for k, v in usage.items()
+                if k in ("prompt_tokens", "completion_tokens", "total_tokens")
+                and type(v) is int
+                and v >= 0
+            }
+        if len(json.dumps(envelope, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
+            raise HostFailure(502, "RESPONSE_TOO_LARGE")
+        return envelope
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise HostFailure(502, "INVALID_FINAL_JSON") from None
 
-        async def private_send(event: Message) -> None:
-            if event["type"] == "http.response.start":
-                event["headers"] = list(event.get("headers", [])) + [
-                    (b"cache-control", b"no-store"),
-                    (b"x-content-type-options", b"nosniff"),
-                ]
-            await send(event)
 
-        headers = dict(scope["headers"])
-        if not secrets.compare_digest(headers.get(b"authorization", b""), self.authorization):
-            await error("UNAUTHORIZED", 401)(scope, receive, private_send)
-            return
-        body = bytearray()
+async def _complete_connected(
+    request: Request, backend: Backend, body: CompletionRequest, request_id: str
+) -> dict[str, Any]:
+    async def disconnected() -> None:
+        # Body is already fully consumed. Await ASGI disconnect directly so cancellation
+        # cannot be swallowed by is_disconnected()'s internal AnyIO CancelScope.
         while True:
-            event = await receive()
-            if event["type"] == "http.disconnect":
+            message = await request.receive()
+            if message["type"] == "http.disconnect":
                 return
-            body.extend(event.get("body", b""))
-            if len(body) > MAX_RESPONSE_BYTES:
-                await error("BODY_LIMIT", 413)(scope, receive, private_send)
-                return
-            if not event.get("more_body", False):
-                break
 
-        async def buffered_receive() -> dict[str, object]:
-            return {"type": "http.request", "body": bytes(body), "more_body": False}
+    generation = asyncio.create_task(backend.complete(body, request_id))
+    watcher = asyncio.create_task(disconnected())
+    try:
+        done, _ = await asyncio.wait((generation, watcher), return_when=asyncio.FIRST_COMPLETED)
+        if watcher in done:
+            raise HostFailure(499, "CLIENT_DISCONNECTED")
+        return await generation
+    finally:
+        generation.cancel()
+        watcher.cancel()
+        await asyncio.gather(generation, watcher, return_exceptions=True)
 
-        await self.app(scope, buffered_receive, private_send)
 
+def create_app(
+    settings: HostSettings,
+    backend: Backend,
+    *,
+    lifespan: Any = None,
+) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    lock = asyncio.Lock()
+    # Single replica/container only: bounded completed-result cache, not global exactly-once.
+    completed: OrderedDict[str, tuple[str, float, dict[str, Any]]] = OrderedDict()
 
-def create_inference_app(backend: InferenceBackend, *, token: str) -> FastAPI:
-    if len(token) < 32 or any(char.isspace() for char in token):
-        raise ValueError("Host token must contain at least 32 non-whitespace characters")
-    app = FastAPI(title="Edu-Law Qwen Inference", docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(HostBoundary, token=token)
-    slots = threading.BoundedSemaphore(3)  # One active worker plus at most two waiting requests.
-
-    @app.exception_handler(RequestValidationError)
-    async def invalid(_request: Request, _exc: RequestValidationError) -> JSONResponse:
-        return error("INVALID_REQUEST", 422)
+    def authenticate(request: Request) -> None:
+        supplied = request.headers.get("Authorization", "").encode("utf-8")
+        expected = ("Bearer " + settings.token.get_secret_value()).encode("utf-8")
+        if not hmac.compare_digest(supplied, expected):
+            raise HostFailure(401, "UNAUTHORIZED")
 
     @app.get("/health")
-    def health() -> dict[str, object]:
-        return backend.capabilities()
+    async def health(request: Request) -> JSONResponse:
+        try:
+            authenticate(request)
+            async with asyncio.timeout(4):
+                ready = await backend.is_ready()
+            return JSONResponse(
+                {
+                    "status": "READY" if ready else "UNAVAILABLE",
+                    "model": MODEL,
+                    "revision": REVISION,
+                    "native_context_tokens": NATIVE_CONTEXT,
+                    "quantization": settings.quantization,
+                    "kv_cache_dtype": "bfloat16",
+                    "deadline_seconds": settings.deadline_seconds,
+                    "gpu_verification": "PENDING_LIVE",
+                },
+                status_code=200 if ready else 503,
+            )
+        except TimeoutError:
+            return JSONResponse({"error": {"code": "ENGINE_UNAVAILABLE"}}, status_code=503)
+        except HostFailure as exc:
+            return JSONResponse({"error": {"code": exc.code}}, status_code=exc.status)
 
     @app.post("/v1/chat/completions")
-    async def complete(payload: CompletionRequest, request: Request) -> JSONResponse:
-        if not slots.acquire(blocking=False):
-            return error("BUSY", 429)
-        request_id = request.headers.get("X-Request-ID", "")
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", request_id):
-            request_id = uuid4().hex
+    async def complete(request: Request) -> JSONResponse:
         try:
-            result = await run_in_threadpool(backend.complete, payload)
+            authenticate(request)  # Before body consumption, parsing, readiness or generation.
+            async with asyncio.timeout(settings.deadline_seconds):
+                raw = bytearray()
+                async for chunk in request.stream():
+                    raw.extend(chunk)
+                    if len(raw) > MAX_BYTES:
+                        raise HostFailure(413, "REQUEST_TOO_LARGE")
+                body = CompletionRequest.model_validate_json(raw)
+                request_id = request.headers.get("X-Request-ID", uuid4().hex)
+                if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", request_id):
+                    raise HostFailure(422, "INVALID_REQUEST_ID")
+                digest = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
+                now = monotonic()
+                for key in list(completed):
+                    if now - completed[key][1] > settings.dedup_ttl_seconds:
+                        del completed[key]
+                if request_id in completed:
+                    prior_digest, _, prior_result = completed[request_id]
+                    if digest != prior_digest:
+                        raise HostFailure(409, "REQUEST_ID_CONFLICT")
+                    return JSONResponse(prior_result)
+                if lock.locked():
+                    raise HostFailure(429, "BUSY")
+                async with lock:
+                    if not await backend.is_ready():
+                        raise HostFailure(503, "ENGINE_UNAVAILABLE")
+                    count = await backend.token_count(body)
+                    if type(count) is not int or count < 1:
+                        raise HostFailure(502, "INVALID_TOKEN_COUNT")
+                    if count + body.max_tokens > NATIVE_CONTEXT:
+                        raise HostFailure(422, "CONTEXT_LIMIT")
+                    result = validate_result(
+                        await _complete_connected(request, backend, body, request_id)
+                    )
+                    completed[request_id] = (digest, monotonic(), result)
+                    while len(completed) > settings.dedup_capacity:
+                        completed.popitem(last=False)
+                    return JSONResponse(result)
+        except TimeoutError:
+            return JSONResponse({"error": {"code": "DEADLINE_EXCEEDED"}}, status_code=504)
+        except ValidationError:
+            return JSONResponse({"error": {"code": "INVALID_REQUEST"}}, status_code=422)
         except HostFailure as exc:
-            return error(exc.code, exc.status)
-        finally:
-            slots.release()
-        return JSONResponse(
-            content={
-                "id": request_id,
-                "model": QWEN_MODEL,
-                "object": "chat.completion",
-                "choices": [
-                    {
-                        "index": 0,
-                        "message": {"role": "assistant", "content": result.content},
-                        "finish_reason": result.finish_reason,
-                    }
-                ],
-                "usage": {
-                    "prompt_tokens": result.prompt_tokens,
-                    "completion_tokens": result.completion_tokens,
-                    "total_tokens": result.prompt_tokens + result.completion_tokens,
-                },
-            }
-        )
+            return JSONResponse({"error": {"code": exc.code}}, status_code=exc.status)
 
     return app
