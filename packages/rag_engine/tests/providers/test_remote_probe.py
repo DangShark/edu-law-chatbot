@@ -12,7 +12,7 @@ from edu_law_rag.providers.remote import (
 @pytest.mark.parametrize("revision,ready", [(QWEN_REVISION, True), ("wrong", False)])
 def test_remote_probe_checks_pinned_revision_not_just_http_ok(revision: str, ready: bool) -> None:
     def handle(request: httpx.Request) -> httpx.Response:
-        assert request.method == "GET" and str(request.url) == "https://colab.example/health"
+        assert request.method == "GET" and str(request.url) == "https://remote.example/health"
         return httpx.Response(
             200, json={"model": QWEN_MODEL, "revision": revision, "status": "READY"}
         )
@@ -20,7 +20,7 @@ def test_remote_probe_checks_pinned_revision_not_just_http_ok(revision: str, rea
     with RemoteChatClient(
         RemoteChatSettings.from_mapping(
             {
-                "REMOTE_LLM_BASE_URL": "https://colab.example/v1",
+                "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
                 "REMOTE_LLM_TOKEN": "test-only",
             }
         ),
@@ -40,7 +40,7 @@ def test_probe_failure_never_triggers_generation() -> None:
         RemoteChatClient(
             RemoteChatSettings.from_mapping(
                 {
-                    "REMOTE_LLM_BASE_URL": "https://colab.example/v1",
+                    "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
                     "REMOTE_LLM_TOKEN": "test-only",
                 }
             ),

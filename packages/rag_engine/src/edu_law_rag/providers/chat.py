@@ -34,6 +34,10 @@ class ProviderTimeoutError(ProviderRequestError):
     """Raised when the bounded provider request times out."""
 
 
+class ProviderContextLimitError(ProviderRequestError):
+    """Raised when the host rejects prompt plus output reserve, not transport."""
+
+
 class ProviderResponseCode(StrEnum):
     INVALID_ENVELOPE = "INVALID_ENVELOPE"
     INVALID_JSON = "INVALID_JSON"
@@ -50,9 +54,13 @@ class ProviderResponseError(RuntimeError):
         message: str,
         *,
         code: ProviderResponseCode = ProviderResponseCode.INVALID_ENVELOPE,
+        response_content: str | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
+        # Selected assistant content only, never HTTP headers/API-error envelopes.
+        # Remains untrusted data; deliberately excluded from the error message.
+        self.response_content = response_content
 
 
 class ChatMessage(BaseModel):
@@ -101,9 +109,7 @@ class DeepSeekChatSettings(BaseModel):
         if not api_key:
             raise ProviderSettingsError("DEEPSEEK_API_KEY is required before network access")
         if not base_url:
-            raise ProviderSettingsError(
-                "DEEPSEEK_API_BASE_URL is required before network access"
-            )
+            raise ProviderSettingsError("DEEPSEEK_API_BASE_URL is required before network access")
         if not model:
             raise ProviderSettingsError("DEEPSEEK_MODEL is required before network access")
         try:
@@ -137,9 +143,7 @@ class DeepSeekChatSettings(BaseModel):
 
 def _validate_deepseek_base_url(base_url: HttpUrl) -> None:
     if str(base_url).rstrip("/") != "https://api.deepseek.com":
-        raise ProviderSettingsError(
-            "DEEPSEEK_API_BASE_URL must be https://api.deepseek.com"
-        )
+        raise ProviderSettingsError("DEEPSEEK_API_BASE_URL must be https://api.deepseek.com")
 
 
 def _safe_provider_error_code(response: httpx.Response) -> str | None:
@@ -189,6 +193,18 @@ class DeepSeekOpenAIChatClient:
     @property
     def model(self) -> str:
         return self._settings.model
+
+    @property
+    def temperature(self) -> float:
+        return self._settings.temperature
+
+    @property
+    def max_tokens(self) -> int:
+        return self._settings.max_tokens
+
+    @property
+    def thinking(self) -> str:
+        return self._settings.thinking
 
     def complete_json(self, messages: Sequence[ChatMessage]) -> str:
         if not messages:
@@ -252,11 +268,13 @@ class DeepSeekOpenAIChatClient:
                 raise ProviderResponseError(
                     "DeepSeek API response was truncated",
                     code=ProviderResponseCode.TRUNCATED,
+                    response_content=content if isinstance(content, str) else None,
                 )
             if finish_reason != "stop":
                 raise ProviderResponseError(
                     "DeepSeek API response did not complete normally",
                     code=ProviderResponseCode.INCOMPLETE,
+                    response_content=content if isinstance(content, str) else None,
                 )
             if not isinstance(content, str) or not content.strip():
                 raise ProviderResponseError(
@@ -289,6 +307,7 @@ __all__ = [
     "DeepSeekChatSettings",
     "DeepSeekOpenAIChatClient",
     "JsonChatProvider",
+    "ProviderContextLimitError",
     "ProviderRateLimitError",
     "ProviderRequestError",
     "ProviderResponseCode",

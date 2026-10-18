@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, m
 
 from edu_law_rag.providers.chat import (
     ChatMessage,
+    ProviderContextLimitError,
     ProviderRateLimitError,
     ProviderRequestError,
     ProviderResponseCode,
@@ -21,11 +22,64 @@ from edu_law_rag.providers.chat import (
     ProviderSettingsError,
     ProviderTimeoutError,
 )
+from edu_law_rag.providers.modal_redirect import modal_result_url
+from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.telemetry import record_provider_call
 
 QWEN_MODEL = "Qwen/Qwen3.5-4B"
 QWEN_REVISION = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+QWEN_NATIVE_CONTEXT_TOKENS = 262144
 MAX_RESPONSE_BYTES = 2_000_000
+
+_HOST_ERROR_CODES = frozenset(
+    {
+        "CONTEXT_LIMIT",
+        "INVALID_FINAL_JSON",
+        "INVALID_ENGINE_RESPONSE",
+        "INVALID_TOKEN_COUNT",
+        "RESPONSE_TOO_LARGE",
+        "DEADLINE_EXCEEDED",
+        "ENGINE_UNAVAILABLE",
+        "ENGINE_STARTUP_FAILED",
+        "CLIENT_DISCONNECTED",
+        "INVALID_REQUEST",
+        "REQUEST_TOO_LARGE",
+        "UNAUTHORIZED",
+        "BUSY",
+        "INVALID_REQUEST_ID",
+        "REQUEST_ID_CONFLICT",
+    }
+)
+
+
+class RemoteHostRequestError(ProviderRequestError):
+    """Only an allowlisted gateway code, never arbitrary response text."""
+
+    def __init__(self, status_code: int, host_code: str | None) -> None:
+        super().__init__(
+            f"Remote inference failed with HTTP {status_code}", status_code=status_code
+        )
+        self.host_code = host_code
+
+
+def _host_error_code(response: httpx.Response) -> str | None:
+    """Read only a bounded error envelope; never expose arbitrary host text."""
+    body = bytearray()
+    for chunk in response.iter_bytes(chunk_size=4096):
+        body.extend(chunk)
+        if len(body) > 4096:
+            return None
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return None
+    error = payload.get("error") if isinstance(payload, dict) else None
+    code = error.get("code") if isinstance(error, dict) else None
+    return code if isinstance(code, str) and code in _HOST_ERROR_CODES else None
+
+
+def _is_context_limit(response: httpx.Response) -> bool:
+    return _host_error_code(response) == "CONTEXT_LIMIT"
 
 
 class RemoteChatSettings(BaseModel):
@@ -35,7 +89,7 @@ class RemoteChatSettings(BaseModel):
     token: SecretStr
     model: str = QWEN_MODEL
     max_tokens: int = Field(default=1024, ge=128, le=32768)
-    timeout_seconds: float = Field(default=180, gt=0, le=600)
+    timeout_seconds: float = Field(default=240, gt=0, le=600)
     enable_thinking: bool = False
     allow_loopback: bool = False
 
@@ -76,7 +130,7 @@ class RemoteChatSettings(BaseModel):
         *,
         max_tokens: int = 1024,
         enable_thinking: bool = False,
-        timeout_seconds: float = 180,
+        timeout_seconds: float = 240,
     ) -> Self:
         for field in ("REMOTE_LLM_BASE_URL", "REMOTE_LLM_TOKEN"):
             if not values.get(field, "").strip():
@@ -156,35 +210,19 @@ class RemoteChatClient:
             "response_format": {"type": "json_object"},
             "stream": False,
         }
+        schema = current_output_schema()
+        if schema is not None:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "workflow_output", "schema": schema, "strict": True},
+            }
         if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_RESPONSE_BYTES:
             raise ProviderRequestError("Remote request exceeds transport limit", status_code=413)
         started = perf_counter()
         usage: dict[str, object] = {}
         try:
             try:
-                with self.client.stream(
-                    "POST",
-                    self.settings.endpoint,
-                    json=payload,
-                    headers={
-                        "Authorization": f"Bearer {self.settings.token.get_secret_value()}",
-                        "X-Request-ID": uuid4().hex,
-                    },
-                    follow_redirects=False,
-                    timeout=httpx.Timeout(self.settings.timeout_seconds, connect=10),
-                ) as response:
-                    if response.status_code == 429:
-                        raise ProviderRateLimitError("Remote inference busy", status_code=429)
-                    if response.status_code != 200:
-                        raise ProviderRequestError(
-                            f"Remote inference failed with HTTP {response.status_code}",
-                            status_code=response.status_code,
-                        )
-                    body = bytearray()
-                    for chunk in response.iter_bytes():
-                        body.extend(chunk)
-                        if len(body) > MAX_RESPONSE_BYTES:
-                            raise ProviderResponseError("Remote response exceeds transport limit")
+                body = self._completion_body(payload, started)
             except httpx.TimeoutException:
                 raise ProviderTimeoutError("Remote inference timed out") from None
             except httpx.HTTPError:
@@ -235,6 +273,59 @@ class RemoteChatClient:
                 completion_tokens=clean[1],
                 total_tokens=clean[2],
             )
+
+    def _completion_body(self, payload: dict[str, object], started: float) -> bytearray:
+        headers = {
+            "Authorization": f"Bearer {self.settings.token.get_secret_value()}",
+            "X-Request-ID": uuid4().hex,
+        }
+        url = self.settings.endpoint
+        for lookup in range(5):
+            remaining = self.settings.timeout_seconds - (perf_counter() - started)
+            if remaining <= 0:
+                raise ProviderTimeoutError("Remote inference timed out")
+            with self.client.stream(
+                "POST" if lookup == 0 else "GET",
+                url,
+                json=payload if lookup == 0 else None,
+                headers=headers,
+                follow_redirects=False,
+                timeout=httpx.Timeout(remaining, connect=min(10, remaining)),
+            ) as response:
+                if response.status_code == 303:
+                    url = self._modal_result_url(response.headers.get("Location", ""))
+                    continue
+                if response.status_code == 429:
+                    raise ProviderRateLimitError("Remote inference busy", status_code=429)
+                if response.status_code != 200:
+                    host_code = _host_error_code(response)
+                    if response.status_code == 422 and host_code == "CONTEXT_LIMIT":
+                        raise ProviderContextLimitError(
+                            "Remote prompt plus output reserve exceeds host context",
+                            status_code=422,
+                        )
+                    if host_code is not None:
+                        raise RemoteHostRequestError(response.status_code, host_code)
+                    raise ProviderRequestError(
+                        f"Remote inference failed with HTTP {response.status_code}",
+                        status_code=response.status_code,
+                    )
+                body = bytearray()
+                for chunk in response.iter_bytes():
+                    body.extend(chunk)
+                    if len(body) > MAX_RESPONSE_BYTES:
+                        raise ProviderResponseError("Remote response exceeds transport limit")
+                    if perf_counter() - started >= self.settings.timeout_seconds:
+                        raise ProviderTimeoutError("Remote inference timed out")
+                return body
+        raise ProviderRequestError("Remote result lookup limit exceeded", status_code=303)
+
+    def _modal_result_url(self, location: str) -> str:
+        """Modal 303 retrieves an existing result; only the original origin/path is trusted."""
+        try:
+            return modal_result_url(self.settings.endpoint, location)
+        except ValueError:
+            raise ProviderRequestError("Remote result redirect rejected", status_code=303) from None
 
     def close(self) -> None:
         self.client.close()
