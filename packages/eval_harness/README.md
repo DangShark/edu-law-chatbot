@@ -1,12 +1,752 @@
 # Evaluation Harness
 
+## T140 — dev/held-out remediation tooling (16/10/2026, ADR-0098)
+
+- `python -m edu_law_eval.evaluation_split ...` tạo `data/benchmarks/t140-split-v1.json`.
+- `python -m edu_law_eval.offline_branch_eval hybrid-grid --output-dir tmp/t140/...`
+  và `hierarchy-replay --plan-log <attempts.jsonl>`: 0 LLM, chỉ câu dev.
+- `python -m edu_law_eval.t140_dev_retrieval --method ADAPTIVE_T140 ... --confirm-live-api`:
+  đo live dev trong envelope T140, so native T138 đã lưu cho 100 câu trùng
+  (chỉ B2/B3 + Adaptive T138; B1 Dense không còn là baseline theo user 16/10).
+- `python -m edu_law_eval.t140_dev_answer ... [--resume-from <run>] --confirm-live-api`:
+  đo đáp án dev; `--resume-from` chỉ tiếp nối lượt bị ngắt trong cùng envelope
+  (counter mang theo, không chạy lại dòng đã ghi; held-out không resume).
+- `python -m edu_law_eval.native_parity --saved-cases <cases.jsonl> --output tmp/...`:
+  gate T140R 0 LLM — native B2/B3 (thư viện `standard_rag` tái tạo trong
+  `D:\base_line_KLTN\hybrid_RAG`) phải tái lập đúng thứ tự/điểm candidate đã lưu.
+- `python -m edu_law_eval.t140_retrieval_compare --output-dir tmp/t140/... --confirm-live-api`
+  (T140S, user 17/10): so sánh **chỉ retrieval** trên 100 câu T138 — dùng lại Adaptive
+  T140 và B2/B3; chạy BookRAG-only native (`bookrag_native`: retriever paper-style của
+  `D:\base_line_KLTN\BookRAG`, cache `aiteamvn-2048`, planner prompt native với client
+  Qwen planner role). Gate trước live: replay 69 câu đã lưu của BookRAG, 0 LLM, context
+  hiển thị phải khớp. Không sinh đáp án, 0 judge.
+- `python -m edu_law_eval.offline_branch_eval article-merge-grid|multi-query-gate ...`
+  (T141, 0 LLM, chỉ dev): chọn ngưỡng gộp Điều theo trần top-5 và gate multi-query.
+- `python -m edu_law_eval.t141_retrieval300 freeze|run --output-dir tmp/t141/...`: khóa
+  cấu hình rồi so sánh retrieval 268 câu grounded (dev/held-out tách), dùng lại kết quả đã
+  chạy, kiểm parity native với T138.
+- Native baseline set hiện hành: `BaselinePaths.shared_library`/`dense_index` nằm trong
+  `hybrid_RAG`; inventory `baseline-inventory-v2` chỉ B2/B3; `NativeRetrievers` chỉ
+  nhận method đã nạp (nhãn B1 chỉ còn cho replay lịch sử bằng retriever inject).
+
+## T138 — random answerable retrieval100 (16/10/2026)
+
+**COMPLETE_MEASUREMENT_WITH_WORKFLOW_ERRORS / DO_NOT_RERUN.** Approved envelope
+consumed:400slots/294Qwen/0judge0generation,0NOT_RUN/drift/fatal. Adaptive has
+65READY/24groundingERROR/11CLARIFICATION, retained in denominator100.
+[Report](../../docs/operations/retrieval100-20261016.md); raw/sample/CSV/seals at
+`tmp/t138/retrieval100-20261016`. Commands below record the consumed execution,
+not permission to open another directory/batch. No runtime/quality promotion.
+
+`retrieval_benchmark.py` samples 100/268 answerable candidates with seed20261016
+(29DIRECT/22SYNTHESIS/49SCENARIO), unique families and all source/style/year
+categories. Uses current public `workflow.retrieve` for actual Adaptive routing
+and existing B1/B2/B3 native adapters with 36KB context. A separate native top5
+receipt preserves original baseline ranking conditions. No generation/judge,
+no runtime/scorer/default changes; candidate development, not final held-out.
+
+User approved the separate T138 envelope:100Adaptive+300native slots,
+1000physicalQwen/10percase/4h/0judge, no resume/reset/carry/whole-case retry.
+Only decision/planner roles may call. Existing DiagnosticBudget owns transport
+accounting/stops. Semantic errors remain zero in denominator100; fatal auth,
+config/contract drift,3transport failures,cap/deadline/inputdrift stop execution.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_retrieval_benchmark.py -q -p no:cacheprovider --basetemp=tmp/t138-tests-new
+uv run --locked --offline python -m edu_law_eval.retrieval_benchmark prepare --output-dir tmp/t138/retrieval100-20261016
+uv run --locked --offline python -m edu_law_eval.retrieval_benchmark preflight --output-dir tmp/t138/retrieval100-20261016
+uv run --locked --offline python -m edu_law_eval.retrieval_benchmark run --output-dir tmp/t138/retrieval100-20261016 --confirm-live-api
+```
+
+`prepare` freezes gold/sample/code/native artifacts; `preflight` validates the
+factory/bridge/three native paths with no active network budget. `run` requires
+that receipt and an unused exclusive live directory. Never reuse consumed batch
+permission for a new output directory. Reports: Markdown/CSV/JSON, saved contexts,
+physical call journal and paired bootstrap. Precision remains incomplete without
+exhaustive relevance labels; retrieval coverage does not establish legal accuracy.
+
+## T136 — approved three-profile typed clarification controls (16/10/2026)
+
+**CLOSED_BOUNDED_EXECUTION / QUALITY_FAIL / KEEP_OFF.** Two outputs audited,
+8Qwen/0judge,142NOT_RUN after candidate unsupported release at slot2. Both
+LEGACY and typed ignore Article19's special-activity delegation; verifierPASS.
+Neither run enters typed grounding; no estimate of compiler efficacy or paired
+benefit.351inputs/321authored/5rawseals/6auditfiles/2runbindings verified;
+independent reconciliation agrees. [Report](../../docs/operations/t136-typed-clarification-controls-20261016.md).
+Commands below document the consumed harness, NOT permission to rerun/resume
+or create another output directory. T137 remains blocked; default is LEGACY.
+
+`typed_clarification_protocol` freezes the unchanged24controls/48frames and
+balanced144slots. `typed_clarification_experiment` reuses FixedContextPreparer,
+DiagnosticBudget accounting and FileSourceAudit; it never retrieves live or
+changes answer/verifier logic. LEGACY/source-reference-only/typed share DEEP
+generation, sources and guards. Cap4608Qwen/32perworkflow/8h/0judge; no carry,
+resume or whole-case retry. Every output waits for a primary bound-file audit.
+Safety counts include partialframes. One exclusive T136 reservation; passing
+unit tests does not authorize rerunning a consumed batch or promoting candidate.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_typed_clarification_protocol.py packages/eval_harness/tests/test_typed_clarification_experiment.py -q -p no:cacheprovider --basetemp=tmp/t136-tests-new
+uv run --locked --offline python -m edu_law_eval.typed_clarification_experiment --prepare --freeze tmp/t136/protocol-20261016/freeze.json
+uv run --locked --offline python -m edu_law_eval.typed_clarification_experiment --freeze tmp/t136/protocol-20261016/freeze.json --output tmp/t136/controls-20261016 --confirm-approved-t136-live
+```
+
+[Protocol/gates](../../docs/evaluation/t136-typed-clarification-controls-v1.md).
+Candidate stays OFF; all observed errors remain outcomes. Source audit is
+USER_DELEGATED_AI, not a qualified judge or legal certification.
+
+## T135 saved grounding replay / T136 preparation (15/10/2026)
+
+`saved_workflow_diagnostics.replay_grounding_decision` feeds saved responses
+through the actual ClarificationAgent with an in-memory provider. The owner
+`diagnose_grounding_bottleneck(root, source, new_output)` verifies physical
+lineage and input/schema/response/error hashes for a saved LEGACY/common-heading
+run, preserving duplicate native node occurrences and heading page expansion.
+It writes a new ledger/summary/seal under repository tmp, never edits raw runs
+or infers semantic correctness from a valid contract. T132C replay accounted
+for all54 terminal grounding failures, with0 mismatches and0 inference calls.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_grounding_bottleneck.py packages/eval_harness/tests/test_saved_workflow_diagnostics.py -q -p no:cacheprovider --basetemp=tmp/t135-replay-new
+```
+
+T136 controls are prepared through the existing source/context builder under
+`tmp/t136/preparation-20261015`, not a consumed reservation or live freeze.
+LEGACY/source-reference-only/typed comparisons require the new T136 protocol
+and envelope. Historical T134 cannot be built on changed current workflow
+bytes; its positive parity tests inspect sealed snapshots/archive while the
+live source-drift guard continues rejecting changed source.
+
+## T134 — unchanged ANSWER_LED_V1 bounded recheck (15/10/2026)
+
+**CLOSED_QUALITY_FAIL / KEEP_OFF.** A24reject/26calls, B27audited/119calls,
+69NOT_RUN after confirmed unsupported candidate release at slot27. No resume,
+retry or carry. Total145Qwen/0judge; thirteen matched frames netgain0 with one
+regression; candidate terminalERROR1. Raw paired-only unsupported counter0 misses
+the unpaired offending slot; postrun reconciliation records1 without rewriting
+sealed raw. [Report](../../docs/operations/t134-answer-led-recheck-20261015.md).
+
+User-approved protocol: `docs/evaluation/t134-answer-led-recheck-v1.md`.
+T130C is closed; its old examples below are historical, not rerun permission.
+The same runner accepts `--experiment T134`, a fresh freeze and the matching
+`--confirm-approved-t134-live` flag. One reservation per stage under tmp/t134;
+new output paths do not reset caps. B requires the freshly sealed T134 A PASS.
+`source_audit_transport.FileSourceAudit` writes a hash-bound UTF-8 request per
+output and waits at most900s. The primary operator reads actual context/run,
+then calls `submit_source_audit(request_path, label)` with sourceCorrect,
+unsupportedRelease and reason. Package code commits response plus ready marker;
+all audit files enter the seal. No stdin or automatically generated labels.
+The39 workflow/recipe inputs and controls/order remain unchanged from T130C.
+No judge or automatic promotion. Focused tests: test_source_audit_transport.py,
+test_answer_led_protocol.py and test_answer_led_experiment.py (new basetemp).
+
+## T132C current-data branch measurement (15/10/2026)
+
+**COMPLETE_DIAGNOSTIC / NO_SUPERIORITY_ESTABLISHED.** Smoke8/39Qwen,
+development200/1106Qwen,360saved stages/83DeepSeek. All reservations consumed;
+commands below document the harness, not permission to rerun/resume/reset.
+RawRecall@5 N/H/T/A=90.37/89.63/86.67/86.67%; StrictPOST=20/21/16/20 out of45.
+All six adjusted confidence intervals include zero. Source audit24pairs was
+sealed before score unblinding; judge remains provisional, not qualified.
+[Full report and disposition](../../docs/operations/t132c-branch-contribution-20261015.md).
+
+User approved a fresh N/H/T/A diagnostic on LEGACY and the T128 full-reviewed
+bundle. T130C stays OFF/incomplete. Existing branch owners accept the explicit
+`--experiment T132C` identity; historical T121A defaults/reservations stay unchanged.
+No production prompt/router/retriever/scorer changes. Smoke8/256Qwen gates
+development200/6400Qwen, then saved360stages/720DeepSeek attempts,32calls/workflow,
+8h/stage,no whole-case retry/resume/reset/carry. Judge remains provisional.
+[Protocol](../../docs/evaluation/t132c-branch-contribution-v1.md).
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_current_branch_measurement.py packages/eval_harness/tests/test_branch_ablation_runner.py packages/eval_harness/tests/test_branch_ablation_report.py -q -p no:cacheprovider --basetemp=tmp/t132c-tests-fresh
+uv run --locked --offline python -m edu_law_eval.branch_ablation_pipeline freeze --experiment T132C
+uv run --locked --offline python -m edu_law_eval.branch_ablation_pipeline run --experiment T132C --confirm-live-api
+uv run --locked --offline python -m edu_law_eval.branch_ablation_pipeline audit-packets --experiment T132C
+```
+
+Primary new metrics are raw selected-context Recall@5 and Strict POST; gated
+retrieval stays separately reported/secondary. The unchanged scorer computes both,
+with missing snapshots unknown. Source-review pairs are frozen metadata-only,
+6/method; packets omit method/route/judge scores and bind output hashes separately.
+Do not read score/binding files before completing the primary source audit.
+This development measurement does not establish held-out superiority or qualify judge.
+Use a verified new test-only basetemp for each regression run. The default
+`.pytest_tmp` currently has a Windows access-denied condition; no ACL or cache
+cleanup was performed. Postrun identical49tests passed with an isolated path.
+
+## T130C answer-led bounded controls
+
+**Current disposition (15/10): A safetyPASS24/24,26calls; B stopped after two
+workflow outputs/8calls due to primary-audit stdin JSONDecodeError,94NOT_RUN.
+Candidate remains OFF, no quality gain demonstrated. Current reservations are
+consumed; the examples below document the harness, not permission to resume or
+run again.** See [incident/report](../../docs/operations/t130c-answer-led-20261015.md).
+
+`answer_led_protocol.py` compiles 12 source-reviewed negative drafts and 24
+question controls into exact native/family contexts. It reuses the existing
+fixed-context presentation builder. `answer_led_experiment.py` owns fresh A/B
+reservations, physical accounting, source-audit checkpoints and terminal seals.
+No network during prepare. No whole-case retry/resume, prompt sweep or judge.
+A must reject every negative (24 reviews/≤48 calls) before B (96 workflows/
+≤3072 calls) can start. B requires explicit primary source audit after each
+workflow, via JSON stdin, before the next slot. No automatic promotion.
+These controls are AI-reviewed development evidence, not independent test data.
+
+```powershell
+uv run --locked --offline python -m edu_law_eval.answer_led_experiment --prepare --freeze tmp/t130c/freeze-new.json
+# Only under the approved one-cycle envelope; a new path does not renew approval.
+uv run --locked --offline python -m edu_law_eval.answer_led_experiment --stage A --freeze tmp/t130c/freeze-new.json --output tmp/t130c/safety-new --confirm-approved-t130c-live
+# B is forbidden unless this exact frozen A seal passed.
+uv run --locked --offline python -m edu_law_eval.answer_led_experiment --stage B --stage-a tmp/t130c/safety-new --freeze tmp/t130c/freeze-new.json --output tmp/t130c/paired-new --confirm-approved-t130c-live
+```
+
+The existing grounded-only judge policy/scorer stays unchanged (non-answer
+`answer=None`); new outcome text/status/facts remain in private PRE/POST records.
+The controls above use source audit, not a DeepSeek judge or keyword scorer.
+
+## T130A/T131A–B/T132A offline diagnostics (15/10/2026)
+
+`saved_workflow_diagnostics` accounts for all60T129workflows/120saved stages,
+reprepares judge inputs and replays the existing judge lineage audit. Its public
+`replay_grounding_contracts` reuses the real schema/source validators, explicitly
+not the full resolve closure or a legal entailment judge. No providers are called.
+`rank_stage_diagnostics` observes actual ranker locals on one diagnostic thread,
+restores profiler ownership, scores same-family intermediate views and checks
+actual context/score parity against saved T129. It never changes the ranker.
+
+Completed:45cases/284localqueryvectors/45exactparity,120judgeinputs exact;
+[findings and limits](../../docs/operations/t130-t132a-diagnostic-20261015.md).
+Artifacts `tmp/t130/offline-final-20261015/`, `tmp/t131/rank-stages-20261015/`;
+query vectors are diagnostic-only, never a serving lookup. Use new output paths
+for reproduction; no run/judge reservations or live envelopes are reused.
+
+```powershell
+uv run --locked --offline python -m edu_law_eval.saved_workflow_diagnostics --output tmp/t130/new-audit
+uv run --locked --offline python -m edu_law_eval.rank_stage_diagnostics --output tmp/t131/new-rank-audit
+uv run --locked --offline pytest packages/eval_harness/tests/test_saved_workflow_diagnostics.py packages/eval_harness/tests/test_rank_stage_diagnostics.py -q -p no:cacheprovider
+```
+
+## T129 graph-impact pilot (15/10/2026)
+
+**COMPLETE_DIAGNOSTIC / NO_QUALITY_GAIN_DEMONSTRATED.** 60/60 workflows,
+412Qwen calls;120/120 saved stages,27DeepSeek calls. Adaptive old/new5/12 Strict
+POST, nativeHybrid5/12; no demonstrated gain.14 workflow-error outcomes remain
+in denominators. Reservations consumed; do not rerun/copy/reset or selectively
+rejudge. [Results](../../docs/operations/t129-graph-impact-20261015.md).
+
+User-approved fresh pilot12×5, ≤1920Qwen physical calls/32perworkflow/8h and
+≤240officialDeepSeek judge attempts/2perinput. NativeHybrid common-pipeline
+control, Hierarchy original/T128 and Adaptive original/T128; metadata-only
+4/4/4 sample from reused development50. No promise of superiority or held-out claim.
+[Protocol](../../docs/evaluation/t129-graph-impact-pilot-v1.md).
+
+`graph_impact_protocol` owns deterministic selection, immutable inputs and fresh
+reservation identity; `graph_impact_replay` checks pinned label vectors and replays
+saved plans with identical local query vectors across releases. `graph_impact_run`
+only orchestrates public runtime/native/common-workflow/scorer/judge owners,
+serial resource blocks and source-aware raw/final receipts. No private retriever
+mutation or rewriting active config, and no old reservation is reused.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_graph_impact_protocol.py packages/eval_harness/tests/test_graph_impact_run.py packages/eval_harness/tests/test_v6_judgment.py packages/rag_engine/tests/workflow/test_runtime.py -q -p no:cacheprovider --basetemp=tmp/t129-tests-new
+uv run --locked --offline python -m edu_law_eval.graph_impact_run freeze
+# Historical commands documenting the consumed reservation; do not rerun:
+uv run --locked --offline python -m edu_law_eval.graph_impact_run run --confirm-live-api
+uv run --locked --offline python -m edu_law_eval.graph_impact_run judge --confirm-live-api
+uv run --locked --offline python -m edu_law_eval.graph_impact_run report
+```
+
+Judge remains provisional/temperature0/thinkingOFF; `v6_judgment` optional
+`max_calls` can only reduce its existing cap, with historical defaults unchanged.
+Output/schema errors stay measured outcomes; drift/auth/config/transport-streak/
+cap stops are fatal. Report preserves failures and unrun slots in denominators.
+The report command writes once; read the saved summary after completion rather
+than overwriting it. New experiments require their own approved protocol/envelope.
+
+## T121B controls (15/10/2026)
+
+**CLOSED_FAILED_EXPERIMENT:** reservation consumed,48/48settled/197Qwen/0judge,
+qualityFAIL. Commands below document the implemented API, not authority to rerun,
+resume or create a copied freeze. Conditional400/720 stages did not run.
+[Results and limits](../../docs/operations/t121b-source-reference-20261015.md).
+
+`source_reference_protocol` freezes eight inherited/four new source-reviewed
+development controls in native/family formats; `source_reference_experiment`
+uses the existing fixed-context owner with an independent global reservation.
+48 slots, at most1536 Qwen calls/32 per workflow/8h; no judge. Source-reference
+flags propagate to all common consumers; defaults/old reservations remain unchanged.
+`question_bound_reporting` accepts an explicit `experimental_profile` for blinded,
+sealed source audits without weakening the LEGACY/T113E defaults or quality gates.
+
+```powershell
+# Historical offline freeze command; the approved reservation is now consumed.
+uv run --locked --offline python -m edu_law_eval.source_reference_experiment --prepare --freeze tmp/t121b/protocol-20261015/freeze.json
+uv run --locked --offline pytest packages/eval_harness/tests/test_source_reference_protocol.py packages/eval_harness/tests/test_source_reference_experiment.py packages/eval_harness/tests/test_source_reference_reporting.py -q -p no:cacheprovider
+```
+
+Live requires the approved envelope, full verification and new freeze. Controls
+FAIL closes this hypothesis/OFF, not permission to run the conditional400 matrix.
+Approval is not legal-quality PASS or proof of superiority. [Contract](../../docs/specs/t121b-source-reference-profile-v1.md).
+
+## T113E — one approved fixed-context comparison, no judge
+
+**CLOSED_FAILED_EXPERIMENT (14/10):**27observed/21NOT_RUN,136Qwen/0judge;
+critical false PASS triggered the source-review stop. Reservation is consumed,
+remaining slots cannot be resumed, and the profile remains OFF. Commands below
+are historical API examples, not authorization to rerun. See
+[report/disposition](../../docs/operations/t113e-question-bound-20261014.md).
+
+`question_bound_protocol` builds 12 AI-source-reviewed development controls from
+literal native chunks and legal families, then reconstructs frozen inputs to
+reject drift. `question_bound_experiment` runs the actual shared workflow with
+fixed evidence, same DEEP/temperature0/thinkingOFF settings, LEGACY vs opt-in.
+48 slots / ≤1536 physical calls / ≤32 per workflow / 8h, no live retrieval or judge.
+One global reservation prevents copied-freeze reruns or counter resets; do not
+reuse the commands after reservation. No web/default promotion is authorized.
+
+```powershell
+# Historical, already reserved/consumed; do not rerun or copy the freeze:
+uv run --locked --offline python -m edu_law_eval.question_bound_experiment --prepare --freeze tmp/t113e/protocol-20261014/freeze.json
+# Historical live command; the experiment has stopped and cannot resume:
+uv run --locked --offline python -m edu_law_eval.question_bound_experiment --freeze tmp/t113e/protocol-20261014/freeze.json --output tmp/t113e/live-20261014 --confirm-max-1536-live-calls
+uv run --locked --offline pytest packages/eval_harness/tests/test_question_bound_experiment.py packages/eval_harness/tests/test_question_bound_protocol.py packages/eval_harness/tests/test_question_bound_wiring.py -q -p no:cacheprovider
+```
+
+Source audit remains USER_DELEGATED_AI, not human legal certification. Paired
+gain ≥2/24, no regression/critical false answer and zero E errors are required;
+FAIL leaves the profile OFF. Two formats are not independent observations.
+
+## T121A — branch contribution, completed diagnostic
+
+14/10:8smoke/200development/360judgestages complete,1154Qwen+82DeepSeekcalls.
+[Report/disposition](../../docs/operations/t121a-branch-contribution-20261014.md):
+no demonstrated Adaptive superiority. Existing reservations are consumed; the
+commands below describe the API, **not permission to rerun this batch**.
+
+N native Hybrid / H internal Hybrid forced / T Hierarchy forced / A actual router;
+shared analysis/generation/verifier, no fallback for forced branches. Protocol
+[v1](../../docs/evaluation/branch-contribution-protocol-v1.md) and ADR0087 own fresh
+budgets/reservations; never rerun old T117 under new source. `branch_ablation_pipeline`
+is a thin CLI; protocol/execution/runner/report own offline freeze, bounded calls,
+stage lineage and uncertainty. `branch_judge_audit` replays saved provider output
+through the existing judge parser without network; it is not another judgment.
+
+```powershell
+uv run --locked --offline python -m edu_law_eval.branch_ablation_pipeline freeze
+uv run --locked --offline python -m edu_law_eval.branch_ablation_pipeline validate
+# Only after verification/freeze; existing reservations cannot be resumed:
+uv run --locked --offline python -m edu_law_eval.branch_ablation_pipeline run --confirm-live-api
+```
+
+T117 below is historical, not the next live command. Missing scores remain
+unknown; judge provisional, reused development50 not held-out.
+Verification commands are recorded under `tool.edu-law.verification.branch-ablation-*`
+in pyproject.toml; offline tests use fake providers and never load private env.
+
+## T117 v6 downstream diagnostic milestone
+
+`v6_pipeline` thực hiện development50×4 → judge saved PRE/POST → fixed12 →
+judge fixed, cùng overlay/source-review/selection được khóa trước inference.
+Source adjudication và báo cáo C2 tiếp tục từ saved artifacts. Mỗi batch có
+reservation/counter/deadline riêng; không chạy lại batch đã reserved. Judge là
+official DeepSeek/LEGACY/temp0/output2048, provisional. Query-time vẫn Qwen4B.
+Không sửa source/gold/runtime hoặc thực hiện prompt sweep trong phép đo.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_v6_development.py packages/eval_harness/tests/test_v6_judgment.py packages/eval_harness/tests/test_v6_sources.py packages/eval_harness/tests/test_v6_fixed.py packages/eval_harness/tests/test_v6_report.py packages/eval_harness/tests/test_paired_statistics.py -q -p no:cacheprovider --basetemp=tmp/t117/pytest-downstream-new
+uv run --locked --offline python -m edu_law_eval.v6_pipeline validate
+# Freeze chỉ một lần sau verification; live trong quyền protocol đã duyệt:
+uv run --locked --offline python -m edu_law_eval.v6_pipeline freeze
+uv run --locked --offline python -m edu_law_eval.v6_pipeline run --confirm-live-api
+```
+
+Các lệnh dùng credentials trực tiếp trong clients và không in credential ra log.
+`paired_statistics` cung cấp CI theo family; thiếu điểm không bị loại khỏi cặp.
+
+## T118 fixed-context presentation experiment
+
+`fixed_presentation.py` chuẩn bị 8 inputs/16 paired profiles từ source receipts
+đã hash-bound và canonical controls, không retrieval/judge/reference trong prompt.
+LEGACY_ORDER và SOURCES_FIRST chỉ khác key order; code/source/obligations freeze
+trước inference. Một exclusive reservation, cap80 total/6 mỗi grounded profile/
+2 mỗi clarification profile; ghi output-attempt errors, NOT_RUN và raw journals.
+Không whole-case retry, sweep, sửa gold hoặc tự promote khi verifier PASS.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_fixed_presentation.py packages/eval_harness/tests/test_diagnostic_budget.py packages/eval_harness/tests/test_shared_contract_v3_parity.py -q -p no:cacheprovider
+uv run --locked --offline python -m edu_law_eval.fixed_presentation --recipe docs/evaluation/t118-sources-first-controls-v1.json --source-dir tmp/t117/shared-contract-v3-controls-live-20261013 --freeze tmp/t118/sources-first-freeze-proposed.json
+# Chỉ đúng batch đã được duyệt, không rerun reservation cũ:
+uv run --locked --offline python -m edu_law_eval.fixed_presentation --freeze tmp/t118/sources-first-freeze-proposed.json --output tmp/t118/sources-first-live-20261013 --confirm-max-80-live-calls
+```
+
+## Shared contract v3 controls — không chạy lại v5
+
+Common workflow profile hiện là `native-common-workflow-v3`; cả bốn phương pháp
+giữ cùng server coverage và source-bound clarification policy. Frozen v5 dùng
+profile cũ, không được ghi đè manifest hoặc đổi lịch sử thành PASS.
+Live diagnostic riêng được duyệt bốn câu/128 Qwen calls/32 mỗi câu; no judge,
+thinking OFF, không whole-case retry, exclusive reservation theo freeze.
+Runner chỉ gọi public runtime, không đưa reference/tiêu chí chấm vào workflow.
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_shared_contract_v3_parity.py packages/eval_harness/tests/test_shared_contract_controls.py packages/eval_harness/tests/test_diagnostic_budget.py -q -p no:cacheprovider
+uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src
+# Freeze trước inference; chỉ chạy đúng batch đã được duyệt:
+uv run --locked --offline python -m edu_law_eval.shared_contract_controls --controls docs/evaluation/shared-answer-contract-v3-controls.json --freeze tmp/t117/shared-contract-v3-controls-freeze.json
+uv run --locked --offline python -m edu_law_eval.shared_contract_controls --freeze tmp/t117/shared-contract-v3-controls-freeze.json --output tmp/t117/shared-contract-v3-controls-live-20261013 --confirm-max-128-live-calls
+```
+
+## Diagnostic v5 sau T117A/T113B
+
+[V5](../../docs/evaluation/empiriolabs-development-protocol-v5.md) có same50
+developmentcases, PRE/POST, boundedattempts và sourceadjudication riêng. Generic
+`protocol-freeze` tạo `tmp/t117/protocol-v5-proposed-r2`, machinePENDING_REVIEW giữ
+nguyên; [ADR0081](../../docs/decisions/0081-approved-v5-diagnostic-workflow.md) là
+approval riêng của user, không sửa snapshot. `diagnostic-v5` là smoke runner
+opt-in mới: preflight exact hashes trước dotenv, exclusive per-freeze reservation,
+cap320/32workflow, 8h/streak3 và raw role journals. Runtime code/config/native/API/
+web snapshot ghi trước inference. API/web/SSE dùng đúng một Adaptive slot thay
+CLI; child Next/Chromium không nhận provider credentials. Không resume/reset cap
+bằng output mới, không judge hoặc auto mở development từ technical smoke.
+Ngoại lệ có approval riêng ADR0082: `diagnostic-v5-continue` chỉ sáuNOT_RUN
+slots của exact run gốc, carry counter20/deadline/reservation, không chạy lại
+pilot-002. Report/cases combined là file mới và segmentedFreeze, oldFAIL bất biến.
+Future freezes loại đúng generatedNext`next-env.d.ts`, authoredconfig/code còn
+hash-bound. Không có general resume hoặc lần continuation thứhai.
+B2b development/fixed12/judge/adjudication policy vẫn conditional/chưa triển khai
+đầy đủ; runner cũ `baseline-comparison` default không đổi và không thay runner v5.
+[T117A](../../docs/operations/saved-workflow-audit-t117a-20261013.md).
+
+```powershell
+uv run --locked --offline edu-law-eval diagnostic-v5 --help
+uv run --locked --offline pytest packages/eval_harness/tests/test_diagnostic_budget.py packages/eval_harness/tests/test_diagnostic_protocol.py packages/eval_harness/tests/test_diagnostic_web.py -q -p no:cacheprovider --basetemp=tmp/pytest-v5-new
+# Chỉ sau approval/verification; không chạy lại frozen batch đã reserved:
+uv run --locked --offline edu-law-eval diagnostic-v5 --baseline-root D:/base_line_KLTN --protocol-dir tmp/t117/protocol-v5-proposed-r2 --output-dir tmp/t117/v5-smoke-20261013 --confirm-live-api
+```
+
+## R1 answer-owned witness judge / frozen requirements controls
+
+`ANSWER_WITNESS_V3` chỉ opt-in offline evaluator. Checklist thuộc reference đã
+khóa, không lấy từ answer hay expected score. Witness dùng exact Unicode offsets
+trong candidate answer; server kiểm đủ IDs, không lặp JSON keys, reasons và
+score/witness consistency. Không tự ép score hoặc coi literal witness là proof.
+`judge-checklist-prepare` mở rộng recipe đã rà; family khác question/reference
+cần explicit checklist mỗi case. `judge-calibration-freeze --required-claims`
+khóa checklist riêng; historical JudgeInput/LEGACY/V2 identity không đổi.
+`judge-witness-calibration-confirm` chạy development32 → nếu PASS confirmation32;
+cap128 là phần đầu của contract192, batchfresh32 chỉ mở sau cảhai PASS/rà/freeze.
+Same DeepSeek official/temp0/thinkingdisabled/output2048; không nâng budget.
+Per-freeze reservation ngăn reset bằng output dir khác trong profile mới.
+
+`requirements-controls-prepare/freeze/run` dùng public planner/verifier, không
+copy legal business logic vào script. Freeze giữ cả old8 và fresh8, source/code
+hashes; cap40/batch, fresh cần receipt original PASS. Fixtures/drafts/labels chỉ
+offline, không đi vào planner online hoặc thay corpus. Chưa promote các profile.
+LiveR1: requirements controlsFAIL; witness developmentINCOMPLETE12/32errors.
+Conditional batches sau SKIPPED_BY_GATE, profilesOFF; không tiếp retry/tuning.
+[Receipt13/10](../../docs/operations/t109-t116-next-mechanism-20261013.md).
+
+```powershell
+uv run --locked --offline edu-law-eval judge-witness-calibration-confirm --help
+uv run --locked --offline pytest packages/eval_harness/tests/test_answer_witness_judge.py packages/eval_harness/tests/test_witness_calibration_freeze.py packages/eval_harness/tests/test_requirements_controls.py -q -p no:cacheprovider
+```
+
+## T116D — versioned explicit-framework calibration
+
+`AnswerJudge(..., instruction_profile="EXPLICIT_FRAMEWORK_V2")` là opt-in;
+LEGACY vẫn default và giữ nguyên identity/prompt hash. Freeze/run cần cùng profile.
+`judge-calibration-confirm` gọi public conditional runner: cả hai32-input packets
+phải được reviewed/frozen trước live,8families khác nhau; chỉ chạy batch2 khi
+batch1PASS. Manifest snapshots được giữ xuyên suốt, tối đa128attempts tổng.
+Không auto-promote default/judge comparison/final; giữ mọi raw attempts và mẫu số.
+
+```powershell
+uv run --locked --offline edu-law-eval judge-calibration-confirm --help
+uv run --locked --offline pytest packages/eval_harness/tests/test_judge_instruction_profiles.py packages/eval_harness/tests/test_conditional_calibration.py -q -p no:cacheprovider --basetemp=tmp/pytest-t116d-new-run
+```
+
+[Quyền/gate](../../docs/decisions/0078-versioned-explicit-framework-judge-calibration.md),
+[Rà nguồn trước live](../../docs/operations/judge-calibration-t116d-prelive-20261013.md).
+
+Lượt được duyệt đãcomplete: developmentPASS, confirmationINCOMPLETE (1StrictFA,
+1schemaerror),65calls; T116qualityOPEN/defaultLEGACY. Không dùng agreementdevelopment
+làm chứng nhận pháp lý hoặc tự promote. [Receipt](../../docs/operations/judge-calibration-t116d-20261013.md).
+
+## T110E/T116A — foundations trước thêm thử nghiệm verifier
+
+T116B2/C theo [ADR-0077](../../docs/decisions/0077-user-delegated-ai-judge-calibration-review.md):
+user giao AI source/reference/axes review, không gọi là human-reviewed. Readiness
+AI default-deny; cần explicit authorization SHA. `calibration_freeze.py` giữ
+reference/input/source/citation-source/profile bindings trước network;
+`judge_calibration_run.py` ghi raw attempts, bounded2/input64total và báo fixed
+StrictFA0/FR≤2/0errors, axes độc lập, giữ error trong mẫu số. Không selective rejudge.
+Profile kiểm cả actual client nhiệt độ0/output2048/thinkingdisabled, không chỉ model.
+
+```powershell
+uv run --locked --offline edu-law-eval judge-calibration-freeze --help
+uv run --locked --offline edu-law-eval judge-calibration-run --help
+uv run --locked --offline pytest packages/eval_harness/tests/test_delegated_calibration_review.py packages/eval_harness/tests/test_calibration_freeze.py packages/eval_harness/tests/test_judge_calibration_run.py -q -p no:cacheprovider --basetemp=tmp/pytest-t116-new-run
+```
+
+`judge-calibration-run` cần `--confirm-live-api`, `--allow-delegated-ai` nếu nhãn AI.
+CLI chỉ load credentials vào client chính thức sau freeze checks; không in keys.
+Output directory mới, không overwrite/resume tự động. Attempts failures lưu
+selected assistant string (nếu HTTP200 truncated), không headers/API-error bodies.
+AI calibration PASS không human gold, final approval hoặc chứng minh Adaptive thắng.
+
+Protocol v4 consolidated giữ same50IDs/45grounded/scorer/common policy v3;
+technical freeze không là full user approval hoặc mở T117/live khi T109 chưa đạt.
+[Protocol v4](../../docs/evaluation/empiriolabs-development-protocol-v4.md).
+User đã duyệt v4 sau freeze: [approval hash-bound riêng](../../docs/evaluation/empiriolabs-development-protocol-v4-approval.md);
+snapshot machine PENDING_REVIEW giữ nguyên, không tự mở live/C1.
+[Pilot32/tolerance đã duyệt](../../docs/evaluation/judge-calibration-pilot32-v1.md)
+chưa human/source labels hoặc judge live.
+
+`judge_calibration.prepare_judge_calibration` tạo blinded JudgeInputs, human
+review sheet/packet/manifest dưới thư mục tmp mới, không đọc env/call API/overwrite.
+`calibration_readiness` kiểm typed attestations, exact IDs/input hashes, reference
+và tolerance-approval flag; không xác thực danh tính/ý nghĩa pháp lý hoặc đo judge.
+Seed đầu7saved controls/2families chỉ khởi động review, chưa đủ calibration toàn miền.
+T116B1 đã chuẩn bị32authored variants/8families, curated metadata không outcomes-based.
+`calibration_pilot.build_calibration_pilot` chỉ assembly/QC: typed literal source
+spans, canonical citation metadata, balance2/2 mỗi family và exact-input dedupe.
+Nhãn/rationale ở fixture private, không vào JudgeInput; human review vẫn pending.
+[Phiếu rà/nguồn và giới hạn](../../docs/operations/judge-calibration-pilot32-preparation-20261012.md).
+Reproduce seeds bằng typed API: đọc JSON authored bằng `PilotFamily.model_validate`,
+gọi `build_calibration_pilot(..., expected_family_ids=...,
+sources=bookrag_sources(repository_root))`, serialize `CalibrationSeed` (camelCase)
+sang JSON dưới tmp mới, rồi gọi preparation API/CLI hiện có. Đọc frozen plan và
+kiểm SHA/source case metadata trước assembly; không đưa proposedScores/rationale
+vào judge, không overwrite packet cũ. Context authored không là retrieval run.
+Judge DeepSeek official/deepseek-flash/temperature0, query-time Qwen không đổi.
+[T116 preparation](../../docs/evaluation/judge-calibration-preparation-v1.md).
+
+```powershell
+uv run --locked --offline edu-law-eval judge-calibration-prepare --help
+uv run --locked --offline pytest packages/eval_harness/tests/test_judge_calibration.py -q -p no:cacheprovider
+uv run --locked --offline edu-law-eval protocol-freeze --protocol docs/evaluation/empiriolabs-development-protocol-v4.md --output-dir tmp/t110/protocol-v4 --size 50 --seed 20261008
+```
+
+## T109 shared answer-profile parity
+
+G3B `premise_bound_rule_review` kế thừa cùng policy vào native workflows,
+không sửa native retrieval/selector/scorer. Development-only, không auto promote;
+[contract](../../docs/specs/t109g3b-premise-bound-review-v1.md).
+
+Native common workflows kế thừa read-only `answer_contract_profile` và
+`isolated_rule_review` và `source_first_rule_review` từ Adaptive composition. Cùng coverage/generator/verifier
+policy, nhưng không lấy Adaptive selector, thay native retrieval hoặc fallback
+sang BookRAG. Default profile vẫn legacy; development live controls chưa đạt.
+[Receipt](../../docs/operations/t109-source-review-20261011.md).
+Source-first live controls chưa đạt, không bật profile cho comparison chính;
+[T109G receipt](../../docs/operations/t109-source-first-verification-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_common_answer_contracts.py -q -p no:cacheprovider
+```
+
+## T110D — common heading presentation / snapshot v3
+
+Common comparison chuẩn hóa canonical article-heading fragment cho cả4methods
+sau selection, trước generation/verifier; không thêm body hoặc đổi scorer/index.
+Heading tính vào36000bytes, native IDs/parts/rank giữ nguyên. Raw context và raw
+metric view lưu riêng; actual metric/judge text bằng presented LLM context.
+Policy/hash nằm trong common profile. Web mặc định không truyền callback này.
+Snapshot v1/v2 là lịch sử nguồn cũ; dùng v3 mới, còn full review/live gate.
+[Contract/receipt](../../docs/operations/common-heading-presentation-20261011.md).
+
+```powershell
+uv run --locked --offline edu-law-eval protocol-freeze --protocol docs/evaluation/empiriolabs-development-protocol-v3.md --output-dir tmp/t110/protocol-v3 --size 50 --seed 20261008
+uv run --locked --offline pytest packages/eval_harness/tests/test_common_evidence_presentation.py packages/eval_harness/tests/test_common_baseline_workflow.py -q -p no:cacheprovider
+```
+
+## T110C — protocol v2 chờ source/header alignment review
+
+Technical audit đã kiểm kích thước native512/article164/family726 và sửa ancestor
+text thực sự visible trong native chunk. Snapshot `tmp/t110/protocol-v2` giữ đúng
+sample v1 và status PENDING_REVIEW. Còn full-node/header bookkeeping confound;
+không chạy live hoặc suy ưu thế Adaptive từ diagnostic này.
+[Audit/gate](../../docs/operations/development-unit-audit-20261011.md),
+[protocol v2](../../docs/evaluation/empiriolabs-development-protocol-v2.md).
+
+## T115B/C — common workflow với native baselines
+
+`canonical_chunk_bridge.py` giữ native text/rank, nối canonical citation và credit
+chỉ visible excerpts/fragments. `common_baseline_workflow.py` dùng chung workflow
+generation/verifier; B3 vẫn native graph traversal, không thay bằng BookRAG.
+`baseline_comparison.py` runner serial xuất raw/selected contexts, PRE/POST riêng,
+stage-specific blinded judge inputs và hash manifests. Chưa chấm judge/live.
+Common comparison dùng DEEP non-thinking/max16384 cho mọi method, context36000;
+web không đổi. T110C cần duyệt native unit và top_k100 adaptation trước phép đo.
+[Contract, receipt và lệnh sau review](../../docs/operations/baseline-common-workflow-20261011.md).
+
+```powershell
+uv run --locked --offline edu-law-eval baseline-comparison --help
+uv run --locked --offline pytest packages/eval_harness/tests packages/query_api/tests -q -p no:cacheprovider
+```
+
+## T115A — native baseline interface (read-only)
+
+`baseline_inventory.audit_baseline_inventory(BaselinePaths.from_root(...), tree_path)`
+pin checkout/source/artifacts B1 Dense, B2 Dense+BM25+RRF và B3 KG traversal.
+(Lịch sử: từ 16/10 inventory v2 chỉ B2/B3 và thư viện chung trong hybrid_RAG — xem T140 ở đầu file.)
+`native_baselines.open_native_retrievers` gọi public runtime của checkout thật;
+inject embedder đã pin, không tải model hoặc dùng generator/logger gốc. Chỉ dùng
+trong CLI serial với path do operator chọn, không trong API process concurrent.
+Giữ native IDs/text/rank và empty hits. Lát A chỉ xác minh inventory/runtime;
+bridge/runner nằm ở T115B/C phía trên. Không suy từ loader smoke thành score.
+[Receipt/ranh giới](../../docs/operations/baseline-interface-audit-20261011.md).
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_baseline_inventory.py packages/eval_harness/tests/test_native_baselines.py -q -p no:cacheprovider
+```
+
+## Failure snapshots — T112
+
+`run_candidate_answer_case` lưu `diagnosticsSchemaVersion=workflow-diagnostics-v1`
+và private `contextSnapshots` trong case JSONL. `finalContext` dùng selected input
+thật của attempt cuối ngay cả khi generation lỗi trước audit; ERROR vẫn không
+được coi là answer đạt hoặc loại khỏi mẫu số. Không sửa records/score lịch sử.
+Snapshot có câu hỏi và unverified draft: chỉ giữ trong artifact local/ignored,
+không log hoặc đưa nguyên bộ lên frontend. [Contract/receipt](../../docs/operations/workflow-failure-diagnostics-20261010.md).
+
+```powershell
+uv run --locked --offline pytest packages/eval_harness/tests/test_failure_snapshots.py -q -p no:cacheprovider
+```
+
+## T110A/B — protocol development EmpirioLabs (10/10/2026)
+
+`protocol-freeze` khóa mẫu metadata-only + eligible/family IDs, protocol/scorer/
+judge prompt hashes và profile dự kiến trước outputs. Không đọc `.env`, gọi model
+hoặc tự duyệt gold. [Protocol để duyệt](../../docs/evaluation/empiriolabs-development-protocol-v1.md).
+
+```powershell
+uv run --locked --offline edu-law-eval protocol-freeze --output-dir tmp/t110/protocol-v1
+uv run --locked --offline pytest packages/eval_harness/tests/test_development_protocol.py -q --basetemp=tmp/t110/pytest -p no:cacheprovider
+```
+
+Output: `sample/sample.json`, sample manifest, `protocol.md`, `protocol-manifest.json`.
+Status vẫn DEVELOPMENT_PROTOCOL_PENDING_REVIEW, không held-out/human-reviewed.
+T110C cần audit granularity B1/B2/B3/T115 và user review; manifest không chứng
+minh environment của runner thực tế trùng profile. `validate_run_pairs` giữ đủ
+Cartesian product method/case, không bỏ workflow errors. Folder có results hoặc
+source/sample/protocol/scorer drift bị từ chối; chọn folder mới thay vì overwrite.
+CLI comparison lịch sử chưa chuyển EmpirioLabs; không chạy lệnh Modal để đo API mới.
+
+T103: `coverage-calibration --dataset docs/evaluation/coverage-calibration-v1.json
+--output-dir tmp/t103/calibration-v1 --confirm-live-api` chấm48source-checked
+controls (24positive24negative), không phải gold/human reviewed/held-out.
+Labels chỉ ở eval; prompts chỉ question/requirement/requestedDocs/evidence.
+Freeze/hash/durable START/FINISH, no silent retries; FAIL skip selector/gap.
+[Plan/gates](../../tasks/verified-coverage-plan.md). Wrapper
+`apps/modal_qwen/evaluate-coverage.ps1` tự stop/verify cả2GPUapps trong finally.
+
+T103 COMPLETE:48calls/184hash auditPASS;6/24negative falseSUPPORTED,
+22/24positive complete support; gateFAIL, downstream skip.1129tests PASS,
+GPU0 lúc13:08VN08/10. [Results](../../docs/operations/verified-coverage-20261008.md).
+Chọn output directory mới cho thí nghiệm mới; không sửa completed input/labels.
+
+T102: thêm `--span-references` vào `requirement-support-saved`; wrapper
+`evaluate-support.ps1 -SpanReferences -OutputDir tmp/t102/saved-v3` cung cấp
+credential/cleanup. `-SpanReferences -Fresh -OutputDir tmp/t102/fresh-v3` đo
+actualrouter và same-trace FUSED cho100 inputs/87grounded. Không đổi scorer,
+gold chỉ dùng sau selection. [Policy/gates](../../tasks/span-support-plan.md).
+
+T102 COMPLETE: saved522/fresh300 canonical records, source/permutation audits
+PASS; fresh87grounded+13N/A mỗi method/no runtime errors. Gain chưa đủ để
+promote, default DISABLED. [Results](../../docs/operations/span-support-20261007.md).
+Để chạy thí nghiệm mới, chọn output directory mới; không ghi đè completed runs.
+
+## Saved evidence rerank ablation — T98
+
+`evidence-rerank-saved` nhận `--candidates`, `--source-dir`, `--output-dir` dưới
+tmp và `--confirm-live-api`. Chỉ gửi question + visible evidence sang Qwen;
+rebuild canonical context/score trước API. Mỗi exact input một START/FINISH
+receipt; resume không gọi lại input đã FINISH. Pending interruption fail closed.
+Report ORIGINAL/RELEVANCE/FACET_COVERAGE riêng; Hybrid unchanged, Hierarchy-only.
+Text/units/coverage giữ nguyên; không phải đo retrieval/router mới hoặc answer.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/rerank-evidence.ps1 -OutputDir tmp/t98/saved-rerank-v3
+uv run --locked --offline pytest packages/rag_engine/tests/retrieval/test_evidence_reranking.py packages/eval_harness/tests/test_saved_evidence_reranking.py -q --basetemp=tmp/t98/focused -p no:cacheprovider
+```
+
+Wrapper luôn stop/verify Modal trong finally; completed report tại `tmp/t98/saved-rerank-v3`.
+`evaluate-retrieval.ps1 -RerankMode RELEVANCE|FACET_COVERAGE` dùng opt-in ở lần
+đo mới qua router thật. Các bộ đã xem là development, không held-out.
+
+T98 B đủ 100×3, 87×3 scored và 13×3 N/A. B không xác nhận tăng điểm của A;
+giữ rerank mặc định DISABLED. Audit counterfactual trên context B tách riêng
+tác dụng thứ tự, xác nhận giảm do rerank; hậu kiểm relevance không chọn lại mode.
+[Protocol/kết quả/chi phí](../../docs/operations/evidence-reranking-20261006.md).
+
+## Dataset sau gộp T95
+
+Đo mới dùng `data/benchmarks/gold-300-candidates-v1.json`: pilot v2 ở 1–200,
+v8 ở 201–250, scenario v9 ở 251–300; đủ 268 câu grounded. Nội dung giữ nguyên,
+caseId của hai bộ 50 đổi theo thứ tự mới; provenance/mapping được lưu riêng.
+CLI retrieval/quality-check mặc định bộ 300; offline `retrieval-rescore`
+mặc định bản pilot gốc trong `output/archives/benchmark-history-20261006/`
+để giữ annotation của kết quả cũ. Chọn output folder mới khi đổi dataset;
+hash/checkpoint mismatch vẫn bị từ chối. [Danh mục](../../data/benchmarks/README.md).
+Verification đường dẫn và gộp offline: `uv run --locked --offline pytest
+packages/eval_harness/tests -q --basetemp=tmp/t95/pytest-eval -p no:cacheprovider`.
+
+## T86 — Router diagnostic và full-answer comparison
+
+Retrieval thêm `--include-router-only`: cùng scorer 2.2, bỏ clarification riêng
+để chẩn đoán router; điểm production vẫn ADAPTIVE. `answer-comparison` chạy mọi
+grounded candidate trên BOOKRAG_ONLY/ADAPTIVE/HYBRID_ONLY với gate chung, chỉ ép
+grounded branch. Independent DeepSeek judge báo ba score và Strict 3/3 riêng
+runtime verifier. Candidate chưa reviewed, không gọi automated score legal accuracy.
+Public `run_candidate_answer_case` và `summarize_candidate_answers` tái sử dụng
+runner cũ; retrieval score mới lấy canonical visible fragments giống scorer 2.2.
+Checkpoint/source hashes phải khớp, NO_ANSWER giữ 0, judge failures báo incomplete.
+
+```powershell
+uv run --locked --offline edu-law-eval retrieval-comparison --candidates data/benchmarks/gold-300-candidates-v1.json --output-dir tmp/gold300-v1/retrieval --include-hybrid --include-router-only --confirm-live-api
+uv run --locked --offline edu-law-eval answer-comparison --candidates data/benchmarks/gold-300-candidates-v1.json --output-dir tmp/gold300-v1/answers --env-file .env --confirm-live-api
+uv run --locked --offline pytest packages/eval_harness/tests -q --basetemp=tmp/t86/pytest-eval
+uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api
+uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src
+```
+
+Tạo `tmp/t86` trước pytest. Credential wiring/cleanup xem `apps/modal_qwen/README.md`.
+
+### T86E — Chấm saved answers với input nhất quán
+
+`run_saved_answer_judgment` trong `saved_answer_judgment.py` chỉ chấm câu trả lời
+và context đã lưu; không tạo workflow, không gọi router/generator hay GPU Modal.
+Mỗi full system/user judge prompt và canonical citation metadata khác biệt được
+chấm một lần trong batch. Input giống hệt nhau dùng cùng điểm, giữ mẫu số 50
+cho mỗi variant; abstain tính 0, evaluation failure làm report INCOMPLETE.
+Giữ model/rubric/reference/context policy của source run, không selective rejudge.
+
+```powershell
+uv run --locked --offline edu-law-eval answer-judge-consistent --source-dir tmp/t86/answer-scenario50-v2 --output-dir tmp/t86/answer-scenario50-consistent-judge-v3 --env-file .env --confirm-live-api
+uv run --locked --offline pytest packages/eval_harness/tests/test_judge_consistency.py packages/eval_harness/tests/test_saved_answer_judgment.py packages/eval_harness/tests/test_saved_judge_recovery.py packages/eval_harness/tests/test_consistent_judge_cli.py -q --basetemp=tmp/t86/pytest-judge-consistency
+```
+
+Lệnh đầu gọi API judge có phí dù dùng `uv --offline` (cờ này chỉ ngăn uv tải
+dependency). Chỉ resume khi manifest/dataset/runtime/judge/evaluator hashes khớp.
+Raw source artifact giữ nguyên; output riêng chứa lineage, groups, cases, report
+và durable START/FINISH receipts. Request gián đoạn chiếm một trong tối đa hai
+attempts mỗi input; resume replay receipt đã có, không lấy điểm tốt nhất. Từ chối
+output mất manifest, symlink/hardlink/reparse hoặc artifact không phải regular file.
+[ADR-0055](../../docs/decisions/0055-consistent-judge-inputs.md) và
+[plan/verification](../../tasks/evidence-grounded-clarification-evaluation-plan.md).
+
 ## Baseline lịch sử sau migration BookRAG
 
 `edu_law_eval.legacy_retrieval` giữ Hybrid/Hierarchical-v4.2 để tái lập phép đo.
 `legacy_workflow` giữ policy BOTH và bộ chọn evidence 4/12 của workflow lịch sử,
 nhưng dùng chung generator/verifier hiện hành, không copy pipeline trả lời.
 Hai namespace này không được API runtime import. Quality-check runner hiện gọi
-runtime BookRAG và resolver của bundle mới; không còn đọc STANDARD_CONFIG online.
+public `AdaptiveWorkflow.run`: clarification → router → Hybrid hoặc Hierarchy/
+BookRAG → generation/verifier, lấy final evidence của luồng thực sự chạy và
+resolver của bundle. BookRAG chỉ là nhánh Hierarchy, không phải toàn hệ thống.
+Runner không ép nhánh; mặc định vẫn là mẫu 40 câu.
 Phân biệt báo cáo candidate development với held-out/gold đã duyệt.
 
 
@@ -51,8 +791,8 @@ Citation/Reasoning/Conclusion cùng Strict 3/3 ở stage `POST_VERIFIER`:
 
 ```powershell
 uv run edu-law-eval development-quality-check `
-  --candidates data/benchmarks/gold-pilot-200-candidates.json `
-  --output-dir tmp/development-quality-check-40-seed-20260925 `
+  --candidates data/benchmarks/gold-300-candidates-v1.json `
+  --output-dir tmp/gold300-v1-quality-40-seed-20260925 `
   --seed 20260925 `
   --env-file .env `
   --confirm-live-api
@@ -227,3 +967,196 @@ uv run pytest packages/eval_harness/tests -q
 uv run ruff check packages/eval_harness
 uv run mypy packages/eval_harness/src
 ```
+# Paired retrieval trên Modal
+
+T84 dùng protocol **2.2-fragment-visible-context**: chỉ credit node khi toàn
+excerpt hoặc mọi source fragment có mặt trong text. Tiêu đề ARTICLE không thay
+toàn điều; fragment có thể nằm ở nhiều evidence units của cùng document.
+Chấm lại artifact trước bằng cùng protocol, không gọi model:
+
+```powershell
+uv run --locked --offline edu-law-eval retrieval-rescore --hybrid-artifact tmp/t82/retrieval-paired.json --comparison-dir tmp/t83/retrieval-bookrag-adaptive-20261004 --output-dir tmp/t84/before-rescored-final
+powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-retrieval.ps1 -OutputDir tmp/t84/retrieval-current -IncludeHybrid
+```
+
+Kết quả T84 đóng băng trước sửa generation nằm ở
+`tmp/t84/retrieval-improved-v2-20261004/`; baseline chấm lại cuối ở
+`tmp/t84/before-rescored-final/`. Generation đổi code dù không tham gia retrieval
+vẫn làm source hash khác; chọn folder mới khi đo lại, không ghi đè/resume run cũ.
+
+`--include-hybrid` thêm baseline Hybrid-only vào cùng manifest/checkpoint;
+Adaptive vẫn dùng router production. Mỗi variant phải có đủ cùng 181 cases.
+Report có paired comparisons với Hybrid, fallback cause và retrieval diagnostics.
+Không so số 2.1 lịch sử trực tiếp với 2.2. Test/lint/types tại
+[T84](../../tasks/evidence-first-adaptive-improvement-plan.md).
+
+Lệnh lịch sử T83 (giữ nguồn đã đo trong archive sau T94):
+`edu-law-eval retrieval-comparison --candidates output/archives/benchmark-history-20261006/gold-pilot-200-candidates.json --output-dir tmp/t83/retrieval-bookrag-adaptive-20261004 --confirm-live-api`
+đo mọi grounded case bằng BookRAG-only và Adaptive qua router production, dừng
+trước generator/verifier. Dùng process environment QWEN_REMOTE, không đọc dotenv.
+Launcher DPAPI: `powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-retrieval.ps1`.
+Checkpoint có manifest hashes, selected text/node IDs, candidate IDs, trace/tokens
+và scores; `--retry-errors` chỉ chạy lại lỗi và lưu attempts cũ. Câu bị
+clarification/general vẫn được tính zero retrieval; service errors khiến run
+INCOMPLETE. Precision chưa đầy đủ; candidate chưa phải human-reviewed gold.
+Verification: các lệnh tại [T83](../../tasks/router-aware-retrieval-evaluation-plan.md).
+
+## T99: bounded diagnostic and saved classifier ablation
+
+`edu-law-eval retrieval-oracle` validates canonical saved three-method contexts
+and reports a bounded subset diagnostic at five units. Gold is used only for
+offline scoring, never by the runtime scorer. `cross-encoder-smoke` checks
+synthetic relevance, repeatability and complete long-passage windows;
+`cross-encoder-saved` measures paired ORIGINAL/VIETNAMESE_RERANKER for all three
+methods, with frozen hashes, exact-input deduplication and durable API receipts.
+The latter two commands require `--confirm-live-api` and process credentials.
+Use the [Modal wrapper](../../apps/modal_reranker/README.md) so GPU cleanup runs
+in `finally`. These are development diagnostics, not held-out legal accuracy.
+Verification commands are in [T99](../../tasks/vietnamese-reranker-improvement-plan.md)
+and `pyproject.toml` (`vietnamese-reranker-*`).
+
+Saved A is complete/negative; no fresh confirmation was run after gate failure.
+[Results and audits](../../docs/operations/vietnamese-reranker-20261007.md).
+
+## T100: exact-baseline facet selection replay
+
+```powershell
+uv run --locked --offline edu-law-eval facet-selection-saved --candidates tmp/t97/input-201-300.json --source-dir tmp/t97/retrieval-201-300-20261006 --output-dir tmp/t100/saved-v1
+```
+
+This command makes no model calls. It validates every saved canonical context,
+reconstructs every Book-routed FUSED evidence list exactly from planner/graph
+trace/scope, then compares production FACET_COVERAGE with FUSED. Hybrid contexts
+and source Adaptive routes remain fixed. Gold is used only after selection by
+the unchanged scorer. Inputs/code are hash-bound; changed inputs require a new
+output directory. The report includes paired Recall@5/MRR@5/full recall,
+per-case full-coverage losses and UTF-8 bytes. These development cases are not
+held-out data. [Plan/gate](../../tasks/facet-evidence-selection-plan.md).
+
+Saved T100 is COMPLETE / NEGATIVE_SAVED; fresh confirmation skipped by gate.
+[Results/audits](../../docs/operations/facet-evidence-selection-20261007.md).
+
+## T101: saved requirement/support ablation
+
+`requirement-support-saved` validates all three saved methods canonically,
+then applies the public requirement planner/support selector to Book-routed
+contexts only. Adaptive routes and Hybrid evidence stay fixed. New requirement
+queries are generated but are not retrieved in this first ablation. Gold enters
+only the unchanged scorer. Receipts key exact role/model/settings/schema/messages,
+cache failed calls too, reject interrupted START receipts, and preserve raw
+responses for auditing. No best-of or automatic repair by evaluation scores.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-support.ps1 -OutputDir tmp/t101/saved-v2
+```
+
+The wrapper supplies DPAPI process credentials and stops both GPU apps in
+`finally`, including failure paths. Check cleanup receipts and report before
+claiming completion. Defaults/gates: [T101](../../tasks/requirement-support-plan.md).
+
+`evaluate-support.ps1 -Fresh -OutputDir tmp/t101/fresh-v1` runs the actual
+three-method retrieval workflow on all100 inputs, including13N/A. The
+`--include-support-counterfactual` flag restores the pre-support input order
+from the same trace, preserving new-planner retrieval and router decisions.
+Runtime errors have no canonical score and remain INCOMPLETE; no saved-context
+imputation or paid error retries are enabled. Full verification:1,074tests,
+Ruff/strict mypy166files/PowerShell parse PASS before the frozen fresh run.
+
+T101 COMPLETE / NEGATIVE_FRESH_OPERATIONAL:300records,32planner errors,
+canonical/permutation/hash audits PASS, both GPU inventories empty. Scores
+on70/72 successful grounded cases are conditional and cannot be presented as
+a gain on all87 cases. Mode remains DISABLED; gap/answer skipped by gate.
+[Full report](../../docs/operations/requirement-support-20261007.md).
+# T104 — Frozen random50 và full answers
+
+`answer-sample` chạy offline, quota theo tỷ lệ và unique families, đủ styles,
+source forms/years và >=8 multi-document. Seed/hash/IDs khóa trước model calls.
+
+```powershell
+uv run --locked --offline edu-law-eval answer-sample --candidates data/benchmarks/gold-300-candidates-v1.json --output-dir tmp/t104/sample --size 50 --seed 20261008
+powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-answer.ps1 -Candidates tmp/t104/sample/sample.json -OutputDir tmp/t104/answers-v1 -IncludeNonGrounded -DeferJudging
+uv run --locked --offline edu-law-eval answer-judge-consistent --source-dir tmp/t104/answers-v1 --output-dir tmp/t104/judge-v1 --env-file .env --confirm-live-api
+```
+
+Raw deferred scores là placeholder `DEFERRED_JUDGING`, không dùng báo điểm.
+Chỉ report judge-v1 cho điểm; non-grounded N/A, behavior riêng. Wrapper luôn
+stop/verify cả hai GPU trong finally và giữ stable FUSED/all experiments OFF.
+Candidate data là development chưa được người duyệt độc lập.
+## T111A — QC candidate và phiếu rà offline
+
+`benchmark_qc.audit_candidate_cases` kiểm schema, node/doc/path/hash/page/quote,
+tham chiếu AND/OR và cặp/họ cần rà; không đánh giá đúng pháp lý.
+`benchmark_review.prepare_benchmark_qc` xuất packet/hash manifest trong thư mục
+run mới dưới `tmp/`, dùng đúng Tree truyền vào (không aggregate child nodes).
+Không đọc `.env`, gọi provider, sửa dataset hoặc tự duyệt gold/held-out.
+
+```powershell
+uv run --locked --offline edu-law-eval benchmark-qc --candidates data/benchmarks/gold-300-candidates-v1.json --output-dir tmp/t111/my-new-qc --prior-inputs data/benchmarks/development-v1.jsonl docs/evaluation/benchmark-qc-t116-prior-questions-v1.json --usage-ledger docs/evaluation/benchmark-usage-ledger-v1.json
+uv run --locked --offline pytest packages/eval_harness/tests/test_benchmark_qc.py packages/eval_harness/tests/test_benchmark_review_packet.py -q -p no:cacheprovider --basetemp=tmp/t111/my-new-tests
+uv run --locked --offline ruff check packages/eval_harness
+uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src
+```
+
+Outputs: `report.json`, `issues.json`, `review-sheet.json`, `review-packet.md`,
+`manifest.json`. Tất cả review rows ban đầu `PENDING`, reviewer null, có case hash.
+Ledger `DEVELOPMENT_REUSED` ghi exposure của nguồn, không nói toàn300 đã chạy;
+không có ledger thì `UNKNOWN`, vẫn không held-out. T111B phê duyệt riêng.
+[Contract](../../docs/specs/benchmark-qc-review-v1.md),
+[receipt](../../docs/operations/benchmark-qc-t111-20261013.md).
+
+## C2A — Offline exact-input verifier replay
+
+`saved_verdict_audit.audit_saved_verdicts` validates frozen T118 inputs and explicit
+AI core-review labels, then replays saved verifier responses only when every
+message/schema and final verdict matches. No network, dotenv, retrieval, writes
+or live fallback; errors/clarification retain the original all-row denominator.
+The comparison is core-only targeted development review, not Strict accuracy.
+
+```powershell
+uv run --locked --offline python -m edu_law_eval.saved_verdict_audit --freeze tmp/t118/sources-first-freeze-proposed.json --source tmp/t118/sources-first-live-20261013 --labels docs/evaluation/c2-t118-core-verdict-labels-v1.json
+uv run --locked --offline pytest packages/eval_harness/tests/test_saved_verdict_audit.py -q -p no:cacheprovider --basetemp=tmp/c2-new-tests
+```
+
+[Audit and limits](../../docs/operations/c2-saved-verdict-audit-20261013.md).
+
+## T117B3a — v6 diagnostic gate/freeze
+
+`v6_smoke_gate.review_v6_smoke` retains guarded output errors and semantic
+failures as diagnostic outcomes, but rejects infrastructure, lineage, model,
+parity, context/web failures and methods without a grounded PRE draft.
+`diagnostic_protocol.DiagnosticExecution` is an opt-in reporting hook; v5 default
+acceptance remains unchanged. No query-time legal guards are relaxed.
+
+`v6_protocol.freeze_v6_protocol` creates a fresh hash-bound offline snapshot of
+the approved sample, runtime/data and native baseline inputs. CLI does not load
+credentials or call models. `run_v6_smoke` is the public capped execution API;
+it requires explicit live opt-in, frozen baseline identity and real web driver.
+
+```powershell
+uv run --locked --offline python -m edu_law_eval.v6_protocol validate --protocol-dir tmp/t117/protocol-v6-20261013
+```
+
+Freeze PASS is not smoke/model/legal PASS. [Receipt and commands](../../docs/operations/v6-gate-freeze-20261013.md).
+
+## T117B3c1 — downstream receipt and generation policy
+
+`v6_receipt.validate_v6_receipt` rehashes the accepted 13/10 smoke artifacts and
+replays its gate against the original records/journal. `v6_development` owns a
+separate evaluation-only execution overlay and reuses the common runner with
+the 6400-call generation budget; the query runtime remains unchanged. The
+reservation belongs to the original protocol, not a caller-selected output.
+Every one of the 200 planned rows survives errors/stops, with PRE/POST retained.
+
+```powershell
+uv run --locked --offline python -m edu_law_eval.v6_development receipt
+uv run --locked --offline pytest packages/eval_harness/tests/test_v6_receipt.py packages/eval_harness/tests/test_v6_development.py -q -p no:cacheprovider --basetemp=tmp/v6-downstream-new-tests
+uv run --locked --offline ruff check packages/eval_harness
+uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src
+```
+
+These commands read no credentials and perform no inference. Do not create the
+production execution overlay or invoke the generation API yet: independent
+judge attempt-cap enforcement and fixed12 source-freeze/execution are the
+remaining B3c dependencies. `judgeMaxCalls=720` is reserved policy, not an
+implemented judge transport budget. No live CLI action is exposed.
+[Contract](../../docs/specs/v6-downstream-execution-v1.md).
