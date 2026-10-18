@@ -55,7 +55,12 @@ class EmbeddingStore:
                     self._queries[str(item)] = vector.astype(np.float32)
 
     def encode_queries(self, texts: Sequence[str]) -> None:
-        missing = [text for text in dict.fromkeys(texts) if stable_id(text) not in self._queries]
+        requested = list(dict.fromkeys(texts))
+        for text in requested:
+            # Refresh hits so trimming below never evicts a vector this request needs.
+            if stable_id(text) in self._queries:
+                self._queries.move_to_end(stable_id(text))
+        missing = [text for text in requested if stable_id(text) not in self._queries]
         if missing:
             if self.encoder is None:
                 raise ValueError("Online query encoder is required for uncached questions")

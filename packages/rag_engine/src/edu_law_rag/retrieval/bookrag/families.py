@@ -3,11 +3,26 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
 from edu_law_rag.retrieval.bookrag.lexical import BM25
+
+_ARTICLE_PREFIX = re.compile(r"^\s*Điều\s+\d+[a-zđ]?\s*\.", re.IGNORECASE)
+
+
+def is_bare_article_title(text: str) -> bool:
+    """An article's own text is only its (possibly wrapped) title, without a body.
+
+    Titles carry no sentence punctuation after the "Điều N." prefix, whereas a
+    lead-in body ends a sentence or introduces a list with ':' or ';'.
+    """
+    match = _ARTICLE_PREFIX.match(text)
+    if match is None:
+        return False
+    return not re.search(r"[.:;]", text[match.end():])
 
 
 @dataclass(frozen=True)
@@ -26,6 +41,11 @@ class EvidenceFamilyIndex:
     ) -> None:
         self.records = records
         self.allowed = allowed
+        self._support_headings = {
+            records[node].get("parent_node_id")
+            for node in allowed
+            if records[node].get("node_type") == "CLAUSE"
+        }
         children = defaultdict(list)
         for node_id in allowed:
             children[records[node_id].get("parent_node_id")].append(node_id)
@@ -88,6 +108,17 @@ class EvidenceFamilyIndex:
     def rank(self, question: str) -> list[str]:
         ranking, _ = self.index.rank(question)
         return ranking
+
+    def is_support_heading(self, family_id: str) -> bool:
+        root = self.families[family_id].root_node_id
+        return self.records[root].get("node_type") == "ARTICLE" and root in self._support_headings
+
+    def is_bare_support_heading(self, family_id: str) -> bool:
+        """A support heading whose own text is only the article title (ADR-0098)."""
+        root = self.families[family_id].root_node_id
+        return self.is_support_heading(family_id) and is_bare_article_title(
+            str(self.records[root].get("source_text", ""))
+        )
 
     def rank_with_scores(self, question: str) -> Any:
         return self.index.rank(question)

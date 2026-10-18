@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "edu-law-graph-source-review/1.0",
+  "reviewer": "USER_DELEGATED_AI",
+  "reviewDate": "2026-10-15",
+  "sourceGraphSha256": "F8B35FD28160F5CBA00ED9CC0324207FDAB0AF448D0C4C39B173C1592A092153",
+  "scope": "Explicit exceptions and references. Retained unreviewed edges are not certified.",
+  "decisions": [
+    {
+      "edgeKey": "relation:bb57cab5ab484be63777a3b5",
+      "expectedSource": "entity:866adfa06da11327d892a123",
+      "expectedTarget": "entity:d147d6219cceefb572ff1387",
+      "expectedRelation": "EXCEPTION_TO", "action": "REJECT",
+      "reason": "Ngoại lệ người thực sự bị quay cóp nằm trong điểm b, giảm mức cảnh cáo tại chính điểm b; không phải ngoại lệ đối với hành vi và mức trừ điểm khiển trách ở điểm a. Giữ nội dung trong tree, bỏ liên kết sai; không tạo self-loop.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3079_2010:attached_regulation:article_40:clause_10:point_b"],
+      "canonicalPages": [39]
+    },
+    {
+      "edgeKey": "relation:7550b5d0806160df9e1337c9",
+      "expectedSource": "entity:944103af6ca6a316c15676d2",
+      "expectedTarget": "entity:3be4b11832954bcaa678621e",
+      "expectedRelation": "EXCEPTION_TO", "action": "RETARGET",
+      "newTarget": "entity:0b673bf12eb8810052f2138a",
+      "reason": "Điều 52(4) chỉ hạ hạng với kết quả Xuất sắc hoặc Giỏi; liên kết thứ nhất phải hướng tới 52(2)(a) Xuất sắc thay vì 52(2)(c) Khá.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3079_2010:attached_regulation:article_52:clause_4"],
+      "canonicalPages": [50]
+    },
+    {
+      "edgeKey": "relation:211d4a900376638635f92bba",
+      "expectedSource": "entity:944103af6ca6a316c15676d2",
+      "expectedTarget": "entity:010036fbfc065adc0a8a66e9",
+      "expectedRelation": "EXCEPTION_TO", "action": "RETARGET",
+      "newTarget": "entity:06325cbe310de34b97fdccfb",
+      "reason": "Điều 52(4) chỉ hạ hạng với kết quả Xuất sắc hoặc Giỏi; liên kết thứ hai phải hướng tới 52(2)(b) Giỏi thay vì 52(2)(d) Trung bình.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3079_2010:attached_regulation:article_52:clause_4"],
+      "canonicalPages": [50]
+    },
+    {
+      "edgeKey": "relation:d2196989f691a705f261be0a",
+      "expectedSource": "entity:67279c492a784e4b713c24e3",
+      "expectedTarget": "entity:840c91554638001309d93674",
+      "expectedRelation": "REFERS_TO", "action": "REJECT",
+      "reason": "Khoản 22, Điều 1 được dẫn thuộc Luật sửa đổi, bổ sung một số điều của Luật Giáo dục đại học, không thuộc Điều 1 của Quy chế 3626/2022. Không thêm văn bản ngoài corpus.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3626_2022:attached_regulation:article_10:clause_1"],
+      "canonicalPages": [9]
+    },
+    {
+      "edgeKey": "relation:4369906aeab4bf4453c5213f",
+      "expectedSource": "entity:f6612b44a1e1f72734b854f9",
+      "expectedTarget": "entity:3e5adc2fa6ade5bcbd0ad9c7",
+      "expectedRelation": "REFERS_TO", "action": "REJECT",
+      "reason": "Phát huy hiệu quả hợp tác quốc tế là nguyên tắc xây dựng ngành; câu không có dẫn chiếu tới document Quy chế. Quan hệ sở hữu đã tồn tại riêng.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3626_2022:attached_regulation:article_12:clause_5"],
+      "canonicalPages": [11]
+    },
+    {
+      "edgeKey": "relation:14b4357046265f75634ae03f",
+      "expectedSource": "entity:ab137b774bf71989d87d041c",
+      "expectedTarget": "entity:78d48d86ee4080ebe70f7062",
+      "expectedRelation": "EXCEPTION_TO", "action": "REJECT",
+      "reason": "Ngoại lệ giảm cảnh cáo do thực sự bị quay cóp điều chỉnh quy định tại điểm b; điểm a là hành vi khiển trách khác, không phải quy tắc bị loại trừ.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3626_2022:attached_regulation:article_35:clause_4:point_b"],
+      "canonicalPages": [36, 37]
+    },
+    {
+      "edgeKey": "relation:8b703e68e1c0c39fd727880d",
+      "expectedSource": "entity:3e9ddf5da4aa0885dea548bd",
+      "expectedTarget": "entity:192a94286c99c219a92361a4",
+      "expectedRelation": "EXCEPTION_TO", "action": "REJECT",
+      "reason": "Điều 38(9) bổ sung cách tổ chức, quy đổi điểm cho chương trình tài năng/chất lượng cao; không thiết lập ngoại lệ riêng cho quy định vắng thi tại 38(8). Không đủ nguồn cho cạnh tới khoản liền trước.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3626_2022:attached_regulation:article_38:clause_9"],
+      "canonicalPages": [41]
+    },
+    {
+      "edgeKey": "relation:365a7fccebd4589181940c1a",
+      "expectedSource": "entity:f021906a76dffd824a4b8690",
+      "expectedTarget": "entity:1ecdb1cd01a1173d81bd7f91",
+      "expectedRelation": "EXCEPTION_TO", "action": "RETARGET",
+      "newTarget": "entity:1d508a3c369d12458f02654d",
+      "reason": "Điều 47(7) điều chỉnh cách xếp hạng thông thường theo ngưỡng tại 47(5), không riêng cơ chế học văn bằng hai tại 47(6). Các điều kiện Xuất sắc/Giỏi, kỷ luật hoặc học lại trên 5% vẫn giữ trong source text.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_3626_2022:attached_regulation:article_47:clause_7"],
+      "canonicalPages": [50]
+    },
+    {
+      "edgeKey": "relation:00c0a3f130a426a21e1de9e7",
+      "expectedSource": "entity:5c19cc0adbe63633058ca0d1",
+      "expectedTarget": "entity:61bbd1ed3b50fe4af10f5c35",
+      "expectedRelation": "REFERS_TO", "action": "REJECT",
+      "reason": "Phát huy hiệu quả hợp tác quốc tế không chứa dẫn chiếu tới document Quy chế. Không dùng quan hệ REFERS_TO để thay quan hệ sở hữu.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_5115_2014:attached_regulation:article_11:clause_5"],
+      "canonicalPages": [11]
+    },
+    {
+      "edgeKey": "relation:5c5f3de98a26ece50b77021a",
+      "expectedSource": "entity:ee514334dcc2ad43bb65a6ac",
+      "expectedTarget": "entity:235b2ffec14fba9165f06029",
+      "expectedRelation": "EXCEPTION_TO", "action": "REJECT",
+      "reason": "Ngoại lệ giảm cảnh cáo tại 32(4)(b) không phải ngoại lệ cho các hành vi khiển trách ở 32(4)(a); nội dung ngoại lệ vẫn được giữ nguyên trong tree.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_5115_2014:attached_regulation:article_32:clause_4:point_b"],
+      "canonicalPages": [32, 33]
+    },
+    {
+      "edgeKey": "relation:2e09f309b2afad5b5f56843c",
+      "expectedSource": "entity:5c9cdcc17454c64913314b7a",
+      "expectedTarget": "entity:0e02dc5fe035ba5b2ac97412",
+      "expectedRelation": "EXCEPTION_TO", "action": "RETARGET",
+      "newTarget": "entity:8c984d33a6383ab470a16c57",
+      "reason": "Điều 44(7) hạ hạng kết quả Xuất sắc/Giỏi tại 44(5), không riêng quy định văn bằng hai tại 44(6). Đọc kết hợp trang 45 và 46 của PDF.",
+      "reviewer": "USER_DELEGATED_AI",
+      "sourceNodeIds": ["node:vnu_qd_5115_2014:attached_regulation:article_44:clause_7"],
+      "canonicalPages": [45, 46]
+    }
+  ]
+}

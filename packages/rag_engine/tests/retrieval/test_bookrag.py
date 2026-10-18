@@ -104,7 +104,10 @@ def test_online_uncached_question_embeds_and_keeps_workflow_scope(tmp_path: Path
     )
     assert result.evidence
     assert {item.document_id for item in result.evidence} == {"doc-a"}
-    assert all(item.covered_node_ids == (item.node_id,) for item in result.evidence)
+    assert all(item.node_id in item.covered_node_ids for item in result.evidence)
+    clause = next(item for item in result.evidence if item.node_id == "doc-a:clause")
+    assert clause.covered_node_ids == ("doc-a:clause", "doc-a:point")
+    assert "doc-a training conditions exceptions point" in clause.text
     assert len(retriever.planner.provider.calls) == 1
     for trace in result.diagnostics["graphTrace"]:
         assert all(key.startswith("doc-a:") for key in trace["seedEntityIds"])
@@ -322,3 +325,14 @@ def test_authorization_does_not_relabel_unreviewed_graph_as_human_reviewed(tmp_p
     assert len(bundle["entities"]) == 3
     original = json.loads((tmp_path / config.bundle_path / "source/graph.json").read_text())
     assert {node["review_status"] for node in original["nodes"]} == {"UNREVIEWED"}
+
+
+def test_query_cache_keeps_every_requested_vector_when_full(tmp_path: Path) -> None:
+    # Regression (T141): a cache hit at the oldest position was evicted while the
+    # same request added a new query, so the operator then raised KeyError.
+    store = fixture_retriever(tmp_path).operators.embeddings
+    store.encode_queries([f"question {index}" for index in range(256)])
+    store.encode_queries(["question 0", "brand new"])
+    assert store.vector("queries", stable_id("question 0")) is not None
+    assert store.vector("queries", stable_id("brand new")) is not None
+    assert len(store._queries) <= 256

@@ -1,0 +1,53 @@
+{
+  "task": "T133",
+  "status": "COMPLETE_NO_MAPPING_CHANGE_REQUIRED",
+  "reviewer": "PRIMARY_ASSISTANT_USER_DELEGATED",
+  "parentReleaseId": "bookrag-aiteamvn-2048-v1-full-reviewed-20261015",
+  "manifestSha256": "4373E982C300143847841D761094D8C2FEB6A0CD53D38E40545C1C328EF124E5",
+  "graphSha256": "D7DA81E5D8CC1DE828F50161E83A5DB21789B0C55EA881391FA62A608C8550BD",
+  "mappingSha256": "5591AE35FE6E28460E752CB487BD7DD21E716F74586277B69AF4DA83D97D19B7",
+  "citationTreeSha256": "FD8E0D00D2DEFF68D1B02ED63F9783B2769B725D4175866477881EFB5B373E44",
+  "alignmentSha256": "4F63065A80530EFD578CE16EF24CB2DF0BF72B0492A6DC3671C30F6FB242F8F7",
+  "primaryPacketSha256": "733521093AB3B8FAF03D0EDD9A4EC2E3BFDA99491A9D15E2D74C4D2D77C7834B",
+  "allPairsIntegrityChecked": 3979,
+  "inheritedReview": "Replay the T128 per-node decisions from the immutable T127 parent; match current entity records and exact source-record hashes for every mapped pair. This is review reuse, not a fresh independent semantic judgment on every pair.",
+  "freshReview": {
+    "priorityEntities": 247,
+    "priorityPairs": 559,
+    "readPacketRanges": [[0, 246]],
+    "readBatches": [[0, 29], [30, 64], [65, 99], [100, 134], [135, 169], [170, 204], [205, 246]],
+    "scope": "Direct reading of entity type/current label, every mapped-node identity and unabridged evidence quote plus scope metadata in the priority packets; newline whitespace normalized for display only. Includes every multisource entity and all38repaired/6retired T128 entities. Not a new visual review of every PDF page.",
+    "verdict": "KEEP_EXISTING_BINDINGS",
+    "reason": "Sources concern the named entity, subject or condition in their respective document. T128 repairs clarify labels/modalities/scope roles without changing their source occurrence. No wrong-location, wrong-document or unjustified retarget was identified in these priority bindings.",
+    "confirmedMappingCorrections": [],
+    "unresolvedMappingFindings": []
+  },
+  "specificDispositions": [
+    {
+      "packetIndices": [8, 9, 64, 104, 125, 178],
+      "verdict": "KEEP_HISTORICAL_ONLY",
+      "reason": "Six retired entities keep raw provenance for replay; do not reactivate them or delete source history. Their original clauses still exist. Verify serving filters separately."
+    },
+    {
+      "packetIndices": [175],
+      "verdict": "KEEP_OCCURRENCE_NOT_POSITIVE_APPLICABILITY",
+      "reason": "2014Article7(2) mentions physical education in an exclusion. A concept-source mapping remains correct; it is not an assertion that physical education is required for that training form."
+    },
+    {
+      "packetIndices": [221, 222, 230, 241, 242, 244],
+      "verdict": "KEEP_WITH_SOURCE_ROLE_CONTEXT",
+      "reason": "Sanction concepts can occur in both student and staff clauses, while award authorities differ by unit. Preserve distinct source contexts instead of using shared labels to transfer a rule across subjects."
+    },
+    {
+      "packetIndices": [102],
+      "verdict": "KEEP_EXISTING_PROVENANCE_NOT_EXHAUSTIVE_MENTION_CERTIFICATION",
+      "reason": "Skills-course concept maps to2022Article2(2)(g)/38(5). Article5(2)(g) is separately represented by Hocphan-dieukien and its own provision. No missing Tree clause was found; the current contract does not map every keyword mention to every same-named entity. This does not certify globally maximal retrieval recall; do not add mappings automatically by string matching."
+    }
+  ],
+  "mappingIsExhaustiveAllMentionAnnotation": false,
+  "humanLegalCertification": false,
+  "automaticSemanticApproval": false,
+  "goldOrScorerModified": false,
+  "remoteModelCalls": 0,
+  "releasePolicy": "Keep current mapping bytes if no source-confirmed mapping defect is found; do not invent a new version or claim a quality gain."
+}

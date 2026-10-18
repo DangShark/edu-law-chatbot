@@ -7,8 +7,16 @@ from typing import Any
 from edu_law_rag.providers.telemetry import measure_stage
 from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
 from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
+from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder
 from edu_law_rag.retrieval.bookrag.vectors import query_variants
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.evidence_reranking import EvidenceReranker, RerankMode
+from edu_law_rag.retrieval.requirement_support import (
+    RequirementPlan,
+    RequirementPlanner,
+    SupportSelector,
+)
+from edu_law_rag.retrieval.sources import SourceResolver
 
 
 @dataclass(frozen=True)
@@ -22,18 +30,68 @@ class PreparedRetrieval:
 
 class BookRAGRetriever:
     def __init__(
-        self, operators: PaperStyleRetriever, planner: QueryPlanner, context_bytes: int = 36000,
-        *, lock: asyncio.Lock | None = None,
+        self,
+        operators: PaperStyleRetriever,
+        planner: QueryPlanner | RequirementPlanner,
+        context_bytes: int = 36000,
+        *,
+        lock: asyncio.Lock | None = None,
+        sources: SourceResolver | None = None,
+        reranker: EvidenceReranker | None = None,
+        rerank_mode: RerankMode = RerankMode.DISABLED,
+        support_selector: SupportSelector | None = None,
+        hierarchy_order: HierarchyOrder = HierarchyOrder.LEGACY,
     ) -> None:
         self.operators = operators
+        self.hierarchy_order = HierarchyOrder(hierarchy_order)
         self.planner = planner
         self.context_bytes = context_bytes
         self._lock = lock or asyncio.Lock()
+        self.sources = sources
+        self.reranker = reranker
+        self.rerank_mode = rerank_mode
+        self.support_selector = support_selector
+        if rerank_mode is not RerankMode.DISABLED and reranker is None:
+            raise ValueError("Enabled BookRAG reranking requires a configured provider")
 
     def evidence_for_result(self, result: dict[str, Any]) -> tuple[Evidence, ...]:
         ranking = {key: i for i, key in enumerate(result["rankedNodeIds"])}
         output = []
+        visible = {item["nodeId"]: item for item in result["context"]}
+        grouped: set[str] = set()
+        items = []
+        for family_id in result["selectionTrace"]["selectedFamilies"]:
+            family = self.operators.family_index.families[family_id]
+            members = family.member_node_ids
+            if not set(members) <= set(visible):
+                raise ValueError("Selected legal family is incomplete")
+            root = visible[family.root_node_id]
+            grouped.update(members)
+            if self.sources:
+                source = self.sources.resolve_group(family.root_node_id, members)
+                text, start, end = (
+                    source.excerpt,
+                    source.canonical_page_start,
+                    source.canonical_page_end,
+                )
+            else:
+                text = "\n".join(visible[node]["text"] for node in members)
+                start = min(visible[node]["provenance"]["canonical_page_start"] for node in members)
+                end = max(visible[node]["provenance"]["canonical_page_end"] for node in members)
+            items.append({**root, "text": text, "covered": members, "start": start, "end": end})
+        if self.hierarchy_order is HierarchyOrder.RELEVANCE_V1:
+            # Coverage reservations decide packing; presentation follows merged relevance.
+            family_rank = {key: i for i, key in enumerate(result["rankedFamilyIds"])}
+            items.sort(key=lambda item: family_rank.get(item["nodeId"], len(family_rank)))
         for item in result["context"]:
+            if item["nodeId"] not in grouped:
+                items.append({**item, "covered": (item["nodeId"],)})
+        used = 0
+        for item in items:
+            size = len(item["text"].encode("utf-8"))
+            if used + size > self.context_bytes:
+                continue
+            used += size
             record = self.operators.records[item["nodeId"]]
             provenance = record["provenance"]
             output.append(
@@ -42,9 +100,9 @@ class BookRAGRetriever:
                     document_id=record["document_id"],
                     text=item["text"],
                     hierarchy_path=tuple(item["path"]),
-                    page_start=provenance["canonical_page_start"],
-                    page_end=provenance["canonical_page_end"],
-                    covered_node_ids=(item["nodeId"],),
+                    page_start=item.get("start", provenance["canonical_page_start"]),
+                    page_end=item.get("end", provenance["canonical_page_end"]),
+                    covered_node_ids=tuple(item["covered"]),
                     retrieval_methods=(
                         RetrievalMethod.DENSE,
                         RetrievalMethod.GRAPH,
@@ -73,10 +131,47 @@ class BookRAGRetriever:
                     context_bytes=self.context_bytes,
                     document_ids=request.document_ids,
                 )
+        evidence = self.evidence_for_result(result)
+        if self.support_selector is not None:
+            support_input_ids = [e.node_id for e in evidence]
+            if not isinstance(plan, RequirementPlan):
+                raise ValueError("Support selector requires a requirements planner")
+            supported = await self.support_selector.select(
+                request.question,
+                plan,
+                evidence,
+                request.document_ids,
+            )
+            evidence = supported.evidence
+            result["requirementSupport"] = {
+                "status": supported.status,
+                "inputEvidenceIds": support_input_ids,
+                "decision": supported.decision,
+                "gapRetrievalExecuted": False,
+            }
+        if self.reranker is not None and self.rerank_mode is not RerankMode.DISABLED:
+            input_evidence_ids = [item.node_id for item in evidence]
+            reranked = await self.reranker.rerank(request.question, evidence)
+            evidence = (
+                reranked.coverage_evidence
+                if self.rerank_mode is RerankMode.FACET_COVERAGE
+                else reranked.relevance_evidence
+            )
+            result["evidenceReranking"] = {
+                "mode": self.rerank_mode.value,
+                "status": reranked.status,
+                "errorCode": reranked.error_code,
+                "decision": reranked.decision,
+                "proofAudit": reranked.proof_audit,
+                "inputEvidenceIds": input_evidence_ids,
+            }
+        result["validatedPlan"] = plan.model_dump()
+        result["selectedGroupTextBytes"] = sum(len(item.text.encode("utf-8")) for item in evidence)
+        result["selectedGroupIds"] = [item.node_id for item in evidence]
         return PreparedRetrieval(
-            evidence=self.evidence_for_result(result),
+            evidence=evidence,
             candidate_ids=tuple(result["rankedNodeIds"]),
-            context_bytes=result["contextBytes"],
+            context_bytes=result["selectedGroupTextBytes"],
             plan_category=plan.category,
             diagnostics=result,
         )

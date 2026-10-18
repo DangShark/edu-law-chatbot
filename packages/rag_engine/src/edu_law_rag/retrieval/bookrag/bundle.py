@@ -20,7 +20,10 @@ SEMANTIC_TYPES = {
     "APPLIES_TO",
     "SUPERSEDES",
     "EXCEPTION_TO",
+    "CORRESPONDS_TO",
 }
+# ADR-0100: the same provision/concept across two different regulation versions.
+CROSS_DOCUMENT_RELATIONS = {"CORRESPONDS_TO"}
 ENDPOINT_TYPES = {
     "REGULATES": {("PROVISION", "LEGAL_CONCEPT")},
     "DEFINED_IN": {("LEGAL_CONCEPT", "PROVISION")},
@@ -28,6 +31,11 @@ ENDPOINT_TYPES = {
     "REFERS_TO": {("PROVISION", "PROVISION"), ("PROVISION", "DOCUMENT")},
     "EXCEPTION_TO": {("PROVISION", "PROVISION")},
     "SUPERSEDES": {("DOCUMENT", "DOCUMENT")},
+    "CORRESPONDS_TO": {
+        ("PROVISION", "PROVISION"),
+        ("LEGAL_CONCEPT", "LEGAL_CONCEPT"),
+        ("APPLICABILITY_SCOPE", "APPLICABILITY_SCOPE"),
+    },
 }
 
 
@@ -146,6 +154,7 @@ def load_bundle(
         entities[node["id"]] = {
             "type": node["entity_type"],
             "name": " ".join([node["name"], *node.get("aliases", [])]),
+            "label": node["name"],
             "document_id": node.get("document_id"),
         }
     mapping = {key: set(nodes) & allowed for key, nodes in mappings.items() if key in entities}
@@ -164,6 +173,10 @@ def load_bundle(
         types = (entities[edge["source"]]["type"], entities[edge["target"]]["type"])
         if types not in ENDPOINT_TYPES[edge["relation_name"]]:
             raise ValueError("Imported graph relation endpoint types are invalid")
+        if edge["relation_name"] in CROSS_DOCUMENT_RELATIONS and (
+            entities[edge["source"]]["document_id"] == entities[edge["target"]]["document_id"]
+        ):
+            raise ValueError("Cross-version relation must link two different documents")
         for item in edge["evidence"]:
             if item["node_id"] not in records:
                 raise ValueError("Imported graph evidence refers to an unknown tree node")
