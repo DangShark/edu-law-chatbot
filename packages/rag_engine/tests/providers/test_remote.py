@@ -14,7 +14,30 @@ from edu_law_rag.providers.remote import QWEN_MODEL, RemoteChatClient, RemoteCha
 
 
 def values() -> dict[str, str]:
-    return {"REMOTE_LLM_BASE_URL": "https://colab.example/v1", "REMOTE_LLM_TOKEN": "test-only"}
+    return {"REMOTE_LLM_BASE_URL": "https://remote.example/v1", "REMOTE_LLM_TOKEN": "test-only"}
+
+
+@pytest.mark.parametrize(
+    "code,expected",
+    [
+        ("INVALID_FINAL_JSON", "INVALID_FINAL_JSON"),
+        ("private-secret-user-text", None),
+    ],
+)
+def test_remote_failure_preserves_only_allowlisted_gateway_code(code, expected):
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(
+            502, json={"error": {"code": code, "message": "private-secret-text"}}
+        )
+    )
+    settings = RemoteChatSettings.from_mapping(values())
+    with (
+        RemoteChatClient(settings, httpx.Client(transport=transport)) as client,
+        pytest.raises(ProviderRequestError) as error,
+    ):
+        client.complete_json([ChatMessage(role="user", content="question")])
+    assert getattr(error.value, "host_code", None) == expected
+    assert "private-secret" not in str(error.value)
 
 
 @pytest.mark.parametrize("missing", ["REMOTE_LLM_BASE_URL", "REMOTE_LLM_TOKEN"])
@@ -29,10 +52,10 @@ def test_missing_remote_config_does_not_use_vendor_key(missing: str) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "http://colab.example/v1",
-        "https://user:secret@colab.example/v1",
-        "https://colab.example/v1?token=secret",
-        "https://colab.example/v1#secret",
+        "http://remote.example/v1",
+        "https://user:secret@remote.example/v1",
+        "https://remote.example/v1?token=secret",
+        "https://remote.example/v1#secret",
         "https://api.deepseek.com/v1",
         "https://mkp-api.fptcloud.com/v1",
     ],
@@ -143,3 +166,59 @@ def test_timeout_is_typed_without_retry() -> None:
         pytest.raises(ProviderTimeoutError, match="Remote"),
     ):
         client.complete_json([ChatMessage(role="user", content="test")])
+
+
+def test_host_context_rejection_is_typed_and_propagates_to_workflow_without_payload():
+    from edu_law_rag.workflow.engine import AdaptiveWorkflow
+
+    seen = []
+
+    def handle(request):
+        seen.append(request)
+        return httpx.Response(
+            422,
+            json={
+                "error": {
+                    "code": "CONTEXT_LIMIT",
+                    "message": "secret prompt and token",
+                }
+            },
+        )
+
+    with (
+        RemoteChatClient(
+            RemoteChatSettings.from_mapping(values()),
+            httpx.Client(transport=httpx.MockTransport(handle)),
+        ) as client,
+        pytest.raises(ProviderRequestError) as error,
+    ):
+        client.complete_json([ChatMessage(role="user", content="test")])
+    assert type(error.value).__name__ == "ProviderContextLimitError"
+    assert error.value.status_code == 422 and "secret" not in str(error.value)
+    assert len(seen) == 1
+    assert AdaptiveWorkflow._provider_error_code(error.value) == "PROVIDER_CONTEXT_LIMIT"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"error":{"code":"CONTEXT_LIMIT"},"padding":"' + b"x" * 5000 + b'"}',
+        b"not JSON secret",
+        b"[]",
+        b'{"error":null}',
+        b'{"error":{"code":"CONTEXT_LIMIT secret"}}',
+    ],
+)
+def test_context_error_parser_rejects_large_malformed_or_unrecognized_envelopes(body):
+    with (
+        RemoteChatClient(
+            RemoteChatSettings.from_mapping(values()),
+            httpx.Client(
+                transport=httpx.MockTransport(lambda request: httpx.Response(422, content=body))
+            ),
+        ) as client,
+        pytest.raises(ProviderRequestError) as error,
+    ):
+        client.complete_json([ChatMessage(role="user", content="test")])
+    assert type(error.value) is ProviderRequestError
+    assert "secret" not in str(error.value) and "padding" not in str(error.value)

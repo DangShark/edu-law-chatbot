@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
+from typing import Any, Protocol
 
-from edu_law_rag.retrieval.contracts import ContractModel, Evidence
-from edu_law_rag.workflow.contracts import RouteReason
+from pydantic import Field
+
+from edu_law_rag.retrieval.contracts import ContractModel, Evidence, RetrievalRequest
+from edu_law_rag.workflow.contracts import RouteDecision, RouteReason
 
 _FAST_EVIDENCE_PER_DOCUMENT = 4
 _DEEP_EVIDENCE_PER_DOCUMENT = 12
@@ -36,9 +39,18 @@ class EvidenceSelection(ContractModel):
     candidate_count: int
     selected_count: int
     missing_document_ids: tuple[str, ...] = ()
+    diagnostics: dict[str, Any] = Field(default_factory=dict)
 
 
-def _reasoning_mode(
+class EvidencePreparer(Protocol):
+    """Optional context boundary for controlled evaluation, not a new route."""
+
+    async def prepare(
+        self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...]
+    ) -> tuple[EvidenceSelection, tuple[str, ...]]: ...
+
+
+def choose_reasoning_mode(
     question: str,
     *,
     facets: tuple[str, ...],
@@ -70,7 +82,7 @@ def select_answer_evidence(
     using the larger deep selection.
     """
 
-    mode = force_mode or _reasoning_mode(question, facets=facets, route_reason=route_reason)
+    mode = force_mode or choose_reasoning_mode(question, facets=facets, route_reason=route_reason)
     document_ids = required_document_ids or tuple(
         dict.fromkeys(item.document_id for item in candidates)
     )
@@ -88,9 +100,7 @@ def select_answer_evidence(
         )
 
     per_document_limit = (
-        _FAST_EVIDENCE_PER_DOCUMENT
-        if mode is ReasoningMode.FAST
-        else _DEEP_EVIDENCE_PER_DOCUMENT
+        _FAST_EVIDENCE_PER_DOCUMENT if mode is ReasoningMode.FAST else _DEEP_EVIDENCE_PER_DOCUMENT
     )
     selected: list[Evidence] = []
     for document_id in document_ids:
@@ -108,4 +118,5 @@ def select_answer_evidence(
     )
 
 
-__all__ = ["EvidenceSelection", "ReasoningMode", "select_answer_evidence"]
+__all__ = ["EvidencePreparer", "EvidenceSelection", "ReasoningMode", "choose_reasoning_mode",
+           "select_answer_evidence"]

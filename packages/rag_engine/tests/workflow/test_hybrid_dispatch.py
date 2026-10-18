@@ -63,6 +63,247 @@ class EmptyRetriever:
         return ()
 
 
+@pytest.mark.parametrize("route", (Route.HYBRID_RAG, Route.HIERARCHICAL_RAG))
+def test_numeric_rule_lookup_is_not_forced_into_arithmetic_repair(route: Route) -> None:
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        json.dumps({"route": route.value, "confidence": 0.9, "reason": "DIRECT_PROVISION"}),
+        '{"sections":[{"questionId":"Q1","status":"ANSWERED","claims":['
+        '{"text":"Điều kiện có căn cứ.","references":['
+        '{"evidenceId":"E1","nodeId":"proof"}]}]}]}',
+        '{"claims":[{"supported":true}],"complete":true,"applicable":true,"granular":true}',
+    ))
+    hierarchy, hybrid = RecordingRetriever("proof"), RecordingRetriever("proof")
+    run = asyncio.run(AdaptiveWorkflow(
+        provider=provider, retriever=hierarchy, hybrid_retriever=hybrid, sources=Sources(),
+    ).run(
+        "Theo quy chế 2022, GPA 2,73/4,00, học 138 tín chỉ; "
+        "xét riêng điều kiện GPA thì đủ không?",
+        QuestionContext(document_id="vnu_qd_3626_2022"),
+        request_id="numeric-lookup",
+    ))
+    assert run.response.type == "ANSWER"
+    assert run.response.trace.final_verification.value == "PASS"
+    assert not run.response.trace.repair_attempted
+    assert len(provider.calls) == 3
+    assert hybrid.calls == (1 if route is Route.HYBRID_RAG else 0)
+    assert hierarchy.calls == (1 if route is Route.HIERARCHICAL_RAG else 0)
+
+
+@pytest.mark.parametrize("route", [Route.HYBRID_RAG, Route.HIERARCHICAL_RAG])
+def test_retrieval_boundary_uses_router_without_generation(route):
+    provider = FakeJsonChatProvider(
+        model="test",
+        responses=[
+            json.dumps(
+                {
+                    "route": route.value,
+                    "confidence": 0.9,
+                    "reason": "DIRECT_PROVISION",
+                }
+            )
+        ],
+    )
+    hierarchy, hybrid = RecordingRetriever("hierarchy"), RecordingRetriever("hybrid")
+    workflow = AdaptiveWorkflow(
+        provider=provider,
+        retriever=hierarchy,
+        hybrid_retriever=hybrid,
+        sources=UnusedSources(),
+    )
+    result = asyncio.run(
+        workflow.retrieve(
+            "Theo quy chế 2022, điều kiện đăng ký học là gì?",
+            QuestionContext(document_id="vnu_qd_3626_2022"),
+            request_id="retrieval-test",
+        )
+    )
+    assert result.status == "READY"
+    assert result.trace.initial_route is route and result.trace.route_decision.route is route
+    assert result.evidence[0].node_id == ("hybrid" if route is Route.HYBRID_RAG else "hierarchy")
+    assert len(provider.calls) == 1
+    assert "generation" not in result.trace.stage_timings_ms
+
+
+def test_forced_bookrag_boundary_bypasses_router():
+    provider = FakeJsonChatProvider(model="test", responses=[])
+    hierarchy, hybrid = RecordingRetriever("hierarchy"), EmptyRetriever()
+    workflow = AdaptiveWorkflow(
+        provider=provider,
+        retriever=hierarchy,
+        hybrid_retriever=hybrid,
+        sources=UnusedSources(),
+    )
+    result = asyncio.run(
+        workflow.retrieve(
+            "Theo quy chế 2022, điều kiện đăng ký học là gì?",
+            QuestionContext(),
+            request_id="bookrag-test",
+            bookrag_only=True,
+        )
+    )
+    assert result.status == "READY" and result.evidence[0].node_id == "hierarchy"
+    assert hierarchy.calls == 1 and hybrid.calls == 0 and not provider.calls
+    assert "routing" not in result.trace.stage_timings_ms
+
+
+def test_retrieval_boundary_preserves_production_escalation():
+    provider = FakeJsonChatProvider(
+        model="test",
+        responses=['{"route":"HYBRID_RAG","confidence":0.9,"reason":"DIRECT_PROVISION"}'],
+    )
+    hierarchy, hybrid = RecordingRetriever("hierarchy"), EmptyRetriever()
+    workflow = AdaptiveWorkflow(
+        provider=provider,
+        retriever=hierarchy,
+        hybrid_retriever=hybrid,
+        sources=UnusedSources(),
+    )
+    result = asyncio.run(
+        workflow.retrieve(
+            "Theo quy chế 2022, điều kiện đăng ký học là gì?",
+            QuestionContext(),
+            request_id="escalation",
+        )
+    )
+    assert result.trace.initial_route is Route.HYBRID_RAG
+    assert result.trace.route_decision.route is Route.HIERARCHICAL_RAG
+    assert result.trace.retrieval_escalation_reason == "HYBRID_EVIDENCE_OR_DOCUMENT_COVERAGE_GAP"
+    assert hierarchy.calls == hybrid.calls == 1 and result.status == "READY"
+
+
+def test_retrieval_boundary_captures_provider_failure():
+    def fail(request):
+        return httpx.Response(503, json={"error": "unavailable"})
+
+    with RemoteChatClient(
+        RemoteChatSettings.from_mapping(
+            {"REMOTE_LLM_BASE_URL": "https://test.example/v1", "REMOTE_LLM_TOKEN": "fake"}
+        ),
+        httpx.Client(transport=httpx.MockTransport(fail)),
+    ) as client:
+        result = asyncio.run(
+            AdaptiveWorkflow(
+                provider=AsyncChatAdapter(client),
+                retriever=EmptyRetriever(),
+                sources=UnusedSources(),
+            ).retrieve(
+                "Theo quy chế 2022, điều kiện đăng ký học là gì?",
+                QuestionContext(),
+                request_id="error",
+            )
+        )
+    assert result.status == "ERROR" and result.error_code == "PROVIDER_REQUEST_ERROR"
+    assert not result.evidence
+
+
+def test_pending_clarification_with_empty_retrieval_abstains_after_router():
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=[
+            '{"required":true,"missingSlots":["PROGRAM"],'
+            '"question":"Bạn đang học chương trình nào?"}',
+            '{"route":"HIERARCHICAL_RAG","confidence":0.9,"reason":"DIRECT_PROVISION"}',
+        ],
+    )
+    retriever = EmptyRetriever()
+    result = asyncio.run(
+        AdaptiveWorkflow(
+            provider=provider,
+            retriever=retriever,
+            sources=UnusedSources(),
+        ).retrieve("Tôi có thể chuyển ngành không?", QuestionContext(), request_id="clarification")
+    )
+    assert result.status == "ABSTENTION" and len(provider.calls) == 2
+    assert not result.evidence and retriever.calls == 1
+    assert result.trace.initial_route is Route.HIERARCHICAL_RAG
+    assert not result.trace.clarification_required
+    assert "routing" in result.trace.stage_timings_ms
+    assert "retrieval" in result.trace.stage_timings_ms
+    assert "clarification_grounding" not in result.trace.stage_timings_ms
+    assert "generation" not in result.trace.stage_timings_ms
+
+
+def test_retrieval_boundary_preserves_general_without_retrieving():
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=[
+            '{"required":false,"missingSlots":[],"question":null}',
+            '{"route":"GENERAL_LLM","confidence":0.99,"reason":"OUTSIDE_DOMAIN"}',
+        ],
+    )
+    retriever = EmptyRetriever()
+    result = asyncio.run(
+        AdaptiveWorkflow(
+            provider=provider,
+            retriever=retriever,
+            sources=UnusedSources(),
+        ).retrieve("Viết một bài thơ về biển", QuestionContext(), request_id="general")
+    )
+    assert result.status == "GENERAL_ANSWER" and not result.evidence
+    assert retriever.calls == 0
+
+
+def test_remote_context_error_becomes_service_error_not_abstention_or_retry():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "model": QWEN_MODEL,
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {
+                                        "route": "HYBRID_RAG",
+                                        "confidence": 0.9,
+                                        "reason": "DIRECT_PROVISION",
+                                    }
+                                )
+                            },
+                            "finish_reason": "stop",
+                        }
+                    ],
+                },
+            )
+        return httpx.Response(422, json={"error": {"code": "CONTEXT_LIMIT"}})
+
+    with RemoteChatClient(
+        RemoteChatSettings.from_mapping(
+            {
+                "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
+                "REMOTE_LLM_TOKEN": "test-only",
+            }
+        ),
+        httpx.Client(transport=httpx.MockTransport(handle)),
+    ) as client:
+        provider = AsyncChatAdapter(client)
+        workflow = AdaptiveWorkflow(
+            provider=provider,
+            reasoning_provider=provider,
+            deep_reasoning_provider=provider,
+            retriever=RecordingRetriever("hierarchy"),
+            hybrid_retriever=RecordingRetriever("hybrid"),
+            sources=Sources(),
+        )
+        result = asyncio.run(
+            workflow.answer(
+                "Theo quy chế 2022, điều kiện đăng ký học là gì?",
+                QuestionContext(document_id="vnu_qd_3626_2022"),
+                request_id="context-test",
+            )
+        )
+    assert result.type == "ERROR" and result.code == "PROVIDER_CONTEXT_LIMIT"
+    assert "context" in result.message
+    assert "kiểm tra cấu hình context trên dịch vụ llm remote" in result.message.lower()
+    assert result.trace.initial_route is Route.HYBRID_RAG
+    assert result.trace.evidence_count == 1 and result.trace.provider_call_count == 2
+    assert "generation" in result.trace.stage_timings_ms and len(calls) == 2
+
+
 @pytest.mark.parametrize("route", [Route.HYBRID_RAG, Route.HIERARCHICAL_RAG])
 def test_remote_qwen_answers_both_routes_without_vendor_calls(route: Route) -> None:
     node = "hybrid" if route is Route.HYBRID_RAG else "hierarchy"
@@ -105,7 +346,7 @@ def test_remote_qwen_answers_both_routes_without_vendor_calls(route: Route) -> N
     with RemoteChatClient(
         RemoteChatSettings.from_mapping(
             {
-                "REMOTE_LLM_BASE_URL": "https://colab.example/v1",
+                "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
                 "REMOTE_LLM_TOKEN": "test-only",
             }
         ),
@@ -129,7 +370,7 @@ def test_remote_qwen_answers_both_routes_without_vendor_calls(route: Route) -> N
         )
     assert result.type == "ANSWER" and result.route is route
     assert len(calls) == 3
-    assert set(calls) == {"https://colab.example/v1/chat/completions"}
+    assert set(calls) == {"https://remote.example/v1/chat/completions"}
 
 
 @pytest.mark.parametrize("route", [Route.HYBRID_RAG, Route.HIERARCHICAL_RAG])
@@ -212,23 +453,40 @@ def test_requested_scope_reaches_retrieval_after_clarification_and_router(route:
     hybrid, hierarchy = EmptyRetriever(), EmptyRetriever()
     provider = FakeJsonChatProvider(
         model="fake",
-        responses=(json.dumps({
-            "route": route.value, "confidence": 0.9, "reason": "TEMPORAL_COMPARISON",
-        }),),
+        responses=(
+            json.dumps(
+                {
+                    "route": route.value,
+                    "confidence": 0.9,
+                    "reason": "TEMPORAL_COMPARISON",
+                }
+            ),
+        ),
     )
     workflow = AdaptiveWorkflow(
-        provider=provider, retriever=hierarchy, hybrid_retriever=hybrid, sources=UnusedSources(),
+        provider=provider,
+        retriever=hierarchy,
+        hybrid_retriever=hybrid,
+        sources=UnusedSources(),
     )  # type: ignore[arg-type]
-    response = asyncio.run(workflow.answer(
-        "Sinh viên QH2022 muốn đối chiếu quy chế 2014 và 2022 về đăng ký học.",
-        QuestionContext(), request_id="scope-regression",
-    ))
+    response = asyncio.run(
+        workflow.answer(
+            "Sinh viên QH2022 muốn đối chiếu quy chế 2014 và 2022 về đăng ký học.",
+            QuestionContext(),
+            request_id="scope-regression",
+        )
+    )
     assert response.type == "ABSTENTION"  # Deliberately empty corpus fixture.
     assert response.trace.initial_route is route
     assert response.trace.normalized_context.cohort_code == "QH2022"
     requests = hybrid.requests + hierarchy.requests
     assert requests
-    assert all(request.document_ids == (
-        "vnu_qd_5115_2014", "vnu_qd_3626_2022",
-    ) for request in requests)
+    assert all(
+        request.document_ids
+        == (
+            "vnu_qd_5115_2014",
+            "vnu_qd_3626_2022",
+        )
+        for request in requests
+    )
     assert len(provider.calls) == 1  # Clarification bypass; one routing call contract.

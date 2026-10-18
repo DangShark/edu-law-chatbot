@@ -1,6 +1,8 @@
 import asyncio
 import json
 
+import pytest
+from edu_law_rag.providers.chat import ProviderResponseError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod
 from edu_law_rag.retrieval.sources import CitationMetadata
@@ -51,6 +53,84 @@ class FakeSources:
             canonical_page_start=5,
             canonical_page_end=5,
         )
+
+
+def test_literal_conversion_cannot_use_an_unrelated_clause_despite_model_pass():
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        '{"claims":[{"supported":true}],"complete":true,"applicable":true,"granular":true}',
+        '{"evidenceAudit":[{"evidenceId":"E1","relevant":true,"covered":true}],'
+        '"consistent":true,"applicable":true}',
+    ))
+    base = _draft(node_id='point-d')
+    claim = base.claims[0].model_copy(update={"text": "Điểm C+ tương ứng 2,5 trên thang điểm 4."})
+    citation = base.citations[0].model_copy(update={
+        'hierarchy_path': FakeSources().resolve('point-d').hierarchy_path,
+    })
+    draft = base.model_copy(update={
+        "claims": (claim,), "answer": claim.text, 'citations': (citation,),
+    })
+    item = _evidence()[0].model_copy(update={
+        'text': 'Bảng điểm C+ | 2,5. ' + FakeSources().resolve('point-d').excerpt,
+        'covered_node_ids': ('node-1', 'point-d'),
+    })
+    result = asyncio.run(CitationVerifier(provider, FakeSources()).verify(
+        'Điểm C+ quy đổi sang thang điểm 4 là bao nhiêu?', QuestionContext(),
+        (item,), draft,
+    ))
+    assert result.status is VerificationStatus.FAIL
+    assert result.deterministic_pass is False
+    assert result.semantic_pass is None
+    assert result.issues == ('LITERAL_CITATION_ANCHOR_MISSING:CLAIM_1:doc-2022',)
+    assert provider.calls == ()
+
+
+@pytest.mark.parametrize('supported', [True, False])
+def test_literal_anchor_preserves_typographic_grade_and_semantic_verdict(supported):
+    provider = FakeJsonChatProvider(model='fake', responses=(json.dumps({
+        'claims': [{'supported': supported}], 'complete': True,
+        'applicable': True, 'granular': True,
+    }),))
+    base = _draft()
+    claim = base.claims[0].model_copy(update={'text': 'Điểm C+ tương ứng 2,5.'})
+    draft = base.model_copy(update={'claims': (claim,), 'answer': claim.text})
+    item = _evidence()[0].model_copy(update={'text': 'Bảng điểm: C⁺ | 2,5.'})
+
+    class GradeSources(FakeSources):
+        def resolve(self, node_id):
+            return super().resolve(node_id).model_copy(update={'excerpt': item.text})
+
+    result = asyncio.run(CitationVerifier(provider, GradeSources()).verify(
+        'Điểm C+ quy đổi sang thang điểm 4 là bao nhiêu?', QuestionContext(),
+        (item,), draft,
+    ))
+    assert result.deterministic_pass is True
+    assert result.semantic_pass is supported
+    assert result.status is (VerificationStatus.PASS if supported else VerificationStatus.FAIL)
+    assert len(provider.calls) == 1
+
+
+def test_verifier_repairs_its_own_claim_count_without_rewriting_answer():
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        '{"claims":[],"complete":true,"applicable":true,"granular":true}',
+        '{"claims":[{"supported":false}],"complete":true,"applicable":true,"granular":true}',
+    ))
+    result = asyncio.run(CitationVerifier(provider, FakeSources()).verify(
+        'Điều kiện?', QuestionContext(), _evidence(), _draft(),
+    ))
+    assert result.issues == ('UNSUPPORTED_CLAIM_1',)
+    assert len(provider.calls) == 2
+    assert provider.calls[0] != provider.calls[1]
+    assert provider.calls[0][1].content == provider.calls[1][1].content
+
+
+def test_persistent_verifier_schema_failure_is_provider_error_not_legal_abstention():
+    invalid = '{"claims":[],"complete":true,"applicable":true,"granular":true}'
+    provider = FakeJsonChatProvider(model='fake', responses=(invalid, invalid))
+    with pytest.raises(ProviderResponseError):
+        asyncio.run(CitationVerifier(provider, FakeSources()).verify(
+            'Điều kiện?', QuestionContext(), _evidence(), _draft(),
+        ))
+    assert len(provider.calls) == 2
 
 
 def _evidence() -> tuple[Evidence, ...]:
@@ -257,7 +337,8 @@ def test_semantic_verifier_receives_exact_cited_point_not_only_whole_article() -
         update={
             "node_id": "article-46",
             "covered_node_ids": ("point-d", "point-dd"),
-            "text": "Điểm d: GPA 2,00. Điểm đ: đạt ngoại ngữ.",
+            "text": "\n".join(FakeSources().resolve(node).excerpt
+                              for node in ("point-d", "point-dd")),
             "hierarchy_path": ("Điều 46",),
         }
     )
@@ -377,3 +458,21 @@ def test_missing_calculation_in_numeric_answer_requests_repair() -> None:
     assert result.status is VerificationStatus.FAIL
     assert result.issues == ("CALCULATION_MISSING",)
     assert provider.calls == ()
+
+
+@pytest.mark.parametrize("supported", (True, False))
+def test_threshold_lookup_with_gpa_reaches_semantic_verifier(supported: bool) -> None:
+    provider = FakeJsonChatProvider(model="fake", responses=(json.dumps({
+        "claims": [{"supported": supported}], "complete": True,
+        "applicable": True, "granular": True,
+    }),))
+    result = asyncio.run(CitationVerifier(provider, FakeSources()).verify(
+        "GPA học kỳ 1,49, đã đăng ký 23 tín chỉ và có 23 tín chỉ F; "
+        "chỉ xét tiêu chí GPA thì bị cảnh báo không?",
+        QuestionContext(), _evidence(), _draft(),
+    ))
+    assert result.deterministic_pass is True
+    assert result.semantic_pass is supported
+    assert result.status is (VerificationStatus.PASS if supported else VerificationStatus.FAIL)
+    assert result.issues == (() if supported else ("UNSUPPORTED_CLAIM_1",))
+    assert len(provider.calls) == 1

@@ -6,6 +6,100 @@ from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.workflow.runtime import build_workflow_runtime
 
 
+def test_explicit_bundle_override_is_forwarded_without_changing_default(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import edu_law_rag.workflow.runtime as module
+    from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig
+
+    supplied = BookRAGConfig(bundle_path=Path('data/indexes/replay-only'))
+    received = []
+
+    def capture(root, providers, resources, **kwargs):
+        received.append(kwargs['bookrag_config'])
+        return module.WorkflowRuntime(workflow=None, sources=None, resources=resources.pop_all())
+
+    monkeypatch.setattr(module, '_build_runtime', capture)
+    for kwargs in ({}, {'bookrag_config': supplied}):
+        runtime = module.build_workflow_runtime(
+            tmp_path, {}, providers=SimpleNamespace(), **kwargs,
+        )
+        runtime.close()
+    assert received == [None, supplied]
+
+
+def test_runtime_borrows_comparison_providers_without_rebuilding_or_closing(monkeypatch, tmp_path):
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+
+    import edu_law_rag.workflow.runtime as module
+
+    providers = SimpleNamespace()
+    monkeypatch.setattr(module, "build_query_providers", lambda _: pytest.fail("Double clients"))
+    def capture(root, actual, resources, **kwargs):
+        assert actual is providers
+        assert kwargs["cross_encoder"] is None
+        return module.WorkflowRuntime(workflow=None, sources=None, resources=resources.pop_all())
+    monkeypatch.setattr(module, "_build_runtime", capture)
+    runtime = module.build_workflow_runtime(tmp_path, {}, providers=providers)
+    assert isinstance(runtime.resources, ExitStack)
+    runtime.close()
+
+
+@pytest.mark.parametrize(
+    "source_review,source_first", [(False, False), (True, False), (True, True)],
+)
+def test_runtime_source_first_profile_is_explicit_not_environment_controlled(
+    monkeypatch, tmp_path, source_review, source_first,
+):
+    from types import SimpleNamespace
+
+    import edu_law_rag.workflow.runtime as module
+
+    providers = SimpleNamespace()
+    monkeypatch.setattr(module, "build_query_providers", lambda _: pytest.fail("Double clients"))
+
+    def capture(root, actual, resources, **kwargs):
+        assert actual is providers
+        assert kwargs["development_source_review"] is source_review
+        assert kwargs["development_source_first_review"] is source_first
+        return module.WorkflowRuntime(workflow=None, sources=None, resources=resources.pop_all())
+
+    monkeypatch.setattr(module, "_build_runtime", capture)
+    runtime = module.build_workflow_runtime(
+        tmp_path, {"SOURCE_FIRST_RULE_REVIEW": "1"}, providers=providers,
+        development_source_review=source_review,
+        development_source_first_review=source_first,
+    )
+    runtime.close()
+
+
+def test_runtime_source_first_requires_source_review_before_providers(monkeypatch, tmp_path):
+    import edu_law_rag.workflow.runtime as module
+
+    monkeypatch.setattr(module, "build_query_providers", lambda _: pytest.fail("Provider opened"))
+    monkeypatch.setattr(module, "load_bookrag_config", lambda _: pytest.fail("Artifact opened"))
+    with pytest.raises(ValueError, match="Source-first"):
+        module.build_workflow_runtime(tmp_path, {}, development_source_first_review=True)
+
+
+@pytest.mark.parametrize("settings", [
+    {"BOOKRAG_SELECTION_POLICY": "unknown"},
+    {"BOOKRAG_SUPPORT_MODE": "unknown"},
+    {"BOOKRAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT", "BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE"},
+    {"BOOKRAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT", "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
+    {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT", "BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE"},
+    {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT", "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
+    {"BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE",
+     "BOOKRAG_EVIDENCE_RERANK_MODE": "RELEVANCE"},
+    {"BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE",
+     "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
+])
+def test_facet_settings_fail_before_providers(tmp_path: Path, settings: dict[str, str]) -> None:
+    with pytest.raises(ProviderSettingsError, match="SELECTION_POLICY|RERANK|SUPPORT_MODE"):
+        build_workflow_runtime(tmp_path, settings)
+
+
 def test_runtime_requires_remote_before_loading_artifacts(tmp_path: Path) -> None:
     with pytest.raises(ProviderSettingsError, match="REMOTE_LLM_BASE_URL"):
         build_workflow_runtime(
@@ -14,15 +108,72 @@ def test_runtime_requires_remote_before_loading_artifacts(tmp_path: Path) -> Non
         )
 
 
+def test_runtime_requires_empiriolabs_key_before_loading_artifacts(tmp_path: Path) -> None:
+    with pytest.raises(ProviderSettingsError, match="EMPIRIOLABS_API_KEY"):
+        build_workflow_runtime(
+            tmp_path,
+            {"WORKFLOW_LLM_PROVIDER": "EMPIRIOLABS", "DEEPSEEK_API_KEY": "judge-test-only"},
+        )
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_runtime_premise_profile_explicit_no_environment_activation(monkeypatch, tmp_path, enabled):
+    from types import SimpleNamespace
+
+    import edu_law_rag.workflow.runtime as module
+
+    providers = SimpleNamespace()
+    monkeypatch.setattr(module, "build_query_providers", lambda _: pytest.fail("Double clients"))
+
+    def capture(root, actual, resources, **kwargs):
+        assert actual is providers
+        assert kwargs["development_premise_review"] is enabled
+        return module.WorkflowRuntime(workflow=None, sources=None, resources=resources.pop_all())
+
+    monkeypatch.setattr(module, "_build_runtime", capture)
+    runtime = module.build_workflow_runtime(
+        tmp_path, {"PREMISE_BOUND_RULE_REVIEW": "1"}, providers=providers,
+        development_source_review=enabled, development_premise_review=enabled,
+    )
+    runtime.close()
+
+
+@pytest.mark.parametrize("settings", [
+    {"development_premise_review": True},
+    {"development_premise_review": True, "development_source_review": True,
+     "development_source_first_review": True},
+])
+def test_runtime_premise_guard_precedes_provider_or_artifacts(monkeypatch, tmp_path, settings):
+    import edu_law_rag.workflow.runtime as module
+
+    monkeypatch.setattr(module, "build_query_providers", lambda _: pytest.fail("Provider reached"))
+    monkeypatch.setattr(module, "_build_runtime", lambda *a, **kw: pytest.fail("Artifacts reached"))
+    with pytest.raises(ValueError):
+        module.build_workflow_runtime(tmp_path, {}, **settings)
+
+
+def test_runtime_accepts_empiriolabs_before_loading_local_artifacts(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="bookrag-v1.yaml"):
+        build_workflow_runtime(
+            tmp_path,
+            {"WORKFLOW_LLM_PROVIDER": "EMPIRIOLABS", "EMPIRIOLABS_API_KEY": "test-only"},
+        )
+
+
 def test_runtime_uses_qwen_settings_without_vendor_keys(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="bookrag-v1.yaml"):
         build_workflow_runtime(
             tmp_path,
             {
-                "REMOTE_LLM_BASE_URL": "https://colab.example/v1",
+                "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
                 "REMOTE_LLM_TOKEN": "test-only",
             },
         )
+
+
+def test_span_mode_requires_remote_config_before_any_artifacts(tmp_path: Path) -> None:
+    with pytest.raises(ProviderSettingsError, match="REMOTE_LLM_BASE_URL"):
+        build_workflow_runtime(tmp_path, {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT"})
 
 
 def test_runtime_rejects_vendor_query_time_configuration(tmp_path: Path) -> None:
@@ -55,3 +206,8 @@ def test_standard_index_validation_fails_when_manifest_is_missing(tmp_path: Path
     )
     with pytest.raises(FileNotFoundError, match="manifest"):
         validate_standard_index(tmp_path, config)
+
+
+def test_invalid_evidence_unit_profile_fails_before_providers(tmp_path: Path) -> None:
+    with pytest.raises(ProviderSettingsError, match="ADAPTIVE_EVIDENCE_UNIT_PROFILE"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_EVIDENCE_UNIT_PROFILE": "BIG_UNITS"})

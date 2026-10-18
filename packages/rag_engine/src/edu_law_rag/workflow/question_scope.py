@@ -16,9 +16,7 @@ _BY_DECISION_NUMBER = {"3079": DOCUMENTS[0], "5115": DOCUMENTS[1], "3626": DOCUM
 _YEAR = re.compile(r"(?<!\d)(20(?:1\d|2\d))(?!\d)")
 _LOCKED_YEAR = re.compile(r"(?<!\d)(2010|2014|2022)(?!\d)")
 _COHORT = re.compile(r"\bQH\s*[-–]?\s*(20\d{2})\b", re.IGNORECASE)
-_REGULATION = re.compile(
-    r"\b(?:quy\s*chế|qc)\s*(?:năm\s*)?(2010|2014|2022)\b", re.IGNORECASE
-)
+_REGULATION = re.compile(r"\b(?:quy\s*chế|qc)\s*(?:năm\s*)?(2010|2014|2022)\b", re.IGNORECASE)
 _DECISION = re.compile(
     r"\b(?:quyết\s*định|qđ)\s*(3079|5115|3626)(?:\s*/\s*qđ\s*-?\s*đhqghn)?\b",
     re.IGNORECASE,
@@ -29,14 +27,27 @@ _ADMISSION = re.compile(
 )
 _RULE_LOOKUP = re.compile(
     r"học\s+cải\s+thiện|điểm\s+nào|buộc\s+thôi\s+học|cảnh\s+báo\s+học\s+vụ|"
-    r"đăng\s+ký\s+học|rút\s+học\s+phần|tốt\s+nghiệp|điểm\s+trung\s+bình|"
-    r"học\s+phần|tín\s+chỉ|chuyển\s+ngành|nghỉ\s+học",
+    r"đăng\s+ký\s+học|rút\s+(?:học\s+phần|(?:một\s+)?môn)|tốt\s+nghiệp|điểm\s+trung\s+bình|"
+    r"học\s+phần|tín\s+chỉ|chuyển\s+ngành|nghỉ\s+học|thang\s+điểm|"
+    r"khối\s+lượng\s+chương\s+trình|chuyển\s+cơ\s+sở|gpa|"
+    r"quy\s+đổi\s+điểm|điểm\s+(?:chữ\s+)?[ABCDF][+-]?(?![\w+-])",
     re.IGNORECASE,
 )
 _PROGRAM_SENSITIVE = re.compile(
     r"chuyển\s+ngành|chuyển\s+chương\s+trình|chương\s+trình\s+thứ\s+hai|"
     r"bằng\s+kép|song\s+bằng",
     re.IGNORECASE,
+)
+_LIMITED_CONDITION = re.compile(
+    r"(?:riêng|chỉ\s+xét)\s+(?:về\s+)?điều\s+kiện",
+    re.IGNORECASE,
+)
+_PERSONAL_ELIGIBILITY = re.compile(
+    r"(?:áp\s+dụng|dành)\s+cho\s+(?:tôi|em|mình)|"
+    r"\b(?:tôi|em|mình|(?:sinh\s+viên|sv)\s+(?:[a-z](?!\w)|này|đó))\b"
+    r".*?(?:có\s+(?:thể|được|bị|phải|đủ)|đã\s+đủ|"
+    r"đủ\s+điều\s+kiện|được\s+tốt\s+nghiệp)",
+    re.IGNORECASE | re.DOTALL,
 )
 
 
@@ -52,6 +63,23 @@ class QuestionAnalysis:
     context: QuestionContext
     regulatory_lookup: bool
     program_sensitive: bool
+    personal_eligibility: bool = False
+    limited_condition: bool = False
+    explicit_documents: bool = False
+
+    @property
+    def applicability_resolved(self) -> bool:
+        """The governing regulation is known from the question or caller context.
+
+        Regulations apply by cohort/admission year, so a named regulation, decision
+        number, cohort or admission year fixes which rules decide the answer.
+        """
+        return self.explicit_documents or any(
+            value is not None
+            for value in (
+                self.context.document_id, self.context.cohort_code, self.context.admission_year,
+            )
+        )
 
 
 def _document_for_admission(year: int) -> str | None:
@@ -71,6 +99,9 @@ def _result(ids: tuple[str, ...], context: QuestionContext, question: str) -> Qu
         context=context,
         regulatory_lookup=bool(_RULE_LOOKUP.search(question)),
         program_sensitive=bool(_PROGRAM_SENSITIVE.search(question)),
+        personal_eligibility=bool(_PERSONAL_ELIGIBILITY.search(question)),
+        limited_condition=bool(_LIMITED_CONDITION.search(question)),
+        explicit_documents=bool(_requested_documents(question)),
     )
 
 

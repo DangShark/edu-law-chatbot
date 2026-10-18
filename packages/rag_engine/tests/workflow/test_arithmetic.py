@@ -209,9 +209,9 @@ def test_decimal_gpa_with_cohort_year_does_not_crash_calculation_check(gpa: str)
         f"GPA {gpa}, từng học lại 7 tín chỉ. Nếu tốt nghiệp thì xếp hạng nào?"
     )
 
-    assert calculation_issues(question, (_evidence("Điều kiện xếp hạng tốt nghiệp."),), ()) == (
-        "CALCULATION_MISSING",
-    )
+    # Given GPA and a grade-classification question are not an explicit request
+    # to compute a new value. Whether a retake ratio matters needs legal support.
+    assert calculation_issues(question, (_evidence("Điều kiện xếp hạng tốt nghiệp."),), ()) == ()
 
 
 def test_cohort_year_is_not_counted_as_a_calculation_operand() -> None:
@@ -223,4 +223,103 @@ def test_inline_calculation_cannot_bypass_exact_arithmetic_validation() -> None:
         text="Trần là 29 tín chỉ. Phép tính: 22 + 4 = 29 tín chỉ.",
         references=(ClaimReference(evidence_id="E1", node_id="node"),),
     )
-    assert calculation_issues("Trần tối đa bao nhiêu?", (), (claim,)) == ("CALCULATION_INVALID_1",)
+    neutral = _evidence("Synthetic rule.").model_copy(update={"node_id": "node"})
+    assert calculation_issues("Trần tối đa bao nhiêu?", (neutral,), (claim,)) == (
+        "CALCULATION_INVALID_1",
+    )
+
+
+@pytest.mark.parametrize("gpa", ("1,49", "2.73", "3,86"))
+@pytest.mark.parametrize("question", (
+    "GPA học kỳ {gpa}, đăng ký 23 tín chỉ và có 23 tín chỉ F; "
+    "chỉ xét ngưỡng GPA thì bị cảnh báo không?",
+    "GPA {gpa}/4,00, học 138 tín chỉ; xét riêng điều kiện điểm thì đủ không?",
+    "Đã có GPA {gpa}, học 138 tín chỉ và học lại 9 tín chỉ; thuộc nhóm điểm nào?",
+))
+def test_given_gpa_and_incidental_numbers_do_not_require_new_arithmetic(
+    gpa: str, question: str
+) -> None:
+    assert calculation_issues(
+        question.format(gpa=gpa), (_evidence("Synthetic rule."),), (_claim("Đối chiếu ngưỡng."),),
+    ) == ()
+
+
+@pytest.mark.parametrize("question", (
+    "Những học phần nào bị loại khỏi cách tính điểm trung bình theo 2010, 2014 và 2022?",
+    "Điểm thi chiếm tối thiểu bao nhiêu phần trăm theo 2010 và 2014?",
+    "So sánh tỷ lệ tối đa 5% và 10% trong hai quy chế.",
+    "Cách tính GPA trên thang 4,00 với chương trình 138 tín chỉ là gì?",
+    "Công thức tính điểm trung bình cho 3 học phần, mỗi học phần 2 tín chỉ là gì?",
+    "Có cần tính tỷ lệ học lại khi GPA là 2,73 và đã học 138 tín chỉ không?",
+    "Điểm thi chiếm bao nhiêu phần trăm tổng điểm theo quy chế 2010?",
+    "Tôi không cần tính GPA từ 3 tín chỉ điểm 2 và 4 tín chỉ điểm 3; chỉ hỏi công thức.",
+    "GPA được tính thế nào với chương trình 138 tín chỉ trên thang 4?",
+))
+def test_rule_or_formula_lookup_does_not_require_a_worked_example(question: str) -> None:
+    assert calculation_issues(
+        question, (_evidence("Synthetic rule."),), (_claim("Quy định theo nguồn."),),
+    ) == ()
+
+
+@pytest.mark.parametrize("question", (
+    "Tính GPA cho 2 tín chỉ điểm 3 và 4 tín chỉ điểm 2.",
+    "Tính giúp tôi điểm trung bình từ 2 tín chỉ điểm 3 và 4 tín chỉ điểm 2.",
+    "Hãy tính tỷ lệ 9 tín chỉ học lại trên 138 tín chỉ.",
+    "9 tín chỉ học lại trên 138 tín chỉ chiếm bao nhiêu phần trăm?",
+    "Tôi học lại 9 trong tổng 138 tín chỉ; tỷ lệ là bao nhiêu?",
+    "Chương trình 138 tín chỉ, đã tích lũy 109; còn thiếu bao nhiêu tín chỉ?",
+    "Chương trình 138 tín chỉ, đã tích lũy 109; cần học thêm bao nhiêu tín chỉ?",
+    "Tính 17 + 8.",
+    "Tính GPA từ các điểm trong bảng đã trích dẫn.",
+    "Cách tính GPA là gì? Sau đó hãy tính GPA cho 2 tín chỉ điểm 3 và 4 tín chỉ điểm 2.",
+))
+def test_explicit_derivation_requires_visible_arithmetic(question: str) -> None:
+    assert calculation_issues(
+        question, (_evidence("Synthetic rule."),), (_claim("Kết quả theo dữ kiện."),),
+    ) == (
+        "CALCULATION_MISSING",
+    )
+
+
+def test_explicit_request_without_question_numbers_can_use_cited_operands() -> None:
+    assert calculation_issues(
+        "Tính tổng số tín chỉ trong bảng này.",
+        (_evidence("Học phần X: 3 tín chỉ; học phần Y: 2 tín chỉ."),),
+        (_claim("Tổng là 5 tín chỉ."),),
+    ) == ("CALCULATION_MISSING",)
+
+
+def test_decimal_numerator_in_exact_reported_fraction_is_checked_without_crashing() -> None:
+    assert calculation_issues(
+        "Tính 3 / 4.", (_evidence("Synthetic rule."),), (_claim("Phép tính: 3 / 4 = 1.5/2."),)
+    ) == ()
+
+
+def test_numeric_lookup_still_rejects_an_invented_wrong_calculation() -> None:
+    assert calculation_issues(
+        "GPA 2,73, đã học 138 tín chỉ; đủ ngưỡng không?", (_evidence("Synthetic rule."),),
+        (_claim("Phép tính: 138 - 2.73 = 100 tín chỉ."),),
+    ) == ("CALCULATION_MISMATCH_1",)
+
+
+@pytest.mark.parametrize("question,conclusion", (
+    ("Đã học 109 tín chỉ trong chương trình 138 tín chỉ; đủ chưa?", "Bạn còn thiếu 29 tín chỉ."),
+    ("Hai học phần có 2 và 3 tín chỉ với điểm 3 và 2; đủ ngưỡng chưa?", "GPA của bạn là 2,4."),
+))
+def test_new_numeric_conclusion_requires_a_worked_step_even_without_compute_verb(
+    question: str, conclusion: str
+) -> None:
+    assert calculation_issues(
+        question, (_evidence("Synthetic rule."),), (_claim(conclusion),),
+    ) == ("CALCULATION_MISSING",)
+
+
+def test_given_or_cited_numeric_conclusion_is_not_a_new_calculation() -> None:
+    assert calculation_issues(
+        "GPA của tôi là 2,4; đủ ngưỡng không?", (_evidence("Synthetic rule."),),
+        (_claim("GPA của bạn là 2,4."),)
+    ) == ()
+    assert calculation_issues(
+        "GPA tối thiểu là gì?", (_evidence("GPA tối thiểu là 2,4."),),
+        (_claim("GPA là 2,4."),),
+    ) == ()

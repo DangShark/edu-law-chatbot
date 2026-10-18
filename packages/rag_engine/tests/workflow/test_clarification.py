@@ -9,6 +9,58 @@ from edu_law_rag.workflow.clarification import ClarificationAgent
 from edu_law_rag.workflow.contracts import ContextSlot, QuestionContext
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Quy định khối lượng chương trình đào tạo kỹ sư khác nhau giữa 2014 và 2022 thế nào?",
+        "Khi nào sinh viên chương trình thứ hai được xét tốt nghiệp theo các quy chế?",
+        "Theo quy chế, rút một môn ở tuần thứ 5 thì học phí và kết quả xử lý thế nào?",
+        "Riêng điều kiện năm học để chuyển cơ sở, sinh viên năm thứ nhất có đủ không?",
+        "Chỉ xét điều kiện GPA và đầu vào của chương trình thứ hai, GPA 2,40 đạt không?",
+    ],
+)
+def test_rule_or_limited_condition_lookup_does_not_require_full_personal_file(question):
+    provider = FakeJsonChatProvider(model="fake", responses=())
+    decision = asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+    assert not decision.required
+    assert provider.calls == ()
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Em đang học chương trình thứ hai, em đã đủ điều kiện tốt nghiệp chưa?",
+        "Tôi có thể chuyển ngành không?",
+        "Quy chế 2022 có áp dụng cho tôi không?",
+    ],
+)
+def test_personal_eligibility_keeps_clarification_when_essential_context_missing(question):
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=(
+            '{"required":true,"missingSlots":["PROGRAM"],"question":"Bạn học chương trình nào?"}',
+        ),
+    )
+    decision = asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+    assert decision.required
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Điểm B+ tương ứng với điểm số bao nhiêu?",
+        "Điểm chữ D+ quy đổi sang thang điểm 4 thế nào?",
+        "Thang điểm chữ của quy chế là gì?",
+    ],
+)
+def test_grade_rule_lookup_does_not_require_a_regulation_choice_or_llm(question):
+    provider = FakeJsonChatProvider(model="fake", responses=())
+    decision = asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+    assert decision.required is False
+    assert decision.normalized_context.document_id is None
+    assert provider.calls == ()
+
+
 def test_clarification_does_not_ask_year_by_default() -> None:
     provider = FakeJsonChatProvider(
         model="fake",
@@ -73,7 +125,7 @@ def test_clarification_rejects_missing_slot_already_supplied() -> None:
     assert raised.value.code is ProviderResponseCode.INVALID_JSON
 
 
-def test_clarification_development_cases_stop_before_legal_answer() -> None:
+def test_personal_development_questions_allow_pending_context_analysis() -> None:
     root = Path(__file__).resolve().parents[4]
     rows = [
         json.loads(line)
@@ -82,9 +134,7 @@ def test_clarification_development_cases_stop_before_legal_answer() -> None:
         .splitlines()
     ]
     questions = {
-        row["caseId"]: row["question"]
-        for row in rows
-        if row["caseId"] in {"dev-017", "dev-018"}
+        row["caseId"]: row["question"] for row in rows if row["caseId"] in {"dev-017", "dev-018"}
     }
     assert len(questions) == 2
     provider = FakeJsonChatProvider(
@@ -97,13 +147,13 @@ def test_clarification_development_cases_stop_before_legal_answer() -> None:
     agent = ClarificationAgent(provider)
     first = asyncio.run(agent.evaluate(questions["dev-017"], QuestionContext()))
     second = asyncio.run(agent.evaluate(questions["dev-018"], QuestionContext()))
-    # The old development label expected a cohort question. The revised product
-    # policy answers this rule lookup across all three regulations instead.
-    assert first.required is False
-    assert first.missing_slots == ()
-    assert second.required is False
-    assert second.missing_slots == ()
-    assert first.question is None
+    # These ask about the speaker, not the rule alone. Pending is still a
+    # proposal: the workflow retrieves before confirming it against evidence.
+    assert first.required is True
+    assert first.missing_slots == (ContextSlot.COHORT,)
+    assert second.required is True
+    assert second.missing_slots == (ContextSlot.PERIOD,)
+    assert len(provider.calls) == 2
 
 
 def test_clarification_preserves_explicit_and_recognized_slot_values() -> None:
@@ -192,3 +242,111 @@ def test_clear_regulatory_lookup_does_not_wait_for_provider() -> None:
     assert decision.required is False
     assert decision.normalized_context == QuestionContext()
     assert provider.calls == ()
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Em có GPA 1,72; em có bị cảnh báo học vụ không?",
+        "GPA của tôi là 1,91. Tôi có phải buộc thôi học không?",
+        "Sinh viên B đang học năm hai, B có đủ điều kiện chuyển ngành không?",
+        "SV C có GPA 2,61. C đã đủ điều kiện tốt nghiệp chưa?",
+        "Sinh viên này có được đăng ký học không?",
+        "Tôi có được" + chr(10) + "đăng ký học không?",
+        "Em đang học năm hai. " + "Thông tin về kỳ học. " * 15
+        + "Em có bị cảnh báo học vụ không?",
+    ],
+)
+def test_personal_outcome_is_analyzed_instead_of_topic_shortcut(question):
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=(
+            '{"required":true,"missingSlots":["PROGRAM"],'
+            '"question":"Bạn học chương trình nào?"}',
+        ),
+    )
+    decision = asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+    assert decision.required
+    assert decision.missing_slots == (ContextSlot.PROGRAM,)
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.parametrize("cohort", [None, "QH2022"])
+def test_personal_analysis_does_not_drop_explicit_multi_regulation_scope(cohort):
+    from edu_law_rag.workflow.question_scope import DOCUMENTS
+
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=('{"required":false,"missingSlots":[],"question":null}',),
+    )
+    decision = asyncio.run(
+        ClarificationAgent(provider).evaluate(
+            "Em có bị cảnh báo học vụ không? Đối chiếu quy chế 2010, 2014 và 2022.",
+            QuestionContext(cohort_code=cohort),
+        )
+    )
+    assert not decision.required
+    assert len(provider.calls) == 1
+    data = json.loads(provider.calls[0][-1].content)
+    assert data["documentScope"] == list(DOCUMENTS)
+    assert data["personalEligibility"] is True
+    assert decision.normalized_context.cohort_code == cohort
+
+
+def test_personal_hint_does_not_force_a_clarification_decision():
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=('{"required":false,"missingSlots":[],"question":null}',),
+    )
+    context = QuestionContext(program="Synthetic program", cohort_code="QH2022")
+    decision = asyncio.run(
+        ClarificationAgent(provider).evaluate(
+            "Em có được đăng ký học không? Chỉ xét riêng điều kiện năm học.", context
+        )
+    )
+    assert not decision.required
+    assert decision.normalized_context.program == context.program
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.parametrize("attribute", ["subject", "program", "period"])
+@pytest.mark.parametrize(
+    ("value", "question"),
+    [
+        ("Invented value", "Điều kiện?"),
+        ("   ", "Điều kiện?"),
+        ("chương", "Điều kiện cho chươngtrình?"),
+    ],
+)
+def test_unstated_model_context_is_not_promoted_to_user_fact(attribute, value, question):
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=(json.dumps({
+            "required": False, "missingSlots": [], "question": None,
+            "normalizedContext": {attribute: value},
+        }),),
+    )
+    if not value.strip():
+        with pytest.raises(ProviderResponseError) as raised:
+            asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+        assert raised.value.code is ProviderResponseCode.INVALID_JSON
+    else:
+        decision = asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+        assert getattr(decision.normalized_context, attribute) is None
+
+
+@pytest.mark.parametrize("attribute", ["subject", "program", "period"])
+def test_explicit_model_context_is_preserved_after_literal_normalization(attribute):
+    import unicodedata
+
+    value = "Chương trình thử nghiệm"
+    provider = FakeJsonChatProvider(
+        model="fake",
+        responses=(json.dumps({
+            "required": False, "missingSlots": [], "question": None,
+            "normalizedContext": {attribute: value},
+        }),),
+    )
+    question = unicodedata.normalize("NFD", "Điều kiện? CHƯƠNG   TRÌNH THỬ NGHIỆM.")
+    decision = asyncio.run(ClarificationAgent(provider).evaluate(question, QuestionContext()))
+    assert getattr(decision.normalized_context, attribute) == value

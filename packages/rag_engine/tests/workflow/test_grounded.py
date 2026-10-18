@@ -3,6 +3,7 @@ import json
 
 import pytest
 from edu_law_rag.providers.chat import ProviderResponseError
+from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod
 from edu_law_rag.retrieval.sources import CitationMetadata
@@ -53,6 +54,43 @@ def evidence() -> Evidence:
     )
 
 
+def test_guided_references_bind_node_to_its_actual_evidence_label():
+    captured = []
+
+    class CaptureProvider(FakeJsonChatProvider):
+        async def complete_json(self, messages):
+            captured.append(current_output_schema())
+            return await super().complete_json(messages)
+
+    provider = CaptureProvider(model="fake", responses=(
+        '{"sections":[{"questionId":"Q1","status":"ANSWERED","claims":['
+        '{"text":"Quy định cũ.","references":[{"evidenceId":"E2",'
+        '"nodeId":"child-2014"}]}],"missingInformation":null}]}',
+    ))
+    old = evidence().model_copy(update={
+        "node_id": "article-old", "document_id": "doc-2014",
+        "covered_node_ids": ("article-old", "child-2014"),
+        "text": "Quy định cũ.", "page_start": 7, "page_end": 7,
+    })
+    draft = asyncio.run(GroundedGenerator(provider, FakeSources()).generate(
+        "So sánh quy định", QuestionContext(), (evidence(), old),
+    ))
+    assert draft.citations[0].evidence_id == "E2"
+    alternatives = captured[0]["$defs"]["ClaimReference"]["anyOf"]
+    assert list(alternatives[0]["properties"]) == ["nodeId", "evidenceId"]
+    # A globally valid node cannot be attached to the wrong evidence label.
+    assert alternatives[0]["properties"] == {
+        "evidenceId": {"type": "string", "const": "E1"},
+        "nodeId": {"type": "string", "enum": ["article", "child"]},
+    }
+    assert alternatives[1]["properties"] == {
+        "evidenceId": {"type": "string", "const": "E2"},
+        "nodeId": {"type": "string", "enum": ["article-old", "child-2014"]},
+    }
+    assert all(a["required"] == ["evidenceId", "nodeId"] for a in alternatives)
+    assert all(a["additionalProperties"] is False for a in alternatives)
+
+
 def test_grounded_generator_resolves_child_citation_from_covered_node() -> None:
     provider = FakeJsonChatProvider(
         model="fake",
@@ -79,6 +117,33 @@ def test_grounded_generator_resolves_child_citation_from_covered_node() -> None:
             "excerpt": "Điều kiện được quy định tại đây.",
         }
     ]
+    assert (
+        prompt["evidence"][0]["citableSources"][0]["excerpt"]
+        == FakeSources().resolve("child").excerpt
+    )
+
+
+@pytest.mark.parametrize('excerpt', [
+    'Điều kiện được quy định tại đây.', 'Khoản khác: được đề nghị, không tự động duyệt.',
+])
+def test_generator_receives_original_excerpt_without_pointer_inference(excerpt):
+    class Sources(FakeSources):
+        def resolve(self, node_id):
+            return super().resolve(node_id).model_copy(update={'excerpt': excerpt})
+
+    provider = FakeJsonChatProvider(model='fake', responses=(
+        '{"sections":[{"questionId":"Q1","status":"ANSWERED","claims":['
+        '{"text":"Điều kiện có nguồn.","references":[{"nodeId":"child",'
+        '"evidenceId":"E1"}]}],"missingInformation":null}]}',
+    ))
+    shown = evidence().model_copy(update={'text': 'Điều 5. ' + excerpt})
+    asyncio.run(GroundedGenerator(provider, Sources()).generate(
+        'Điều kiện?', QuestionContext(), (shown,),
+    ))
+    payload = json.loads(provider.calls[0][1].content)['evidence'][0]
+    assert payload['text'] == shown.text
+    assert payload['citableSources'][0]['excerpt'] == excerpt
+    assert 'excerptSpan' not in payload['citableSources'][0]
 
 
 def test_grounded_generator_retries_invalid_structured_output_once() -> None:
@@ -100,6 +165,9 @@ def test_grounded_generator_retries_invalid_structured_output_once() -> None:
 
     assert draft.citations[0].node_id == "child"
     assert len(provider.calls) == 2
+    assert provider.calls[0] != provider.calls[1]
+    assert "JSON" in provider.calls[1][0].content and "sections" in provider.calls[1][0].content
+    assert provider.calls[0][1].content == provider.calls[1][1].content
 
 
 def test_grounded_generator_accepts_api_sized_context_above_old_local_limit() -> None:
@@ -111,7 +179,9 @@ def test_grounded_generator_accepts_api_sized_context_above_old_local_limit() ->
             '"references":[{"evidenceId":"E1","nodeId":"child"}]}]}]}',
         ),
     )
-    large_evidence = evidence().model_copy(update={"text": "Quy định. " * 15_000})
+    large_evidence = evidence().model_copy(update={
+        "text": "Quy định. " * 15_000 + evidence().text,
+    })
 
     draft = asyncio.run(
         GroundedGenerator(provider, FakeSources()).generate(
@@ -132,7 +202,9 @@ def test_grounded_generator_accepts_context_above_previous_400k_guard() -> None:
             '"references":[{"evidenceId":"E1","nodeId":"child"}]}]}]}',
         ),
     )
-    large_evidence = evidence().model_copy(update={"text": "x" * 450_000})
+    large_evidence = evidence().model_copy(update={
+        "text": "x" * 450_000 + evidence().text,
+    })
 
     draft = asyncio.run(
         GroundedGenerator(provider, FakeSources()).generate(
