@@ -34,6 +34,20 @@ async function submit(page: Page, documentId?: string) {
   await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
 }
 
+test("token total is distinct from the largest per-call context", async ({ page }) => {
+  await fakeAnswer(page, { ...grounded, trace: {
+    ...trace, providerTotalTokens: 110000, providerMaxPromptTokens: 22000,
+    providerMaxTotalTokens: 22500, providerCalls: [
+      { stage: "generation", elapsedMs: 100, promptTokens: 22000, completionTokens: 500, totalTokens: 22500 },
+    ],
+  } });
+  await submit(page);
+  await expect(page.getByText("Tổng token (mọi lượt)", { exact: true })).toBeVisible();
+  await expect(page.getByText("110000", { exact: true })).toBeVisible();
+  await expect(page.getByText("Prompt lớn nhất/lượt", { exact: true })).toBeVisible();
+  await expect(page.getByText("22000", { exact: true })).toBeVisible();
+});
+
 test("01 Standard answer and citation source", async ({ page }) => {
   await fakeAnswer(page, grounded);
   await page.route("**/api/v1/sources/vnu_qd_3626_2022/nodes/node-1", async (route) => {
@@ -71,6 +85,14 @@ test("04 Clarification asks for missing context", async ({ page }) => {
   await fakeAnswer(page, { type: "CLARIFICATION", requestId: "fake-4", question: "Bạn thuộc khóa tuyển sinh nào?", missingSlots: ["COHORT"], trace: { clarificationRequired: true } });
   await submit(page);
   await expect(page.getByText("Bạn thuộc khóa tuyển sinh nào?")).toBeVisible();
+});
+
+test("04b Missing GPA is displayed without inventing a legacy context slot", async ({ page }) => {
+  await fakeAnswer(page, { type: "CLARIFICATION", requestId: "facts", question: "Cần bổ sung: GPA của bạn là bao nhiêu?", missingSlots: [], missingFacts: [{ name: "GPA", question: "GPA của bạn là bao nhiêu?" }], trace: { clarificationRequired: true } });
+  await submit(page);
+  await expect(page.getByRole("heading", { name: "Cần bổ sung: GPA của bạn là bao nhiêu?" })).toBeVisible();
+  await expect(page.getByText("Dữ kiện cần bổ sung: GPA", { exact: true })).toBeVisible();
+  await expect(page.locator(".citation-card")).toHaveCount(0);
 });
 
 test("05 Abstention does not invent sources", async ({ page }) => {

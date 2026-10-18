@@ -145,7 +145,7 @@ export function ChatDemo() {
 }
 
 function Result({ response, onSource }: { response: WorkflowResponse; onSource: (citation: Citation) => void }) {
-  if (response.type === "CLARIFICATION") return <article className="result clarification"><span className="result-label">CẦN LÀM RÕ</span><h3>{response.question}</h3><p>Bổ sung thông tin trong câu hỏi hoặc các trường ngữ cảnh phía trên rồi gửi lại.</p></article>;
+  if (response.type === "CLARIFICATION") return <article className="result clarification"><span className="result-label">CẦN LÀM RÕ</span><h3>{response.question}</h3>{response.missingFacts?.length ? <p>Dữ kiện cần bổ sung: {response.missingFacts.map((fact) => fact.name).join(", ")}</p> : null}<p>Bổ sung thông tin trong câu hỏi hoặc các trường ngữ cảnh phù hợp phía trên rồi gửi lại.</p></article>;
   if (response.type === "ABSTENTION") return <article className="result abstention"><span className="result-label">CHƯA ĐỦ CĂN CỨ</span><h3>Chưa thể kết luận từ corpus hiện có.</h3><p>{response.reason}</p></article>;
   if (response.type === "ERROR") return <article className="result error"><span className="result-label">HỆ THỐNG TẠM LỖI</span><h3>Chưa thể hoàn tất yêu cầu.</h3><p role="alert">{response.message}</p><small>Mã lỗi: {response.code}</small></article>;
   if (response.type === "GENERAL_ANSWER") return <article className="result general"><span className="result-label">NGOÀI PHẠM VI HỖ TRỢ</span><h3>Chatbot chưa thể hỗ trợ câu hỏi này</h3><p>{response.answer}</p><div className="notice">{response.notice}</div></article>;
@@ -169,7 +169,10 @@ function TracePanel({ response }: { response: WorkflowResponse | null }) {
     <div><dt>Căn cứ được dẫn</dt><dd>{cited}</dd></div>
     <div><dt>Mức suy luận</dt><dd>{trace.reasoningMode ?? "—"}</dd></div>
     <div><dt>Lượt gọi LLM</dt><dd>{trace.providerCallCount ?? "—"}</dd></div>
-    <div><dt>Token API</dt><dd>{trace.providerTotalTokens ?? "Không có metadata"}</dd></div>
+    <div><dt>Tổng token (mọi lượt)</dt><dd>{trace.providerTotalTokens ?? "Không có metadata"}</dd></div>
+    <div><dt>Prompt lớn nhất/lượt</dt><dd>{trace.providerMaxPromptTokens ?? "Không có metadata"}</dd></div>
+    <div><dt>Token lớn nhất/lượt</dt><dd>{trace.providerMaxTotalTokens ?? "Không có metadata"}</dd></div>
+    {trace.providerCalls?.map((call, index) => <div key={index}><dt>Lượt {index + 1} · {call.stage ?? "LLM"}</dt><dd>{call.promptTokens ?? "?"} vào / {call.completionTokens ?? "?"} ra</dd></div>)}
     <div><dt>Tổng thời gian</dt><dd>{totalMs === undefined ? "—" : `${(totalMs / 1000).toFixed(2)} giây`}</dd></div>
     <div><dt>Kiểm chứng</dt><dd>{trace.finalVerification ?? trace.firstVerification ?? "Không áp dụng"}</dd></div>
     <div><dt>Sửa đáp án</dt><dd>{trace.repairAttempted ? "Đã thử" : "Không"}</dd></div>

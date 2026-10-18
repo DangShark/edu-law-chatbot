@@ -28,6 +28,15 @@ export type Trace = {
   providerCompletionTokens?: number | null;
   providerReasoningTokens?: number | null;
   providerTotalTokens?: number | null;
+  providerMaxPromptTokens?: number | null;
+  providerMaxTotalTokens?: number | null;
+  providerCalls?: {
+    stage: string | null;
+    elapsedMs: number;
+    promptTokens: number | null;
+    completionTokens: number | null;
+    totalTokens: number | null;
+  }[];
   firstVerification?: string | null;
   firstIssues?: string[];
   repairEligible?: boolean;
@@ -37,9 +46,10 @@ export type Trace = {
 };
 
 type Common = { requestId: string; trace: Trace };
+export type MissingFact = { name: string; question: string };
 export type WorkflowResponse =
   | (Common & { type: "ANSWER"; answerMode: "GROUNDED"; route: "HYBRID_RAG" | "HIERARCHICAL_RAG"; answer: string; citations: Citation[] })
-  | (Common & { type: "CLARIFICATION"; question: string; missingSlots: string[] })
+  | (Common & { type: "CLARIFICATION"; question: string; missingSlots: string[]; missingFacts?: MissingFact[] })
   | (Common & { type: "GENERAL_ANSWER"; answerMode: "GENERAL_KNOWLEDGE"; route: "GENERAL_LLM"; answer: string; notice: string; citations: [] })
   | (Common & { type: "ABSTENTION"; answerMode: "INSUFFICIENT_EVIDENCE"; route: "HYBRID_RAG" | "HIERARCHICAL_RAG"; reason: string; citations: [] })
   | (Common & { type: "ERROR"; code: string; message: string });
@@ -114,8 +124,19 @@ export function parseWorkflowResponse(raw: unknown): WorkflowResponse {
   }
   if (value.type === "CLARIFICATION") {
     const missingSlots = strings(value.missingSlots);
-    if (!missingSlots.length) throw new Error("Thiếu trường cần làm rõ.");
-    return { ...common, type: "CLARIFICATION", question: string(value.question), missingSlots };
+    let missingFacts: MissingFact[] | undefined;
+    if (value.missingFacts !== undefined) {
+      if (!Array.isArray(value.missingFacts) || value.missingFacts.length > 6) throw new Error("Dữ kiện cần bổ sung không hợp lệ.");
+      missingFacts = value.missingFacts.map((raw) => {
+        const fact = record(raw);
+        const name = string(fact.name).trim();
+        const question = string(fact.question).trim();
+        if (!name || name.length > 120 || !question || question.length > 500) throw new Error("Dữ kiện cần bổ sung không hợp lệ.");
+        return { name, question };
+      });
+    }
+    if (!missingSlots.length && !missingFacts?.length) throw new Error("Thiếu trường cần làm rõ.");
+    return { ...common, type: "CLARIFICATION", question: string(value.question), missingSlots, ...(missingFacts ? { missingFacts } : {}) };
   }
   if (value.type === "GENERAL_ANSWER") {
     if (value.answerMode !== "GENERAL_KNOWLEDGE" || value.route !== "GENERAL_LLM" || citations(value.citations).length) throw new Error("Nguồn không hợp lệ cho câu trả lời chung.");
