@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "user-benchmark-approval-v1",
+  "status": "USER_CONFIRMED_APPROVED",
+  "confirmedOn": "2026-10-13",
+  "reviewerRole": "PROJECT_AUTHOR_USER",
+  "approvalBasis": "USER_ATTESTATION_OF_PRIOR_REVIEWS",
+  "confirmation": "300 câu này tôi đã duyệt nhiều lần rồi nên bạn ko cần duyệt lại nhé",
+  "sourcePath": "data/benchmarks/gold-300-candidates-v1.json",
+  "sourceSha256": "5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634",
+  "approvedCount": 300,
+  "approvedScope": "ALL_RECORDS_IN_EXACT_SOURCE_BYTES",
+  "sourceStatusPolicy": "PRESERVE_CANDIDATE_STATUS_USE_APPROVAL_SIDECAR",
+  "sourceUse": "DEVELOPMENT_REUSED",
+  "heldOut": false,
+  "independentFinalBenchmark": "NOT_CERTIFIED",
+  "newAgentLegalReviewPerformed": false,
+  "newIndependentHumanReviewPerformed": false,
+  "qualityGateOverride": false,
+  "decisionPath": "docs/decisions/0079-user-confirmed-benchmark-approval-and-development-lock.md",
+  "revisions": [
+    {
+      "revisedOn": "2026-10-18",
+      "task": "T146",
+      "status": "USER_APPROVED_IN_PLACE_EDIT",
+      "confirmation": "tôi duyệt sửa 2 câu cần sửa vì thiếu căn cứ và 15 câu nên chỉnh nhẹ nhé và lưu thẳng vào file D:/edu-law-chatbot/data/benchmarks/gold-300-candidates-v1.json nhé ko cần tạo file khác",
+      "previousSourceSha256": "ada60627dedd467ab8efb8dba9acfb85a9e6ffda02c3f4a47299427e3efd8f7c",
+      "changedCaseIds": [
+        "pilot-008",
+        "pilot-014",
+        "pilot-039",
+        "pilot-060",
+        "pilot-064",
+        "pilot-100",
+        "pilot-203",
+        "pilot-204",
+        "pilot-216",
+        "pilot-217",
+        "pilot-223",
+        "pilot-233",
+        "pilot-236",
+        "pilot-241",
+        "pilot-244",
+        "pilot-248"
+      ],
+      "previousBytesArchive": "output/archives/benchmark-history-20261018/gold-300-candidates-v1.pre-t146.json",
+      "receipt": "docs/operations/gold300-content-review-20261018.md",
+      "agentContentReviewPerformed": true,
+      "newIndependentHumanReviewPerformed": false,
+      "notChangedDespiteReview": {
+        "pilot-005": "Giữ căn cứ khoản 1–2 Điều 22 theo quyết định sửa ngày 11/10 (docs/operations/pilot-005-source-correction-20261011.md)."
+      }
+    }
+  ]
+}

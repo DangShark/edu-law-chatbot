@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "approved-development-benchmark-lock-v1",
+  "status": "LOCKED_USER_APPROVED_DEVELOPMENT",
+  "lockedOn": "2026-10-13",
+  "sourcePath": "data/benchmarks/gold-300-candidates-v1.json",
+  "sourceSha256": "5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634",
+  "totalCount": 300,
+  "uniqueFamilyCount": 276,
+  "groundedCount": 268,
+  "clarificationCount": 11,
+  "insufficientEvidenceCount": 21,
+  "sourceUse": "DEVELOPMENT_REUSED",
+  "heldOut": false,
+  "independentFinalBenchmark": "NOT_CERTIFIED",
+  "qualityGateOverride": false,
+  "bindings": {
+    "data/benchmarks/gold-300-candidates-v1.approval.json": "2061ff088c7e6863adbc19f4129875d6600269cd7035245e98b98699f805c55c",
+    "data/benchmarks/gold-300-candidates-v1.json": "5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634",
+    "data/benchmarks/gold-pilot-candidate-v1.schema.json": "7a70f7530a0e122ce54b461a67b1d8a95dc413ba666b74abb378298fcd7e0d33",
+    "data/benchmarks/gold-pilot-standards-v1.md": "bdd3c7f11da746e25fc55979f7d9654bd01ae4db9aa56850dd9c83dd7527be80",
+    "data/processed/clean-tree-v1-1.json": "fd8e0d00d2deff68d1b02ed63f9783b2769b725d4175866477881efb5b373e44",
+    "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "docs/evaluation/benchmark-usage-ledger-v1.json": "8f571b4ae6a47b8fb414bea7e0dc01beb98436fd069d87f57663a9da91b9d6bb",
+    "tmp/t111/qc-gold300-20261013/manifest.json": "0a49c6b94f39b75ac08b5ef1880198ba8c96d2f9733d87ecd0d35df93ae795db"
+  },
+  "historicalQcSnapshot": "tmp/t111/qc-gold300-20261013/manifest.json",
+  "historicalQcPolicy": "PRESERVE_ORIGINAL_PENDING_REVIEW_AND_SNAPSHOT_HASHES",
+  "decisionPath": "docs/decisions/0079-user-confirmed-benchmark-approval-and-development-lock.md",
+  "revisions": [
+    {
+      "revisedOn": "2026-10-18",
+      "task": "T146",
+      "previousSourceSha256": "ada60627dedd467ab8efb8dba9acfb85a9e6ffda02c3f4a47299427e3efd8f7c",
+      "previousApprovalSha256": "cef1160d4651de3ba5405da16ab39707f64005c702808e3b9907d4ced20e0738",
+      "countsUnchanged": "300 câu; 276 family; 268 grounded, 11 clarification, 21 insufficient-evidence",
+      "evidenceCount": 550,
+      "previousBytesArchive": "output/archives/benchmark-history-20261018/gold-300-candidates-v1.pre-t146.json",
+      "receipt": "docs/operations/gold300-content-review-20261018.md"
+    }
+  ]
+}
