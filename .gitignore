@@ -26,6 +26,7 @@ tmp/
 scratch/
 *.pem
 *.key
+/apps/modal_qwen/.credentials/
 
 # Derived data and large model artifacts
 data/interim_markdown/
@@ -58,3 +59,6 @@ build/
 # Local thesis outputs and diagnostic result snapshots
 /output/pdf/
 /data/benchmarks/benchmark_results_50.json
+
+# Local cleanup failures awaiting manual deletion
+/_delete-manually-*/
