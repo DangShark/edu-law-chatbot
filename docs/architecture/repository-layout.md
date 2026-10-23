@@ -3,6 +3,16 @@
 Tổng quan hệ thống, workflow và hai nhánh truy xuất (ảnh chụp 20/10/2026):
 [system-overview.md](system-overview.md).
 
+## T163A — benchmark v2 (23/10/2026, ADR-0114)
+
+Không thêm package. `eval_harness/benchmark_v2.py` (kiểm hợp đồng taxonomy, chuyển v1 → v2, chọn tất định, split
+phân tầng, gói duyệt) + CLI `edu-law-eval benchmark-v2-build|review|split`. Dữ liệu nguồn của benchmark v2:
+`data/benchmarks/edu-law-benchmark-v2-taxonomy.md`, `edu-law-benchmark-v2.schema.json` và thư mục
+`data/benchmarks/v2-authoring/` (`relabel-v1.json` nhãn câu cũ, `new-cases-v1.json` câu mới, `revisions-v1.json` sửa
+nội dung câu cũ có lý do). Build đọc Tree để đặt trang evidence theo fragment. Bản nháp dựng dưới
+`tmp/t163/`; bản khóa ở `data/benchmarks/edu-law-benchmark-v2.json` (+ manifest, lock, split-v1). Bộ v1 ở
+`data/benchmarks/archive/v1/` (giữ byte); đường dẫn tập trung ở `eval_harness/benchmark_paths.py`.
+
 ## T161 — Legal Rule Graph v2 + Rule-Chain (22/10/2026, ADR-0112)
 
 Không thêm package. Mở rộng gói `rag_engine/retrieval/rule_graph/` (đọc được release 1.0):

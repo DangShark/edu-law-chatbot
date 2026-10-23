@@ -253,10 +253,13 @@ Từ 23/10 ([ADR-0113](../decisions/0113-best-profile-deployment-default.md)) ap
 
 ## 7. Đánh giá
 
-- **Benchmark chính:** `data/benchmarks/gold-300-candidates-v1.json` (tên lịch sử), hiện 360 câu, hash `0f00dd14…`
-  ([ADR-0108](../decisions/0108-benchmark-expansion-315-360.md)): DIRECT 86, SYNTHESIS 96, SCENARIO 146,
-  CLARIFICATION 11, INSUFFICIENT_EVIDENCE 21; split dev 171 / held-out 189. 60 câu `pilot-501…560` thuộc 5 nhóm
-  STRUCTURE, CHANGE, REFERENCE, AGGREGATE, MULTIHOP. Gold do agent soạn/rà, chưa có chuyên gia pháp lý duyệt.
+- **Benchmark hiện hành (từ 23/10, [ADR-0114](../decisions/0114-branch-separation-hierarchical-tree-graph-link.md)):**
+  `data/benchmarks/edu-law-benchmark-v2.json`, 347 câu theo kiểu suy luận (OUT_OF_SCOPE 20, CLARIFICATION 15,
+  INSUFFICIENT_EVIDENCE 20, L1 70, L2 50, R1 45, R2 30, R3 32, R4 40, R5 25), có nhánh kỳ vọng và đường suy luận gold;
+  split dev 173 / held-out 174. Rà bởi agent được user ủy quyền, chưa có chuyên gia pháp lý duyệt.
+- **Benchmark cũ (lịch sử, đo T140–T161):** gold-360 tại `data/benchmarks/archive/v1/gold-300-candidates-v1.json`, hash
+  `0f00dd14…` ([ADR-0108](../decisions/0108-benchmark-expansion-315-360.md)): DIRECT 86, SYNTHESIS 96, SCENARIO 146,
+  CLARIFICATION 11, INSUFFICIENT_EVIDENCE 21; split dev 171 / held-out 189.
 - **Retrieval:** R@5, MRR@5, FCR (final context recall) trên context cuối của nhánh router đã chọn.
 - **Đáp án:** judge DeepSeek `deepseek-flash`, temperature 0; strict = đúng cả ba tiêu chí (trích dẫn, suy luận,
   kết luận). Có audit mù để kiểm judge.

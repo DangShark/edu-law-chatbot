@@ -1,6 +1,16 @@
 # Ý định đề tài: Edu Law Chatbot
 
-## Quyết định hiện hành 20/10/2026 — trọng tâm luận điểm: nhận biết phiên bản
+## Quyết định hiện hành 23/10/2026 — nhánh nào làm việc của nhánh đó
+
+Theo [ADR-0114](../decisions/0114-branch-separation-hierarchical-tree-graph-link.md), user nêu lại mục tiêu: LLM router
+đưa câu hỏi vào một trong ba nhánh — `GENERAL_LLM` từ chối nhẹ nhàng câu ngoài quy chế; `HYBRID_RAG` (BM25 + dense + RRF)
+cho tra cứu đơn thuần/không quá khó; `HIERARCHICAL_RAG` (trước gọi BookRAG) cho câu suy luận, xuyên văn bản, chuỗi, tính
+toán, truy vấn trên Tree + Graph thực thể/quan hệ + Link graph↔tree và trả kèm quan hệ hỗ trợ sinh. Nhánh 2 được dùng
+BM25/dense/RRF nhưng phải phát huy Tree + Graph + Link; sinh đáp án dùng chung. Khóa luận báo cáo trên kiến trúc và
+benchmark v2 mới; model giữ Qwen3.5-4B (query-time) và DeepSeek V4.1 Flash (chỉ xây graph, judge). Deadline 20–25/11/2026.
+Mục 20/10 bên dưới là lịch sử: nhận biết phiên bản trở thành nhóm câu R1, không còn là luận điểm duy nhất.
+
+## (lịch sử) 20/10/2026 — trọng tâm luận điểm: nhận biết phiên bản
 
 Theo [ADR-0111](../decisions/0111-version-aware-adaptive-bookrag.md), user chốt: tên đề tài giữ nguyên; câu hỏi nghiên
 cứu chính là *vì sao RAG có cấu trúc (BookRAG) thất bại trên quy chế nhiều phiên bản và cần thành phần nào để đúng*.

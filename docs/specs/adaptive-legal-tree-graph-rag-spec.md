@@ -1,6 +1,23 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
-## 22/10/2026 — T161 Legal Rule Graph v2 + Rule-Chain BookIndex (ADR-0112), DESIGN, OFF tới gate
+## 23/10/2026 — T163 phân vai nhánh rõ ràng (ADR-0114), DESIGN ACCEPTED, chưa triển khai (HIỆN HÀNH)
+
+Theo [ADR-0114](../decisions/0114-branch-separation-hierarchical-tree-graph-link.md):
+
+- **Hợp đồng nhánh.** `HYBRID_RAG` = BM25 + dense + RRF trên đơn vị phẳng. `HIERARCHICAL_RAG` = duyệt Tree + Graph v3 +
+  Link: neo (được dùng dense/BM25 trên node graph/tree) → mặt nạ quy chế áp dụng → duyệt cạnh theo kiểu câu → Link về
+  Khoản/Điểm, nâng Điều cha → evidence + đồ thị con lập luận. Mỗi evidence của nhánh 2 ghi operator đã đưa nó vào; không
+  được là danh sách top-k của một Hybrid con. `GENERAL_LLM` từ chối câu ngoài phạm vi.
+- **Graph v3** = node + GT-Link của LRG v1 + cạnh nguyên tử `REFERS_TO`, `EXCEPTION_TO`, `LEADS_TO`, `REQUIRES`,
+  `PARAMETER_OF`, `CORRESPONDS_TO` (L4 T161) và quan hệ khái niệm (L2 T161). Không dựng sẵn chuỗi; chuỗi được ghép lúc truy vấn.
+- **Sinh dùng chung** cho mọi nhánh RAG; khác biệt chỉ ở dữ liệu đầu vào (khối quan hệ). Prompt theo nhánh
+  (`ADAPTIVE_BOOKRAG_ANSWER_PROFILE`) không dùng trong kiến trúc mới.
+- **Benchmark v2** có trục kiểu suy luận (OUT_OF_SCOPE, L1, L2, R1–R5), `expectedRoute` và đường suy luận gold; đo
+  retrieval, path recall, đáp án (judge) theo từng nhóm trên các arm Hybrid-only, Hierarchical-only, Adaptive, Oracle-router.
+
+Các mục bên dưới là thiết kế/thí nghiệm trước 23/10; chỉ còn hiệu lực ở phần được ADR-0114 tái dùng (Tree, LRG v1, L2/L4).
+
+## (lịch sử) 22/10/2026 — T161 Legal Rule Graph v2 + Rule-Chain BookIndex (ADR-0112), DESIGN, OFF tới gate
 
 Theo [ADR-0112](../decisions/0112-legal-rule-graph-v2-rule-chain.md): nhánh HIERARCHICAL_RAG có profile `RULE_CHAIN_V1`
 (OFF) — text tìm đơn vị neo; graph LRG v2 **không cộng điểm xếp hạng** mà dựng chuỗi quy tắc có hướng (L3), nối khái niệm

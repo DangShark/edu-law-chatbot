@@ -1,5 +1,40 @@
 # Trạng thái hiện tại
 
+## 23/10 (khuya) — T163A XONG: benchmark v2 đã khóa
+
+`data/benchmarks/edu-law-benchmark-v2.json` 347 câu (sha `0ea67dca…`), split dev 173 / held-out 174, lock ghi hash mọi đầu
+vào và hồ sơ rà (agent được user ủy quyền: 100 câu + 36 mục sửa; không phải người duyệt độc lập). Bộ cũ chuyển nguyên byte
+vào `data/benchmarks/archive/v1/` (có trong git); code đọc qua `eval_harness/benchmark_paths.py`. Kết quả T140–T161 vẫn là
+số trên bộ cũ. Bước kế: T163B Graph v3 (phần tất định trước; phần DeepSeek chờ envelope). Runtime mặc định không đổi.
+
+## 23/10 (khuya) — T163: hướng mới đã chốt, chưa triển khai
+
+User nêu lại mục tiêu "nhánh nào làm việc nhánh đó" ([ADR-0114](../decisions/0114-branch-separation-hierarchical-tree-graph-link.md)):
+nhánh Hierarchical (trước gọi BookRAG) đang là Hybrid con (`graphWeight 0`, top 5 trùng Hybrid) và có prompt Plan-and-Solve
+riêng → làm lại thành duyệt Tree + Graph v3 + Link, sinh dùng chung; benchmark v2 theo kiểu suy luận (khoảng 350 câu, có câu
+ngoài phạm vi và đường suy luận gold). Model không đổi; deadline 20–25/11; báo cáo trên kiến trúc + benchmark mới. Envelope
+live đã duyệt 23/10 (DeepSeek 1.500 cho T163B; judge 1.500 + Qwen 6.000 cho T163D). Runtime mặc định không đổi. [Todo T163](../../tasks/todo.md).
+
+Checkpoint T163A (0 LLM): bản nháp benchmark v2 349 câu (OOS 20, CLR 15, INS 20, L1 70, L2 50, R1 45, R2 30, R3 34,
+R4 40, R5 25; 282 câu cũ gán lại nhãn + 67 câu mới), QC 0 blocker. Module
+`eval_harness/benchmark_v2.py` + CLI `benchmark-v2-*`, 19 test PASS.
+Sau rà 100 câu (agent được user ủy quyền: 65 ACCEPT / 35 FIX), draft-2 có 347 câu (R3 32), QC 0 blocker, trang trích
+dẫn kiểm lại trên toàn bộ: 0 lệch. A5d đã được user ủy quyền xác nhận: **33 ACCEPT / 3 FIX**, không PENDING, tại
+`tmp/t163/review-draft-2/fix-verification.json`. 33 ACCEPT gồm 32 câu hiện diện + xác nhận pilot-575 sửa nhãn/rời bộ;
+new-034 ACCEPT. Ba FIX new-053/057/060 (draft-2 bench-284/288/291) vẫn thiếu mẫu số công thức GPA trong quote nguồn soạn;
+đáp án số đúng. Chưa khóa: bước kế A5e hoàn thiện 3 quote và dựng/xác minh revision mới. Hash draft-2/packet/nguồn giữ
+nguyên, 0 API; reviewer là agent được user ủy quyền, không phải independent human. Receipt/tổng hợp:
+`tmp/t163/source-review-draft2-20261023/`.
+A5e xong: 3 quote công thức GPA đã đủ mẫu số (khớp nguyên văn đề xuất) → draft-3 347 câu (sha `f0d4bda2…`), chỉ khác
+draft-2 ở 3 evidence; QC 0 blocker, 0 lệch trang. Bước kế A6: chốt cách giữ consumer lịch sử, khóa, split, archive.
+
+T163A5b (23/10, user ủy quyền agent rà nguồn) **đã ghi đủ 100 quyết định: 65 ACCEPT / 35 FIX / 0 DROP**, không PENDING,
+tại `tmp/t163/review-draft-1/review-decisions.json`. Rà 205 quote, kiểm 44 phép tính/ngưỡng và xem 24 trang PDF canonical;
+phát hiện support/path thiếu hoặc sai, citation lấy trang đầu node thay vì trang chứa quote, trần thời gian bị viết thành
+thời hạn bằng. Reviewer là agent do user ủy quyền, không phải independent human review. Draft-1/packet/nguồn giữ nguyên
+hash tại thời điểm A5b; bước xử lý 35 FIX đã thực hiện đợt đầu A5c, trạng thái mới nhất xem A5d/A5e phía trên; chưa khóa/split/archive hoặc gọi live.
+không phê duyệt toàn 349 câu từ mẫu 100. Receipt: `tmp/t163/source-review-20261023/review-receipt.json`.
+
 ## 23/10 (tối) — T162: app chạy cấu hình tốt nhất; T161 Rule-Chain dừng; dọn workspace
 
 User chốt: quay về cấu hình tốt nhất V4 + Plan-and-Solve + thinking DEEP (+ graph pool, Article merge) và đặt nó làm mặc định code ([ADR-0113](../decisions/0113-best-profile-deployment-default.md)): app `apps/api/main.py` dùng `deployment_environment()`, biến `.env` vẫn thắng; factory của harness giữ LEGACY. Kiểm 0 LLM trên dev khớp số cũ (BookRAG 0,950/0,937/0,995). Hướng chuỗi suy luận T161 dừng sau G0 trượt; hướng khóa luận mới chờ user. Dọn workspace: tmp ~10 → ~5 GB, mục không còn tham chiếu chuyển ra `D:\edu-law-chatbot-cho-xoa-tay-20261023\`.
