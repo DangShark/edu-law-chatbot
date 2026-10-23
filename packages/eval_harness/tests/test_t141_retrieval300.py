@@ -20,11 +20,13 @@ def _row(case_id: str, recall: float, top5: int | None = 100, kind: str = "DIREC
             "score": {"recallAt5": recall, "mrrAt5": recall, "finalContextRecall": recall}}
 
 
-def test_grounded_cases_cover_268_with_the_t140_split() -> None:
+def test_grounded_cases_cover_the_t140_split() -> None:
+    # T141 ran on 268 (125 dev + 143 held-out); ADR-0108 added pilot-501…515 (dev, T155) and
+    # pilot-516…560 (15 dev + 30 held-out, T153D).
     cases, sides = grounded_cases(ROOT)
-    assert len(cases) == 268
-    assert sum(s == "dev" for s in sides.values()) == 125
-    assert sum(s == "heldout" for s in sides.values()) == 143
+    assert len(cases) == 328
+    assert sum(s == "dev" for s in sides.values()) == 155
+    assert sum(s == "heldout" for s in sides.values()) == 173
 
 
 def test_t141_differs_from_t140_only_by_the_evidence_unit_profile() -> None:

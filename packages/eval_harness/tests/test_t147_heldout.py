@@ -21,7 +21,8 @@ def test_heldout_cases_need_the_explicit_one_shot_confirmation() -> None:
         t147.heldout_cases(root, confirmed=False, grounded_only=True)
     grounded = t147.heldout_cases(root, confirmed=True, grounded_only=True)
     every = t147.heldout_cases(root, confirmed=True, grounded_only=False)
-    assert (len(grounded), len(every)) == (143, 159)
+    # T147 ran on 143/159; ADR-0108 (T153D) added 30 grounded held-out cases (pilot-516…560).
+    assert (len(grounded), len(every)) == (173, 189)
 
 
 def test_gate_requires_every_pre_registered_criterion() -> None:

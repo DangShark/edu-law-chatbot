@@ -194,18 +194,28 @@ class _DiagnosticClient(EmpirioLabsChatClient):
         return content
 
 
-def validate_diagnostic_providers(providers: QueryProviders) -> None:
-    """Reject unsupported roles before an irreversible experiment reservation."""
+def validate_diagnostic_providers(
+    providers: QueryProviders, *, allow_deep_thinking: bool = False,
+) -> None:
+    """Reject unsupported roles before an irreversible experiment reservation.
+
+    ``allow_deep_thinking`` (ADR-0105) admits thinking on the DEEP role only, with the
+    ADR-0069 budget; every other role must stay non-thinking.
+    """
     for role in ("decision", "fast", "deep", "planner", "rerank", "support"):
         original = getattr(providers, role)
-        if not isinstance(original, EmpirioLabsChatClient) or original.settings.enable_thinking:
+        if not isinstance(original, EmpirioLabsChatClient):
+            raise ValueError("Diagnostic requires EmpirioLabs in every role")
+        thinking = original.settings.enable_thinking
+        if thinking and not (allow_deep_thinking and role == "deep"
+                             and original.settings.thinking_budget == 1024):
             raise ValueError("Diagnostic requires non-thinking EmpirioLabs in every role")
 
 
 def wrap_diagnostic_providers(
-    providers: QueryProviders, budget: DiagnosticBudget,
+    providers: QueryProviders, budget: DiagnosticBudget, *, allow_deep_thinking: bool = False,
 ) -> QueryProviders:
-    validate_diagnostic_providers(providers)
+    validate_diagnostic_providers(providers, allow_deep_thinking=allow_deep_thinking)
 
     def wrap(role: str) -> _DiagnosticClient:
         original = getattr(providers, role)

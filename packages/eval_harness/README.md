@@ -1,5 +1,41 @@
 # Evaluation Harness
 
+## T161 G0 — cổng chất lượng Legal Rule Graph v2 (23/10/2026, ADR-0112, 0 LLM)
+
+```
+uv run --locked --offline python -m edu_law_eval.t161_graph_gate   --release data/indexes/legal-rule-graph-v2-<ngày> --output tmp/t161/g0/<ngày>.json
+```
+
+(a) nhóm căn cứ dev (T140 dev + rule-chain DEV) nối được ≤ 2 bước qua L3 ≥ ngưỡng (0,60 lần đầu, tối đa 0,75); báo cáo
+kèm mốc v1 ngây thơ trên cùng nhóm (dev 38/95 = 0,40; toàn gold 60/169 = 0,355). (b) 23 thay đổi T160 §6 trong
+`data/benchmarks/t161-version-checks-v1.json` đều đúng; 3 kiểm Điều ổn định chỉ báo cáo. (c) audit ≥ 0,90 mỗi lớp. (d) mọi
+family có nhãn trục S với từng quy chế khác. Verify: `uv run --locked --offline pytest packages/eval_harness/tests/test_t161_graph_gate.py`.
+
+## T159 E1 — rò rỉ phiên bản (20/10/2026, ADR-0111, 0 LLM)
+
+```bash
+uv run python -m edu_law_eval.t159_version_leakage --output tmp/t159/e1-v1
+```
+
+Đọc receipt đã lưu (danh sách cố định `SOURCES`, có SHA-256 trong `report.json`), tính VLR@5, VLR ngữ cảnh, VLR
+citation, SVP (`version_leakage.py`) theo nhóm phạm vi, và độ chính xác của bộ xác định phiên bản trên toàn benchmark.
+Không gọi mạng. [Báo cáo](../../docs/operations/t159-e1-version-leakage-20261020.md).
+
+E2–E4 (live, envelope ADR-0111 mục 9; mỗi harness có `freeze`, `preflight`, `run --arm … --confirm-live-api`, `report`):
+
+```bash
+# E2: bậc LABELED/VMASK/EDIFF trên code BookRAG gốc (venv CUDA cho reranker)
+tmp/t158/venv-cuda/Scripts/python.exe -m edu_law_eval.t158_official_bookrag freeze --output-dir tmp/t159/e2-v1 \
+  --sample 50 --import-from tmp/t158/run-v2 --import-arms OFFICIAL_GV2 OFFICIAL_LRG
+# E3: ablation/bổ sung version-aware trên hệ Adaptive
+uv run python -m edu_law_eval.t159_version_e3 run --output-dir tmp/t159/e3-v1 --arm NO_DOC_FILTER --confirm-live-api
+# E4: router/planner hai trục
+uv run python -m edu_law_eval.t159_router_planner_e4 run --output-dir tmp/t159/e4-v1 --arm DERIVED_V1 --confirm-live-api
+```
+
+[Báo cáo E2](../../docs/operations/t159-e2-official-ladder-20261021.md),
+[báo cáo E3](../../docs/operations/t159-e3-version-ablation-20261021.md).
+
 ## T140 — dev/held-out remediation tooling (16/10/2026, ADR-0098)
 
 - `python -m edu_law_eval.evaluation_split ...` tạo `data/benchmarks/t140-split-v1.json`.

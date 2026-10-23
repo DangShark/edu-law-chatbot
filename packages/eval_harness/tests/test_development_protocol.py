@@ -39,10 +39,11 @@ def test_freeze_reuses_stratified_sampler_and_pins_eligibility_without_outcomes(
     assert manifest["status"] == "DEVELOPMENT_PROTOCOL_PENDING_REVIEW"
     assert manifest["heldOut"] is False and manifest["humanReviewed"] is False
     assert manifest["denominators"] == {"allCases": 50, "grounded": 45, "nonGrounded": 5}
+    # Proportional to the live benchmark composition (360 cases since ADR-0108/T153D).
     assert manifest["allocation"] == {
-        "DIRECT": 13,
-        "SYNTHESIS_COMPARISON": 10,
-        "SCENARIO_CALCULATION": 22,
+        "DIRECT": 12,
+        "SYNTHESIS_COMPARISON": 13,
+        "SCENARIO_CALCULATION": 20,
         "CLARIFICATION": 2,
         "INSUFFICIENT_EVIDENCE": 3,
     }

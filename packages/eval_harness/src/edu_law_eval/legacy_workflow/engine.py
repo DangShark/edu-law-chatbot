@@ -53,6 +53,7 @@ class AdaptiveWorkflow(CurrentWorkflow):
         self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...],
         *, force_mode: ReasoningMode | None = None,
         defer_source_focus: bool = False,
+        compare_documents: tuple[str, ...] = (),  # ADR-0111 EDIFF only; the legacy run has none
     ) -> tuple[EvidenceSelection, tuple[str, ...]]:
         items: list[Evidence] = []
         for document_id in request.document_ids:

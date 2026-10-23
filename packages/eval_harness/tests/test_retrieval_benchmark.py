@@ -33,8 +33,9 @@ def test_sample_preserves_source_rows_and_covers_all_answerable_types(tmp_path):
     assert freeze_retrieval_sample(tmp_path, source, output) == manifest
     rows = json.loads((output / "sample.json").read_text("utf8"))
     assert len(rows) == len({r["questionFamilyId"] for r in rows}) == 100
+    # Proportional to the live benchmark composition (360 cases since ADR-0108/T153D).
     assert Counter(r["caseType"] for r in rows) == {
-        "DIRECT": 29, "SYNTHESIS_COMPARISON": 22, "SCENARIO_CALCULATION": 49,
+        "DIRECT": 26, "SYNTHESIS_COMPARISON": 29, "SCENARIO_CALCULATION": 45,
     }
     by_id = {r["caseId"]: r for r in original}
     assert all(row == by_id[row["caseId"]] for row in rows)

@@ -222,11 +222,14 @@ async def _answer_rows(
     judge_provider: CountedJudgeProvider, budget: DiagnosticBudget,
     label: str, cases: Sequence[Mapping[str, Any]], *, router: RouterProfile,
     arm: BookRAGAnswerProfile, force_bookrag: bool,
+    runtime_options: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
+    """``runtime_options`` adds evaluation-only runtime parameters (ADR-0111 E3 ablations)."""
     runtime = build_workflow_runtime(
         root, environment, providers=providers, router_profile=router,
         grounded_answer_profile=GroundedAnswerProfile.COMPACT_V2, bookrag_answer_profile=arm,
-        **{k: v for k, v in T141_PROFILE.items() if k != "router_profile"})
+        **{k: v for k, v in T141_PROFILE.items() if k != "router_profile"},
+        **(runtime_options or {}))
     judge = AnswerJudge(judge_provider, runtime.sources)
     rows = []
     try:
