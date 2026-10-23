@@ -1,0 +1,249 @@
+{
+ "schemaVersion": "rule-chain-manifest-v1",
+ "decision": "docs/decisions/0112-legal-rule-graph-v2-rule-chain.md",
+ "dataset": "data/benchmarks/rule-chain-v1.json",
+ "datasetSha256": "08b151c2098afc5b1af38211205c24418b40114a5ce08840e624a5a1cdf7e754",
+ "sourceTree": "data/processed/clean-tree-v1-1.json",
+ "sourceTreeSha256": "fd8e0d00d2deff68d1b02ed63f9783b2769b725d4175866477881efb5b373e44",
+ "createdOn": "2026-10-22",
+ "stage": "T161B",
+ "authoring": "Agent-authored from canonical source text and T160 §6; not derived from any LRG v2 edge.",
+ "split": {
+  "seed": 20261022,
+  "rule": "Per category: shuffle sorted caseIds with random.Random(f'{seed}-{category}'); first ceil(0.45·n) DEV, rest HELD_OUT. Fixed before any system run."
+ },
+ "review": {
+  "status": "AGENT_REVIEWED",
+  "reviewer": "coding agent (user-delegated, ADR-0112)",
+  "independentHumanReview": false,
+  "method": "Pass 1 build: every quote literal in the canonical node, every evidence used by a claim, scope/doc consistency, >= 2 provisions per case. Pass 2 benchmark-qc: schema 25/25, evidence 83/83, 0 blockers, no near-duplicate with gold-360 or stress sets. Pass 3 semantic re-read of each answer against the full node text plus its parent lead-in; fixed pilot-564 (stated assumption, undeterminable branch), pilot-565 (procedure), pilot-582 (missing clauses 2-4), pilot-585 (design vs standard-plan wording); arithmetic re-checked in code. pilot-572 flagged for user confirmation.",
+  "authoringSource": "tmp/t161/chain-authoring/cases.py (not committed; dataset JSON is the artifact)",
+  "userReview": {
+   "date": "2026-10-23",
+   "scope": "pilot-572 only",
+   "result": "flag kept; gold conclusion unresolved"
+  }
+ },
+ "cases": {
+  "pilot-561": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ21.4.a: F ở học phần bắt buộc ⇒ phải học lại",
+    "Đ47.7: học lại > 5% tổng tín chỉ (chỉ hạng xuất sắc/giỏi) ⇒ hạ một hạng"
+   ]
+  },
+  "pilot-562": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ47.5.b: 3,40 ⇒ Giỏi",
+    "Đ21.4.a: F bắt buộc ⇒ học lại (8 TC)",
+    "Đ47.7: 8/130 > 5% ∧ Giỏi ⇒ hạ một hạng",
+    "Đ47.5.c: Khá"
+   ]
+  },
+  "pilot-563": {
+   "category": "CHAIN",
+   "split": "DEV",
+   "chain": [
+    "Đ32.2.a: giải nhất cấp ĐHQGHN ⇒ +0,20",
+    "Đ32.1: điểm thưởng ⇏ hạng tốt nghiệp",
+    "Đ47.5.b: 3,52 ⇒ Giỏi"
+   ]
+  },
+  "pilot-564": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ23.2: quá hạn rút, không học ⇒ F",
+    "Đ44.1.c: F tồn đọng > 24 TC ⇒ điều kiện cảnh báo",
+    "Đ44.1: đơn vị chọn 1–2 trong 3 điều kiện"
+   ]
+  },
+  "pilot-565": {
+   "category": "CHAIN",
+   "split": "DEV",
+   "chain": [
+    "Đ23.1.c: TB học kỳ < 2,00 ⇒ tối đa 18 TC",
+    "Đ23.1.b: phải rút về giới hạn",
+    "Đ23.2: hạn 2 tuần; quá hạn không học ⇒ F",
+    "Đ23.3.a–b: thủ tục rút"
+   ]
+  },
+  "pilot-566": {
+   "category": "CHAIN",
+   "split": "DEV",
+   "chain": [
+    "Đ26.6: cảnh báo ở CT1 ⇒ dừng và loại khỏi CT2",
+    "Đ26.7: điều kiện xét tốt nghiệp CT2"
+   ]
+  },
+  "pilot-567": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ41.2.b: chỉ yêu cầu đạt ⇒ P, không tính điểm TB",
+    "Đ47.5: hạng theo TB tích lũy ⇒ không ảnh hưởng"
+   ]
+  },
+  "pilot-568": {
+   "category": "CHAIN",
+   "split": "DEV",
+   "chain": [
+    "Đ21.2.d: tự chọn tự do ⇒ không tính TB, ghi phụ lục",
+    "Đ47.5: hạng theo TB tích lũy",
+    "Đ47.8: phụ lục gồm tự chọn tự do"
+   ]
+  },
+  "pilot-569": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ17.1.d: tối đa 2 × 8 = 16 HK",
+    "Đ36.3.d: nghỉ cá nhân tính vào thời gian tối đa",
+    "Đ44.2.b: vượt tối đa ⇒ buộc thôi học"
+   ]
+  },
+  "pilot-570": {
+   "category": "CHAIN",
+   "split": "DEV",
+   "chain": [
+    "Đ36.3.d: đơn chậm nhất 2 tuần trước hết hạn",
+    "Đ44.2.đ: không có đơn ⇒ buộc thôi học",
+    "Đ44.2: thông báo địa phương ≤ 1 tháng"
+   ]
+  },
+  "pilot-571": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ35.4.d: lần 1 đình chỉ 1 năm; lần 2 buộc thôi học",
+    "Đ44.2.c: dẫn chiếu Đ35.4.d ⇒ buộc thôi học"
+   ]
+  },
+  "pilot-572": {
+   "category": "CHAIN",
+   "split": "DEV",
+   "chain": [
+    "Đ35.4.b: chép bài ⇒ cảnh cáo",
+    "Đ47.7: cảnh cáo ∧ Giỏi ⇒ hạ một hạng",
+    "Đ47.5.c: Khá"
+   ],
+   "reviewFlag": "Diễn giải theo câu chữ: Đ35 gọi là 'kỷ luật … mức cảnh cáo' (kỷ luật phòng thi); Đ47.7 không phân biệt loại kỷ luật. Cần user/chuyên gia xác nhận.",
+   "userDecision": {
+    "date": "2026-10-23",
+    "status": "GOLD_UNRESOLVED",
+    "decision": "Kết luận \"chép bài ⇒ cảnh cáo ⇒ trừ 50% điểm bài thi\" có căn cứ trực tiếp. Kết luận \"cảnh cáo phòng thi ⇒ Giỏi hạ xuống Khá\" là suy luận nối hai điều, chưa được VNU xác nhận cách áp dụng: không dùng làm gold chắc chắn, cũng chưa đủ căn cứ để đổi thành \"Không\". Cần hướng dẫn chính thức hoặc xác nhận chuyên môn của đơn vị đào tạo về phạm vi \"bị kỷ luật\" trong Đ47.7.",
+    "effect": "Căn cứ (evidence) giữ nguyên nên vẫn tính trong G0(a). Đáp án không chấm strict ở G2/held-out: báo cáo riêng, không cộng vào điểm; dataset và hash không đổi."
+   }
+  },
+  "pilot-573": {
+   "category": "CHAIN",
+   "split": "HELD_OUT",
+   "chain": [
+    "Đ21.5: cải thiện ⇒ hủy điểm cũ, thay điểm mới",
+    "Đ43.1: B = 3,0"
+   ]
+  },
+  "pilot-574": {
+   "category": "VERSION",
+   "split": "DEV",
+   "chain": [
+    "2014 Đ44.7 ↔ 2022 Đ47.7: AMENDED CONDITION ADDED_ITEM"
+   ],
+   "expectedVersionLabel": "AMENDED CONDITION ADDED_ITEM"
+  },
+  "pilot-575": {
+   "category": "VERSION",
+   "split": "DEV",
+   "chain": [
+    "2014 Đ20.4.a: F ⇒ học lại",
+    "2014 Đ44.7: chỉ kỷ luật ⇒ hạ hạng"
+   ],
+   "expectedVersionLabel": "APPLY 2014 (không có điều kiện 5%)"
+  },
+  "pilot-576": {
+   "category": "VERSION",
+   "split": "DEV",
+   "chain": [
+    "2014 Đ41.1.c ↔ 2022 Đ44.1.c: AMENDED CONDITION ADDED_ITEM",
+    "2014 Đ41.1 ↔ 2022 Đ44.1 (đoạn chọn điều kiện): REWORDED STYLE"
+   ],
+   "expectedVersionLabel": "AMENDED CONDITION ADDED_ITEM (nhánh hoặc)"
+  },
+  "pilot-577": {
+   "category": "VERSION",
+   "split": "HELD_OUT",
+   "chain": [
+    "2022 Đ44.2.d: ADDED",
+    "2014 Đ41.2.a–d ↔ 2022 Đ44.2.a–c, đ: REWORDED REFERENCE_RENUMBER / RENUMBERED"
+   ],
+   "expectedVersionLabel": "AMENDED ENUMERATION ADDED_ITEM + REFERENCE_RENUMBER"
+  },
+  "pilot-578": {
+   "category": "VERSION",
+   "split": "DEV",
+   "chain": [
+    "2010 Đ29.2 ↔ 2014 Đ21.2: AMENDED TIMING STRICTER; môn học → học phần: TERMINOLOGY"
+   ],
+   "expectedVersionLabel": "AMENDED TIMING STRICTER + TERMINOLOGY"
+  },
+  "pilot-579": {
+   "category": "VERSION",
+   "split": "DEV",
+   "chain": [
+    "2010 Đ50.2 ↔ 2014 Đ42.2: AMENDED CONDITION REPLACED (tích lũy → học kỳ); ngưỡng IDENTICAL"
+   ],
+   "expectedVersionLabel": "AMENDED CONDITION REPLACED (loại điểm)"
+  },
+  "pilot-580": {
+   "category": "VERSION",
+   "split": "HELD_OUT",
+   "chain": [
+    "2014 Đ44.10 ↔ 2022 Đ47.10: AMENDED TIMING STRICTER + ENUMERATION ADDED_ITEM"
+   ],
+   "expectedVersionLabel": "AMENDED TIMING STRICTER + ENUMERATION ADDED_ITEM"
+  },
+  "pilot-581": {
+   "category": "VERSION",
+   "split": "DEV",
+   "chain": [
+    "2010 Đ28.5 ↔ 2014 Đ20.5: AMENDED CONDITION NARROWED; REMOVED giới hạn một lần; TERMINOLOGY môn học → học phần"
+   ],
+   "expectedVersionLabel": "AMENDED CONDITION NARROWED + REMOVED_ITEM + TERMINOLOGY"
+  },
+  "pilot-582": {
+   "category": "VERSION",
+   "split": "HELD_OUT",
+   "chain": [
+    "2014 Đ10 ↔ 2022 Đ11: IDENTICAL + RENUMBERED"
+   ],
+   "expectedVersionLabel": "IDENTICAL + RENUMBERED"
+  },
+  "pilot-583": {
+   "category": "VERSION",
+   "split": "HELD_OUT",
+   "chain": [
+    "2014 Đ24.1.c ↔ 2022 Đ26.1.c: AMENDED CONDITION REPLACED (hai nhánh)"
+   ],
+   "expectedVersionLabel": "AMENDED CONDITION REPLACED (hai nhánh)"
+  },
+  "pilot-584": {
+   "category": "VERSION",
+   "split": "HELD_OUT",
+   "chain": [
+    "2014 Đ20.1 ↔ 2022 Đ21.1: AMENDED THRESHOLD REPLACED; ENUMERATION REMOVED_ITEM (ngoại ngữ)"
+   ],
+   "expectedVersionLabel": "AMENDED THRESHOLD REPLACED + ENUMERATION REMOVED_ITEM"
+  },
+  "pilot-585": {
+   "category": "VERSION",
+   "split": "HELD_OUT",
+   "chain": [
+    "2014 Đ16.1.d ↔ 2022 Đ17.1.d: AMENDED THRESHOLD LOOSER (+4 HK → ×2)"
+   ],
+   "expectedVersionLabel": "AMENDED THRESHOLD LOOSER"
+  }
+ }
+}

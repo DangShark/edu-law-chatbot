@@ -1,0 +1,2529 @@
+[
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-561",
+  "questionFamilyId": "family-chain-f-retake-downgrade",
+  "question": "Theo Quy chế 2022, sinh viên bị điểm F ở một học phần bắt buộc thì có bị hạ hạng tốt nghiệp không?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Điểm F, học lại và hạ hạng tốt nghiệp",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi nêu rõ quy chế cần áp dụng.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không tự động bị hạ hạng. Bị điểm F ở học phần bắt buộc thì phải đăng ký học lại học phần đó. Hạ hạng chỉ áp dụng với sinh viên có kết quả toàn khóa đạt hạng xuất sắc hoặc giỏi: bị hạ một hạng nếu khối lượng các học phần phải học lại vượt quá 5% tổng số tín chỉ của chương trình, hoặc nếu bị kỷ luật từ mức cảnh cáo trở lên. Vì vậy điểm F chỉ dẫn tới hạ hạng khi tổng tín chỉ phải học lại vượt 5% và sinh viên thuộc hạng xuất sắc hoặc giỏi.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Học phần bắt buộc bị điểm F thì sinh viên phải đăng ký học lại.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Chỉ sinh viên hạng xuất sắc hoặc giỏi bị hạ một hạng, khi học lại vượt 5% tổng tín chỉ chương trình hoặc bị kỷ luật từ cảnh cáo trở lên.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Cứ bị điểm F là bị hạ hạng tốt nghiệp.",
+   "Học lại vượt 5% làm hạ hạng cả sinh viên hạng khá hoặc trung bình."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 20,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_21:clause_4:point_a",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 21 > Khoản 4 > Điểm a",
+    "quote": "a) Đối với các học phần bắt buộc, nếu bị điểm F, sinh viên phải đăng ký học lại học phần đó;"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_7",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 7",
+    "quote": "7. Những sinh viên có kết quả học tập toàn khóa đạt hạng xuất sắc hoặc giỏi, hạng tốt nghiệp sẽ bị hạ một hạng nếu bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học hoặc khối lượng của các học phần phải học lại vượt quá 5% so với tổng số tín chỉ quy định cho toàn chương trình."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-562",
+  "questionFamilyId": "family-chain-f-retake-downgrade",
+  "question": "Em khóa QH-2022 học chương trình 130 tín chỉ, điểm trung bình chung tích lũy toàn khóa 3,40. Em từng bị điểm F ở hai học phần bắt buộc 3 tín chỉ và một học phần bắt buộc 2 tín chỉ nên đều phải học lại; em không bị kỷ luật. Em tốt nghiệp hạng gì?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa QH-2022",
+    "Chương trình 130 tín chỉ",
+    "Điểm trung bình chung tích lũy toàn khóa 3,40",
+    "Học lại 3 học phần bắt buộc bị F: 3 + 3 + 2 tín chỉ",
+    "Không bị kỷ luật"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Điểm F, học lại và hạ hạng tốt nghiệp",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Hạng Khá. Điểm 3,40 thuộc hạng Giỏi (3,20 đến 3,59). Các học phần bắt buộc bị F phải học lại, tổng 3 + 3 + 2 = 8 tín chỉ, tức khoảng 6,15% của 130 tín chỉ, vượt quá 5%. Sinh viên hạng giỏi có khối lượng học lại vượt 5% bị hạ một hạng, nên hạng tốt nghiệp là Khá.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Điểm trung bình chung tích lũy 3,40 thuộc hạng Giỏi.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2",
+       "ev-3"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Các học phần bắt buộc bị F phải học lại; 8/130 tín chỉ ≈ 6,15% vượt 5%.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-5"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Sinh viên hạng giỏi bị hạ một hạng xuống Khá.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-4",
+       "ev-5"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Vẫn giữ hạng Giỏi vì không bị kỷ luật.",
+   "Bị hạ xuống hạng Trung bình."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 20,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_21:clause_4:point_a",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 21 > Khoản 4 > Điểm a",
+    "quote": "a) Đối với các học phần bắt buộc, nếu bị điểm F, sinh viên phải đăng ký học lại học phần đó;"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5",
+    "quote": "5. Hạng tốt nghiệp được xác định theo điểm trung bình chung tích lũy của toàn khóa học, cụ thể như sau:"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5 > Điểm b",
+    "quote": "Điểm trung bình chung tích lũy từ 3,20 đến 3,59"
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5 > Điểm c",
+    "quote": "Điểm trung bình chung tích lũy từ 2,50 đến 3,19"
+   },
+   {
+    "evidenceId": "ev-5",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_7",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 7",
+    "quote": "hạng tốt nghiệp sẽ bị hạ một hạng nếu bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học hoặc khối lượng của các học phần phải học lại vượt quá 5% so với tổng số tín chỉ quy định cho toàn chương trình."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-563",
+  "questionFamilyId": "family-chain-research-bonus-rank",
+  "question": "Em khóa 2022 có điểm trung bình chung tích lũy toàn khóa 3,52 và đạt giải nhất nghiên cứu khoa học sinh viên cấp Đại học Quốc gia Hà Nội. Điểm thưởng có giúp em tốt nghiệp hạng Xuất sắc không?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa 2022",
+    "Điểm trung bình chung tích lũy toàn khóa 3,52",
+    "Giải nhất nghiên cứu khoa học cấp Đại học Quốc gia Hà Nội"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Điểm thưởng nghiên cứu khoa học và hạng tốt nghiệp",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE",
+    "TABLE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không. Giải nhất cấp Đại học Quốc gia Hà Nội được 0,20 điểm thưởng, cộng vào điểm trung bình chung để xét học bổng, chuyển tiếp sau đại học và quyền lợi khác, nhưng không dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp. Hạng tốt nghiệp xét theo điểm trung bình chung tích lũy toàn khóa 3,52, thuộc hạng Giỏi.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Giải nhất cấp Đại học Quốc gia Hà Nội được 0,20 điểm thưởng.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Điểm thưởng không dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Hạng tốt nghiệp theo điểm tích lũy toàn khóa 3,52 là Giỏi.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3",
+       "ev-4"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Cộng 0,20 điểm thành 3,72 nên được hạng Xuất sắc."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 32,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_32:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương IV > Điều 32 > Khoản 1",
+    "quote": "không dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 32,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_32:clause_2:point_a",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương IV > Điều 32 > Khoản 2 > Điểm a",
+    "quote": "| Giải nhất | 0,20 điểm |"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5",
+    "quote": "5. Hạng tốt nghiệp được xác định theo điểm trung bình chung tích lũy của toàn khóa học, cụ thể như sau:"
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5 > Điểm b",
+    "quote": "Điểm trung bình chung tích lũy từ 3,20 đến 3,59"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-564",
+  "questionFamilyId": "family-chain-late-drop-f-warning",
+  "question": "Em khóa QH-2022. Trước học kỳ này em còn tồn đọng 18 tín chỉ điểm F. Học kỳ này em bỏ không học hai học phần đã đăng ký (tổng 7 tín chỉ) và không rút trong thời hạn. Em có thuộc diện cảnh báo học vụ không?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa QH-2022",
+    "Tồn đọng 18 tín chỉ điểm F trước học kỳ",
+    "Bỏ học 2 học phần đã đăng ký, tổng 7 tín chỉ",
+    "Không rút trong thời hạn"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Rút học phần, điểm F và cảnh báo học vụ",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Có khả năng, tùy quy định của đơn vị. Quá thời hạn rút mà không học thì phải nhận điểm F, nên nếu 18 tín chỉ F cũ vẫn chưa được học lại đạt thì số tín chỉ F tồn đọng thành 18 + 7 = 25, vượt quá 24 tín chỉ, thỏa điều kiện c khoản 1 Điều 44 (nhánh còn lại của điều kiện c, không đạt quá 50% khối lượng đăng ký trong học kỳ, không xác định được vì câu hỏi không cho tổng số tín chỉ đăng ký). Tuy nhiên thủ trưởng đơn vị đào tạo quy định áp dụng một hoặc hai trong ba điều kiện để cảnh báo, nên em chỉ bị cảnh báo theo điều kiện này nếu đơn vị áp dụng nó.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Không rút trong thời hạn mà không học thì nhận điểm F.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Tổng F tồn đọng 25 tín chỉ vượt quá 24 tín chỉ, thỏa điều kiện c.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Việc cảnh báo phụ thuộc đơn vị chọn áp dụng một hoặc hai trong ba điều kiện.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Chắc chắn bị cảnh báo học vụ trong mọi đơn vị đào tạo.",
+   "Học phần không học sau thời hạn rút không bị tính điểm F."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 22,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_2",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 23 > Khoản 2",
+    "quote": "Ngoài thời hạn trên, học phần vẫn được giữ nguyên trong phiếu đăng ký học, nếu sinh viên không học sẽ phải nhận điểm F và không được trả lại học phí."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 47,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_1:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 1 > Điểm c",
+    "quote": "c) Tổng số tín chỉ của các học phần bị điểm F còn tồn đọng tính từ đầu khoá học đến thời điểm xét đã quá 24 tín chỉ"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 47,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 1",
+    "quote": "Tùy theo đặc điểm của từng đơn vị đào tạo, thủ trưởng đơn vị quy định áp dụng một hoặc hai trong ba điều kiện nêu trên để cảnh báo kết quả học tập của sinh viên"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-565",
+  "questionFamilyId": "family-chain-low-gpa-credit-cap",
+  "question": "Theo Quy chế 2022, em có điểm trung bình chung học kỳ trước là 1,85, chưa thuộc diện buộc thôi học, nhưng đã đăng ký 21 tín chỉ cho học kỳ chính này. Em phải làm gì và trong thời hạn nào?",
+  "userContext": {
+   "providedFacts": [
+    "Điểm trung bình chung học kỳ trước 1,85",
+    "Chưa thuộc diện buộc thôi học",
+    "Đã đăng ký 21 tín chỉ học kỳ chính"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Giới hạn tín chỉ và rút bớt học phần",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi nêu rõ quy chế cần áp dụng.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Điểm trung bình chung học kỳ dưới 2,00 nhưng chưa bị buộc thôi học thì chỉ được đăng ký không quá 18 tín chỉ mỗi học kỳ chính, nên em phải rút bớt ít nhất 3 tín chỉ để về giới hạn khối lượng. Việc rút bớt chỉ được chấp nhận trong 2 tuần kể từ đầu học kỳ chính và được trả lại học phí; quá thời hạn, học phần vẫn giữ trong phiếu đăng ký và nếu không học sẽ nhận điểm F. Để rút, sinh viên tự viết đơn gửi Phòng Đào tạo và phải được thủ trưởng đơn vị đào tạo chấp nhận.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Điểm trung bình chung học kỳ dưới 2,00 chưa bị buộc thôi học: tối đa 18 tín chỉ mỗi học kỳ chính.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Phải rút bớt học phần về giới hạn khối lượng, ít nhất 3 tín chỉ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Rút trong 2 tuần đầu học kỳ chính, được trả học phí; quá hạn không học nhận F.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-4",
+    "text": "Thủ tục rút: tự viết đơn gửi Phòng Đào tạo và được thủ trưởng đơn vị đào tạo chấp nhận.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-4",
+       "ev-5"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Được giữ 21 tín chỉ nếu có nguyện vọng.",
+   "Có 4 tuần để rút bớt học phần."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 22,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_1:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 23 > Khoản 1 > Điểm b",
+    "quote": "b) Sau khi đã đăng ký học phần, hạng học lực của sinh viên được xác định là phải rút bớt học phần trong giới hạn khối lượng quy định;"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 22,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_1:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 23 > Khoản 1 > Điểm c",
+    "quote": "c) Điểm trung bình chung học kỳ dưới 2,00 nhưng chưa thuộc diện bị buộc thôi học, sinh viên được đăng ký học không quá 18 tín chỉ trong mỗi học kỳ chính."
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 22,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_2",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 23 > Khoản 2",
+    "quote": "2. Việc rút bớt học phần chỉ được chấp nhận trong 2 tuần kể từ đầu học kỳ chính, 1 tuần kể từ đầu học kỳ phụ và được trả lại học phí. Ngoài thời hạn trên, học phần vẫn được giữ nguyên trong phiếu đăng ký học, nếu sinh viên không học sẽ phải nhận điểm F và không được trả lại học phí."
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 22,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_3:point_a",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 23 > Khoản 3 > Điểm a",
+    "quote": "a) Sinh viên phải tự viết đơn gửi Phòng Đào tạo;"
+   },
+   {
+    "evidenceId": "ev-5",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 22,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_23:clause_3:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 23 > Khoản 3 > Điểm b",
+    "quote": "b) Được thủ trưởng đơn vị đào tạo chấp nhận;"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-566",
+  "questionFamilyId": "family-chain-second-programme-warning",
+  "question": "Em khóa 2022 đang học cùng lúc chương trình đào tạo thứ hai. Học kỳ vừa rồi em thuộc diện cảnh báo kết quả học tập ở chương trình thứ nhất. Em có được tiếp tục học chương trình thứ hai không, và điều kiện để được xét tốt nghiệp chương trình thứ hai là gì?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa 2022",
+    "Đang học cùng lúc chương trình thứ hai",
+    "Thuộc diện cảnh báo kết quả học tập ở chương trình thứ nhất"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Cảnh báo học tập và chương trình thứ hai",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không. Khi đang học cùng lúc hai chương trình mà thuộc diện cảnh báo kết quả học tập ở chương trình thứ nhất thì phải dừng học chương trình thứ hai ở học kỳ tiếp theo và bị loại khỏi danh sách học chương trình thứ hai. Để được xét tốt nghiệp chương trình thứ hai, sinh viên phải được công nhận tốt nghiệp chương trình thứ nhất, không vượt quá thời gian đào tạo tối đa và đã đăng ký muộn nhất 02 năm trước thời điểm xét tốt nghiệp chương trình thứ hai.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Thuộc diện cảnh báo ở chương trình thứ nhất thì phải dừng chương trình thứ hai ở học kỳ tiếp theo và bị loại khỏi danh sách.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Xét tốt nghiệp chương trình thứ hai cần đã tốt nghiệp chương trình thứ nhất, không vượt thời gian tối đa và đăng ký muộn nhất 02 năm trước thời điểm xét.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Vẫn được học tiếp chương trình thứ hai nếu đóng đủ học phí."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 25,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_26:clause_6",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 26 > Khoản 6",
+    "quote": "nếu điểm trung bình chung tích luỹ của chương trình đào tạo thứ nhất đạt dưới điểm trung bình hoặc thuộc diện cảnh báo kết quả học tập thì phải dừng học chương trình đào tạo thứ hai ở học kỳ tiếp theo; sinh viên sẽ bị loại khỏi danh sách học chương trình đào tạo thứ hai."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 25,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_26:clause_7",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 26 > Khoản 7",
+    "quote": "7. Sinh viên chỉ được xét tốt nghiệp chương trình thứ hai nếu được công nhận tốt nghiệp chương trình đào tạo thứ nhất, không vượt quá thời gian đào tạo tối đa và đã đăng kí muộn nhất 02 năm trước thời điểm xét tốt nghiệp chương trình thứ hai."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-567",
+  "questionFamilyId": "family-chain-pass-only-grade",
+  "question": "Theo Quy chế 2022, một học phần chỉ yêu cầu đạt mà em được 7,5 điểm. Kết quả này có làm thay đổi điểm trung bình chung tích lũy và hạng tốt nghiệp của em không?",
+  "userContext": {
+   "providedFacts": [
+    "Học phần chỉ yêu cầu đạt",
+    "Điểm học phần 7,5"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Điểm P và điểm trung bình",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE",
+    "TABLE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi nêu rõ quy chế cần áp dụng.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không. Học phần chỉ yêu cầu đạt được xếp loại đạt không phân mức P (từ 5,0 trở lên) và không tính vào điểm trung bình học tập, nên điểm 7,5 không làm thay đổi điểm trung bình chung tích lũy. Hạng tốt nghiệp xác định theo điểm trung bình chung tích lũy toàn khóa, vì vậy học phần này không ảnh hưởng hạng tốt nghiệp.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Học phần chỉ yêu cầu đạt xếp P từ 5,0 trở lên và không tính vào điểm trung bình.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Hạng tốt nghiệp theo điểm trung bình chung tích lũy nên không bị ảnh hưởng.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Điểm 7,5 được quy đổi thành B và tính vào điểm trung bình chung tích lũy."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 44,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_41:clause_2:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 2 > Điểm b",
+    "quote": "b) Loại đạt không phân mức: áp dụng cho các học phần chỉ yêu cầu đạt, không tính vào điểm trung bình học tập; P: từ 5,0 trở lên."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5",
+    "quote": "5. Hạng tốt nghiệp được xác định theo điểm trung bình chung tích lũy của toàn khóa học, cụ thể như sau:"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-568",
+  "questionFamilyId": "family-chain-free-elective-diploma",
+  "question": "Em khóa 2022 học thêm một học phần tự chọn tự do và đạt điểm A. Điểm này có được tính vào điểm trung bình chung tích lũy để xếp hạng tốt nghiệp không, và có được ghi trong phụ lục văn bằng không?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa 2022",
+    "Học phần tự chọn tự do đạt điểm A"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Học phần tự chọn tự do và văn bằng",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không tính vào điểm trung bình, nhưng có ghi trong phụ lục văn bằng. Học phần tự chọn tự do đạt điểm D trở lên được ghi trong phụ lục văn bằng và không tính vào điểm trung bình chung học kỳ và điểm trung bình chung tích lũy, nên không ảnh hưởng hạng tốt nghiệp (xác định theo điểm trung bình chung tích lũy). Phụ lục văn bằng ghi điểm chữ của từng học phần, bao gồm cả học phần tự chọn tự do.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Tự chọn tự do đạt D trở lên ghi trong phụ lục văn bằng, không tính điểm trung bình học kỳ và tích lũy.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Hạng tốt nghiệp theo điểm trung bình chung tích lũy nên không bị ảnh hưởng.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Phụ lục văn bằng ghi điểm chữ từng học phần, gồm cả tự chọn tự do.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Điểm A của học phần tự chọn tự do giúp nâng hạng tốt nghiệp."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 19,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_21:clause_2:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 21 > Khoản 2 > Điểm d",
+    "quote": "Những học phần tự chọn tự do đạt điểm D trở lên được ghi trong phụ lục văn bằng cấp kèm theo bằng tốt nghiệp, không tính vào điểm trung bình chung học kỳ và điểm trung bình chung tích lũy."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5",
+    "quote": "5. Hạng tốt nghiệp được xác định theo điểm trung bình chung tích lũy của toàn khóa học, cụ thể như sau:"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_8",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 8",
+    "quote": "điểm đánh giá của từng học phần ghi theo mức điểm chữ, bao gồm cả kết quả các học phần tự chọn tự do."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-569",
+  "questionFamilyId": "family-chain-leave-max-duration",
+  "question": "Em học cử nhân chính quy khóa 2022, kế hoạch học tập chuẩn 8 học kỳ chính. Em đã học 12 học kỳ chính và từng nghỉ học tạm thời 2 học kỳ vì lý do cá nhân, hiện chưa tốt nghiệp. Em còn tối đa bao nhiêu học kỳ chính trước khi bị buộc thôi học vì quá thời gian tối đa?",
+  "userContext": {
+   "providedFacts": [
+    "Cử nhân chính quy khóa 2022",
+    "Kế hoạch học tập chuẩn 8 học kỳ chính",
+    "Đã học 12 học kỳ chính",
+    "Nghỉ học tạm thời 2 học kỳ vì lý do cá nhân"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Nghỉ học tạm thời, thời gian tối đa và buộc thôi học",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Còn 2 học kỳ chính. Thời gian tối đa không vượt quá 2 lần thời gian theo kế hoạch học tập chuẩn, tức 16 học kỳ chính. Thời gian nghỉ học tạm thời vì nhu cầu cá nhân được tính vào thời gian tối đa, nên em đã dùng 12 + 2 = 14 học kỳ. Vượt quá thời gian tối đa được phép học thì bị buộc thôi học.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Thời gian tối đa là 2 lần kế hoạch chuẩn: 16 học kỳ chính.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Nghỉ tạm thời vì lý do cá nhân tính vào thời gian tối đa: đã dùng 14, còn 2 học kỳ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Vượt thời gian tối đa thì bị buộc thôi học.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Thời gian nghỉ học tạm thời vì lý do cá nhân không tính vào thời gian tối đa.",
+   "Thời gian tối đa là thời gian thiết kế cộng 4 học kỳ."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 15,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_17:clause_1:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 17 > Khoản 1 > Điểm d",
+    "quote": "d) Thời gian tối đa để sinh viên hoàn thành khoá học không vượt quá 2 lần thời gian theo kế hoạch học tập chuẩn toàn khoá đối với mỗi hình thức đào tạo."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 38,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_36:clause_3:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VI > Điều 36 > Khoản 3 > Điểm d",
+    "quote": "Thời gian nghỉ học tạm thời vì nhu cầu cá nhân được tính vào thời gian tối đa được phép học."
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 47,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_2:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 2 > Điểm b",
+    "quote": "b) Vượt quá thời gian tối đa được phép học quy định tại khoản 1, Điều 17 của Quy chế này;"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-570",
+  "questionFamilyId": "family-chain-leave-return-dismissal",
+  "question": "Theo Quy chế 2022, sinh viên nghỉ học tạm thời vì lý do cá nhân nếu hết thời hạn nghỉ mà không có đơn xin học trở lại thì bị xử lý thế nào? Đơn phải nộp chậm nhất khi nào?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Nghỉ học tạm thời và buộc thôi học",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi nêu rõ quy chế cần áp dụng.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Sinh viên muốn học tiếp phải có đơn đề nghị thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời. Nếu sau khi hết hạn nghỉ mà không có đơn xin học trở lại theo quy định thì bị buộc thôi học; chậm nhất 1 tháng sau quyết định buộc thôi học, đơn vị đào tạo thông báo trả về địa phương nơi sinh viên có hộ khẩu thường trú.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Đơn xin học tiếp nộp chậm nhất 2 tuần trước khi hết thời hạn nghỉ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Hết hạn nghỉ không có đơn xin học trở lại thì bị buộc thôi học.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Đơn vị thông báo về địa phương chậm nhất 1 tháng sau quyết định buộc thôi học.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Sinh viên được tự động học tiếp khi hết hạn nghỉ."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 38,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_36:clause_3:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VI > Điều 36 > Khoản 3 > Điểm d",
+    "quote": "Sinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 48,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_2:point_dd",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 2 > Điểm đ",
+    "quote": "đ) Sau khi hết hạn nghỉ học tạm thời sinh viên không có đơn xin học trở lại theo quy định tại khoản 3, Điều 36 của Quy chế này."
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 47,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_2",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 2",
+    "quote": "Chậm nhất là 1 tháng sau khi sinh viên có quyết định buộc thôi học, đơn vị đào tạo phải thông báo trả về địa phương nơi sinh viên có hộ khẩu thường trú."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-571",
+  "questionFamilyId": "family-chain-proxy-exam-dismissal",
+  "question": "Một sinh viên khóa 2022 nhờ người thi hộ lần thứ hai. Lần thứ nhất sinh viên này đã bị kỷ luật ở mức nào, và lần thứ hai bị xử lý ra sao?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa 2022",
+    "Nhờ người thi hộ lần thứ hai"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Kỷ luật thi hộ và buộc thôi học",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Lần thứ nhất thi hộ hoặc nhờ người thi hộ bị kỷ luật đình chỉ học tập 1 năm; lần thứ hai bị buộc thôi học. Điều 44 cũng ghi trường hợp bị kỷ luật lần thứ hai vì thi hộ hoặc nhờ người thi hộ là một trường hợp buộc thôi học.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Lần thứ nhất: đình chỉ học tập 1 năm; lần thứ hai: buộc thôi học.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Kỷ luật lần thứ hai vì thi hộ/nhờ thi hộ là trường hợp buộc thôi học trong xử lý học vụ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Lần thứ nhất chỉ bị khiển trách."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 37,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_35:clause_4:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VI > Điều 35 > Khoản 4 > Điểm d",
+    "quote": "d) Sinh viên thi hộ hoặc nhờ người thi hộ bị kỷ luật ở mức đình chỉ học tập 1 năm nếu vi phạm lần thứ nhất và buộc thôi học nếu vi phạm lần thứ hai."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 48,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_2:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 2 > Điểm c",
+    "quote": "c) Bị kỷ luật lần thứ hai vì lý do thi hộ hoặc nhờ người thi hộ theo quy định tại điểm d, khoản 4, Điều 35 của Quy chế này"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-572",
+  "questionFamilyId": "family-chain-exam-warning-downgrade",
+  "question": "Sinh viên khóa 2022 bị kỷ luật vì chép bài của người khác trong một kỳ thi học phần. Ngoài điểm bài thi, việc này có ảnh hưởng đến hạng tốt nghiệp không nếu kết quả toàn khóa của sinh viên đạt hạng Giỏi?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa 2022",
+    "Chép bài của người khác khi thi học phần",
+    "Kết quả toàn khóa hạng Giỏi"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Kỷ luật phòng thi và hạ hạng tốt nghiệp",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Có. Chép bài của người khác thuộc mức kỷ luật cảnh cáo, bị trừ 50% số điểm đạt được của bài thi học phần đó. Sinh viên đạt hạng xuất sắc hoặc giỏi bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học thì bị hạ một hạng, nên hạng Giỏi bị hạ xuống Khá.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Chép bài của người khác bị kỷ luật cảnh cáo, trừ 50% điểm bài thi.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "Hạng giỏi bị kỷ luật từ cảnh cáo trở lên thì hạ một hạng xuống Khá.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2",
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Kỷ luật trong phòng thi không ảnh hưởng hạng tốt nghiệp.",
+   "Chép bài chỉ bị khiển trách."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 36,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_35:clause_4:point_b",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VI > Điều 35 > Khoản 4 > Điểm b",
+    "quote": "- Chép bài của người khác."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_7",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 7",
+    "quote": "hạng tốt nghiệp sẽ bị hạ một hạng nếu bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_5:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 5 > Điểm c",
+    "quote": "Điểm trung bình chung tích lũy từ 2,50 đến 3,19"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-573",
+  "questionFamilyId": "family-chain-grade-improvement-gpa",
+  "question": "Em khóa 2022 được điểm D ở một học phần 3 tín chỉ, đăng ký học cải thiện và đạt B. Điểm D cũ còn được tính không, và học phần này được quy đổi bao nhiêu điểm hệ 4 khi tính điểm trung bình chung tích lũy?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa 2022",
+    "Học phần 3 tín chỉ điểm D",
+    "Học cải thiện đạt B"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Học cải thiện điểm và điểm trung bình",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE",
+    "TABLE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [],
+   "cohortYear": 2022,
+   "basis": "Khóa tuyển sinh 2022; Quy chế 3626/QĐ-ĐHQGHN áp dụng cho các khóa tuyển sinh từ năm 2022 trở đi (Điều 51).",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Điểm D cũ bị hủy bỏ khi việc đăng ký học cải thiện được chấp nhận và được thay bằng điểm học cải thiện. Vì vậy chỉ tính điểm B, quy đổi 3,0 (thay vì D là 1,0) cho 3 tín chỉ khi tính điểm trung bình chung tích lũy.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "Học phần đạt D được đăng ký học cải thiện; điểm cũ bị hủy và thay bằng điểm cải thiện.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "B quy đổi 3,0; D quy đổi 1,0.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2",
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Lấy trung bình điểm D và điểm B.",
+   "Điểm D cũ vẫn được giữ trong điểm trung bình chung tích lũy."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 20,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_21:clause_5",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 21 > Khoản 5",
+    "quote": "Điểm học phần cũ bị hủy bỏ khi việc đăng ký học lại để cải thiện điểm được chấp nhận và sẽ được thay bằng điểm học phần để cải thiện điểm."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 45,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_43:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 43 > Khoản 1",
+    "quote": "| B | tương ứng với | 3,0 |"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 45,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_43:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 43 > Khoản 1",
+    "quote": "| D | tương ứng với | 1,0 |"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-574",
+  "questionFamilyId": "family-version-downgrade-cases",
+  "question": "So với Quy chế 2014, Quy chế 2022 thay đổi gì về các trường hợp sinh viên hạng xuất sắc hoặc giỏi bị hạ hạng tốt nghiệp?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Hạ hạng tốt nghiệp qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2014 chỉ hạ một hạng khi sinh viên bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học. Quy chế 2022 giữ trường hợp đó và bổ sung trường hợp khối lượng các học phần phải học lại vượt quá 5% tổng số tín chỉ của chương trình. Mức hạ vẫn là một hạng và vẫn chỉ áp dụng cho hạng xuất sắc hoặc giỏi.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: hạ một hạng chỉ khi bị kỷ luật từ cảnh cáo trở lên.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022: thêm trường hợp học lại vượt 5% tổng tín chỉ chương trình.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2014 đã có điều kiện học lại vượt 5%.",
+   "Quy chế 2022 bỏ trường hợp kỷ luật."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 46,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_44:clause_7",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 44 > Khoản 7",
+    "quote": "7. Những sinh viên có kết quả học tập toàn khóa đạt hạng xuất sắc hoặc giỏi, hạng tốt nghiệp sẽ bị hạ một hạng nếu bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_7",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 7",
+    "quote": "hoặc khối lượng của các học phần phải học lại vượt quá 5% so với tổng số tín chỉ quy định cho toàn chương trình."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-575",
+  "questionFamilyId": "family-version-downgrade-cases",
+  "question": "Theo Quy chế 2014, sinh viên đạt hạng giỏi nhưng phải học lại nhiều học phần bắt buộc vì bị điểm F, không bị kỷ luật, thì có bị hạ hạng tốt nghiệp không?",
+  "userContext": {
+   "providedFacts": [
+    "Hạng giỏi",
+    "Học lại nhiều học phần bắt buộc vì điểm F",
+    "Không bị kỷ luật"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Hạ hạng tốt nghiệp qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_PASSAGE_ONE_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi nêu rõ quy chế cần áp dụng.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không. Theo Quy chế 2014, học phần bắt buộc bị điểm F phải học lại, nhưng hạng tốt nghiệp chỉ bị hạ một hạng khi sinh viên bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học. Quy chế 2014 không có điều kiện hạ hạng vì khối lượng học lại.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: học phần bắt buộc bị F phải học lại.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2014: chỉ hạ hạng khi bị kỷ luật từ cảnh cáo trở lên; không có điều kiện học lại.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Bị hạ hạng vì khối lượng học lại vượt 5%."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 19,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_20:clause_4:point_a",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 20 > Khoản 4 > Điểm a",
+    "quote": "a) Đối với các học phần bắt buộc, nếu bị điểm F, sinh viên phải đăng ký học lại học phần đó."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 46,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_44:clause_7",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 44 > Khoản 7",
+    "quote": "hạng tốt nghiệp sẽ bị hạ một hạng nếu bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-576",
+  "questionFamilyId": "family-version-warning-f-credits",
+  "question": "Điều kiện cảnh báo học vụ liên quan đến tín chỉ không đạt trong Quy chế 2014 và Quy chế 2022 khác nhau thế nào? Quy định về việc đơn vị chọn điều kiện cảnh báo có thay đổi không?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Cảnh báo học vụ qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2014 cảnh báo khi tổng số tín chỉ học phần bị điểm F còn tồn đọng từ đầu khóa đã quá 24 tín chỉ. Quy chế 2022 giữ điều kiện đó và bổ sung nhánh hoặc: tổng số tín chỉ không đạt trong học kỳ vượt quá 50% khối lượng đăng ký học trong học kỳ. Quy định đơn vị chọn áp dụng một hoặc hai trong ba điều kiện và số lần cảnh báo không quá 2 lần liên tiếp giữ nguyên ở cả hai bản.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: F tồn đọng quá 24 tín chỉ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022: thêm nhánh không đạt trong học kỳ vượt 50% khối lượng đăng ký.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Cả hai bản: đơn vị chọn một hoặc hai trong ba điều kiện, không quá 2 lần liên tiếp.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3",
+       "ev-4"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2022 bỏ điều kiện tồn đọng quá 24 tín chỉ."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 42,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_41:clause_1:point_c",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 1 > Điểm c",
+    "quote": "c) Tổng số tín chỉ của các học phần bị điểm F còn tồn đọng tính từ đầu khóa học đến thời điểm xét đã quá 24 tín chỉ."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 47,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_1:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 1 > Điểm c",
+    "quote": "hoặc tổng số tín chỉ không đạt trong học kì vượt quá 50% khối lượng đăng kí học trong học kì."
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 42,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_41:clause_1",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 1",
+    "quote": "Thủ trưởng đơn vị quy định áp dụng một hoặc hai trong ba điều kiện nêu trên để cảnh báo kết quả học tập của sinh viên và quy định số lần cảnh báo học vụ, nhưng không quá 2 lần liên tiếp."
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 47,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 1",
+    "quote": "thủ trưởng đơn vị quy định áp dụng một hoặc hai trong ba điều kiện nêu trên để cảnh báo kết quả học tập của sinh viên và quy định số lần cảnh báo học vụ, nhưng không quá 2 lần liên tiếp."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-577",
+  "questionFamilyId": "family-version-dismissal-grounds",
+  "question": "Quy chế 2022 bổ sung trường hợp buộc thôi học nào so với Quy chế 2014?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Buộc thôi học qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2022 bổ sung trường hợp không đăng ký học 2 học kỳ liên tiếp. Các trường hợp khác có ở cả hai bản: vượt số lần cảnh báo theo quy định của đơn vị; vượt quá thời gian tối đa được phép học; bị kỷ luật lần thứ hai vì thi hộ hoặc nhờ thi hộ hoặc bị kỷ luật xóa tên; hết hạn nghỉ học tạm thời mà không có đơn xin học trở lại. Một số dẫn chiếu trong các trường hợp này chỉ đổi số Điều.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2022 bổ sung: không đăng ký học 2 học kỳ liên tiếp.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2014 đã có các trường hợp vượt số lần cảnh báo, quá thời gian tối đa, kỷ luật lần hai thi hộ/xóa tên, hết hạn nghỉ không có đơn.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2",
+       "ev-3",
+       "ev-4",
+       "ev-5"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2014 đã có trường hợp không đăng ký học 2 học kỳ liên tiếp."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 48,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_2:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 44 > Khoản 2 > Điểm d",
+    "quote": "d) Không đăng ký học 2 học kỳ liên tiếp;"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 43,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_41:clause_2:point_a",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 2 > Điểm a",
+    "quote": "a) Có số lần cảnh báo kết quả học tập vượt quá giới hạn theo quy định của Thủ trưởng đơn vị đào tạo;"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 43,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_41:clause_2:point_b",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 2 > Điểm b",
+    "quote": "b) Vượt quá thời gian tối đa được phép học quy định tại khoản 1, Điều 16 của Quy chế này;"
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 43,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_41:clause_2:point_c",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 2 > Điểm c",
+    "quote": "c) Bị kỷ luật lần thứ hai vì lý do thi hộ hoặc nhờ người thi hộ"
+   },
+   {
+    "evidenceId": "ev-5",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 43,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_41:clause_2:point_d",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 41 > Khoản 2 > Điểm d",
+    "quote": "d) Sau khi hết hạn nghỉ học tạm thời sinh viên không có đơn xin học trở lại"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-578",
+  "questionFamilyId": "family-version-withdrawal-deadline",
+  "question": "Thời hạn rút bớt môn học hoặc học phần đã đăng ký trong học kỳ chính và học kỳ phụ thay đổi thế nào giữa Quy chế 2010 và Quy chế 2014? Hậu quả khi quá hạn có đổi không?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Rút bớt học phần qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2010,
+    2014
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2010 chấp nhận rút bớt chậm nhất 4 tuần kể từ đầu học kỳ chính và 2 tuần kể từ đầu học kỳ phụ. Quy chế 2014 rút ngắn còn trong 2 tuần kể từ đầu học kỳ chính và 1 tuần kể từ đầu học kỳ phụ. Hậu quả quá hạn không đổi: môn học/học phần vẫn giữ trong phiếu đăng ký, không học thì nhận điểm F và không được trả lại học phí.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2010: chậm nhất 4 tuần học kỳ chính, 2 tuần học kỳ phụ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2014: trong 2 tuần học kỳ chính, 1 tuần học kỳ phụ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Quá hạn: vẫn giữ trong phiếu, không học nhận F, không trả học phí ở cả hai bản.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2014 kéo dài thời hạn rút bớt."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3079_2010",
+    "canonicalPdfPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+    "canonicalPdfSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "canonicalPdfPage": 29,
+    "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_29:clause_2",
+    "legalLocation": "3079/QĐ-ĐHQGHN > Quy chế đính kèm > Chương IV > Điều 29 > Khoản 2",
+    "quote": "chỉ được chấp nhận chậm nhất 4 tuần kể từ đầu học kỳ chính, 2 tuần kể từ đầu học kỳ phụ và được trả lại học phí. Ngoài thời hạn trên, môn học vẫn được giữ nguyên trong phiếu đăng ký học, nếu sinh viên không học sẽ phải nhận điểm F và không được trả lại học phí."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 21,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_21:clause_2",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 21 > Khoản 2",
+    "quote": "2. Việc rút bớt học phần chỉ được chấp nhận trong 2 tuần kể từ đầu học kỳ chính, 1 tuần kể từ đầu học kỳ phụ và được trả lại học phí. Ngoài thời hạn trên, học phần vẫn được giữ nguyên trong phiếu đăng ký học, nếu sinh viên không học sẽ phải nhận điểm F và không được trả lại học phí."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-579",
+  "questionFamilyId": "family-version-academic-standing-basis",
+  "question": "Căn cứ xếp loại học lực sau mỗi học kỳ trong Quy chế 2010 và Quy chế 2014 khác nhau thế nào? Sinh viên có điểm trung bình chung học kỳ 3,30 nhưng điểm trung bình chung tích lũy 2,70 được xếp loại gì theo từng quy chế?",
+  "userContext": {
+   "providedFacts": [
+    "Điểm trung bình chung học kỳ 3,30",
+    "Điểm trung bình chung tích lũy 2,70"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Xếp loại học lực qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2010,
+    2014
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2010 xếp loại học lực căn cứ điểm trung bình chung tích lũy, nên 2,70 thuộc loại Khá (2,50 đến 3,19). Quy chế 2014 căn cứ điểm trung bình chung học kỳ, nên 3,30 thuộc loại Giỏi (3,20 đến 3,59). Các ngưỡng giữ nguyên; chỉ loại điểm dùng để xét thay đổi.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2010 căn cứ điểm tích lũy: 2,70 là Khá.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2014 căn cứ điểm học kỳ: 3,30 là Giỏi.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3",
+       "ev-4"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Cả hai quy chế đều xếp loại theo điểm trung bình chung tích lũy."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3079_2010",
+    "canonicalPdfPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+    "canonicalPdfSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "canonicalPdfPage": 49,
+    "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_50:clause_2",
+    "legalLocation": "3079/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 50 > Khoản 2",
+    "quote": "2. Sau mỗi học kỳ, căn cứ vào điểm trung bình chung tích lũy, học lực của sinh viên được xếp thành các loại sau:"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3079_2010",
+    "canonicalPdfPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+    "canonicalPdfSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "canonicalPdfPage": 49,
+    "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_50:clause_2:point_c",
+    "legalLocation": "3079/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 50 > Khoản 2 > Điểm c",
+    "quote": "Điểm trung bình chung tích lũy từ 2,50 đến 3,19;"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 43,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_42:clause_2",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 42 > Khoản 2",
+    "quote": "2. Sau mỗi học kỳ, căn cứ vào điểm trung bình chung học kỳ, học lực của sinh viên được xếp thành các loại sau:"
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 43,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_42:clause_2:point_b",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VII > Điều 42 > Khoản 2 > Điểm b",
+    "quote": "b) Giỏi: Điểm trung bình chung học kỳ từ 3,20 đến 3,59"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-580",
+  "questionFamilyId": "family-version-graduation-completion-window",
+  "question": "Sinh viên đã hết thời gian tối đa được phép học nhưng chưa hoàn thành học phần giáo dục thể chất thì được quay lại hoàn thành trong thời hạn bao lâu theo Quy chế 2014 và Quy chế 2022? Danh mục điều kiện còn thiếu được hoàn thiện có thay đổi không?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Hoàn thiện điều kiện tốt nghiệp qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2014 cho thời hạn 5 năm tính từ ngày phải ngừng học, áp dụng cho học phần giáo dục quốc phòng - an ninh, giáo dục thể chất, kỹ năng bổ trợ. Quy chế 2022 rút còn 3 năm và mở rộng danh mục sang chuẩn đầu ra về ngoại ngữ, công nghệ thông tin (nếu có).",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: 5 năm; GDQP-AN, GDTC, kỹ năng bổ trợ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022: 3 năm; thêm chuẩn đầu ra ngoại ngữ, công nghệ thông tin (nếu có).",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Thời hạn ở cả hai bản đều là 5 năm."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 46,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_44:clause_10",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 44 > Khoản 10",
+    "quote": "10. Sinh viên chưa hoàn thành học phần giáo dục quốc phòng - an ninh, học phần giáo dục thể chất, kỹ năng bổ trợ nhưng đã hết thời gian tối đa được phép học, trong thời hạn 5 năm tính từ ngày phải ngừng học"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 50,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_47:clause_10",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương VIII > Điều 47 > Khoản 10",
+    "quote": "kỹ năng bổ trợ hoặc chưa đạt chuẩn đầu ra về ngoại ngữ, công nghệ thông tin (nếu có) nhưng đã hết thời gian tối đa được phép học, trong thời hạn 3 năm tính từ ngày phải ngừng học"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-581",
+  "questionFamilyId": "family-version-grade-improvement",
+  "question": "Điều kiện và số lần được đăng ký học cải thiện điểm thay đổi thế nào từ Quy chế 2010 sang Quy chế 2014?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Học cải thiện điểm qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2010,
+    2014
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2010 cho học cải thiện với môn học đạt điểm D trở lên và chỉ được đăng ký một lần cho mỗi môn học. Quy chế 2014 chỉ áp dụng cho học phần đạt điểm D, D+ và không còn câu giới hạn một lần. Cơ chế hủy điểm cũ, thay bằng điểm cải thiện giữ nguyên; thuật ngữ đổi từ môn học sang học phần.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2010: đạt D trở lên; chỉ một lần mỗi môn.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2014: chỉ học phần đạt D, D+; không còn giới hạn một lần.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Cả hai: điểm cũ bị hủy, thay bằng điểm cải thiện.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3",
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2014 cho học cải thiện với mọi học phần đạt D trở lên.",
+   "Quy chế 2014 vẫn giới hạn một lần cho mỗi học phần."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_3079_2010",
+    "canonicalPdfPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+    "canonicalPdfSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "canonicalPdfPage": 27,
+    "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_28:clause_5",
+    "legalLocation": "3079/QĐ-ĐHQGHN > Quy chế đính kèm > Chương IV > Điều 28 > Khoản 5",
+    "quote": "Đối với các môn học đạt điểm D trở lên, sinh viên được đăng ký học lại môn học đó hoặc học đổi sang môn học khác"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 20,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_20:clause_5",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 20 > Khoản 5",
+    "quote": "Đối với các học phần đạt điểm D, D⁺, sinh viên được đăng ký học lại"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3079_2010",
+    "canonicalPdfPath": "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+    "canonicalPdfSha256": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "canonicalPdfPage": 27,
+    "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_28:clause_5",
+    "legalLocation": "3079/QĐ-ĐHQGHN > Quy chế đính kèm > Chương IV > Điều 28 > Khoản 5",
+    "quote": "Sinh viên chỉ được đăng ký học cải thiện điểm một lần cho mỗi môn học."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-582",
+  "questionFamilyId": "family-version-programme-structure",
+  "question": "Cấu trúc chương trình đào tạo theo các khối kiến thức trong Quy chế 2014 và Quy chế 2022 có gì khác nhau không?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Cấu trúc chương trình đào tạo qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Không khác về nội dung. Cả hai bản sắp xếp chương trình theo năm khối kiến thức: khối kiến thức chung, theo lĩnh vực, theo khối ngành, theo nhóm ngành và khối kiến thức ngành, với cùng cách tổ chức giảng dạy. Khác biệt chỉ là số Điều: Điều 10 trong Quy chế 2014 thành Điều 11 trong Quy chế 2022.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014 Điều 10: năm khối kiến thức chung, lĩnh vực, khối ngành, nhóm ngành, ngành.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2",
+       "ev-3",
+       "ev-7",
+       "ev-8",
+       "ev-9"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022 Điều 11: cùng năm khối và cùng cách tổ chức; chỉ đổi số Điều.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-4",
+       "ev-5",
+       "ev-6",
+       "ev-10",
+       "ev-11",
+       "ev-12"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2022 bổ sung hoặc bỏ một khối kiến thức."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 10,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_10",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 10",
+    "quote": "Chương trình đào tạo được sắp xếp theo các khối kiến thức:"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 10,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_10:clause_1",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 10 > Khoản 1",
+    "quote": "1. Khối kiến thức chung được tổ chức giảng dạy thống nhất cho tất cả các ngành học"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 10,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_10:clause_5",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 10 > Khoản 5",
+    "quote": "5. Khối kiến thức ngành được tổ chức giảng dạy cho một ngành học."
+   },
+   {
+    "evidenceId": "ev-4",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 11,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_11",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 11",
+    "quote": "Chương trình đào tạo được sắp xếp theo các khối kiến thức:"
+   },
+   {
+    "evidenceId": "ev-5",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 11,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_11:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 11 > Khoản 1",
+    "quote": "1. Khối kiến thức chung được tổ chức giảng dạy thống nhất cho tất cả các ngành học."
+   },
+   {
+    "evidenceId": "ev-6",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 11,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_11:clause_5",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 11 > Khoản 5",
+    "quote": "5. Khối kiến thức ngành được tổ chức giảng dạy cho một ngành học."
+   },
+   {
+    "evidenceId": "ev-7",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 10,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_10:clause_2",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 10 > Khoản 2",
+    "quote": "2. Khối kiến thức theo lĩnh vực được tổ chức giảng dạy thống nhất cho các ngành học thuộc cùng lĩnh vực"
+   },
+   {
+    "evidenceId": "ev-8",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 10,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_10:clause_3",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 10 > Khoản 3",
+    "quote": "3. Khối kiến thức theo khối ngành được tổ chức giảng dạy cho các ngành học thuộc cùng khối ngành"
+   },
+   {
+    "evidenceId": "ev-9",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 10,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_10:clause_4",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 10 > Khoản 4",
+    "quote": "4. Khối kiến thức theo nhóm ngành được tổ chức giảng dạy cho các ngành học thuộc cùng nhóm ngành"
+   },
+   {
+    "evidenceId": "ev-10",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 11,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_11:clause_2",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 11 > Khoản 2",
+    "quote": "2. Khối kiến thức theo lĩnh vực được tổ chức giảng dạy thống nhất cho các ngành học thuộc cùng lĩnh vực"
+   },
+   {
+    "evidenceId": "ev-11",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 11,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_11:clause_3",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 11 > Khoản 3",
+    "quote": "3. Khối kiến thức theo khối ngành được tổ chức giảng dạy cho các ngành học thuộc cùng khối ngành"
+   },
+   {
+    "evidenceId": "ev-12",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 11,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_11:clause_4",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương II > Điều 11 > Khoản 4",
+    "quote": "4. Khối kiến thức theo nhóm ngành được tổ chức giảng dạy cho các ngành học thuộc cùng nhóm ngành"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-583",
+  "questionFamilyId": "family-version-second-programme-gpa",
+  "question": "Điều kiện về điểm để sinh viên chính quy được đăng ký học thêm chương trình đào tạo thứ hai thay đổi thế nào từ Quy chế 2014 sang Quy chế 2022?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Học cùng lúc hai chương trình qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2014 yêu cầu điểm trung bình chung tất cả các học phần từ đầu khóa đến thời điểm đăng ký đạt từ 2,00 trở lên. Quy chế 2022 thay bằng hai nhánh: đạt từ 2,5 trở lên và đáp ứng ngưỡng bảo đảm chất lượng đầu vào của chương trình thứ hai trong năm tuyển sinh, hoặc đạt từ 2,0 trở lên và đáp ứng điều kiện trúng tuyển của chương trình thứ hai trong năm tuyển sinh.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: điểm trung bình chung tất cả học phần từ 2,00 trở lên.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022: từ 2,5 kèm ngưỡng chất lượng đầu vào, hoặc từ 2,0 kèm điều kiện trúng tuyển.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2022 chỉ nâng ngưỡng từ 2,0 lên 2,5."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 24,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_24:clause_1:point_c",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 24 > Khoản 1 > Điểm c",
+    "quote": "c) Điểm trung bình chung tất cả các học phần tính từ đầu khóa học đến thời điểm đăng ký học chương trình đào tạo thứ hai đạt từ 2,00 trở lên;"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 24,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_26:clause_1:point_c",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 26 > Khoản 1 > Điểm c",
+    "quote": "đạt từ 2,5 trở lên và đáp ứng ngưỡng bảo đảm chất lượng đầu vào của chương trình thứ hai trong năm tuyển sinh hoặc điểm trung bình chung tất cả các học phần tính từ đầu khóa học đến thời điểm đăng ký học chương trình đào tạo thứ hai đạt từ 2,0 trở lên và đáp ứng điều kiện trúng tuyển của chương trình thứ hai trong năm tuyển sinh;"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-584",
+  "questionFamilyId": "family-version-minimum-credits",
+  "question": "Quy định số tín chỉ tối thiểu sinh viên chương trình đào tạo chuẩn phải đăng ký trong một học kỳ chính khác nhau thế nào giữa Quy chế 2014 và Quy chế 2022?",
+  "userContext": {
+   "providedFacts": []
+  },
+  "caseType": "SYNTHESIS_COMPARISON",
+  "coverage": {
+   "topic": "Khối lượng đăng ký học kỳ qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Quy chế 2014 quy định chương trình chuẩn tối thiểu 14 tín chỉ mỗi học kỳ chính (không tính học kỳ cuối), không tính các học phần ngoại ngữ, giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, cải thiện điểm, tự chọn tự do. Quy chế 2022 không ghi số tín chỉ cố định mà quy định tối thiểu không ít hơn 2/3 và tối đa không vượt quá 3/2 khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn; danh mục không tính không còn học phần ngoại ngữ. Cả hai bản: đăng ký ít hơn mức tối thiểu cần thủ trưởng đơn vị đào tạo đồng ý.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: chương trình chuẩn tối thiểu 14 tín chỉ; danh mục loại trừ có ngoại ngữ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1",
+       "ev-2"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022: tối thiểu 2/3, tối đa 3/2 khối lượng trung bình học kỳ; danh mục loại trừ không có ngoại ngữ.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-3"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-3",
+    "text": "Cả hai: đăng ký ít hơn tối thiểu cần thủ trưởng đơn vị đồng ý.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2",
+       "ev-3"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Quy chế 2022 vẫn quy định tối thiểu 14 tín chỉ cho chương trình chuẩn."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 18,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_20:clause_1",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 20 > Khoản 1",
+    "quote": "1. Số tín chỉ đăng ký học trong mỗi học kỳ (không bao gồm các học phần ngoại ngữ, giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, cải thiện điểm, tự chọn tự do)."
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 18,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_20:clause_1:point_a",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 20 > Khoản 1 > Điểm a",
+    "quote": "- Chương trình đào tạo chuẩn: Tối thiểu 14 tín chỉ"
+   },
+   {
+    "evidenceId": "ev-3",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 18,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_21:clause_1",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 21 > Khoản 1",
+    "quote": "không ít hơn 2/3 khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn; khối lượng tối đa không vượt quá 3/2 khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn"
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ },
+ {
+  "schemaVersion": "answer-gold-candidate-v1",
+  "candidateStatus": "CANDIDATE_UNREVIEWED",
+  "caseId": "pilot-585",
+  "questionFamilyId": "family-version-maximum-duration",
+  "question": "Với khóa cử nhân chính quy có thời gian thiết kế và kế hoạch học tập chuẩn toàn khóa đều là 8 học kỳ chính (4 năm), thời gian tối đa hoàn thành khóa học theo Quy chế 2014 và Quy chế 2022 là bao nhiêu học kỳ chính?",
+  "userContext": {
+   "providedFacts": [
+    "Khóa cử nhân chính quy: thời gian thiết kế và kế hoạch học tập chuẩn toàn khóa đều 8 học kỳ chính"
+   ]
+  },
+  "caseType": "SCENARIO_CALCULATION",
+  "coverage": {
+   "topic": "Thời gian tối đa qua các phiên bản",
+   "questionStyle": "NATURAL",
+   "sourceForms": [
+    "PROSE"
+   ],
+   "sourceScope": "MULTI_DOCUMENT"
+  },
+  "applicability": {
+   "requestedRegulationYears": [
+    2014,
+    2022
+   ],
+   "cohortYear": null,
+   "basis": "Câu hỏi yêu cầu đối chiếu đúng các quy chế được nêu.",
+   "scopeNote": "Chỉ dùng các nguồn đã khóa; không suy thêm quy định riêng của đơn vị đào tạo."
+  },
+  "referenceAnswer": "Theo Quy chế 2014, thời gian tối đa là thời gian thiết kế cộng 4 học kỳ chính với khóa học từ 4 đến dưới 5 năm, tức 12 học kỳ chính. Theo Quy chế 2022, thời gian tối đa không vượt quá 2 lần thời gian theo kế hoạch học tập chuẩn, tức 16 học kỳ chính.",
+  "requiredClaims": [
+   {
+    "claimId": "claim-1",
+    "text": "2014: 8 + 4 = 12 học kỳ chính.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-1"
+      ]
+     }
+    ]
+   },
+   {
+    "claimId": "claim-2",
+    "text": "2022: 2 × 8 = 16 học kỳ chính.",
+    "supportOptions": [
+     {
+      "allOfEvidenceIds": [
+       "ev-2"
+      ]
+     }
+    ]
+   }
+  ],
+  "prohibitedClaims": [
+   "Hai quy chế cùng cho tối đa 12 học kỳ chính."
+  ],
+  "evidence": [
+   {
+    "evidenceId": "ev-1",
+    "documentId": "vnu_qd_5115_2014",
+    "canonicalPdfPath": "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+    "canonicalPdfSha256": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "canonicalPdfPage": 15,
+    "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_16:clause_1:point_d",
+    "legalLocation": "5115/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 16 > Khoản 1 > Điểm d",
+    "quote": "d) Thời gian tối đa hoàn thành khóa học bao gồm thời gian thiết kế của khóa học cộng với 4 học kỳ chính đối với các khóa học từ 4 đến dưới 5 năm"
+   },
+   {
+    "evidenceId": "ev-2",
+    "documentId": "vnu_qd_3626_2022",
+    "canonicalPdfPath": "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf",
+    "canonicalPdfSha256": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f",
+    "canonicalPdfPage": 15,
+    "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_17:clause_1:point_d",
+    "legalLocation": "3626/QĐ-ĐHQGHN > Quy chế đính kèm > Chương III > Điều 17 > Khoản 1 > Điểm d",
+    "quote": "d) Thời gian tối đa để sinh viên hoàn thành khoá học không vượt quá 2 lần thời gian theo kế hoạch học tập chuẩn toàn khoá đối với mỗi hình thức đào tạo."
+   }
+  ],
+  "missingInformation": [],
+  "sourceSearchPlan": []
+ }
+]
