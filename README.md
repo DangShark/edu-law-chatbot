@@ -1,157 +1,198 @@
-# Edu-Law Chatbot
+# Edu-Law Chatbot — Hỏi đáp quy chế đào tạo đại học ĐHQGHN
 
-T99 Vietnamese reranker: [plan](tasks/vietnamese-reranker-improvement-plan.md),
-[kết quả và nguyên nhân](docs/operations/vietnamese-reranker-20261007.md).
-Saved experiment âm; giữ default DISABLED, không thay Adaptive router.
+Khóa luận: **Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa trên phương pháp RAG thích ứng**.
 
-## Runtime Adaptive hiện hành (15/10/2026)
+Hệ thống trả lời câu hỏi về ba quy chế đào tạo đại học của ĐHQGHN (3079/2010, 5115/2014, 3626/2022), có trích dẫn
+Điều/Khoản/Điểm và biết chọn đúng phiên bản quy chế theo khóa học của sinh viên. Một LLM router chọn một trong hai nhánh:
 
-T134 kiểm nguyênANSWER_LED_V1 đãđóng **QUALITY_FAIL/KEEP_OFF**; runtime vẫn
-LEGACY,khôngpromote candidate. [Kết quả và giới hạn](docs/operations/t134-answer-led-recheck-20261015.md).
-Các snapshot/proposal cũ không phải trạng thái đang phục vụ.
+- **HYBRID_RAG**: dense (AITeamVN) + BM25 + RRF cho câu tra cứu đơn giản
+- **HIERARCHICAL_RAG** (BookRAG): Tree + Graph + mapping cho câu nhiều điều khoản, so sánh phiên bản, tình huống
 
-Query-time dùng **Qwen3.5-4B qua EmpirioLabs** cho router/planner/generation/
-verifier/repair; chọn rõ `WORKFLOW_LLM_PROVIDER=EMPIRIOLABS` theo
-[hướng dẫn hiện hành](docs/operations/empiriolabs-query-time.md). DeepSeek chính
-thức giữ cho xây dữ liệu và judge offline, không là fallback query-time.
-API/web/retrieval vẫn local. Modal đóng băng, Colab host đã gỡ; các báo cáo
-Modal/Colab cũ là lịch sử, không phải hướng dẫn khởi chạy hiện hành. Fine-tune/
-QLoRA/Base–SFT và ACD đã bị loại hẳn khỏi phạm vi theo
-[ADR0097](docs/decisions/0097-remove-training-acd-scope.md), không để làm sau.
-Factory vẫn hỗ trợ host riêng khi chọn QWEN_REMOTE
-có chủ ý; thiếu cấu hình không tự deploy hoặc đổi provider.
+Câu ngoài phạm vi đi nhánh **GENERAL_LLM** và được từ chối lịch sự; câu thiếu thông tin được hỏi lại (clarification).
 
-LLM router chọn **Hybrid (dense AITeamVN + BM25 + RRF)** hoặc **Hierarchy/BookRAG**.
-Hybrid dùng index `data/indexes/standard-v1-3/`; Hierarchy dùng bundle
-`data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261015/` (T128, mapping đã
-đượcT133kiểm). Cùng pinned encoder AITeamVN 2.048.
-So sánh trực tiếp nhiều quy chế có thể dùng Hybrid, không tự ép Hierarchy.
-Xem [T78 plan](tasks/plan.md), [ADR-0043](docs/decisions/0043-khoi-phuc-adaptive-hybrid-bookrag.md).
-Tag v0.1.0 đã phát hành vẫn giữ snapshot một retriever; thay đổi này chưa release.
+---
 
-Clone mới: xem [hướng dẫn cài đặt và release asset](docs/operations/github-release-v0.1.0.md)
-để khôi phục bundle và tải embedding theo revision đã khóa trước khi chạy demo.
-Runtime hiện tại cần thêm index v1.3; regression asset chỉ có clean Tree/manifest,
-không chứa Qdrant vectors. Nếu chưa có index, chạy
-`uv run edu-law-rag build-index --config configs/retrieval/standard-v1-3.yaml`.
+## Cấu trúc dự án
 
-```powershell
+```
+edu-law-chatbot/
+├── data/
+│   ├── main_data/                 # 3 quy chế gốc (bản scan canonical + bản text hỗ trợ trích xuất), không sửa
+│   ├── benchmarks/                # Bộ câu hỏi gold 360 câu, split dev/held-out, bộ câu chuỗi, fixture phiên bản
+│   ├── processed/                 # Clean Tree, Graph, mapping (local, không có trong repo)
+│   └── indexes/                   # Qdrant index (Hybrid) + bundle BookRAG (local, không có trong repo)
+│
+├── packages/
+│   ├── data_pipeline/             # PDF → Markdown → cây Chương/Điều/Khoản/Điểm
+│   ├── rag_engine/                # Retrieval (Hybrid, BookRAG), router, sinh câu trả lời, verifier
+│   ├── eval_harness/              # Chấm retrieval/đáp án, judge, các thí nghiệm
+│   └── query_api/                 # FastAPI app (API cho web)
+│
+├── apps/
+│   ├── api/main.py                # Điểm chạy API (uvicorn)
+│   └── web/                       # Giao diện Next.js
+│
+├── configs/                       # Cấu hình retrieval, graph, evaluation, LLM
+├── docs/                          # Mục tiêu, ADR, specification, kiến trúc, báo cáo thí nghiệm
+├── pyproject.toml                 # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
+├── .env.example
+└── .env                           # Cấu hình (tự tạo từ .env.example, không commit)
+```
+
+---
+
+## Cài đặt
+
+Yêu cầu Python 3.11–3.12, [uv](https://docs.astral.sh/uv/) và Node.js (cho web).
+
+```bash
 uv sync --locked
-# Sau bước khôi phục bundle/model và cấu hình .env theo hướng dẫn:
+cp .env.example .env
+```
+
+Chỉnh `.env`:
+
+```env
+# LLM lúc trả lời câu hỏi: Qwen3.5-4B qua EmpirioLabs
+WORKFLOW_LLM_PROVIDER=EMPIRIOLABS
+EMPIRIOLABS_API_KEY=...
+EMPIRIOLABS_MODEL=qwen3-5-4b
+EMPIRIOLABS_DEEP_THINKING=1
+
+# DeepSeek: chỉ dùng offline để dựng dữ liệu/graph và làm judge
+DEEPSEEK_API_KEY=...
+DEEPSEEK_MODEL=deepseek-flash
+```
+
+> `data/processed/` và `data/indexes/` không nằm trong repo. Clone mới cần khôi phục bundle/model theo
+> [hướng dẫn release](docs/operations/github-release-v0.1.0.md), sau đó dựng index Hybrid (bước 1 dưới đây).
+
+---
+
+## Sử dụng
+
+### 1. Dựng và kiểm tra index (chạy 1 lần)
+
+```bash
+# Index Hybrid (Qdrant local, dense AITeamVN + BM25)
+uv run edu-law-rag build-index --config configs/retrieval/standard-v1-3.yaml
+
+# Kiểm tra bundle BookRAG (hash, tree, graph, mapping)
 uv run edu-law-rag bookrag-verify
+```
+
+### 2. Chạy API
+
+```bash
 uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Trong terminal thứ hai:
+API mặc định chạy **cấu hình tốt nhất**: router V4 + Plan-and-Solve + thinking DEEP. Muốn đổi thì đặt biến `ADAPTIVE_*`
+trong `.env`, ví dụ `ADAPTIVE_ROUTER_PROFILE=LEGACY` để quay về router cũ (xem bảng cấu hình ở
+[system overview](docs/architecture/system-overview.md)).
 
-```powershell
+### 3. Giao diện web
+
+```bash
 cd apps/web
 npm ci --ignore-scripts
 npm run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Mở `http://127.0.0.1:3000`. Changelog: [CHANGELOG.md](CHANGELOG.md).
+Mở `http://127.0.0.1:3000`. Giao diện hiển thị câu trả lời, nguồn trích dẫn (Điều/Khoản/Điểm, trang PDF) và nhánh đã đi.
 
+### 4. Kiểm thử
 
-Đề tài khóa luận: **Phát triển hệ thống truy vấn quy chế đào tạo đại học dựa
-trên phương pháp RAG thích ứng**.
-
-Trong đề tài này, “truy vấn” gồm hai việc: lấy đúng tài liệu/đoạn quy chế cần
-thiết và trả lời câu hỏi dựa trên bằng chứng đã lấy được.
-
-## Phạm vi đã khóa
-
-- Corpus chỉ gồm ba quy chế: 3079/2010, 5115/2014 và 3626/2022.
-- Bản text của 3626/2022 chỉ hỗ trợ trích xuất; bản scan vẫn là nguồn canonical
-  để đối chiếu trang và citation.
-- Runtime: `Clarification → LLM router → Hybrid hoặc Hierarchy/BookRAG → Answer → Verifier`.
-  Câu ngoài phạm vi đi `GENERAL_LLM` và nhận lời từ chối lịch sự.
-- Hierarchical v4.2 và workflow lịch sử được giữ trong evaluation offline để đối chiếu.
-- Nhánh QLoRA so sánh Qwen 2B/4B và nhánh `GENERAL_LLM` ngoài phạm vi quy
-  chế vẫn thuộc thiết kế đã thống nhất.
-
-## Trạng thái hiện tại
-
-Runtime dùng bundle BookRAG tự chứa: 1.513 tree node, 3.667 graph node và 2.726
-semantic edge. Citation được chiếu về Clean Tree v1.1 và PDF canonical.
-Planner/router/generator/verifier dùng Qwen remote qua factory query-time;
-DeepSeek chính thức (`deepseek-flash`) chỉ giữ cho data-building/judge offline.
-Cấu hình endpoint/token và key riêng nằm trong cấu hình private của backend.
-Các bản graph v4.2/v5 phục vụ tái lập lịch sử. `data/processed/` chỉ
-còn 10 artifact v1.1/v4.2/v5. 22 bản Tree–Graph lịch sử giữ nguyên hash ở
-`output/archives/legacy-processed/` và ZIP dự phòng (đều bị Git bỏ qua).
-Report v1–v4.1 cũng được giữ nguyên hash ở `output/archives/legacy-reports/`;
-`data/reports/` chỉ giữ report v4.2/v5, route dev hiện hành và gold QC.
-Các kết quả pilot R2 là lịch sử, không phải benchmark gold đã khóa.
-
-Xem [trạng thái hiện tại](docs/status/current.md) trước khi bắt đầu task mới và
-[Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md) để biết thiết
-kế đích.
-
-Xem [bản đồ artifact dữ liệu](data/README.md) trước khi dùng hoặc dọn các file
-Tree–Graph cục bộ.
-
-## Cấu trúc repo hiện có
-
-```text
-edu-law-chatbot/
-├── configs/                  # cấu hình data, evaluation, retrieval và graph
-├── data/
-│   ├── main_data/            # nguồn đã khóa, không sửa
-│   ├── interim_markdown/     # Markdown/candidate/report dữ liệu dẫn xuất
-│   ├── processed/            # clean Tree, Graph và mapping đã publish
-│   ├── indexes/              # BookRAG serving bundle và index baseline local
-│   └── graph_extraction/     # batch/review/provenance Graph; có _archive
-├── output/archives/          # artifact v1–v4.1 + ZIP, local/ignored
-├── docs/                     # intent, ADR, spec, kiến trúc và trạng thái
-├── packages/                 # data_pipeline, rag_engine, eval_harness, query_api
-├── apps/                     # FastAPI entrypoint và Next.js web demo
-├── references/papers/        # bài báo tham khảo lưu cục bộ
-├── tasks/                    # kế hoạch và backlog có acceptance criteria
-├── AGENTS.md                 # quy tắc cho người và coding agent
-└── pyproject.toml            # dependency, CLI và cấu hình công cụ
+```bash
+uv run pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q
+uv run ruff check packages
+uv run mypy
 ```
 
-API/web đã nằm trong `apps/` và `packages/query_api/`; QLoRA chỉ tạo khi task
-tương ứng có code/test thật. Quy tắc đặt file chi tiết nằm tại
-[Repository layout](docs/architecture/repository-layout.md).
+Unit test không gọi mạng. Các lệnh dựng dữ liệu bằng LLM hoặc chạy đánh giá live đều phải bật `--confirm-live-api`.
 
-## Chạy pipeline và kiểm tra
+---
 
-Yêu cầu Python 3.11–3.12 và `uv`.
+## Kiến trúc hệ thống
 
-```powershell
-uv sync
-uv run edu-law data --help
-uv run edu-law data prepare-markdown
-uv run edu-law data build-tree-candidates
-uv run edu-law data prepare-tree-audit
-uv run pytest packages/data_pipeline/tests -q
-uv run ruff check packages/data_pipeline
-uv run mypy packages/data_pipeline/src
-uv run pytest packages/rag_engine/tests -q
-uv run ruff check packages/rag_engine
-uv run mypy packages/rag_engine/src
-uv run edu-law-rag visualize-graph --graph data/processed/clean-graph-v4-2.json --clean-tree data/processed/clean-tree-v1-1.json --mapping data/processed/entity-tree-mapping-v4-2.json --redirects data/graph_extraction/entity-redirects-v4-1.json --report data/reports/clean-graph-v4-2-topology.json --html data/reports/clean-graph-v4-2-visualization.html
+### Luồng xử lý một câu hỏi
+
+```
+Câu hỏi
+  → Clarification: thiếu khóa học/quy chế áp dụng? → hỏi lại
+  → LLM router (V4)
+      ├─ tra cứu đơn giản           → HYBRID_RAG
+      ├─ nhiều điều khoản / so sánh → HIERARCHICAL_RAG
+      └─ ngoài phạm vi              → GENERAL_LLM (từ chối)
+  → Sinh câu trả lời có trích dẫn (Qwen3.5-4B, Plan-and-Solve, thinking DEEP)
+  → Citation verifier → sửa/từ chối nếu trích dẫn không khớp nguồn
+  → Câu trả lời + nguồn
 ```
 
-Lệnh VLM cần cấu hình hợp lệ và phải được chủ động cho phép; unit test không gọi
-mạng.
+### Nhánh HYBRID_RAG
 
-## Dữ liệu nào được xóa?
+```
+Câu hỏi
+  → dense (AITeamVN/Vietnamese_Embedding) + BM25 trên Qdrant
+  → RRF → top-k Khoản (gom theo Khoản + Điểm)
+  → ngữ cảnh → LLM
+```
 
-Có thể dọn sau khi dừng tiến trình sử dụng: `__pycache__/`, `.pytest_cache/`,
-`.mypy_cache/`, `.ruff_cache/`, `*.egg-info/` và `.coverage`.
-`tmp/` có cả cache lẫn evidence nghiên cứu; rà từng thư mục trước khi xóa.
+### Nhánh HIERARCHICAL_RAG (BookRAG)
 
-Không xóa khi chưa có bản sao: `data/main_data/`. Không coi
-`data/interim_markdown/` là cache trong giai đoạn hiện tại vì đây là kết quả
-pipeline duy nhất đang được dùng; chỉ tái tạo/xóa nó khi đã xác nhận đầu vào và
-lệnh pipeline hoạt động.
+```
+Câu hỏi
+  → planner tách câu con, xác định quy chế áp dụng
+  → text: dense + BM25 + RRF trên family (Khoản + Điểm)  → xếp hạng chính
+  → graph: entity gần nhất → PPR 2 bước → mapping về family → bổ sung family text bỏ sót
+  → Tree: ghép Điều/Khoản lân cận, gộp theo Điều (ARTICLE_MERGE)
+  → ngữ cảnh theo phiên bản quy chế → LLM
+```
 
-## Đọc tài liệu theo thứ tự
+### Cây văn bản
+
+Mỗi quy chế được dựng thành cây **Chương → Điều → Khoản → Điểm**. Đơn vị truy hồi là *family* (một Khoản cùng các Điểm của
+nó); citation luôn ánh xạ về bản scan canonical (trang PDF).
+
+```
+Quy chế 3626/2022
+  Chương III. Tổ chức đào tạo
+    Điều 21. Tổ chức đăng ký học phần
+      Khoản 4.
+        → Điểm a) Đối với các học phần bắt buộc, nếu bị điểm F...
+        → Điểm b) Đối với học phần tự chọn có điều kiện...
+```
+
+---
+
+## Đánh giá
+
+- Benchmark chính: `data/benchmarks/gold-300-candidates-v1.json`, 360 câu (tra cứu, tình huống tính toán, so sánh
+  phiên bản, hỏi lại, thiếu căn cứ), chia dev/held-out theo `t140-split-v1.json`.
+- Retrieval: R@5, MRR@5, FCR (căn cứ đúng có trong ngữ cảnh cuối).
+- Đáp án: judge `deepseek-flash` (temperature 0), strict = đúng cả trích dẫn, suy luận và kết luận.
+
+Báo cáo từng thí nghiệm nằm trong [docs/operations](docs/operations/); trạng thái mới nhất ở
+[docs/status/current.md](docs/status/current.md).
+
+---
+
+## Mô hình sử dụng
+
+| Thành phần | Model | Nguồn |
+|---|---|---|
+| Embedding | `AITeamVN/Vietnamese_Embedding` (1024 chiều, 2048 token) | Hugging Face, revision đã khóa |
+| Từ khóa | BM25 (`Qdrant/bm25`) | fastembed |
+| LLM trả lời | `qwen3-5-4b` (Qwen3.5-4B) | EmpirioLabs API |
+| Dựng graph, judge | `deepseek-flash` (DeepSeek V4.1 Flash) | DeepSeek API, chỉ offline |
+| Vector DB | Qdrant | Local |
+| Web | Next.js + FastAPI | Local |
+
+---
+
+## Tài liệu
 
 1. [Mục tiêu và phạm vi](docs/intent/edu-law-chatbot.md)
-2. [Các quyết định kiến trúc](docs/decisions/)
+2. [Các quyết định kiến trúc (ADR)](docs/decisions/)
 3. [Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md)
-4. [Kế hoạch](tasks/plan.md) và [backlog](tasks/todo.md)
+4. [Cấu trúc repo](docs/architecture/repository-layout.md) và [tổng quan hệ thống](docs/architecture/system-overview.md)
