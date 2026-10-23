@@ -211,3 +211,46 @@ def test_standard_index_validation_fails_when_manifest_is_missing(tmp_path: Path
 def test_invalid_evidence_unit_profile_fails_before_providers(tmp_path: Path) -> None:
     with pytest.raises(ProviderSettingsError, match="ADAPTIVE_EVIDENCE_UNIT_PROFILE"):
         build_workflow_runtime(tmp_path, {"ADAPTIVE_EVIDENCE_UNIT_PROFILE": "BIG_UNITS"})
+
+
+def _captured_profiles(monkeypatch, environment):
+    from types import SimpleNamespace
+
+    import edu_law_rag.workflow.runtime as module
+
+    received = []
+
+    def capture(root, providers, resources, **kwargs):
+        received.append(kwargs)
+        return module.WorkflowRuntime(workflow=None, sources=None, resources=resources.pop_all())
+
+    monkeypatch.setattr(module, '_build_runtime', capture)
+    root = Path(__file__).resolve().parents[4]
+    module.build_workflow_runtime(root, environment, providers=SimpleNamespace()).close()
+    return received[0]
+
+
+def test_deployment_environment_selects_the_best_profile_and_keeps_explicit_settings(monkeypatch):
+    from edu_law_rag.retrieval.bookrag.operators import BookRAGRankingProfile
+    from edu_law_rag.workflow.runtime import BEST_PROFILE_ENVIRONMENT, deployment_environment
+
+    best = _captured_profiles(monkeypatch, deployment_environment({}))
+    assert best['router_profile'].value == 'V4'
+    assert best['bookrag_answer_profile'].value == 'PLAN_SOLVE_V1'
+    assert best['grounded_answer_profile'].value == 'COMPACT_V2'
+    assert best['hybrid_profile'].value == 'FAMILY_V1'
+    assert best['evidence_unit_profile'].value == 'ARTICLE_MERGE_V1'
+    assert best['clarification_profile'].value == 'APPLICABILITY_V1'
+    ranking = best['bookrag_ranking']
+    assert ranking.profile is BookRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool
+    assert ranking.graph_weight == 0.0
+    assert deployment_environment({'ADAPTIVE_ROUTER_PROFILE': 'LEGACY'})[
+        'ADAPTIVE_ROUTER_PROFILE'] == 'LEGACY'
+    assert set(deployment_environment({'OTHER': 'x'})) == {*BEST_PROFILE_ENVIRONMENT, 'OTHER'}
+
+
+def test_factory_defaults_stay_legacy_for_experiment_harnesses(monkeypatch):
+    legacy = _captured_profiles(monkeypatch, {})
+    assert legacy['router_profile'].value == 'LEGACY'
+    assert legacy['bookrag_answer_profile'].value == 'LEGACY'
+    assert legacy['bookrag_ranking'] is None

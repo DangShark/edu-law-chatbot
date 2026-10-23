@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Mapping
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -10,14 +11,26 @@ import yaml
 from qdrant_client import QdrantClient
 
 from edu_law_rag.providers.chat import ProviderSettingsError
-from edu_law_rag.providers.query_factory import QueryProviders, build_query_providers
+from edu_law_rag.providers.query_factory import (
+    QueryProviders,
+    build_query_providers,
+    runtime_deep_thinking,
+)
 from edu_law_rag.providers.workflow import AsyncChatAdapter
+from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
+from edu_law_rag.retrieval.bookrag.bookindex_operators import (
+    BookIndexAblation,
+    BookIndexFusion,
+    BookIndexOperators,
+    BookRAGProfile,
+)
 from edu_law_rag.retrieval.bookrag.bundle import (
     MODEL_ID,
     MODEL_REVISION,
     BookRAGConfig,
     load_bundle,
 )
+from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
 from edu_law_rag.retrieval.bookrag.encoder import load_encoder
 from edu_law_rag.retrieval.bookrag.operators import (
     BookRAGRankingProfile,
@@ -25,9 +38,11 @@ from edu_law_rag.retrieval.bookrag.operators import (
     RankingSettings,
     ranking_bundle_path,
 )
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
+from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner, QueryPlanner
+from edu_law_rag.retrieval.bookrag.relations import relate
 from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder, SelectionPolicy
+from edu_law_rag.retrieval.bookrag.structure import BookRAGStructureProfile, StructureContext
 from edu_law_rag.retrieval.bookrag.vectors import EmbeddingStore
 from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
 from edu_law_rag.retrieval.cross_encoder import CrossEncoderClient, CrossEncoderReranker
@@ -39,6 +54,8 @@ from edu_law_rag.retrieval.family_hybrid import (
 )
 from edu_law_rag.retrieval.hybrid import HybridRetriever
 from edu_law_rag.retrieval.requirement_support import RequirementPlanner, SupportSelector
+from edu_law_rag.retrieval.rule_graph.release import RuleGraph, load_rule_graph
+from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 from edu_law_rag.retrieval.sources import SourceResolver
 from edu_law_rag.retrieval.span_support import SpanRequirementPlanner, SpanSupportSelector
 from edu_law_rag.retrieval.standard.embeddings import DenseEncoder
@@ -50,13 +67,41 @@ from edu_law_rag.workflow.article_merge import ArticleMergeSettings, EvidenceUni
 from edu_law_rag.workflow.clarification import ClarificationProfile
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.grounded import GroundedAnswerProfile
+from edu_law_rag.workflow.plan_axes import PlanProfile
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.routing import RouterProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_selection import SourceSelector
+from edu_law_rag.workflow.version_plan import (
+    VersionAblation,
+    VersionPairsProfile,
+    VersionScopeProfile,
+    bind_subquery,
+)
 
 BOOKRAG_CONFIG = Path("configs/retrieval/bookrag-v1.yaml")
 HYBRID_CONFIG = Path("configs/retrieval/standard-v1-3.yaml")
+
+# ADR-0113 (user, 23/10/2026): the best measured configuration — router V4 + BookRAG
+# Plan-and-Solve + thinking DEEP + graph pool + Article merge (system-overview §6) — is the
+# default of the served app. Experiment harnesses call build_workflow_runtime directly and keep
+# the legacy factory defaults, so locked receipts stay reproducible.
+BEST_PROFILE_ENVIRONMENT: Mapping[str, str] = {
+    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V4.value,
+    "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
+    "ADAPTIVE_HYBRID_PROFILE": HybridProfile.FAMILY_V1.value,
+    "ADAPTIVE_EVIDENCE_UNIT_PROFILE": EvidenceUnitProfile.ARTICLE_MERGE_V1.value,
+    "ADAPTIVE_BOOKRAG_RANKING_PROFILE": BookRAGRankingProfile.GRAPH_PRIOR_V1.value,
+    "ADAPTIVE_ANSWER_PROFILE": GroundedAnswerProfile.COMPACT_V2.value,
+    "ADAPTIVE_BOOKRAG_ANSWER_PROFILE": BookRAGAnswerProfile.PLAN_SOLVE_V1.value,
+    "EMPIRIOLABS_DEEP_THINKING": "1",
+}
+
+
+def deployment_environment(environment: Mapping[str, str]) -> dict[str, str]:
+    """Settings for the served app: anything set explicitly wins; unset keys take the best
+    profile, so setting a variable back to ``LEGACY`` still restores the old behaviour."""
+    return {**BEST_PROFILE_ENVIRONMENT, **environment}
 
 
 @dataclass
@@ -111,8 +156,42 @@ def build_workflow_runtime(
     evidence_unit_profile: EvidenceUnitProfile | str | None = None,
     bookrag_ranking: RankingSettings | None = None,
     bookrag_answer_profile: BookRAGAnswerProfile | str | None = None,
+    rule_graph: RuleGraph | None = None,
+    bookrag_structure_profile: BookRAGStructureProfile | str | None = None,
+    bookrag_profile: BookRAGProfile | str | None = None,
+    bookindex_ablation: BookIndexAblation | str = BookIndexAblation.FULL,
+    bookindex_legacy_planner: bool = False,
+    # T157 E0: the paper's Skyline lost top-5 ranking on dev; text-first is the default.
+    bookindex_fusion: BookIndexFusion | str = BookIndexFusion.TEXT_FIRST_POOL,
+    version_scope: VersionScopeProfile | str | None = None,
+    version_pairs: VersionPairsProfile | str | None = None,
+    plan_profile: PlanProfile | str | None = None,
+    version_ablation: VersionAblation | str = VersionAblation.NONE,
 ) -> WorkflowRuntime:
-    """Borrow supplied providers for serial comparisons; otherwise own their lifecycle."""
+    """Borrow supplied providers for serial comparisons; otherwise own their lifecycle.
+
+    The BookIndex ablation and legacy-planner options exist for the offline E0 replay of
+    ADR-0109 only (paper-style ablations; the recorded v1 planner instead of planner v3).
+    ``version_ablation`` is the ADR-0111 E3 evaluation-only ablation; it has no environment
+    variable, so a deployment cannot switch it on.
+    """
+    try:
+        selected_version_scope = VersionScopeProfile(
+            version_scope or environment.get("ADAPTIVE_BOOKRAG_VERSION_SCOPE",
+                                             VersionScopeProfile.QUESTION))
+        selected_ablation = VersionAblation(version_ablation)
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_VERSION_SCOPE") from None
+    try:
+        selected_pairs = VersionPairsProfile(
+            version_pairs or environment.get("ADAPTIVE_BOOKRAG_EDIFF", VersionPairsProfile.OFF))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_EDIFF") from None
+    try:
+        selected_plan = PlanProfile(
+            plan_profile or environment.get("ADAPTIVE_PLAN_PROFILE", PlanProfile.PLANNER_V1))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_PLAN_PROFILE") from None
     try:
         selected_units = EvidenceUnitProfile(
             evidence_unit_profile
@@ -155,6 +234,43 @@ def build_workflow_runtime(
         )
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_ANSWER_PROFILE") from None
+    try:
+        selected_structure = BookRAGStructureProfile(
+            bookrag_structure_profile or environment.get(
+                "ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE", BookRAGStructureProfile.OFF)
+        )
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE") from None
+    try:
+        selected_bookrag = BookRAGProfile(
+            bookrag_profile or environment.get("ADAPTIVE_BOOKRAG_PROFILE", BookRAGProfile.PAPER_V1))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_PROFILE") from None
+    bookindex = selected_bookrag is BookRAGProfile.BOOKINDEX_V3
+    if selected_plan is not PlanProfile.PLANNER_V1 and (bookindex or environment.get(
+            "BOOKRAG_SUPPORT_MODE", "DISABLED") != "DISABLED"):
+        # ADR-0111 E4 hints replace the default query planner only.
+        raise ProviderSettingsError(
+            "ADAPTIVE_PLAN_PROFILE needs the default BookRAG planner (PAPER_V1, no support mode)")
+    if bookindex and selected_structure is BookRAGStructureProfile.STRUCTURED_V1:
+        raise ProviderSettingsError(
+            "BOOKINDEX_V3 already runs the relation operators; disable STRUCTURED_V1")
+    if bookindex and any(environment.get(key, "DISABLED") != "DISABLED" for key in (
+            "BOOKRAG_EVIDENCE_RERANK_MODE", "BOOKRAG_SUPPORT_MODE")):
+        raise ProviderSettingsError("BOOKINDEX_V3 cannot combine with BookRAG rerank/support modes")
+    rule_graph_tree: str | None = None
+    if rule_graph is None and (
+        selected_bookrag_answer in (BookRAGAnswerProfile.RULE_GRAPH_V1,
+                                    BookRAGAnswerProfile.RULE_CHECK_V1,
+                                    BookRAGAnswerProfile.MAP_REDUCE_V1)
+        or selected_structure is BookRAGStructureProfile.STRUCTURED_V1
+        or bookindex
+        or selected_pairs is VersionPairsProfile.EDIFF_PAIRS_V1
+    ):
+        release = environment.get("ADAPTIVE_RULE_GRAPH_BUNDLE")
+        rule_graph = load_rule_graph_release(root, release)
+        rule_graph_tree = str(json.loads(
+            (root / str(release) / "manifest.json").read_text("utf-8"))["treeSha256"])
     if bookrag_ranking is None and selected_ranking is BookRAGRankingProfile.GRAPH_PRIOR_V1:
         bookrag_ranking = RankingSettings.load(root)
         if bookrag_config is None:
@@ -253,7 +369,8 @@ def build_workflow_runtime(
             resources.callback(client.close)
             cross_encoder = CrossEncoderReranker(client)
         if providers is None:
-            providers = resources.enter_context(build_query_providers(environment))
+            providers = resources.enter_context(build_query_providers(
+                environment, development_deep_thinking=runtime_deep_thinking(environment)))
         return _build_runtime(
             root,
             providers,
@@ -283,7 +400,32 @@ def build_workflow_runtime(
             evidence_unit_profile=selected_units,
             bookrag_ranking=bookrag_ranking,
             bookrag_answer_profile=selected_bookrag_answer,
+            rule_graph=rule_graph,
+            bookrag_structure_profile=selected_structure,
+            bookrag_profile=selected_bookrag,
+            bookindex_ablation=BookIndexAblation(bookindex_ablation),
+            bookindex_legacy_planner=bookindex_legacy_planner,
+            bookindex_fusion=BookIndexFusion(bookindex_fusion),
+            rule_graph_tree_sha256=rule_graph_tree,
+            version_scope=selected_version_scope,
+            version_pairs=selected_pairs,
+            plan_profile=selected_plan,
+            version_ablation=selected_ablation,
         )
+
+
+def load_rule_graph_release(root: Path, bundle: str | None) -> RuleGraph:
+    """ADR-0104: RULE_GRAPH_V1/RULE_CHECK_V1 read one verified release under data/indexes."""
+    if not bundle:
+        raise ProviderSettingsError(
+            "Profile RULE_GRAPH_V1/RULE_CHECK_V1 requires ADAPTIVE_RULE_GRAPH_BUNDLE")
+    path = (root / bundle).resolve()
+    if not path.is_relative_to((root / "data/indexes").resolve()) or not path.is_dir():
+        raise ProviderSettingsError("ADAPTIVE_RULE_GRAPH_BUNDLE must be a release in data/indexes")
+    try:
+        return load_rule_graph(path)
+    except (OSError, ValueError) as exc:
+        raise ProviderSettingsError(f"Legal Rule Graph release is invalid: {exc}") from exc
 
 
 def _build_runtime(
@@ -316,6 +458,17 @@ def _build_runtime(
     evidence_unit_profile: EvidenceUnitProfile = EvidenceUnitProfile.LEGACY,
     bookrag_ranking: RankingSettings | None = None,
     bookrag_answer_profile: BookRAGAnswerProfile = BookRAGAnswerProfile.LEGACY,
+    rule_graph: RuleGraph | None = None,
+    bookrag_structure_profile: BookRAGStructureProfile = BookRAGStructureProfile.OFF,
+    bookrag_profile: BookRAGProfile = BookRAGProfile.PAPER_V1,
+    bookindex_ablation: BookIndexAblation = BookIndexAblation.FULL,
+    bookindex_legacy_planner: bool = False,
+    bookindex_fusion: BookIndexFusion = BookIndexFusion.TEXT_FIRST_POOL,
+    rule_graph_tree_sha256: str | None = None,
+    version_scope: VersionScopeProfile = VersionScopeProfile.QUESTION,
+    version_pairs: VersionPairsProfile = VersionPairsProfile.OFF,
+    plan_profile: PlanProfile = PlanProfile.PLANNER_V1,
+    version_ablation: VersionAblation = VersionAblation.NONE,
 ) -> WorkflowRuntime:
     validate_reference_profile(
         typed_clarification, source_reference_clarification, not source_bound_clarification_release,
@@ -378,6 +531,10 @@ def _build_runtime(
         operators = PaperStyleRetriever(
             records, allowed, bundle, store, selection_policy=selection_policy,
             hierarchy_order=hierarchy_order, ranking=bookrag_ranking,
+            document_filter=version_ablation is not VersionAblation.NO_DOC_FILTER,
+            subquery_scope=(bind_subquery
+                            if version_scope is VersionScopeProfile.SUBQUERY_V1
+                            else None),
         )
         retriever = BookRAGRetriever(
             operators,
@@ -402,6 +559,12 @@ def _build_runtime(
             else None,
             hierarchy_order=hierarchy_order,
         )
+        if bookrag_profile is BookRAGProfile.BOOKINDEX_V3:
+            retriever = _bookindex_retriever(
+                root, config, providers, operators, sources, encoder_lock, hierarchy_order,
+                rule_graph, rule_graph_tree_sha256, bookindex_ablation, bookindex_legacy_planner,
+                bookindex_fusion,
+            )
         selected_hybrid: HybridRetriever | FamilyHybridRetriever = hybrid
         if hybrid_profile is HybridProfile.FAMILY_V1:
             settings = FamilyHybridSettings.load(root)
@@ -451,11 +614,74 @@ def _build_runtime(
             article_merge_bytes=merge.max_article_bytes if merge else None,
             article_merge_head=merge.head_units if merge else None,
             bookrag_answer_profile=bookrag_answer_profile,
+            rule_graph=rule_graph,
+            bookrag_structure=(
+                StructureContext(TreeIndex.from_citation_tree(
+                    root / config.bundle_path / "citation-tree.json"), sources, rule_graph)
+                if bookrag_structure_profile is BookRAGStructureProfile.STRUCTURED_V1 else None
+            ),
+            version_ablation=version_ablation,
+            plan_profile=plan_profile,
+            version_pairs=(
+                _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
+                if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1 else None
+            ),
         )
         resources.callback(retrieval_resources.pop_all().close)
         return WorkflowRuntime(workflow=workflow, sources=sources, resources=resources.pop_all(),
                                dense_encoder=encoder, bookrag=retriever, article_hybrid=hybrid,
                                hybrid_profile=hybrid_profile)
+
+
+def _version_pairs(
+    root: Path, config: BookRAGConfig, sources: SourceResolver, rule_graph: RuleGraph | None,
+    rule_graph_tree_sha256: str | None,
+) -> StructureContext:
+    """ADR-0111 EDIFF_PAIRS_V1: the LRG alignments over the serving Tree."""
+    if rule_graph is None:
+        raise ValueError("EDIFF_PAIRS_V1 needs a verified Legal Rule Graph release")
+    tree = TreeIndex.from_citation_tree(root / config.bundle_path / "citation-tree.json")
+    if rule_graph_tree_sha256 is not None and tree.source_sha256 != rule_graph_tree_sha256:
+        raise ValueError("Legal Rule Graph release was built on a different Tree")
+    return StructureContext(tree, sources, rule_graph)
+
+
+def _bookindex_retriever(
+    root: Path,
+    config: BookRAGConfig,
+    providers: QueryProviders,
+    operators: PaperStyleRetriever,
+    sources: SourceResolver,
+    lock: asyncio.Lock,
+    hierarchy_order: HierarchyOrder,
+    rule_graph: RuleGraph | None,
+    rule_graph_tree_sha256: str | None,
+    ablation: BookIndexAblation,
+    legacy_planner: bool,
+    fusion: BookIndexFusion,
+) -> BookRAGRetriever:
+    """ADR-0109 BookRAG branch: BookIndex v3 operators, planner v3 on DEEP, LRG relations."""
+    if rule_graph is None:
+        raise ValueError("BOOKINDEX_V3 needs a verified Legal Rule Graph release")
+    tree = TreeIndex.from_citation_tree(root / config.bundle_path / "citation-tree.json")
+    if rule_graph_tree_sha256 is not None and tree.source_sha256 != rule_graph_tree_sha256:
+        raise ValueError("Legal Rule Graph release was built on a different Tree")
+    index = BookIndex(tree, rule_graph)
+    linker = ConceptLinker(rule_graph.vocabulary.concepts)
+    structure = StructureContext(tree, sources, rule_graph)
+    return BookRAGRetriever(
+        operators,
+        (QueryPlanner(AsyncChatAdapter(providers.planner)) if legacy_planner
+         else BookIndexPlanner(AsyncChatAdapter(providers.deep), index, linker)),
+        config.context_bytes,
+        lock=lock,
+        sources=sources,
+        hierarchy_order=hierarchy_order,
+        relations=lambda question, plan, evidence, documents: relate(
+            question, plan, evidence, structure, documents),
+        bookindex=BookIndexOperators(operators, index, linker, ablation=ablation,
+                                     fusion=fusion),
+    )
 
 
 __all__ = [
