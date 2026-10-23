@@ -62,3 +62,7 @@ build/
 
 # Local cleanup failures awaiting manual deletion
 /_delete-manually-*/
+
+# Local only, not published
+/tasks/
+/references/papers/
