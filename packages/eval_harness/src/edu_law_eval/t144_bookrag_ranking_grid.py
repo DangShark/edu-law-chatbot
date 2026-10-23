@@ -21,6 +21,7 @@ from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig
 from edu_law_rag.retrieval.bookrag.operators import BookRAGRankingProfile, RankingSettings
 from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_config
 
+from edu_law_eval.benchmark_paths import T140_SPLIT_V1
 from edu_law_eval.offline_branch_eval import (
     METRICS,
     SavedPlanClient,
@@ -261,7 +262,7 @@ async def run_pool(root: Path, split: Path, output: Path) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", type=Path, default=Path("data/benchmarks/t140-split-v1.json"))
+    parser.add_argument("--split", type=Path, default=Path(T140_SPLIT_V1))
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--mode", choices=("grid", "pool"), default="grid")
     args = parser.parse_args()

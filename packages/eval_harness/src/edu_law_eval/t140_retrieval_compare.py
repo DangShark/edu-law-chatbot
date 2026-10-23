@@ -28,6 +28,7 @@ from edu_law_rag.workflow.runtime import load_bookrag_config
 from pydantic import ValidationError
 
 from edu_law_eval.baseline_comparison import validate_common_profile
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.bookrag_native import (
     EMBEDDING_DIR,
     QwenPlannerClient,
@@ -47,7 +48,7 @@ from edu_law_eval.t140_dev_retrieval import (
     summarize,
 )
 
-DATASET = Path("data/benchmarks/gold-300-candidates-v1.json")
+DATASET = Path(GOLD_360_V1)
 T140_RETRIEVAL = Path("tmp/t140/dev-retrieval-v1/cases.jsonl")
 NATIVE = "BOOKRAG_NATIVE"
 NATIVE_FAMILY = "BOOKRAG_NATIVE_FAMILY_VIEW"

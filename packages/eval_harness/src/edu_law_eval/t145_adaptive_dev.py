@@ -37,6 +37,7 @@ from edu_law_rag.workflow.runtime import build_workflow_runtime
 
 from edu_law_eval.answer_judge import AnswerJudge
 from edu_law_eval.baseline_comparison import validate_common_profile
+from edu_law_eval.benchmark_paths import GOLD_360_V1, T140_SPLIT_V1
 from edu_law_eval.development_quality_check import run_candidate_answer_case
 from edu_law_eval.diagnostic_budget import (
     DiagnosticBudget,
@@ -53,7 +54,7 @@ from edu_law_eval.t140_dev_answer import summarize as summarize_answers
 from edu_law_eval.t140_dev_retrieval import collect
 from edu_law_eval.t143_graph_v2_gate import T141_PROFILE, no_loss
 
-SPLIT = Path("data/benchmarks/t140-split-v1.json")
+SPLIT = Path(T140_SPLIT_V1)
 ROUTERS = (RouterProfile.V3, RouterProfile.V4)
 ARMS = (BookRAGAnswerProfile.LEGACY, BookRAGAnswerProfile.GRAPH_CONTEXT_V1,
         BookRAGAnswerProfile.PLAN_SOLVE_V1, BookRAGAnswerProfile.FEW_SHOT_V1,
@@ -65,7 +66,7 @@ RETRIEVAL_CAP_PER_ROUTER, ANSWER_QWEN_CAP, ANSWER_JUDGE_CAP = 300, 1800, 500
 END2END_QWEN_CAP, END2END_JUDGE_CAP, ANSWER_CASE_CAP = 1300, 300, 20
 RANKING_ENV = {"ADAPTIVE_BOOKRAG_RANKING_PROFILE": "GRAPH_PRIOR_V1"}
 FROZEN = (
-    SPLIT, Path("data/benchmarks/gold-300-candidates-v1.json"),
+    SPLIT, Path(GOLD_360_V1),
     Path("configs/retrieval/bookrag-ranking-v1.yaml"),
     Path("configs/retrieval/family-hybrid-v1.yaml"),
     Path("configs/retrieval/article-merge-v1.yaml"),

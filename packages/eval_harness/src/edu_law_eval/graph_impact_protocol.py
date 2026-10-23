@@ -13,6 +13,7 @@ from edu_law_rag.workflow.runtime import load_bookrag_config
 
 from edu_law_eval.baseline_comparison import _digest, _inputs_unchanged, _write_new
 from edu_law_eval.baseline_inventory import BaselinePaths, audit_baseline_inventory
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.branch_ablation_protocol import SAMPLE_SHA, authored_inputs
 
 CONDITIONS = ("N_HYBRID", "T_OLD", "A_OLD", "T_NEW", "A_NEW")
@@ -112,7 +113,7 @@ def freeze_graph_impact(root: Path) -> dict[str, Any]:
             PROTOCOL,
             Path("pyproject.toml"),
             Path("uv.lock"),
-            Path("data/benchmarks/gold-300-candidates-v1.json"),
+            Path(GOLD_360_V1),
             Path("data/processed/clean-tree-v1-1.json"),
         )
     ]

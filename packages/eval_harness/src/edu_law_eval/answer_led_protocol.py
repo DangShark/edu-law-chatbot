@@ -16,6 +16,7 @@ from edu_law_rag.workflow.runtime import bookrag_sources, load_bookrag_config
 from edu_law_rag.workflow.verification import CitationVerifier
 
 from edu_law_eval.baseline_comparison import _digest, _inputs_unchanged, _write_new
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.branch_ablation_protocol import authored_inputs
 from edu_law_eval.question_bound_protocol import build_fixed_control_contexts
 
@@ -169,7 +170,7 @@ def build_manifest(root: Path, *, experiment: str = "T130C") -> dict[str, Any]:
             "pyproject.toml",
             "uv.lock",
             "AGENTS.md",
-            "data/benchmarks/gold-300-candidates-v1.json",
+            GOLD_360_V1.as_posix(),
             "data/processed/clean-tree-v1-1.json",
             "apps/web/lib/client.ts",
             "apps/web/app/chat-demo.tsx",

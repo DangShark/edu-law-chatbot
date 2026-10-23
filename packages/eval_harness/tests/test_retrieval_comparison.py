@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from edu_law_eval import retrieval_comparison
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.retrieval_comparison import summarize_records, visible_context
 from edu_law_eval.retrieval_scoring import (
     EvidenceOption,
@@ -140,7 +141,7 @@ def test_runner_is_question_only_and_resume_retries_only_errors(tmp_path, monkey
 
 def test_optional_nongrounded_records_are_called_but_never_scored(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKFLOW_LLM_PROVIDER", "QWEN_REMOTE")
-    source = Path(__file__).resolve().parents[3] / "data/benchmarks/gold-300-candidates-v1.json"
+    source = Path(__file__).resolve().parents[3] / GOLD_360_V1
     cases = json.loads(source.read_text(encoding="utf-8"))
     grounded = next(c for c in cases if c["caseType"] == "DIRECT")
     nongrounded = next(c for c in cases if c["caseType"] == "INSUFFICIENT_EVIDENCE")
@@ -175,7 +176,7 @@ def test_fresh_support_records_same_trace_order_and_never_imputes_errors(
 ):
     monkeypatch.setenv("WORKFLOW_LLM_PROVIDER", "QWEN_REMOTE")
     monkeypatch.setenv("BOOKRAG_SUPPORT_MODE", mode)
-    source = Path(__file__).resolve().parents[3] / "data/benchmarks/gold-300-candidates-v1.json"
+    source = Path(__file__).resolve().parents[3] / GOLD_360_V1
     case = next(c for c in json.loads(source.read_text(encoding="utf-8"))
                 if c["caseType"] == "DIRECT")
     benchmark = tmp_path / "cases.json"

@@ -25,6 +25,7 @@ from edu_law_rag.workflow.runtime import build_workflow_runtime
 
 from edu_law_eval.answer_judge import AnswerJudge
 from edu_law_eval.baseline_comparison import validate_common_profile
+from edu_law_eval.benchmark_paths import T140_SPLIT_V1
 from edu_law_eval.development_quality_check import run_candidate_answer_case
 from edu_law_eval.diagnostic_budget import (
     DiagnosticBudget,
@@ -201,7 +202,7 @@ async def run(root: Path, output: Path, environment: Mapping[str, str], split: P
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--split", type=Path, default=Path("data/benchmarks/t140-split-v1.json"))
+    parser.add_argument("--split", type=Path, default=Path(T140_SPLIT_V1))
     parser.add_argument("--method", action="append", choices=tuple(METHODS), required=True)
     parser.add_argument("--resume-from", type=Path,
                         help="Continue an interrupted run in the same call envelope")

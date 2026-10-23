@@ -29,6 +29,7 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.routing import RouterProfile
 from edu_law_rag.workflow.runtime import build_workflow_runtime
 
+from edu_law_eval.benchmark_paths import GOLD_360_V1_LOCK
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.diagnostic_budget import DiagnosticStop, wrap_diagnostic_providers
 from edu_law_eval.evaluation_split import load_split
@@ -55,7 +56,7 @@ from edu_law_eval.t145_adaptive_dev import (
 )
 
 DEV_FREEZE = Path("tmp/t145/dev-v1/freeze.json")
-LOCK = Path("data/benchmarks/gold-300-candidates-v1.lock.json")
+LOCK = Path(GOLD_360_V1_LOCK)
 PREVIOUS_DATASET = Path(
     "output/archives/benchmark-history-20261018/gold-300-candidates-v1.pre-t146.json")
 DATA_FILES = (SPLIT, DATASET)

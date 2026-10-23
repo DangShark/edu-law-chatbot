@@ -61,6 +61,7 @@ from edu_law_eval.answer_judge import (
     JudgeResult,
     JudgeStatus,
 )
+from edu_law_eval.benchmark_paths import GOLD_360_V1, T140_SPLIT_V1
 from edu_law_eval.bookrag_official_runtime import (
     OFFICIAL_COMMIT,
     RERANKER_CACHE,
@@ -101,8 +102,8 @@ from edu_law_eval.version_leakage import (
     unit_document,
 )
 
-DATASET = Path("data/benchmarks/gold-300-candidates-v1.json")
-SPLIT = Path("data/benchmarks/t140-split-v1.json")
+DATASET = Path(GOLD_360_V1)
+SPLIT = Path(T140_SPLIT_V1)
 BUNDLE = Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017")
 RULE_GRAPH = Path("data/indexes/legal-rule-graph-v1-20261018")
 OURS = "ADAPTIVE_V4_PLAN_SOLVE_V1_THINK1024"

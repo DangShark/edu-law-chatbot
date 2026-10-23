@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.diagnostic_budget import DiagnosticStop
 from edu_law_eval.retrieval_benchmark import (
     METHODS,
@@ -26,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def test_sample_preserves_source_rows_and_covers_all_answerable_types(tmp_path):
     source = tmp_path / "gold.json"
-    original = json.loads((ROOT / "data/benchmarks/gold-300-candidates-v1.json").read_text("utf8"))
+    original = json.loads((ROOT / GOLD_360_V1).read_text("utf8"))
     source.write_text(json.dumps(original, ensure_ascii=False), encoding="utf8")
     output = tmp_path / "tmp/sample"
     manifest = freeze_retrieval_sample(tmp_path, source, output)
@@ -123,7 +124,7 @@ def test_full_orchestration_keeps_error_runs_once_and_seals_outputs(tmp_path, mo
     import edu_law_eval.retrieval_benchmark as module
 
     source = tmp_path / "source.json"
-    source.write_bytes((ROOT / "data/benchmarks/gold-300-candidates-v1.json").read_bytes())
+    source.write_bytes((ROOT / GOLD_360_V1).read_bytes())
     output = tmp_path / "tmp/measurement"
     sample = freeze_retrieval_sample(tmp_path, source, output / "sample")
     freeze = {**PROTOCOL, "sampleManifest": sample, "inputHashes": {}, "activeBundle": "fake"}

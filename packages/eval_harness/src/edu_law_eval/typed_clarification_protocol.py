@@ -11,6 +11,7 @@ from typing import Any, TypedDict
 from edu_law_rag.workflow.runtime import load_bookrag_config
 
 from edu_law_eval.baseline_comparison import _digest, _inputs_unchanged, _write_new
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.branch_ablation_protocol import authored_inputs
 from edu_law_eval.question_bound_protocol import ROLE_BUDGETS, build_fixed_control_contexts
 
@@ -94,7 +95,7 @@ def _manifest(root: Path) -> dict[str, Any]:
                 PROTOCOL,
                 APPROVAL,
                 "docs/specs/t135-typed-clarification-wire-v1.md",
-                "data/benchmarks/gold-300-candidates-v1.json",
+                GOLD_360_V1.as_posix(),
                 "data/processed/clean-tree-v1-1.json",
                 "pyproject.toml",
                 "uv.lock",

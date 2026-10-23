@@ -3,10 +3,11 @@ import json
 from pathlib import Path
 
 import pytest
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.development_protocol import freeze_development_protocol, validate_run_pairs
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / "data/benchmarks/gold-300-candidates-v1.json"
+SOURCE = ROOT / GOLD_360_V1
 
 
 @pytest.fixture

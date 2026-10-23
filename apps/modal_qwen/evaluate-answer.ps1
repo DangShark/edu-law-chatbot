@@ -1,5 +1,5 @@
 param(
-    [string]$Candidates = 'data/benchmarks/gold-300-candidates-v1.json',
+    [string]$Candidates = 'data/benchmarks/archive/v1/gold-300-candidates-v1.json',
     [string]$OutputDir = 'tmp/t86/answer-scenario50',
     [string]$EnvFile = '.env',
     [switch]$IncludeNonGrounded,

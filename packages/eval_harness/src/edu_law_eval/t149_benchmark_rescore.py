@@ -23,6 +23,7 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.routing import RouterProfile
 from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_config
 
+from edu_law_eval.benchmark_paths import T140_SPLIT_V1
 from edu_law_eval.bookrag_native import open_native_bookrag
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.evaluation_split import load_split
@@ -41,7 +42,7 @@ from edu_law_eval.t143_graph_v2_gate import T141_PROFILE
 from edu_law_eval.t145_adaptive_dev import RANKING_ENV
 from edu_law_eval.t147_heldout import PREVIOUS_DATASET, baseline_rows
 
-SPLIT = Path("data/benchmarks/t140-split-v1.json")
+SPLIT = Path(T140_SPLIT_V1)
 T141_DIR = Path("tmp/t141/retrieval300-v1")
 V4_DEV = Path("tmp/t145/dev-v1/adaptive_v4.jsonl")
 V4_DEV_PLANS = Path("tmp/t145/dev-v1/adaptive_v4-budget/attempts.jsonl")

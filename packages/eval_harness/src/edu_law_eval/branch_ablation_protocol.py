@@ -13,6 +13,7 @@ from edu_law_rag.workflow.runtime import load_bookrag_config
 
 from edu_law_eval.baseline_comparison import _digest, _inputs_unchanged, _write_new
 from edu_law_eval.baseline_inventory import BaselinePaths, audit_baseline_inventory
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.branch_ablation import VARIANTS, ablation_pairs
 from edu_law_eval.development_protocol import freeze_development_protocol
 from edu_law_eval.development_quality_check import load_candidate_cases
@@ -106,7 +107,7 @@ def validate_branch_protocol(root: Path, *, experiment: str | None = None) -> di
     required = (
         layout.approval, layout.protocol_doc, "pyproject.toml", "uv.lock",
         "tmp/consolidation/t113d-final-20261014/verification.json",
-        "data/benchmarks/gold-300-candidates-v1.json", "data/processed/clean-tree-v1-1.json",
+        GOLD_360_V1.as_posix(), "data/processed/clean-tree-v1-1.json",
         f"{layout.protocol_dir}/bootstrap-common/protocol-manifest.json",
         f"{layout.protocol_dir}/bootstrap-common/protocol.md",
         f"{layout.protocol_dir}/bootstrap-common/sample/sample.json",
@@ -156,7 +157,7 @@ def freeze_branch_protocol(root: Path, *, experiment: str | None = None) -> dict
     directory.mkdir(parents=True, exist_ok=True)
     bootstrap = directory / "bootstrap-common"
     freeze_development_protocol(
-        repository_root=root, candidate_path=root / "data/benchmarks/gold-300-candidates-v1.json",
+        repository_root=root, candidate_path=root / GOLD_360_V1,
         protocol_path=root / layout.protocol_doc, output_dir=bootstrap, size=50, seed=20261008,
     )
     previous = json.loads((root / "tmp/t117/v6-development-execution-20261014.json").read_text(
@@ -167,7 +168,7 @@ def freeze_branch_protocol(root: Path, *, experiment: str | None = None) -> dict
     bundle_path = root / config.bundle_path
     bundle = json.loads((bundle_path / "manifest.json").read_text(encoding="utf-8"))
     extras = [root / p for p in (layout.protocol_doc, layout.approval, "pyproject.toml", "uv.lock",
-              "data/benchmarks/gold-300-candidates-v1.json", "data/processed/clean-tree-v1-1.json")]
+              GOLD_360_V1.as_posix(), "data/processed/clean-tree-v1-1.json")]
     extras.extend([receipt_path, root / receipt["authoredSnapshot"]["path"],
                    root / config.model_cache_path / "model-manifest.json"])
     extras.extend(bootstrap.rglob("*.*"))

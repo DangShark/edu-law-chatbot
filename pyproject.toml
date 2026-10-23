@@ -124,7 +124,7 @@ benchmark-qc-types = "uv run --locked --offline mypy --python-version 3.12 packa
 full-answer-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t104/pytest -p no:cacheprovider"
 full-answer-lint = "uv run --locked --offline ruff check packages/rag_engine packages/eval_harness packages/query_api"
 full-answer-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
-full-answer-sample = "uv run --locked --offline edu-law-eval answer-sample --candidates data/benchmarks/gold-300-candidates-v1.json --output-dir tmp/t104/sample --size 50 --seed 20261008"
+full-answer-sample = "uv run --locked --offline edu-law-eval answer-sample --candidates data/benchmarks/archive/v1/gold-300-candidates-v1.json --output-dir tmp/t104/sample --size 50 --seed 20261008"
 full-answer-live = "powershell -NoProfile -ExecutionPolicy Bypass -File apps/modal_qwen/evaluate-answer.ps1 -Candidates tmp/t104/sample/sample.json -OutputDir tmp/t104/answers-v1 -IncludeNonGrounded -DeferJudging"
 full-answer-judge = "uv run --locked --offline edu-law-eval answer-judge-consistent --source-dir tmp/t104/answers-v1 --output-dir tmp/t104/judge-v1 --env-file .env --confirm-live-api"
 coverage-tests = "uv run --locked --offline pytest packages/rag_engine/tests packages/eval_harness/tests packages/query_api/tests -q --basetemp=tmp/t103/pytest -p no:cacheprovider"

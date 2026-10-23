@@ -87,7 +87,7 @@ def inspect_release(root: Path, config: BookRAGConfig) -> dict[str, Any]:
     protected.update(manifest["canonicalFiles"])
     for relative in [
         "data/processed/clean-tree-v1-1.json", "data/indexes/standard-v1-3/manifest.json",
-        "data/benchmarks/gold-300-candidates-v1.json",
+        "data/benchmarks/archive/v1/gold-300-candidates-v1.json",
     ]:
         protected[relative] = sha256(root / relative)
     return {

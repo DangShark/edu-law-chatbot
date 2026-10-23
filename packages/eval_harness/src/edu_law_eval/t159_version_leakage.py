@@ -23,6 +23,7 @@ from typing import Any
 from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.version_plan import resolve_version_plan
 
+from edu_law_eval.benchmark_paths import GOLD_360_V1, T140_SPLIT_V1
 from edu_law_eval.version_leakage import (
     ScopeGroup,
     applicable_documents,
@@ -34,8 +35,8 @@ from edu_law_eval.version_leakage import (
     unit_document,
 )
 
-DATASET = Path("data/benchmarks/gold-300-candidates-v1.json")
-SPLIT = Path("data/benchmarks/t140-split-v1.json")
+DATASET = Path(GOLD_360_V1)
+SPLIT = Path(T140_SPLIT_V1)
 T158_FREEZE = Path("tmp/t158/run-v2/freeze.json")
 
 

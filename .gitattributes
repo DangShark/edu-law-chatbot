@@ -4,3 +4,5 @@
 *.npz -text
 # Benchmark manifests refer to exact source bytes, including existing CRLF.
 data/benchmarks/* -text whitespace=cr-at-eol
+# T163A6: archived v1 datasets keep their exact bytes too.
+data/benchmarks/archive/** -text whitespace=cr-at-eol

@@ -28,6 +28,7 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_config
 
 from edu_law_eval.baseline_comparison import validate_common_profile
+from edu_law_eval.benchmark_paths import GOLD_360_V1, T140_SPLIT_V1
 from edu_law_eval.bookrag_native import QwenPlannerClient, open_native_bookrag
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.diagnostic_budget import DiagnosticStop, append_receipt, wrap_diagnostic_providers
@@ -44,8 +45,8 @@ from edu_law_eval.t140_dev_retrieval import METHODS as T140_METHODS
 from edu_law_eval.t140_dev_retrieval import METRICS, T138_CASES, collect, paired, summarize
 from edu_law_eval.t140_retrieval_compare import NATIVE, NATIVE_FAMILY, native_case
 
-DATASET = Path("data/benchmarks/gold-300-candidates-v1.json")
-SPLIT = Path("data/benchmarks/t140-split-v1.json")
+DATASET = Path(GOLD_360_V1)
+SPLIT = Path(T140_SPLIT_V1)
 T140_DEV = Path("tmp/t140/dev-retrieval-v1/cases.jsonl")
 BOOKRAG_100 = Path("tmp/t140/retrieval-compare-v1/cases.jsonl")
 BASELINE_ROOT = Path("D:/base_line_KLTN")

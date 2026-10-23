@@ -5,11 +5,12 @@ import json
 import re
 from pathlib import Path
 
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.development_quality_check import evidence_requirement_groups, load_candidate_cases
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / "data/benchmarks/gold-300-candidates-v1.json"
+SOURCE = ROOT / GOLD_360_V1
 ARTICLE = "node:vnu_qd_3626_2022:attached_regulation:article_22"
 
 

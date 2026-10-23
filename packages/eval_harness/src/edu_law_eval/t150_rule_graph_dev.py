@@ -26,6 +26,7 @@ from edu_law_rag.providers.query_factory import build_query_providers
 from edu_law_rag.workflow.answer_augmentation import BookRAGAnswerProfile
 from edu_law_rag.workflow.routing import RouterProfile
 
+from edu_law_eval.benchmark_paths import GOLD_360_V1, T140_SPLIT_V1
 from edu_law_eval.diagnostic_budget import DiagnosticStop, wrap_diagnostic_providers
 from edu_law_eval.judge_provider import judge_config_manifest, make_deepseek_judge_settings
 from edu_law_eval.retrieval_comparison import GROUNDED_TYPES
@@ -50,7 +51,7 @@ END2END_QWEN_CAP, END2END_JUDGE_CAP = 600, 150
 MIN_GAIN, MAX_EXTRA_VERIFIER_FAIL = 0.03, 2
 RULE_GRAPH = Path("packages/rag_engine/src/edu_law_rag/retrieval/rule_graph")
 FROZEN_CODE = (
-    Path("data/benchmarks/t140-split-v1.json"), Path("data/benchmarks/gold-300-candidates-v1.json"),
+    Path(T140_SPLIT_V1), Path(GOLD_360_V1),
     Path("configs/retrieval/bookrag-ranking-v1.yaml"),
     Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017/manifest.json"), ROUTED,
     *(Path("packages/rag_engine/src/edu_law_rag/workflow") / name for name in (

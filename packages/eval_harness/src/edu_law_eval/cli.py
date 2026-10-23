@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from edu_law_eval.answer_comparison import run_answer_comparison
+from edu_law_eval.benchmark_paths import GOLD_360_V1, RULE_CHAIN_V1
 from edu_law_eval.development_quality_check import (
     DEFAULT_SAMPLE_SEED,
     rejudge_development_answers,
@@ -71,6 +72,27 @@ def _parser() -> argparse.ArgumentParser:
                     default=Path("docs/evaluation/empiriolabs-development-protocol-v4.md"))
     qc.add_argument("--prior-inputs", type=Path, nargs="+", default=[])
     qc.add_argument("--usage-ledger", type=Path)
+    v2_build = commands.add_parser("benchmark-v2-build", help="Build benchmark v2 (ADR-0114).")
+    v2_build.add_argument("--sources", type=Path, nargs="+", default=[
+        Path(GOLD_360_V1),
+        Path(RULE_CHAIN_V1)])
+    v2_build.add_argument("--relabel", type=Path,
+                          default=Path("data/benchmarks/v2-authoring/relabel-v1.json"))
+    v2_build.add_argument("--new-cases", type=Path,
+                          default=Path("data/benchmarks/v2-authoring/new-cases-v1.json"))
+    v2_build.add_argument("--revisions", type=Path,
+                          default=Path("data/benchmarks/v2-authoring/revisions-v1.json"))
+    v2_build.add_argument("--tree", type=Path, default=Path("data/processed/clean-tree-v1-1.json"))
+    v2_build.add_argument("--output", type=Path, required=True)
+    v2_build.add_argument("--seed", type=int, default=20261023)
+    v2_review = commands.add_parser("benchmark-v2-review", help="Write the human review packet.")
+    v2_review.add_argument("--dataset", type=Path, required=True)
+    v2_review.add_argument("--output-dir", type=Path, required=True)
+    v2_review.add_argument("--seed", type=int, default=20261023)
+    v2_split = commands.add_parser("benchmark-v2-split", help="Stratified dev/held-out split.")
+    v2_split.add_argument("--dataset", type=Path, required=True)
+    v2_split.add_argument("--output", type=Path, required=True)
+    v2_split.add_argument("--seed", type=int, default=20261023)
     calibration_prep = commands.add_parser(
         "judge-calibration-prepare", help="Offline blinded judge input/human review packet."
     )
@@ -154,7 +176,7 @@ def _parser() -> argparse.ArgumentParser:
         "retrieval-comparison", help="Đo BookRAG-only và Adaptive qua router thật."
     )
     retrieval.add_argument(
-        "--candidates", type=Path, default=Path("data/benchmarks/gold-300-candidates-v1.json")
+        "--candidates", type=Path, default=Path(GOLD_360_V1)
     )
     retrieval.add_argument("--output-dir", type=Path, required=True)
     retrieval.add_argument("--confirm-live-api", action="store_true")
@@ -170,7 +192,7 @@ def _parser() -> argparse.ArgumentParser:
     sample.add_argument("--seed", type=int, default=20261008)
     protocol = commands.add_parser("protocol-freeze", help="Lock development protocol offline.")
     protocol.add_argument(
-        "--candidates", type=Path, default=Path("data/benchmarks/gold-300-candidates-v1.json")
+        "--candidates", type=Path, default=Path(GOLD_360_V1)
     )
     protocol.add_argument(
         "--protocol", type=Path,
@@ -285,7 +307,7 @@ def _parser() -> argparse.ArgumentParser:
     quality.add_argument(
         "--candidates",
         type=Path,
-        default=Path("data/benchmarks/gold-300-candidates-v1.json"),
+        default=Path(GOLD_360_V1),
     )
     quality.add_argument(
         "--output-dir",
@@ -442,6 +464,11 @@ def main() -> None:
                     if args.previous_report is not None else None)))
         print(f"Controls: {control_report['gate']}; "
               f"providerCalls={control_report['providerCalls']}")
+        return
+    if args.command.startswith("benchmark-v2-"):
+        from edu_law_eval.benchmark_v2 import run_benchmark_v2_command
+
+        print(run_benchmark_v2_command(args.command, vars(args), repository_root=repository_root))
         return
     if args.command == "benchmark-qc":
         from edu_law_eval.benchmark_review import prepare_benchmark_qc

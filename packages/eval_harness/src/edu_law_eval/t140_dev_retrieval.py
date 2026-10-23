@@ -30,6 +30,7 @@ from edu_law_rag.workflow.routing import RouterProfile
 from edu_law_rag.workflow.runtime import build_workflow_runtime
 
 from edu_law_eval.baseline_comparison import validate_common_profile
+from edu_law_eval.benchmark_paths import T140_SPLIT_V1
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.diagnostic_budget import DiagnosticStop, append_receipt, wrap_diagnostic_providers
 from edu_law_eval.offline_branch_eval import development_cases
@@ -205,7 +206,7 @@ async def run(root: Path, output: Path, environment: Mapping[str, str],
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--split", type=Path, default=Path("data/benchmarks/t140-split-v1.json"))
+    parser.add_argument("--split", type=Path, default=Path(T140_SPLIT_V1))
     parser.add_argument("--method", action="append", choices=tuple(METHODS), required=True)
     parser.add_argument("--confirm-live-api", action="store_true")
     args = parser.parse_args()

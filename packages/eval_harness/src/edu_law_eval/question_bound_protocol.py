@@ -12,6 +12,7 @@ from edu_law_rag.workflow.runtime import bookrag_sources, load_bookrag_config
 from edu_law_rag.workflow.source_catalog import quote_catalog
 
 from edu_law_eval.baseline_comparison import _digest, _inputs_unchanged, _write_new
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.branch_ablation_protocol import authored_inputs
 from edu_law_eval.canonical_chunk_bridge import CanonicalChunkBridge
 from edu_law_eval.common_evidence_presentation import CanonicalHeadingPresentation
@@ -68,7 +69,7 @@ def _build_manifest(
         raise ValueError("Six contrast pairs required")
     extras = [root / name for name in (
         recipe_path, spec_path, adr_path, "pyproject.toml", "uv.lock",
-        "data/benchmarks/gold-300-candidates-v1.json", "data/processed/clean-tree-v1-1.json")]
+        GOLD_360_V1.as_posix(), "data/processed/clean-tree-v1-1.json")]
     extras.extend((root / "data/main_data/canonical").glob("*.pdf"))
     extras.extend(p for p in (root / config.bundle_path).rglob("*") if p.is_file())
     extras.extend(extra_files)

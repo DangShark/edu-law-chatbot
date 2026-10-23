@@ -26,6 +26,7 @@ from edu_law_rag.providers.query_factory import build_query_providers
 from edu_law_rag.workflow.answer_augmentation import BookRAGAnswerProfile
 from edu_law_rag.workflow.routing import RouterProfile
 
+from edu_law_eval.benchmark_paths import STRESS_V2_MANIFEST
 from edu_law_eval.diagnostic_budget import DiagnosticStop, wrap_diagnostic_providers
 from edu_law_eval.judge_provider import judge_config_manifest, make_deepseek_judge_settings
 from edu_law_eval.offline_branch_eval import DATASET, METRICS, summarize
@@ -45,7 +46,7 @@ from edu_law_eval.t145_adaptive_dev import (
 )
 from edu_law_eval.t150_rule_graph_dev import verifier_fail
 
-MANIFEST = Path("data/benchmarks/bookrag-stress-v2.manifest.json")
+MANIFEST = Path(STRESS_V2_MANIFEST)
 RELEASE = Path("data/indexes/legal-rule-graph-v1-20261018")
 BASE, CAND = "ADAPTIVE_V4", "ADAPTIVE_V5_STRUCTURED_V1"
 ARMS: tuple[tuple[str, RouterProfile, dict[str, str]], ...] = (

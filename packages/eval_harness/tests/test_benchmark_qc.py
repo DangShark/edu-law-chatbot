@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_rag.retrieval.sources import CitationMetadata
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -18,7 +19,7 @@ def api():
 
 
 def case():
-    row = json.loads((ROOT / 'data/benchmarks/gold-300-candidates-v1.json')
+    row = json.loads((ROOT / GOLD_360_V1)
                      .read_text(encoding='utf8'))[0]
     row['evidence'][0]['canonicalPdfSha256'] = 'a'*64
     return row
@@ -160,7 +161,7 @@ def test_near_questions_are_review_proxies_not_semantic_duplicate_labels():
 
 
 def test_clarification_schema_pass_still_requires_missing_fact_review():
-    rows = json.loads((ROOT / 'data/benchmarks/gold-300-candidates-v1.json')
+    rows = json.loads((ROOT / GOLD_360_V1)
                       .read_text(encoding='utf8'))
     row = next(row for row in rows if row['caseType'] == 'CLARIFICATION')
     report = audit([row])

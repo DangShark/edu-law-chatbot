@@ -26,6 +26,7 @@ from edu_law_rag.workflow.runtime import bookrag_sources
 
 from edu_law_eval.answer_comparison import VARIANT_ROUTES, summarize_answer_comparison
 from edu_law_eval.answer_judge import AnswerJudge, JudgeInput, JudgeResult
+from edu_law_eval.benchmark_paths import resolve_recorded_path
 from edu_law_eval.development_quality_check import (
     JUDGE_CONTEXT_POLICY,
     load_candidate_cases,
@@ -73,7 +74,7 @@ def _hash(path: Path) -> str:
 
 
 def _repository_file(root: Path, relative: str) -> Path:
-    path = (root / relative).resolve()
+    path = resolve_recorded_path(root, relative).resolve()
     if not path.is_relative_to(root) or not path.is_file() or path.name.startswith(".env"):
         raise ValueError("Artifact references an invalid repository input")
     return path

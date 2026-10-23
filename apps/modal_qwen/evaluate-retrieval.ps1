@@ -1,6 +1,6 @@
 param(
     [string]$OutputDir = 'tmp/t83/retrieval-bookrag-adaptive-20261004',
-    [string]$Candidates = 'data/benchmarks/gold-300-candidates-v1.json',
+    [string]$Candidates = 'data/benchmarks/archive/v1/gold-300-candidates-v1.json',
     [switch]$RetryErrors,
     [switch]$IncludeHybrid,
     [switch]$IncludeRouterOnly,

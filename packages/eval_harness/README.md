@@ -1,5 +1,20 @@
 # Evaluation Harness
 
+## T163A — benchmark v2 theo kiểu suy luận (23/10/2026, ADR-0114, 0 LLM)
+
+```
+uv run --locked --offline edu-law-eval benchmark-v2-build --output tmp/t163/<bản>/edu-law-benchmark-v2.json
+uv run --locked --offline edu-law-eval benchmark-qc --candidates tmp/t163/<bản>/edu-law-benchmark-v2.json --schema data/benchmarks/edu-law-benchmark-v2.schema.json --output-dir tmp/t163/qc-<bản>
+uv run --locked --offline edu-law-eval benchmark-v2-review --dataset tmp/t163/<bản>/edu-law-benchmark-v2.json --output-dir tmp/t163/review-<bản>
+uv run --locked --offline edu-law-eval benchmark-v2-split --dataset <dataset đã khóa> --output <split>.json
+```
+
+Build ghép nhãn câu cũ (`data/benchmarks/v2-authoring/relabel-v1.json`) với câu mới (`new-cases-v1.json`), kiểm
+`reasoning_issues` (taxonomy [edu-law-benchmark-v2-taxonomy.md](../../data/benchmarks/edu-law-benchmark-v2-taxonomy.md)),
+chọn tất định nhóm dư theo seed và không ghi đè. Mặc định build còn đọc `v2-authoring/revisions-v1.json` (sửa nội dung
+câu cũ, bắt buộc có lý do, cùng kiểu với nhãn) và Tree `clean-tree-v1-1.json` để đặt trang evidence theo fragment chứa
+trích dẫn (tách trích dẫn trải trang); thay đổi ghi trong manifest `selection.pageCorrections`. Verify: `uv run --locked --offline pytest packages/eval_harness/tests/test_benchmark_v2.py`.
+
 ## T161 G0 — cổng chất lượng Legal Rule Graph v2 (23/10/2026, ADR-0112, 0 LLM)
 
 ```

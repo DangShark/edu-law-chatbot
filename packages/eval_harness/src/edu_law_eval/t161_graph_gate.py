@@ -43,11 +43,18 @@ from edu_law_rag.retrieval.rule_graph.release_v2 import THRESHOLD, collect, load
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 from edu_law_rag.retrieval.rule_graph.versioning import DOCUMENT_PAIRS, article_summary
 
+from edu_law_eval.benchmark_paths import (
+    GOLD_360_V1,
+    RULE_CHAIN_V1,
+    RULE_CHAIN_V1_MANIFEST,
+    T140_SPLIT_V1,
+)
+
 TREE = Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json")
-GOLD = Path("data/benchmarks/gold-300-candidates-v1.json")
-SPLIT = Path("data/benchmarks/t140-split-v1.json")
-CHAIN_SET = Path("data/benchmarks/rule-chain-v1.json")
-CHAIN_MANIFEST = Path("data/benchmarks/rule-chain-v1.manifest.json")
+GOLD = Path(GOLD_360_V1)
+SPLIT = Path(T140_SPLIT_V1)
+CHAIN_SET = Path(RULE_CHAIN_V1)
+CHAIN_MANIFEST = Path(RULE_CHAIN_V1_MANIFEST)
 CHECKS = Path("data/benchmarks/t161-version-checks-v1.json")
 CONNECTIVITY_FIRST = 0.60
 CONNECTIVITY_CEILING = 0.75

@@ -32,6 +32,7 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.routing import RouterProfile
 from edu_law_rag.workflow.runtime import WorkflowRuntime, build_workflow_runtime
 
+from edu_law_eval.benchmark_paths import STRESS_V2_MANIFEST
 from edu_law_eval.offline_branch_eval import DATASET, development_cases, summarize
 from edu_law_eval.t143_graph_v2_gate import T141_PROFILE
 from edu_law_eval.t145_adaptive_dev import RANKING_ENV, SPLIT
@@ -40,7 +41,7 @@ from edu_law_eval.t153_g3_offline import JOURNALS, load_responses, replay_provid
 from edu_law_eval.t153_structured_offline import RULE_GRAPH
 from edu_law_eval.t153_structured_offline import _score as score_case
 
-STRESS_MANIFESTS = (PILOT_MANIFEST, Path("data/benchmarks/bookrag-stress-v2.manifest.json"))
+STRESS_MANIFESTS = (PILOT_MANIFEST, Path(STRESS_V2_MANIFEST))
 PAPER, FULL = "BOOKRAG_PAPER_V1", "BOOKINDEX_V3_FULL"
 TEXT_FIRST, ADAPTIVE_PAPER = "BOOKINDEX_V3_TEXT_FIRST_POOL", "ADAPTIVE_V4_PAPER_V1"
 SKY, POOL = BookIndexFusion.SKYLINE, BookIndexFusion.TEXT_FIRST_POOL

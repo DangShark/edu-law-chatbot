@@ -25,6 +25,7 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.routing import RouterProfile
 from edu_law_rag.workflow.runtime import WorkflowRuntime, build_workflow_runtime
 
+from edu_law_eval.benchmark_paths import STRESS_PILOT_V1, STRESS_PILOT_V1_MANIFEST
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.diagnostic_budget import DiagnosticStop, wrap_diagnostic_providers
 from edu_law_eval.offline_branch_eval import METRICS, _attribute, summarize
@@ -41,8 +42,8 @@ from edu_law_eval.t145_adaptive_dev import (
     preflight,
 )
 
-DATASET = Path("data/benchmarks/bookrag-stress-pilot-v1.json")
-MANIFEST = Path("data/benchmarks/bookrag-stress-pilot-v1.manifest.json")
+DATASET = Path(STRESS_PILOT_V1)
+MANIFEST = Path(STRESS_PILOT_V1_MANIFEST)
 CATEGORIES = ("STRUCTURE", "CHANGE", "REFERENCE", "AGGREGATE", "MULTIHOP")
 # BOOKRAG runs before ADAPTIVE_V4 so a V4 case routed to BookRAG replays the memoized plan.
 METHODS: tuple[tuple[str, dict[str, bool]], ...] = (

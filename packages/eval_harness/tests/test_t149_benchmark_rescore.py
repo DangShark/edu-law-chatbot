@@ -5,12 +5,13 @@ import json
 from pathlib import Path
 
 from edu_law_eval import t149_benchmark_rescore as t149
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def _cases() -> list[dict]:
-    return json.loads((ROOT / "data/benchmarks/gold-300-candidates-v1.json").read_text("utf-8"))
+    return json.loads((ROOT / GOLD_360_V1).read_text("utf-8"))
 
 
 def test_only_cases_with_changed_evidence_groups_are_reported() -> None:

@@ -31,12 +31,13 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.runtime import WorkflowRuntime, build_workflow_runtime
 
+from edu_law_eval.benchmark_paths import GOLD_360_V1, T140_SPLIT_V1
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.evaluation_split import load_split
 from edu_law_eval.retrieval_comparison import GROUNDED_TYPES, visible_context
 from edu_law_eval.retrieval_scoring import score_retrieval_case
 
-DATASET = Path("data/benchmarks/gold-300-candidates-v1.json")
+DATASET = Path(GOLD_360_V1)
 METRICS = ("recallAt5", "mrrAt5", "finalContextRecall")
 T138_CASES = Path("tmp/t138/retrieval100-20261016/live/cases.jsonl")
 ARTICLE_MERGE_GRID = (1200, 1400, 1600, 1800, 2000, 2500)
@@ -390,7 +391,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("hybrid-grid", "hierarchy-replay",
                                          "article-merge-grid", "multi-query-gate"))
-    parser.add_argument("--split", type=Path, default=Path("data/benchmarks/t140-split-v1.json"))
+    parser.add_argument("--split", type=Path, default=Path(T140_SPLIT_V1))
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--plan-log", type=Path, action="append", default=[])
     args = parser.parse_args()

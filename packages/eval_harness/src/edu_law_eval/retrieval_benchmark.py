@@ -30,6 +30,7 @@ from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_co
 from edu_law_eval.answer_sample import proportional_allocation
 from edu_law_eval.baseline_comparison import NativeEncoderBridge, validate_common_profile
 from edu_law_eval.baseline_inventory import BaselinePaths, audit_baseline_inventory
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.canonical_chunk_bridge import CanonicalChunkBridge
 from edu_law_eval.common_baseline_workflow import CommonWorkflowSuite
 from edu_law_eval.development_quality_check import (
@@ -176,7 +177,7 @@ def _snapshot(root: Path, paths: BaselinePaths, inventory: Mapping[str, Any],
         files.extend(p for p in (root / hybrid.sparse_model_cache_path).rglob("*")
                      if p.is_file() and p.suffix in (".json", ".onnx", ".txt"))
     files.extend(sample_dir.iterdir())
-    files.append(root / "data/benchmarks/gold-300-candidates-v1.json")
+    files.append(root / GOLD_360_V1)
     files.extend(p for p in (root / config.bundle_path).iterdir() if p.is_file())
     files.extend(paths.root / p for p in inventory["fileHashes"])
     files.extend((root / "data/main_data/canonical").glob("*.pdf"))
@@ -195,7 +196,7 @@ def prepare_benchmark(root: Path, baseline_root: Path, output: Path) -> dict[str
     if (output / "freeze.json").exists():
         raise ValueError("Freeze exists; no overwrite")
     sample = freeze_retrieval_sample(
-        root, root / "data/benchmarks/gold-300-candidates-v1.json", output / "sample",
+        root, root / GOLD_360_V1, output / "sample",
     )
     paths = BaselinePaths.from_root(baseline_root)
     config = load_bookrag_config(root)

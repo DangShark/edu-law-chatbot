@@ -28,6 +28,7 @@ from edu_law_eval.baseline_inventory import (
     BaselinePaths,
     audit_baseline_inventory,
 )
+from edu_law_eval.benchmark_paths import resolve_recorded_path
 from edu_law_eval.canonical_chunk_bridge import CanonicalChunkBridge
 from edu_law_eval.common_answer_judgment import prepare_common_judge_inputs
 from edu_law_eval.common_baseline_workflow import (
@@ -79,7 +80,7 @@ def load_frozen_common_protocol(root: Path, protocol: Path) -> dict[str, Any]:
     if not protocol.is_relative_to(root / "tmp"):
         raise ValueError("Frozen protocol must be a repository tmp directory")
     lock = json.loads((protocol / "protocol-manifest.json").read_text(encoding="utf-8"))
-    source = (root / lock["sourcePath"]).resolve()
+    source = resolve_recorded_path(root, lock["sourcePath"]).resolve()
     if (
         not source.is_relative_to(root)
         or source.suffix != ".json"
@@ -418,7 +419,7 @@ async def run_native_baseline_comparison(
             sample,
             lock_file,
             protocol / "protocol.md",
-            root / lock["sourcePath"],
+            resolve_recorded_path(root, lock["sourcePath"]),
             root / "configs/retrieval/bookrag-v1.yaml",
             root / "configs/retrieval/standard-v1-3.yaml",
             root / config.bundle_path / "manifest.json",

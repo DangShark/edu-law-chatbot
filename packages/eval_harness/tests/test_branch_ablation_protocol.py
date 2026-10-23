@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from edu_law_eval import branch_ablation_protocol
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 
 
 def create(root: Path, relative: str, content: str = "synthetic source") -> Path:
@@ -140,7 +141,7 @@ def locked_fixture(tmp_path, monkeypatch):
     create(tmp_path, "packages/rag_engine/src/runtime.py", "synthetic = True")
     names = [module.APPROVAL, module.PROTOCOL_DOC, "pyproject.toml", "uv.lock",
              "tmp/consolidation/t113d-final-20261014/verification.json",
-             "data/benchmarks/gold-300-candidates-v1.json", "data/processed/clean-tree-v1-1.json",
+             GOLD_360_V1.as_posix(), "data/processed/clean-tree-v1-1.json",
              module.PROTOCOL_DIR + "/bootstrap-common/protocol-manifest.json",
              module.PROTOCOL_DIR + "/bootstrap-common/protocol.md",
              module.PROTOCOL_DIR + "/bootstrap-common/sample/sample.json"]

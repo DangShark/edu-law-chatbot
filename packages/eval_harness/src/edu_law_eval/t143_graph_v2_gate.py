@@ -22,6 +22,7 @@ from edu_law_rag.workflow.article_merge import EvidenceUnitProfile
 from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_config
 
+from edu_law_eval.benchmark_paths import T140_SPLIT_V1
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.offline_branch_eval import (
     METRICS,
@@ -162,7 +163,7 @@ async def run(root: Path, split: Path, output: Path) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", type=Path, default=Path("data/benchmarks/t140-split-v1.json"))
+    parser.add_argument("--split", type=Path, default=Path(T140_SPLIT_V1))
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     report = asyncio.run(run(Path.cwd(), args.split, args.output_dir))

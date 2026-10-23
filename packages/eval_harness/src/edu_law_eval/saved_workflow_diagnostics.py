@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from edu_law_eval.baseline_comparison import _digest, _write_new
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.branch_judge_audit import audit_judge_records
 from edu_law_eval.common_answer_judgment import prepare_common_judge_inputs
 from edu_law_eval.graph_impact_replay import saved_lines
@@ -273,7 +274,7 @@ def diagnose_saved_run(root: Path, output: Path) -> dict[str, Any]:
             "judge/report.json",
         )
     ]
-    files += [root / "data/benchmarks/gold-300-candidates-v1.json"]
+    files += [root / GOLD_360_V1]
     hashes = {str(p.relative_to(root)): _digest(p) for p in files}
     records, journal, entries, judgments, judge_journal = [saved_lines(p) for p in files[:5]]
     gold = {r["caseId"]: r for r in json.loads(files[-1].read_text(encoding="utf-8"))}

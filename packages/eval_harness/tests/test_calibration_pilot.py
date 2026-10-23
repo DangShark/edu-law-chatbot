@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from edu_law_eval.benchmark_paths import resolve_recorded_path
 from edu_law_rag.retrieval.sources import CitationMetadata
 
 
@@ -108,7 +109,7 @@ def test_frozen_authored_pilot_matches_metadata_and_resolves_real_canonical_node
     root = Path(__file__).resolve().parents[3]
     plan = json.loads((root / "docs/evaluation/judge-calibration-family-plan-v1.json").read_text(
         encoding="utf-8"))
-    original = (root / plan["sourcePath"]).read_bytes()
+    original = resolve_recorded_path(root, plan["sourcePath"]).read_bytes()
     assert hashlib.sha256(original).hexdigest() == plan["sourceSha256"]
     cases = {c["caseId"]: c for c in json.loads(original)}
     records = json.loads((root / "docs/evaluation/judge-calibration-authored-pilot32-v1.json")
@@ -144,7 +145,7 @@ def test_fresh_pilot_has_distinct_families_and_source_bound_metadata():
                      .read_text(encoding="utf8"))
     assert not {r["familyId"] for r in current["families"]}.intersection(
         r["familyId"] for r in old["families"])
-    source = (root / current["sourcePath"]).read_bytes()
+    source = resolve_recorded_path(root, current["sourcePath"]).read_bytes()
     assert hashlib.sha256(source).hexdigest() == current["sourceSha256"]
     cases = {c["caseId"]: c for c in json.loads(source)}
     authored = json.loads((root / "docs/evaluation/judge-calibration-authored-fresh32-v1.json")

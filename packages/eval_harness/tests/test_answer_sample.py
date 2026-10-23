@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 from edu_law_eval.answer_sample import freeze_answer_sample, proportional_allocation
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / "data/benchmarks/gold-300-candidates-v1.json"
+SOURCE = ROOT / GOLD_360_V1
 
 
 def test_proportional_quotas_and_minimum_type_coverage() -> None:

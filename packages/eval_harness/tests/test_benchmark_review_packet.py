@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from test_benchmark_qc import CANONICAL, ROOT, SCHEMA, Sources, case
 
 
@@ -69,7 +70,7 @@ def test_rejects_unsafe_inputs_before_output(tmp_path,unsafe):
         file.write_text('DO_NOT_READ',encoding='utf8')
         kwargs['candidate_path']=file
     elif unsafe=='outside':
-        kwargs['candidate_path']=ROOT/'data/benchmarks/gold-300-candidates-v1.json'
+        kwargs['candidate_path']=ROOT/GOLD_360_V1.as_posix()
     else:
         kwargs['output_dir']=tmp_path/'tmp'
     with pytest.raises(ValueError):

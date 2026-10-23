@@ -20,6 +20,7 @@ from edu_law_eval.baseline_comparison import (
     run_native_baseline_comparison,
 )
 from edu_law_eval.baseline_inventory import BaselinePaths, audit_baseline_inventory
+from edu_law_eval.benchmark_paths import resolve_recorded_path
 from edu_law_eval.development_protocol import freeze_development_protocol
 from edu_law_eval.diagnostic_budget import DiagnosticBudget, wrap_diagnostic_providers
 from edu_law_eval.diagnostic_protocol import (
@@ -67,7 +68,7 @@ def freeze_v6_protocol(
     ):
         raise ValueError("Prior v5 lock identity differs")
     old = json.loads((prior / "protocol-manifest.json").read_text(encoding="utf8"))
-    source = (root / old["sourcePath"]).resolve()
+    source = resolve_recorded_path(root, old["sourcePath"]).resolve()
     if not source.is_relative_to(root) or source.name.startswith(".env") or (
         source.suffix != ".json" or _digest(source) != old["sourceSha256"]
         or _digest(prior / "sample/sample.json") != old["sampleSha256"]
