@@ -1,0 +1,562 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://edu-law.local/schemas/edu-law-benchmark-v2.schema.json",
+  "title": "Edu-Law benchmark v2 case",
+  "description": "One benchmark v2 case (ADR-0114): v1 answer fields plus a reasoning-type block. Review and lock are separate records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "candidateStatus",
+    "caseId",
+    "sourceCaseId",
+    "questionFamilyId",
+    "question",
+    "userContext",
+    "caseType",
+    "coverage",
+    "applicability",
+    "referenceAnswer",
+    "requiredClaims",
+    "prohibitedClaims",
+    "evidence",
+    "missingInformation",
+    "sourceSearchPlan",
+    "reasoning"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "answer-gold-candidate-v2"
+    },
+    "candidateStatus": {
+      "const": "CANDIDATE_UNREVIEWED"
+    },
+    "caseId": {
+      "type": "string",
+      "pattern": "^bench-[0-9]{3}$"
+    },
+    "sourceCaseId": {
+      "type": "string",
+      "pattern": "^(pilot|new)-[0-9]{3}$"
+    },
+    "questionFamilyId": {
+      "type": "string",
+      "pattern": "^family-[a-z0-9-]+$"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 3
+    },
+    "userContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "providedFacts"
+      ],
+      "properties": {
+        "providedFacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "caseType": {
+      "enum": [
+        "DIRECT",
+        "SYNTHESIS_COMPARISON",
+        "SCENARIO_CALCULATION",
+        "CLARIFICATION",
+        "INSUFFICIENT_EVIDENCE",
+        "OUT_OF_SCOPE"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "topic",
+        "questionStyle",
+        "sourceForms",
+        "sourceScope"
+      ],
+      "properties": {
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "questionStyle": {
+          "enum": [
+            "NATURAL",
+            "FORMAL",
+            "ABBREVIATED"
+          ]
+        },
+        "sourceForms": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "PROSE",
+              "TABLE",
+              "FORMULA",
+              "EXCEPTION"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "sourceScope": {
+          "enum": [
+            "SINGLE_PASSAGE",
+            "MULTI_PASSAGE_ONE_DOCUMENT",
+            "MULTI_DOCUMENT",
+            "NONE"
+          ]
+        }
+      }
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestedRegulationYears",
+        "cohortYear",
+        "basis",
+        "scopeNote"
+      ],
+      "properties": {
+        "requestedRegulationYears": {
+          "type": "array",
+          "items": {
+            "enum": [
+              2010,
+              2014,
+              2022
+            ]
+          },
+          "uniqueItems": true
+        },
+        "cohortYear": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 2000,
+          "maximum": 2100
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scopeNote": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "referenceAnswer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requiredClaims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claimId",
+          "text",
+          "supportOptions"
+        ],
+        "properties": {
+          "claimId": {
+            "type": "string",
+            "pattern": "^claim-[0-9]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supportOptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "allOfEvidenceIds"
+              ],
+              "properties": {
+                "allOfEvidenceIds": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^ev-[0-9]+$"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "prohibitedClaims": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidenceId",
+          "documentId",
+          "canonicalPdfPath",
+          "canonicalPdfSha256",
+          "canonicalPdfPage",
+          "nodeId",
+          "legalLocation",
+          "quote"
+        ],
+        "properties": {
+          "evidenceId": {
+            "type": "string",
+            "pattern": "^ev-[0-9]+$"
+          },
+          "documentId": {
+            "enum": [
+              "vnu_qd_3079_2010",
+              "vnu_qd_5115_2014",
+              "vnu_qd_3626_2022"
+            ]
+          },
+          "canonicalPdfPath": {
+            "enum": [
+              "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf",
+              "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf",
+              "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf"
+            ]
+          },
+          "canonicalPdfSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "canonicalPdfPage": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nodeId": {
+            "type": "string",
+            "pattern": "^node:vnu_qd_(3079_2010|5115_2014|3626_2022):.+$"
+          },
+          "legalLocation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "missingInformation": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "sourceSearchPlan": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "reasoning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "expectedRoute",
+        "traits",
+        "hops",
+        "documents",
+        "path"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "OUT_OF_SCOPE",
+            "CLARIFICATION",
+            "INSUFFICIENT_EVIDENCE",
+            "L1_LOOKUP",
+            "L2_LIGHT_REASONING",
+            "R1_CROSS_DOCUMENT",
+            "R2_REFERENCE_EXCEPTION",
+            "R3_MULTI_HOP_CHAIN",
+            "R4_CALCULATION",
+            "R5_STRUCTURE_AGGREGATE"
+          ]
+        },
+        "expectedRoute": {
+          "enum": [
+            "GENERAL_LLM",
+            "HYBRID_RAG",
+            "HIERARCHICAL_RAG",
+            null
+          ]
+        },
+        "traits": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "R1_CROSS_DOCUMENT",
+              "R2_REFERENCE_EXCEPTION",
+              "R4_CALCULATION",
+              "R5_STRUCTURE_AGGREGATE",
+              "EXCEPTION_SAME_ARTICLE",
+              "MULTI_PART"
+            ]
+          }
+        },
+        "hops": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "documents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "vnu_qd_3079_2010",
+              "vnu_qd_5115_2014",
+              "vnu_qd_3626_2022"
+            ]
+          }
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "relation",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^ev-[0-9]+$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^ev-[0-9]+$"
+              },
+              "relation": {
+                "enum": [
+                  "SAME_PARENT",
+                  "REFERS_TO",
+                  "EXCEPTION_TO",
+                  "LEADS_TO",
+                  "REQUIRES",
+                  "PARAMETER_OF",
+                  "CORRESPONDS_TO",
+                  "SHARES_CONCEPT"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "caseType": {
+            "enum": [
+              "DIRECT",
+              "SYNTHESIS_COMPARISON",
+              "SCENARIO_CALCULATION"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "minItems": 1
+          },
+          "coverage": {
+            "properties": {
+              "sourceScope": {
+                "not": {
+                  "const": "NONE"
+                }
+              }
+            }
+          },
+          "missingInformation": {
+            "maxItems": 0
+          },
+          "sourceSearchPlan": {
+            "maxItems": 0
+          },
+          "requiredClaims": {
+            "items": {
+              "properties": {
+                "supportOptions": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "caseType": {
+            "const": "CLARIFICATION"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "maxItems": 0
+          },
+          "coverage": {
+            "properties": {
+              "sourceScope": {
+                "const": "NONE"
+              },
+              "sourceForms": {
+                "maxItems": 0
+              }
+            }
+          },
+          "missingInformation": {
+            "minItems": 1
+          },
+          "sourceSearchPlan": {
+            "maxItems": 0
+          },
+          "requiredClaims": {
+            "items": {
+              "properties": {
+                "supportOptions": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "caseType": {
+            "const": "INSUFFICIENT_EVIDENCE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "maxItems": 0
+          },
+          "coverage": {
+            "properties": {
+              "sourceScope": {
+                "const": "NONE"
+              },
+              "sourceForms": {
+                "maxItems": 0
+              }
+            }
+          },
+          "sourceSearchPlan": {
+            "minItems": 1
+          },
+          "requiredClaims": {
+            "items": {
+              "properties": {
+                "supportOptions": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "caseType": {
+            "const": "OUT_OF_SCOPE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "maxItems": 0
+          },
+          "coverage": {
+            "properties": {
+              "sourceScope": {
+                "const": "NONE"
+              },
+              "sourceForms": {
+                "maxItems": 0
+              }
+            }
+          },
+          "missingInformation": {
+            "maxItems": 0
+          },
+          "sourceSearchPlan": {
+            "maxItems": 0
+          },
+          "requiredClaims": {
+            "items": {
+              "properties": {
+                "supportOptions": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

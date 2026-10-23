@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "benchmark-v2-lock-v1",
+  "lockedAt": "2026-10-23",
+  "decision": "ADR-0114 / T163A6",
+  "datasetPath": "data/benchmarks/edu-law-benchmark-v2.json",
+  "datasetSha256": "0ea67dca2effb20464d4fa32a11ab06caea1b29dde763f09341d85f05c680f4d",
+  "caseCount": 347,
+  "split": {
+    "path": "data/benchmarks/edu-law-benchmark-v2-split-v1.json",
+    "seed": 20261023,
+    "devFraction": 0.5,
+    "dev": 173,
+    "heldOut": 174
+  },
+  "boundFiles": {
+    "data/benchmarks/edu-law-benchmark-v2.json": "0ea67dca2effb20464d4fa32a11ab06caea1b29dde763f09341d85f05c680f4d",
+    "data/benchmarks/edu-law-benchmark-v2.manifest.json": "e795d0733721befd426834eeacb93752ce45bed7888cb690714881587ea80ac3",
+    "data/benchmarks/edu-law-benchmark-v2-split-v1.json": "1f9438fdb858d094e4d64af6c994d636c89bc9f8bde07bca463700c410a613a4",
+    "data/benchmarks/edu-law-benchmark-v2.schema.json": "1984672baf17573f50f2c35c1f93fc24820f72af20ae05c07c1fdd49678cb10a",
+    "data/benchmarks/edu-law-benchmark-v2-taxonomy.md": "944e587488c0e5920b16da471abb7980e88df06d9cc4ca4619c692482cb0ae26",
+    "data/benchmarks/v2-authoring/relabel-v1.json": "54a462f981d6cadab0156ccef556f3a55f19471279b5f66583b496b3e4811072",
+    "data/benchmarks/v2-authoring/new-cases-v1.json": "5bbd55c1c2193e6bc424f5cf453a270817efe905a968fb6e4207e7c1f56b978e",
+    "data/benchmarks/v2-authoring/revisions-v1.json": "eab773fa5fb9426b3f9fb512d0feb5438b50b502d6b688e7524b1c91d8204c30",
+    "data/benchmarks/archive/v1/gold-300-candidates-v1.json": "0f00dd14210abb098370ededb26eb3c7bf34749af6a74fed33cccff00cb2e2d9",
+    "data/benchmarks/archive/v1/rule-chain-v1.json": "08b151c2098afc5b1af38211205c24418b40114a5ce08840e624a5a1cdf7e754",
+    "data/processed/clean-tree-v1-1.json": "fd8e0d00d2deff68d1b02ed63f9783b2769b725d4175866477881efb5b373e44",
+    "data/main_data/canonical/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.pdf": "aac7b9bb8bd0ce48d4fa15b27ea4698d8f1e595866d81a327570a93ea4953069",
+    "data/main_data/canonical/5115_2014_quy_che_dao_tao_dai_hoc.pdf": "1693734a143ba9af5a810f54de45b0f3518c7efecad82fe5cef706e9848b45cf",
+    "data/main_data/canonical/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.pdf": "b0f0a386357987dfc6610ebec504979ef998c1ca5dce03bfe579076fe1ddbf2f"
+  },
+  "review": {
+    "status": "AGENT_REVIEW_DELEGATED_BY_USER",
+    "independentHumanReview": false,
+    "rounds": [
+      {
+        "scope": "100 câu draft-1 (67 mới + 33 nhãn cũ)",
+        "result": "65 ACCEPT / 35 FIX / 0 DROP"
+      },
+      {
+        "scope": "35 FIX + new-034 trên draft-2",
+        "result": "33 ACCEPT / 3 FIX → áp dụng ở draft-3"
+      }
+    ],
+    "records": {
+      "tmp/t163/review-draft-1/review-decisions.json": "fa87112e35238e5fa3debee3cd748c5730eaa8a8a86be04517e001b63d497aaf",
+      "tmp/t163/source-review-20261023/review-receipt.json": "835a8b2fccfa83b08830588362b07dda58d2208c09c7e70c304235b7e6c35d83",
+      "tmp/t163/review-draft-2/fix-verification.json": "c22b13417490cc9149ed6db3d433576f198c536b709efd3e0ef6fc4e251e7ef1",
+      "tmp/t163/source-review-draft2-20261023/review-receipt.json": "6518207fec4f3f9ff60c6508aa577ba9f425043d5a9231badc7f3d6b09747be6",
+      "tmp/t163/source-review-draft2-20261023/formula-fix-proposals.json": "46f7d5ac9972ceba72b4a994ee3991321cc50e98757ed6a8f8ed8960e4d3f404",
+      "tmp/t163/review-draft-2/fix-application.json": "d3bc4b9ecb69c6d69c0ad3c19223518e444ae373ab7201f360ce349d0de51bc8"
+    },
+    "recordsNote": "Hồ sơ rà nằm dưới tmp/ (không commit); hash ghi để đối chiếu."
+  },
+  "notReviewed": "247 câu cũ không nằm trong gói rà chỉ được gán nhãn và QC tự động (schema, evidence, trang); gold kế thừa bộ v1 đã được user duyệt ngày 13/10.",
+  "equivalentDraft": {
+    "path": "tmp/t163/draft-3/edu-law-benchmark-v2.json",
+    "sha256": "f0d4bda2d28cf45f44f338085852d0d060201523ec8a27ab55c27e4b3f08735e",
+    "note": "nội dung JSON trùng; bản khóa ghi LF trên mọi hệ điều hành"
+  },
+  "qc": "347/347 schema, 721/721 evidence, 0 blocker; trang trích dẫn 0 lệch",
+  "providerCalls": 0
+}

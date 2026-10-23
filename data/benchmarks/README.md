@@ -1,8 +1,24 @@
 # Bộ đánh giá hiện hành
 
+## T163A — benchmark v2 HIỆN HÀNH, ĐÃ KHÓA (23/10/2026, ADR-0114)
+
+[edu-law-benchmark-v2.json](edu-law-benchmark-v2.json): 347 câu, sha `0ea67dca2effb20464d4fa32a11ab06caea1b29dde763f09341d85f05c680f4d`
+([lock](edu-law-benchmark-v2.lock.json), [manifest](edu-law-benchmark-v2.manifest.json),
+[split dev 173 / held-out 174](edu-law-benchmark-v2-split-v1.json), seed 20261023, chia 50/50 trong từng nhóm). Phân bố:
+OUT_OF_SCOPE 20, CLARIFICATION 15, INSUFFICIENT_EVIDENCE 20, L1 70, L2 50, R1 45, R2 30, R3 32, R4 40, R5 25.
+Định nghĩa: [taxonomy](edu-law-benchmark-v2-taxonomy.md), [schema](edu-law-benchmark-v2.schema.json). Nguồn dựng:
+[nhãn câu cũ](v2-authoring/relabel-v1.json), [câu mới](v2-authoring/new-cases-v1.json) (67),
+[revisions câu cũ](v2-authoring/revisions-v1.json) (8, có lý do); build đặt trang trích dẫn theo fragment của Tree.
+Rà duyệt: hai lượt do agent được user ủy quyền (100 câu: 65 ACCEPT / 35 FIX; 36 mục sửa: 33 ACCEPT / 3 FIX đã áp dụng),
+**không phải người duyệt độc lập**; 247 câu cũ còn lại chỉ qua gán nhãn + QC tự động. QC 347/347 schema, 721/721 evidence,
+0 blocker. Dựng lại: `uv run --locked --offline edu-law-eval benchmark-v2-build --output <file mới>`.
+
+Bộ cũ (gold-360, rule-chain, stress, split T140 và sidecar) đã chuyển nguyên byte vào [archive/v1](archive/v1/README.md); các
+mục bên dưới là **lịch sử** và mô tả các file đó tại vị trí cũ.
+
 ## T146 — sửa nội dung 16 câu tại chỗ ngày 18/10/2026
 
-Theo duyệt của user, [gold-300-candidates-v1.json](gold-300-candidates-v1.json) được sửa trực tiếp
+Theo duyệt của user, [gold-300-candidates-v1.json](archive/v1/gold-300-candidates-v1.json) được sửa trực tiếp
 (không tạo v2): bổ sung căn cứ cho pilot-008 và pilot-064, và chỉnh nhẹ 14 câu. caseId, caseType,
 family và câu hỏi không đổi; evidence tăng từ 541 lên 550. SHA hiện hành
 `5d94e440483799413e5a94b7065a2df155aff98329642ba2b9f66c33111cd634` (trước đó `ada60627…f8f7c`).
@@ -13,7 +29,7 @@ T146; kết quả đo trước 18/10 dùng bản cũ.
 
 ## T140 — split dev/held-out cho đợt khắc phục 16/10/2026
 
-[t140-split-v1.json](t140-split-v1.json) do `python -m edu_law_eval.evaluation_split`
+[t140-split-v1.json](archive/v1/t140-split-v1.json) do `python -m edu_law_eval.evaluation_split`
 tạo tất định (seed 20261016) từ bộ 300 đã khóa, không sửa dataset. Dev 141 câu =
 130 câu đã phân tích ở T138/T132C + nửa mỗi loại behavior; held-out 159 câu
 (143 grounded). 285/300 câu từng chạy qua pipeline cũ, nên held-out nghĩa là
@@ -23,8 +39,8 @@ tạo tất định (seed 20261016) từ bộ 300 đã khóa, không sửa datas
 ## T111 — phê duyệt và khóa bộ 300 ngày 13/10/2026
 
 Chủ đề tài xác nhận toàn bộ 300 câu đã được duyệt nhiều lần; không rà lại hoặc
-sửa dataset. [Approval](gold-300-candidates-v1.approval.json) ghi
-`USER_CONFIRMED_APPROVED`; [lock](gold-300-candidates-v1.lock.json) bind nguyên
+sửa dataset. [Approval](archive/v1/gold-300-candidates-v1.approval.json) ghi
+`USER_CONFIRMED_APPROVED`; [lock](archive/v1/gold-300-candidates-v1.lock.json) bind nguyên
 byte source/schema/standards/Tree/3PDF. Đây là **bộ được user duyệt dùng đánh
 giá phát triển**, `DEVELOPMENT_REUSED`, không independent held-out.
 `candidateStatus` nguồn giữ lịch sử; đọc approval sidecar để biết phê duyệt.
@@ -46,7 +62,7 @@ sau đó đã đóng bằng xác nhận user và approval sidecar phía trên, k
 Chạy bằng `uv run --locked --offline edu-law-eval benchmark-qc --help`;
 artifact riêng dưới `tmp/t111/`, không commit source-derived packets.
 
-[gold-300-candidates-v1.json](gold-300-candidates-v1.json) là một JSON array
+[gold-300-candidates-v1.json](archive/v1/gold-300-candidates-v1.json) là một JSON array
 300 câu, gộp theo thứ tự user yêu cầu ngày 06/10/2026:
 
 | Vị trí / caseId mới | Nguồn | Số câu grounded |
