@@ -1,5 +1,57 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
+## 22/10/2026 — T161 Legal Rule Graph v2 + Rule-Chain BookIndex (ADR-0112), DESIGN, OFF tới gate
+
+Theo [ADR-0112](../decisions/0112-legal-rule-graph-v2-rule-chain.md): nhánh HIERARCHICAL_RAG có profile `RULE_CHAIN_V1`
+(OFF) — text tìm đơn vị neo; graph LRG v2 **không cộng điểm xếp hạng** mà dựng chuỗi quy tắc có hướng (L3), nối khái niệm
+(L2), đối ứng phiên bản hai trục (L4: cấu trúc S × hiệu lực N, theo [T161A](../operations/t161-version-taxonomy-20261022.md));
+tree đưa nguyên văn từng đơn vị trên chuỗi. LRG v1 giữ nguyên cho profile cũ. Cổng G0 (chất lượng graph, 0 LLM) bắt buộc
+trước mọi call live.
+
+## 20–21/10/2026 — T159 Version-Aware Adaptive RAG / V-BookRAG (ADR-0111): ĐÃ ĐO, mọi profile OFF
+
+21/10: VER-001…005 đã triển khai và đo (E1–E4); không profile nào đạt gate dev nên đều giữ OFF. Kết luận: [tổng hợp T159](../operations/t159-summary-version-aware-20261021.md).
+
+Theo [ADR-0111](../decisions/0111-version-aware-adaptive-bookrag.md), trọng tâm nghiên cứu là nhận biết phiên bản trên
+3 quy chế (2010/2014/2022). Nhánh `HIERARCHICAL_RAG` được gọi là V-BookRAG trên `B_V = (T_V, G, M, E_diff)`: cây theo
+quy chế, LRG v1 với khái niệm dùng chung, GT-Link, `CORRESPONDS_TO` có `changeType`. Hợp đồng mới (đều OFF mặc định):
+
+- **VER-001** Bộ xác định phiên bản `R(q, ctx) → (V_q, mode)` là một module dùng chung trong `rag_engine`, bọc
+  `question_scope`; `mode ∈ {APPLY, COMPARE, UNRESOLVED}`; `UNRESOLVED` theo clarification hiện có. Mỗi câu con có
+  `V_s` (quy chế nêu trong câu con, mặc định `V_q`). Không đọc dữ liệu đánh giá.
+- **VER-002** `ADAPTIVE_BOOKRAG_VERSION_SCOPE=SUBQUERY_V1`: Select_by_Entity, Select_by_Section, ứng viên text và đồ thị
+  con PPR của từng câu con chỉ dùng node thuộc `V_s` (`M_V(e | V_s)`). Mặc định `QUESTION` (hợp các quy chế của câu hỏi,
+  hành vi hiện hành).
+- **VER-003** `ADAPTIVE_BOOKRAG_EDIFF=EDIFF_PAIRS_V1`: với `|V_q| ≥ 2`, node tương ứng qua `CORRESPONDS_TO` được thêm có
+  nhãn phiên bản và `changeType`, đặt sau evidence gốc, không đẩy căn cứ trực tiếp khỏi top 5.
+- **VER-004** Mọi evidence đưa vào bộ sinh mang nhãn quy chế (hành vi hiện hành, nay là yêu cầu bắt buộc).
+- **VER-005** `ADAPTIVE_PLAN_PROFILE=PLANNER_V1 | DERIVED_V1 | UNIFIED_V1`: router quyết định phạm vi/hỏi lại/nhánh/
+  `(V_q, mode)`, planner chỉ quyết định chuỗi toán tử. Mặc định `PLANNER_V1` (hành vi hiện hành).
+- **EVAL-VER** Chỉ số rò rỉ phiên bản (VLR@5, VLR_ctx, VLR_cite, SVP, ARA) tính trong `eval_harness`, chỉ dùng nhãn gold
+  khi chấm.
+
+Router `V4`, Hybrid, Tree, LRG, embedding, gold, scorer và judge không đổi. Profile `BOOKINDEX_V3`/`MAP_REDUCE_V1`/`V6`
+(mục dưới) vẫn OFF.
+
+## 20/10/2026 — T157 BookIndex v3, BookRAG theo paper (ADR-0109), OFF tới gate
+
+Theo [ADR-0109](../decisions/0109-bookindex-v3-paper-bookrag.md): hai nhánh có vai trò riêng do router giao —
+HYBRID_RAG cho tra cứu đơn giản/độc lập trong 1–3 quy chế; HIERARCHICAL_RAG cho suy luận, xuyên văn bản, dẫn chiếu,
+cấu trúc/tổng hợp. Profile `BOOKINDEX_V3` thay Graph v2 bằng BookIndex v3 = Tree + Legal Rule Graph v1 + GT-Link
+(concept → node cây, dựng tất định). Workflow BookRAG theo paper: planner (category SINGLE_HOP/MULTI_HOP/
+GLOBAL_AGGREGATION + intent) → Formulator (Decompose, Extract concept) → Selector mềm (Select_by_Entity,
+Select_by_Section, Filter_Range) → Reasoner (PPR trên LRG ∥ dense+BM25+RRF → Skyline) → quan hệ (dẫn chiếu, mapping
+phiên bản) → Synthesizer Map/Reduce (`MAP_REDUCE_V1`). Planner, chọn mục, Map, Reduce dùng vai trò DEEP (thinking).
+Router `V6` mô tả phân vai trên. Mọi profile OFF mặc định; mốc V4 + `GRAPH_PRIOR_V1` + `PLAN_SOLVE_V1` + thinking.
+Hợp đồng `RULE_GRAPH_EXPAND_V1` ở mục 18/10 dưới đây được thay bằng `BOOKINDEX_V3`.
+
+## 18/10/2026 — T150 Legal Rule Graph v1 (ADR-0104), DESIGN
+
+Graph/mapping được xây lại thành Legal Rule Graph v1 ("Graph v3" trong trao đổi; tên chính thức tránh trùng
+Graph v3/v4 lịch sử ở INDEX-024/030) theo [schema](legal-rule-graph-v1-schema.md) (INDEX-035). Tree, corpus,
+embedding, Hybrid, router V4 không đổi. LRG chỉ dùng ở nhánh HIERARCHICAL_RAG qua profile OFF tới gate
+(`RULE_GRAPH_V1`, phụ: `RULE_GRAPH_EXPAND_V1`). Graph v2 (INDEX-034) giữ làm mốc đến khi có quyết định promote.
+
 ## 17/10/2026 — T145 router chọn bằng thực nghiệm, sinh đáp án có graph (ADR-0102)
 
 Theo [ADR0102](../decisions/0102-adaptive-routing-and-graph-augmented-generation.md): BookRAG dùng
@@ -984,6 +1036,7 @@ T61B1 đã có score/gradient selection offline, chưa có full ER/runtime v5.
 | INDEX-032 | Final retrieval áp dụng document filter/coverage theo tập document do question analysis xác định; câu không nêu thời gian có thể yêu cầu đủ ba văn bản, còn câu chỉ một văn bản không bị mở rộng ngoài phạm vi. |
 | INDEX-033 | Full isolate cuối được tái phân xử bằng đúng một hành động `KEEP_RETRIEVAL_ONLY`, `MERGE`, `RETIRE_NOISE` hoặc `ADD_APPROVED_RELATION`. Cleanup plan phải phủ chính xác isolate nguồn và khóa hash; relation mới bắt buộc do LLM sinh và qua second-pass review. Relation bị bác không được phục hồi để làm đẹp topology; publisher phải sinh đồng bộ Graph, mapping, redirect, manifest rồi chạy lại quality và paired pilot. |
 | INDEX-034 | (ADR-0100) `CORRESPONDS_TO` là relation semantic giữa hai entity cùng loại (`PROVISION`, `LEGAL_CONCEPT` hoặc `APPLICABILITY_SCOPE`) thuộc hai logical document khác nhau, biểu thị cùng quy định/khái niệm qua các phiên bản; evidence là node Tree của hai đầu; traversal dùng hai chiều. Không merge entity, không dùng trong cùng văn bản. Rule chỉ sinh ứng viên; publish chỉ cạnh có quyết định rà nguồn `ACCEPT`/`ADD`, ledger khóa hash bundle cha, ứng viên và quyết định. |
+| INDEX-035 | (ADR-0104, DESIGN) Legal Rule Graph v1 không sao chép Tree và không có node DOCUMENT trong traversal; gồm concept vocabulary dùng chung (cờ `STOP` cho khái niệm quá chung), rule card theo family với mọi trường ngữ nghĩa có quote là chuỗi con `normalizedText` + offset và số khớp quote, `REFERS_TO`/`EXCEPTION_TO` đã resolve, `CORRESPONDS_TO` phiên bản có `changeType` và thay đổi cấu trúc kèm quote. LLM (DeepSeek offline) chỉ điền cấu trúc cho ứng viên tất định; record không qua validator bị loại, không sửa tay. Release bất biến, publish khi audit đạt ngưỡng ADR-0104. |
 
 Hướng cạnh và kiểu endpoint của năm relation v1, catalog tham chiếu cùng logical
 document, ngân sách context/output/timeout và evidence quote nguyên văn tối đa

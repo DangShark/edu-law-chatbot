@@ -1,5 +1,112 @@
 # Trạng thái hiện tại
 
+## 23/10 (tối) — T162: app chạy cấu hình tốt nhất; T161 Rule-Chain dừng; dọn workspace
+
+User chốt: quay về cấu hình tốt nhất V4 + Plan-and-Solve + thinking DEEP (+ graph pool, Article merge) và đặt nó làm mặc định code ([ADR-0113](../decisions/0113-best-profile-deployment-default.md)): app `apps/api/main.py` dùng `deployment_environment()`, biến `.env` vẫn thắng; factory của harness giữ LEGACY. Kiểm 0 LLM trên dev khớp số cũ (BookRAG 0,950/0,937/0,995). Hướng chuỗi suy luận T161 dừng sau G0 trượt; hướng khóa luận mới chờ user. Dọn workspace: tmp ~10 → ~5 GB, mục không còn tham chiếu chuyển ra `D:\edu-law-chatbot-cho-xoa-tay-20261023\`.
+
+## 23/10 — T161: LRG v2 dựng xong lần 1 (chưa publish), G0 TRƯỢT; chờ user quyết hướng
+
+T161C xong (schema 2.0, validator, CLI `rule-graph-v2-*`, gate `t161_graph_gate.py`; test PASS). T161E dựng bằng DeepSeek
+`deepseek-flash` + thinking high trong envelope: L2 208 quan hệ (214/300 call), L4 1.855 cạnh (546/900), L3 258 liên kết
+(495/1.200). G0 trên staging (0 LLM): (a) nối nhóm dev **0,453** < 0,60 (v1 0,40); (b) 20/23 (lệch khía cạnh); (c) audit
+agent L2 0,929, L4 0,925, **L3 0,767**; (d) 9 cặp thiếu nhãn S. 57% nhóm dev là đơn vị cùng Điều mà metric nối quy tắc
+không đo được. Không publish, không call Qwen/judge; default runtime không đổi. Chi tiết và lựa chọn: [todo T161E](../../tasks/todo.md).
+
+## 22/10 — T161 Legal Rule Graph v2 + Rule-Chain BookIndex (ADR-0112): ĐÃ CHỐT HƯỚNG, CHƯA CODE, CHƯA CALL
+
+User chốt mở rộng LRG v1 → v2 (L2 ontology, L3 chuỗi quy tắc, L4 phiên bản hai trục), graph đổi vai từ xếp hạng sang dựng
+chuỗi lập luận; DeepSeek V4.1 Flash (`deepseek-flash`, platform.deepseek.com) dựng graph; G0 bắt buộc trước mọi call live
+(nối chuỗi ≥ 0,60, nâng dần); khoảng 3 tuần. Bằng chứng 0 LLM: LRG v1 chỉ nối được 36% nhóm căn cứ gold ≤ 2 bước; lớp
+phiên bản thiếu ADDED/REMOVED/Điểm/tách-chuyển, mức Điều UNCHANGED 37/42 cặp. Bộ nhãn:
+[T161A](../operations/t161-version-taxonomy-20261022.md). Envelope chờ user duyệt. Default runtime không đổi.
+[ADR-0112](../decisions/0112-legal-rule-graph-v2-rule-chain.md) · [todo T161](../../tasks/todo.md).
+
+## 21/10 (tối) — T159: E1–E4 XONG; không ứng viên nào đạt gate, cấu hình tốt nhất không đổi
+
+[E4](../operations/t159-e4-router-planner-20261021.md): `DERIVED_V1` trượt (planner không bỏ được lần nào vì router V4 đã gửi tra cứu trực tiếp sang Hybrid); `UNIFIED_V1` giữ chất lượng (strict dev bằng mốc), call trước bước sinh 1,63 → 1,00 nhưng tổng call −14,6% < 20% → trượt. Held-out không dùng thêm. Bước kế: T159G tổng hợp.
+
+## 21/10 (chiều) — T159: E2 và E3 XONG; E4 đang nối (lịch sử)
+
+[E2](../operations/t159-e2-official-ladder-20261021.md) (code BookRAG gốc, 50 câu): kết luận bậc 0 → nhãn → mặt nạ →
+E_diff: 0,48 → 0,54 → 0,44 → 0,50 (nhánh mình 0,90); mặt nạ đưa rò rỉ về 0 nhưng không tăng điểm; nhãn giúp nhóm so sánh
+0,18 → 0,35. [E3](../operations/t159-e3-version-ablation-20261021.md) (hệ mình, dev): bỏ lọc quy chế strict 0,868 →
+0,822 (thắng 4/thua 10); bỏ suy quy chế từ khóa VLR@5 0 → 0,63 nhưng strict không đổi; `SUBQUERY_V1`/`SUBQUERY_EDIFF`
+trượt gate, giữ OFF. Cấu hình tốt nhất không đổi (ngoài bug fix "vào trường năm X").
+
+## 21/10 — T159: E2 bậc 0 xong, E2 bậc 1–3 và E3 đang chạy nền; E4 thiết kế xong, chờ E3 để nối (lịch sử)
+
+User 21/10: duyệt cả bảng envelope ADR-0111; sửa bug "vào trường năm X" (chỉ đổi pilot-204/210, held-out, đã ghi bị
+chạm); mypy `python_version` 3.12; bỏ arm `NO_DOC_LABEL` khỏi E3. E2 bậc 0 (`OFFICIAL_LRG`, 50 câu): VLR@5 0,432, 74%
+câu rò @5, độ thuần câu con 0,40 — LRG không bớt rò so với Graph v2. Code offline (OFF mặc định): adapter bậc
+LABELED/VMASK/EDIFF trên code gốc; `VersionAblation`, `SUBQUERY_V1`, `EDIFF_PAIRS_V1`, harness E3, module `plan_axes`
+cho E4. Hồi quy 3.414 PASS (22 lỗi môi trường cũ do thiếu file ngoài repo). [Todo T159](../../tasks/todo.md).
+
+## 20/10 — T159 Version-Aware Adaptive RAG / V-BookRAG (ADR-0111): E1 XONG, CHƯA CALL LIVE (lịch sử, xem mục trên)
+
+**E1 (0 LLM):** BookRAG gốc VLR@5 0,416 (64% câu có đơn vị sai quy chế trong top 5; câu chỉ nêu khóa 88%; câu con theo
+quy chế chỉ 42% đơn vị đúng); paper-style hết rò khi nêu tên quy chế nhưng rò 59% câu chỉ nêu khóa; Adaptive tốt nhất
+0,0045 (2/309 câu: pilot-204/210, lỗi regex "vào trường năm X", cả hai kết luận 0 — sửa là PROPOSED). Bộ xác định
+phiên bản khớp 336/339, 0 sai. [Báo cáo E1](../operations/t159-e1-version-leakage-20261020.md).
+
+User chốt đổi trọng tâm luận điểm sang nhận biết phiên bản và làm đủ E1–E4 trong khoảng 1 tháng. Bằng chứng: BookRAG
+gốc giả định một tài liệu; T158 code gốc chỉ 37% node đúng văn bản ở câu con theo quy chế, kết luận 0,34 vs 0,90 (so
+sánh 0,06 vs 0,88); graph thực thể ≈ 0 qua T144–T157. Khoảng trống của hệ mình: nhánh BookRAG lọc theo hợp các quy chế
+của câu hỏi, không theo câu con. Default runtime không đổi; envelope live chờ user duyệt.
+[ADR-0111](../decisions/0111-version-aware-adaptive-bookrag.md) · [todo T159](../../tasks/todo.md).
+
+## 20/10 — T157 live dev: Gate R và Gate A TRƯỢT, BookIndex v3/MAP_REDUCE_V1 giữ OFF
+
+Gate R (228 Qwen): BookIndex v3 gold-300 dev R@5 0,950 → 0,838 do 17/155 lỗi planner v3 có thinking; câu không lỗi top
+5 bằng mốc, stress R@5 0,691 → 0,787, STRUCTURE 0,28 → 0,70. Gate A (523 Qwen/122 judge, MAP_REDUCE_V1 trên retrieval
+hiện tại): strict nhóm mục tiêu 0,847 → 0,856, hành vi 6 → 5 → trượt. Không held-out. Cấu hình tốt nhất không đổi.
+[Báo cáo live](../operations/t157-bookindex-live-20261020.md).
+
+## 20/10 — T157 BookRAG theo paper trên BookIndex v3 (ADR-0109): CODE OFFLINE XONG, E0 KHÔNG CẢI THIỆN (lịch sử, xem mục trên)
+
+User chốt phân vai hai nhánh (Hybrid: tra cứu đơn giản/độc lập 1–3 quy chế; BookRAG: suy luận, xuyên văn bản, liên kết),
+LRG v1 thay Graph v2 cho nhánh BookRAG mới, làm code offline trước và dừng trước call live. Default runtime không đổi.
+Đã có (OFF): BookIndex v3, planner v3 + Select_by_Section, toán tử quan hệ theo intent, Map/Reduce, router V6;
+2.272 test PASS. E0 (0 LLM, planner v1 phát lại): Skyline trên PPR LRG giảm top 5 (ép BookRAG gold-300 dev R@5 0,919 →
+0,852); TEXT_FIRST_POOL bằng mốc ở top 5 nhưng FCR −0,0083 → không chọn. Planner v3/Map-Reduce chưa đo (cần live).
+[Báo cáo E0](../operations/t157-bookindex-e0-20261020.md).
+Đo GT-link (0 LLM): giữ 0,875 Điều gold với 26% số Điều (dev 155 câu). [ADR-0109](../decisions/0109-bookindex-v3-paper-bookrag.md),
+[tổng quan hệ thống](../architecture/system-overview.md).
+
+## 19/10 — Benchmark chính 360 câu (T155 + T153D, ADR-0108), hash `0f00dd14…`
+
+Thinking DEEP là mặc định runtime (T156). T153 G4: G4-R trượt (30 câu held-out: R@5 V4 0,81 → V5 + STRUCTURED_V1 0,80, REFERENCE 0,89 → 0,83, FCR 0,97 = 0,97; 49 Qwen); G4-A đạt (7 câu khác nhau, thinking DEEP: strict 6 = 6, thắng 1/thua 1; 44 Qwen/15 judge) → G4 không đạt, giữ OFF. [Báo cáo G4](../operations/t153-g4-heldout-20261019.md).
+
+Thêm `pilot-501…515` (dev) và `pilot-516…560` (15 dev, 30 held-out). Kết quả T140–T154 đo trên bản 300 câu.
+[Receipt 360](../operations/gold-expansion-360-20261019.md). [Receipt](../operations/gold-expansion-315-20261019.md).
+
+## 19/10 — T151 thinking DEEP: gate dev và held-out ĐẠT (opt-in, chờ user bật mặc định); T153 retrieval có cấu trúc: G1/G2/G3 ĐẠT (OFF, chờ G4)
+
+User chốt ngày 19/10: đo thinking Qwen temperature 0, ngân sách 1024, chỉ DEEP, trên 141 câu dev
+([ADR-0105](../decisions/0105-deep-thinking-end-to-end-dev.md)); giữ nguyên gold-300 và thêm tập bổ sung ~60 câu
+đo sức mạnh cấu trúc của BookRAG, pilot retrieval 15 câu trước
+([ADR-0106](../decisions/0106-bookrag-stress-supplementary-set.md)). Default runtime không đổi.
+T151: strict grounded 0,840 → 0,920; nhóm mục tiêu 0,807 → 0,920 (thắng 13/thua 3); DIRECT 0,919 = 0,919; hành vi 3 → 6; verifier FAIL 7 = 7; lỗi provider 1 = 1; không call nào bị cắt cụt; độ trễ DEEP trung vị 4,1 → 14,3 s, completion token ≈ 5,5×. [Báo cáo](../operations/t151-deep-thinking-20261019.md).
+T152 pilot (15 câu): R@5 Hybrid 0,694 / BookRAG 0,739 / V4 0,739; top 5 BookRAG trùng hoàn toàn Hybrid ở 10/15 câu; chỉ CHANGE khác (pilot-506); STRUCTURE 0,333 ở cả ba; REFERENCE/MULTIHOP 1,0 ở cả ba; 30 Qwen, 0 judge. [Báo cáo](../operations/t152-bookrag-stress-pilot-20261019.md).
+T151 audit mù: khớp judge 30/36, mức tăng sau hiệu chỉnh +0,091. T153 (ADR-0107) offline: pilot R@5 0,74 → 0,89 (STRUCTURE 0,33 → 1,00, AGGREGATE 0,58 → 0,67), gold-300 dev top 5 không đổi 125/125 (FCR 0,9953 → 0,9973); parity replay 15/15; 0 call LLM; chưa nối vào engine. [Báo cáo T153](../operations/t153-structured-retrieval-offline-20261019.md).
+T153C đã nối vào engine/router (OFF mặc định); G3 (offline, 0 LLM, replay khớp V4 live): gold-300 dev R@5 0,950 → 0,952, MRR 0,9369 = 0,9369, FCR 0,9953 → 0,9973 (route không đổi, chỉ pilot-012 đổi top 5: 0,75 → 1,00); pilot R@5 0,739 → 0,889, FCR 0,933 → 0,983 (STRUCTURE 0,33 → 1,00; AGGREGATE R@5 0,58 → 0,67 nhưng FCR 1,00 → 0,92).
+T151 held-out 159 câu: strict grounded 0,769 → 0,860; nhóm mục tiêu (103) 0,709 → 0,806 (+0,097, thắng 16/thua 6); DIRECT (40) 0,925 → 1,000; hành vi 2 → 3; verifier FAIL 11 → 7; lỗi provider 2 → 1; 1/275 call DEEP bị cắt cụt; 1.038 Qwen/276 judge.
+Benchmark chính sửa pilot-057 (T154): hash dataset hiện hành `e86237d4…` (trước `5d94e440…`). [Receipt](../operations/gold300-pilot057-revision-20261019.md).
+
+## 18/10 — T150 Legal Rule Graph v1 (Graph v3): RELEASE ĐÃ PUBLISH; hai answer profile trượt Gate A dev
+
+Release `data/indexes/legal-rule-graph-v1-20261018`: 888 khái niệm dùng chung, 1.941 rule card có trích dẫn, 64 dẫn
+chiếu, 571 cặp phiên bản có `changeType`. Audit lần 1 trượt (rule 0,883; mapping 0,900) → sửa pipeline (kiểm đơn vị,
+thang điểm, mốc thời hạn, chủ thể, bảng; câu neo phiên bản) rồi chạy lại; audit lần 2 đạt (0,975 / 0,975 / 0,985). Không
+còn hub DOCUMENT. Đo dev `RULE_GRAPH_V1` (77 câu BookRAG): 0,779 vs mốc 0,792; nhóm mục tiêu 0,781 = 0,781 → Gate A trượt,
+giữ OFF, không chạy held-out. T150K verifier số `RULE_CHECK_V1` (user chọn): PLAN_SOLVE_V1 chạy lại 0,805 (khớp 76/77 câu với baseline T150I) vs RULE_CHECK_V1 0,792; nhóm mục tiêu 0,795 → 0,781; thắng 7/thua 8; DIRECT 4/4 = 4/4; verifier FAIL 4 → 5 → Gate A trượt, giữ OFF, không chạy held-out. Phép so chỉ có ở ~16/77 câu; 12/15 câu đổi kết quả không có phép so (dao động sinh). Hướng tiếp theo chờ user. [Báo cáo](../operations/t150-legal-rule-graph-20261018.md). [ADR-0104](../decisions/0104-legal-rule-graph-v1.md).
+
+## (lịch sử) 18/10 — T150 Legal Rule Graph v1 (Graph v3): DESIGN ACCEPTED, chưa triển khai
+
+User duyệt xây lại graph + mapping thành Legal Rule Graph v1 (concept dùng chung, rule card có trích dẫn,
+dẫn chiếu/ngoại lệ, mapping phiên bản có `changeType`) để tăng strict nhóm so sánh/tình huống; DeepSeek V4.1
+Flash cho build offline. Đã có ADR-0104, schema, task plan; chưa có code/release, chưa gọi LLM. Cấu hình
+chạy mặc định không đổi. [ADR-0104](../decisions/0104-legal-rule-graph-v1.md).
+
 ## 18/10 — T149: kết quả trên benchmark chính (dataset T146, user chốt)
 
 Chấm lại retrieval 0 LLM (4 câu đổi căn cứ, replay có parity). 268 câu grounded: Adaptive V4 (63% sang

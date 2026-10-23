@@ -1,0 +1,5058 @@
+{
+  "task": "T96",
+  "deletionResults": [
+    {
+      "path": ".mypy_cache",
+      "status": "DELETED",
+      "bytesBefore": 52232421,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": ".pytest_cache",
+      "status": "DELETED",
+      "bytesBefore": 140287,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": ".ruff_cache",
+      "status": "DELETED",
+      "bytesBefore": 26030,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "edu_law_chatbot.egg-info",
+      "status": "DELETED",
+      "bytesBefore": 11936,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/debug_index",
+      "status": "DELETED",
+      "bytesBefore": 1647817,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/debug_run.py",
+      "status": "DELETED",
+      "bytesBefore": 799,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/debug_test.py",
+      "status": "DELETED",
+      "bytesBefore": 1380,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/latency-probe-20260916-01",
+      "status": "DELETED",
+      "bytesBefore": 1647213,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-runtime",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-tree-schema",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/pytest-retrieval-lab-tree-schema-red",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/retrieval-diagnose-qdrant",
+      "status": "DELETED",
+      "bytesBefore": 1647213,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t66_agents_smoke.py",
+      "status": "DELETED",
+      "bytesBefore": 1684,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t66_prompt_smoke.py",
+      "status": "DELETED",
+      "bytesBefore": 5413,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t66_repair_smoke.py",
+      "status": "DELETED",
+      "bytesBefore": 2171,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t70-retrieval-008",
+      "status": "DELETED",
+      "bytesBefore": 1646592,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86-answer-tests-green",
+      "status": "DELETED",
+      "bytesBefore": 52105,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86-answer-tests-red",
+      "status": "DELETED",
+      "bytesBefore": 52105,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86-boundary-test",
+      "status": "DELETED",
+      "bytesBefore": 14367,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86-router-diagnostic-test",
+      "status": "DELETED",
+      "bytesBefore": 14367,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "apps/api/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 1033,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "apps/modal_qwen/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 2823,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "apps/web/.mypy_cache",
+      "status": "DELETED",
+      "bytesBefore": 16613,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "apps/web/.next",
+      "status": "DELETED",
+      "bytesBefore": 124081084,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "apps/web/test-results",
+      "status": "DELETED",
+      "bytesBefore": 179372,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "apps/web/tsconfig.tsbuildinfo",
+      "status": "DELETED",
+      "bytesBefore": 138272,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "output/pdf/overleaf-thesis-revised.aux",
+      "status": "DELETED",
+      "bytesBefore": 12021,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "output/pdf/overleaf-thesis-revised.log",
+      "status": "DELETED",
+      "bytesBefore": 31729,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "output/pdf/overleaf-thesis-revised.out",
+      "status": "DELETED",
+      "bytesBefore": 11832,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "output/pdf/overleaf-thesis-revised.paux",
+      "status": "DELETED",
+      "bytesBefore": 25,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "output/pdf/overleaf-thesis-revised.toc",
+      "status": "DELETED",
+      "bytesBefore": 5356,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/diagnose_parity.py",
+      "status": "DELETED",
+      "bytesBefore": 1901,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/doc_additions.py",
+      "status": "DELETED",
+      "bytesBefore": 5300,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/live_smoke.py",
+      "status": "DELETED",
+      "bytesBefore": 3133,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/move_legacy.py",
+      "status": "DELETED",
+      "bytesBefore": 2331,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/parity.py",
+      "status": "DELETED",
+      "bytesBefore": 3955,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/port_operators.py",
+      "status": "DELETED",
+      "bytesBefore": 3561,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/recheck_sources.py",
+      "status": "DELETED",
+      "bytesBefore": 1502,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/replace_runtime.py",
+      "status": "DELETED",
+      "bytesBefore": 9513,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/replace_workflow.py",
+      "status": "DELETED",
+      "bytesBefore": 7959,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback_verify.py",
+      "status": "DELETED",
+      "bytesBefore": 2149,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/update_docs.py",
+      "status": "DELETED",
+      "bytesBefore": 8093,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-v4-2-review/inspect_artifacts.py",
+      "status": "DELETED",
+      "bytesBefore": 3764,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-v4-2-review/probe_retrieval.py",
+      "status": "DELETED",
+      "bytesBefore": 6027,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-v4-2-review/t73_summarize.py",
+      "status": "DELETED",
+      "bytesBefore": 2884,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/cleanup-20261002/cleanup-tmp.ps1",
+      "status": "DELETED",
+      "bytesBefore": 8909,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/ch2-page-15.png",
+      "status": "DELETED",
+      "bytesBefore": 117039,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/ch2-page-18.png",
+      "status": "DELETED",
+      "bytesBefore": 167848,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/ch2-page-21.png",
+      "status": "DELETED",
+      "bytesBefore": 155465,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/query-token-audit-20261003/count_tokens.py",
+      "status": "DELETED",
+      "bytesBefore": 4357,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/query-token-audit-20261003/run_retrieval.py",
+      "status": "DELETED",
+      "bytesBefore": 7725,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/query-token-audit-20261003/transformers-probe",
+      "status": "DELETED",
+      "bytesBefore": 69612348,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/clean-clone",
+      "status": "DELETED",
+      "bytesBefore": 233351808,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/release_tools.py",
+      "status": "DELETED",
+      "bytesBefore": 7375,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/retrieval-lab-stage/.pytest_cache",
+      "status": "BLOCKED_AT_ORIGINAL",
+      "bytesBefore": 0,
+      "errorType": "UnauthorizedAccessException",
+      "hresult": -2147024891,
+      "manualPath": null,
+      "moveError": "UnauthorizedAccessException"
+    },
+    {
+      "path": "tmp/retrieval-lab-stage/smoke_retrieval.py",
+      "status": "DELETED",
+      "bytesBefore": 3684,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/retrieval-lab-stage/streamlit_app.py",
+      "status": "DELETED",
+      "bytesBefore": 13152,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/audit-retirement.py",
+      "status": "DELETED",
+      "bytesBefore": 4648,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/focused",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/full",
+      "status": "DELETED",
+      "bytesBefore": 82097311,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/group-artifacts.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1963,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/retire-host.ps1",
+      "status": "DELETED",
+      "bytesBefore": 3684,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/update-docs.py",
+      "status": "DELETED",
+      "bytesBefore": 16023,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t80-verify/verify-preserved.py",
+      "status": "DELETED",
+      "bytesBefore": 1302,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 32594,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/bootstrap_modal_secret.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1846,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/calibrate_modal_context.py",
+      "status": "DELETED",
+      "bytesBefore": 1920,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/check_isolation_mutation.py",
+      "status": "DELETED",
+      "bytesBefore": 894,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/context_fixture.py",
+      "status": "DELETED",
+      "bytesBefore": 372,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/deploy_final_profile.ps1",
+      "status": "DELETED",
+      "bytesBefore": 752,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/final-full",
+      "status": "DELETED",
+      "bytesBefore": 82097240,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/final300-full",
+      "status": "DELETED",
+      "bytesBefore": 82097463,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/final_live.ps1",
+      "status": "DELETED",
+      "bytesBefore": 868,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/focused",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/full",
+      "status": "DELETED",
+      "bytesBefore": 82096774,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/full-cloud-import",
+      "status": "DELETED",
+      "bytesBefore": 82097775,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/full-deploy",
+      "status": "DELETED",
+      "bytesBefore": 82097315,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/full-final",
+      "status": "DELETED",
+      "bytesBefore": 82097240,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/inspect_modal_image.py",
+      "status": "DELETED",
+      "bytesBefore": 690,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/measure_native_engine.py",
+      "status": "DELETED",
+      "bytesBefore": 2675,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/modal-cli",
+      "status": "DELETED",
+      "bytesBefore": 25544075,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/modal_live_busy.py",
+      "status": "DELETED",
+      "bytesBefore": 798,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/modal_live_cancel.py",
+      "status": "DELETED",
+      "bytesBefore": 2463,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/modal_live_guards.py",
+      "status": "DELETED",
+      "bytesBefore": 1972,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/modal_live_native.py",
+      "status": "DELETED",
+      "bytesBefore": 2733,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/modal_live_probe.py",
+      "status": "DELETED",
+      "bytesBefore": 2138,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/mutated_app.py",
+      "status": "DELETED",
+      "bytesBefore": 7671,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/native_engine.ps1",
+      "status": "DELETED",
+      "bytesBefore": 669,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/run_context_ladder.py",
+      "status": "DELETED",
+      "bytesBefore": 2193,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/run_modal_live.ps1",
+      "status": "DELETED",
+      "bytesBefore": 922,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/run_workflow_smoke.py",
+      "status": "DELETED",
+      "bytesBefore": 1559,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/all-rag",
+      "status": "DELETED",
+      "bytesBefore": 66842922,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/analyze_capture.py",
+      "status": "DELETED",
+      "bytesBefore": 694,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/anchor-full",
+      "status": "DELETED",
+      "bytesBefore": 82097313,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/evaluate_retrieval.py",
+      "status": "DELETED",
+      "bytesBefore": 5707,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/explicit-excerpts-full",
+      "status": "DELETED",
+      "bytesBefore": 82098162,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/first-guided",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/full-final",
+      "status": "DELETED",
+      "bytesBefore": 82097240,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/guided-green",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/measure_prompt.py",
+      "status": "DELETED",
+      "bytesBefore": 1255,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/offline_candidates.py",
+      "status": "DELETED",
+      "bytesBefore": 1351,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/reference-full",
+      "status": "DELETED",
+      "bytesBefore": 82097548,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/reproduce.ps1",
+      "status": "DELETED",
+      "bytesBefore": 698,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/reproduce.py",
+      "status": "DELETED",
+      "bytesBefore": 2992,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t82/workflow",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t83/audit_results.py",
+      "status": "DELETED",
+      "bytesBefore": 4866,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t83/compare_hybrid_diagnosis.py",
+      "status": "DELETED",
+      "bytesBefore": 13396,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t83/full-tests",
+      "status": "DELETED",
+      "bytesBefore": 66881505,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t83/pytest",
+      "status": "DELETED",
+      "bytesBefore": 10726,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/analysis_verified.py",
+      "status": "DELETED",
+      "bytesBefore": 3092,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/answer_smoke.py",
+      "status": "DELETED",
+      "bytesBefore": 2934,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/audit_live.py",
+      "status": "DELETED",
+      "bytesBefore": 4120,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/capture-green",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/diagnose_generation.py",
+      "status": "DELETED",
+      "bytesBefore": 2935,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/document-candidate-broad",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/document-candidate-broad-2",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/document-candidate-broad-3",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/document-candidate-broad-4",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/final-e",
+      "status": "DELETED",
+      "bytesBefore": 66932151,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/final-schema-order",
+      "status": "DELETED",
+      "bytesBefore": 66933000,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/full-final",
+      "status": "DELETED",
+      "bytesBefore": 66932380,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/full-fragments-final",
+      "status": "DELETED",
+      "bytesBefore": 66933154,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/full-tests",
+      "status": "DELETED",
+      "bytesBefore": 66896443,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/group-green",
+      "status": "DELETED",
+      "bytesBefore": 301168,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/group-visible-green",
+      "status": "DELETED",
+      "bytesBefore": 48399,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/grouped-evidence",
+      "status": "DELETED",
+      "bytesBefore": 2218,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/lexical-green",
+      "status": "DELETED",
+      "bytesBefore": 301168,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/packing-green",
+      "status": "DELETED",
+      "bytesBefore": 301168,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/rescore-green",
+      "status": "DELETED",
+      "bytesBefore": 47433,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/rescore-red",
+      "status": "DELETED",
+      "bytesBefore": 34973,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/review-generation-diagnostic.py",
+      "status": "DELETED",
+      "bytesBefore": 2109,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/run-answer-smoke.ps1",
+      "status": "DELETED",
+      "bytesBefore": 826,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/run-generation-diagnostic.ps1",
+      "status": "DELETED",
+      "bytesBefore": 854,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/schema-group-green",
+      "status": "DELETED",
+      "bytesBefore": 303386,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/scorer-final",
+      "status": "DELETED",
+      "bytesBefore": 87013,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/scorer-green",
+      "status": "DELETED",
+      "bytesBefore": 10722,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/self-visible-green",
+      "status": "DELETED",
+      "bytesBefore": 12940,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/test_generation_candidate.py",
+      "status": "DELETED",
+      "bytesBefore": 574,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/three-green",
+      "status": "DELETED",
+      "bytesBefore": 23446,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/three-variant-red",
+      "status": "DELETED",
+      "bytesBefore": 384,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t85/audit.py",
+      "status": "DELETED",
+      "bytesBefore": 7707,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t85/export-results.py",
+      "status": "DELETED",
+      "bytesBefore": 3295,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t85/preflight.py",
+      "status": "DELETED",
+      "bytesBefore": 2665,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t85/pytest",
+      "status": "DELETED",
+      "bytesBefore": 23722,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t85/run-retrieval.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1140,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t85/stop-container.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1627,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 36664,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/answer-progress.py",
+      "status": "DELETED",
+      "bytesBefore": 1285,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/audit-judge-inputs.py",
+      "status": "DELETED",
+      "bytesBefore": 3946,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/audit.py",
+      "status": "DELETED",
+      "bytesBefore": 3345,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/diagnose-selection.py",
+      "status": "DELETED",
+      "bytesBefore": 3644,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/export-answer.py",
+      "status": "DELETED",
+      "bytesBefore": 8462,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/export-consistent-answer.py",
+      "status": "DELETED",
+      "bytesBefore": 7038,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/export-retrieval.py",
+      "status": "DELETED",
+      "bytesBefore": 4931,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/finish-judge.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1157,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/mutation-check.py",
+      "status": "DELETED",
+      "bytesBefore": 1405,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/no-answer-diagnostics.py",
+      "status": "DELETED",
+      "bytesBefore": 1179,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/postprocess.ps1",
+      "status": "DELETED",
+      "bytesBefore": 4379,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/preflight.py",
+      "status": "DELETED",
+      "bytesBefore": 2473,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/progress.py",
+      "status": "DELETED",
+      "bytesBefore": 755,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-all-staged",
+      "status": "DELETED",
+      "bytesBefore": 67365194,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-cli-mutation",
+      "status": "DELETED",
+      "bytesBefore": 0,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-consistency-staging-green",
+      "status": "DELETED",
+      "bytesBefore": 355352,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-consistency-staging-red",
+      "status": "DELETED",
+      "bytesBefore": 148469,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-consistent-final",
+      "status": "DELETED",
+      "bytesBefore": 67899811,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-counterfactual",
+      "status": "DELETED",
+      "bytesBefore": 66472,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-eval-slice",
+      "status": "DELETED",
+      "bytesBefore": 24102,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-evaluator-staging",
+      "status": "DELETED",
+      "bytesBefore": 509215,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-evaluator-staging-expanded",
+      "status": "DELETED",
+      "bytesBefore": 519282,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-final",
+      "status": "DELETED",
+      "bytesBefore": 66999386,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-final-override",
+      "status": "DELETED",
+      "bytesBefore": 52105,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-final-override-ok",
+      "status": "DELETED",
+      "bytesBefore": 66472,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-frozen",
+      "status": "DELETED",
+      "bytesBefore": 66999467,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-last-gate",
+      "status": "DELETED",
+      "bytesBefore": 67003,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-orphan-green",
+      "status": "DELETED",
+      "bytesBefore": 899580,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-orphan-red",
+      "status": "DELETED",
+      "bytesBefore": 86942,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-receipt-binding-red",
+      "status": "DELETED",
+      "bytesBefore": 43464,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-recovery-binding-green",
+      "status": "DELETED",
+      "bytesBefore": 818116,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-recovery-green",
+      "status": "DELETED",
+      "bytesBefore": 774652,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-saved-staging",
+      "status": "DELETED",
+      "bytesBefore": 355352,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/pytest-staged-reviewed",
+      "status": "DELETED",
+      "bytesBefore": 67899738,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/resume-answer.ps1",
+      "status": "DELETED",
+      "bytesBefore": 531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/run-experiments.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1853,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/snapshot-data.py",
+      "status": "DELETED",
+      "bytesBefore": 1236,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t87/audit-export.py",
+      "status": "DELETED",
+      "bytesBefore": 8044,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t87/preflight.py",
+      "status": "DELETED",
+      "bytesBefore": 5004,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t87/run.ps1",
+      "status": "DELETED",
+      "bytesBefore": 1602,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p01-02.png",
+      "status": "DELETED",
+      "bytesBefore": 480579,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p03-04.png",
+      "status": "DELETED",
+      "bytesBefore": 615343,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p05-06.png",
+      "status": "DELETED",
+      "bytesBefore": 539950,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p07-08.png",
+      "status": "DELETED",
+      "bytesBefore": 447502,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p09-10.png",
+      "status": "DELETED",
+      "bytesBefore": 567679,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p11-12.png",
+      "status": "DELETED",
+      "bytesBefore": 596038,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p13-14.png",
+      "status": "DELETED",
+      "bytesBefore": 685191,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p15-16.png",
+      "status": "DELETED",
+      "bytesBefore": 579816,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p17-18.png",
+      "status": "DELETED",
+      "bytesBefore": 541274,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p19-20.png",
+      "status": "DELETED",
+      "bytesBefore": 608857,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p21-22.png",
+      "status": "DELETED",
+      "bytesBefore": 540585,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p23-24.png",
+      "status": "DELETED",
+      "bytesBefore": 530504,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p25-26.png",
+      "status": "DELETED",
+      "bytesBefore": 556661,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p27-28.png",
+      "status": "DELETED",
+      "bytesBefore": 616204,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p29-30.png",
+      "status": "DELETED",
+      "bytesBefore": 580388,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p31-32.png",
+      "status": "DELETED",
+      "bytesBefore": 605242,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p33-34.png",
+      "status": "DELETED",
+      "bytesBefore": 579780,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p35-36.png",
+      "status": "DELETED",
+      "bytesBefore": 562886,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p37-38.png",
+      "status": "DELETED",
+      "bytesBefore": 575651,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p39-40.png",
+      "status": "DELETED",
+      "bytesBefore": 602607,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p41-42.png",
+      "status": "DELETED",
+      "bytesBefore": 627023,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p43-44.png",
+      "status": "DELETED",
+      "bytesBefore": 612791,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p45-46.png",
+      "status": "DELETED",
+      "bytesBefore": 525868,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p47-48.png",
+      "status": "DELETED",
+      "bytesBefore": 446221,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p49-50.png",
+      "status": "DELETED",
+      "bytesBefore": 624028,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p51-52.png",
+      "status": "DELETED",
+      "bytesBefore": 655064,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p53-54.png",
+      "status": "DELETED",
+      "bytesBefore": 602544,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3079-p55-55.png",
+      "status": "DELETED",
+      "bytesBefore": 104668,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p01-02.png",
+      "status": "DELETED",
+      "bytesBefore": 1620432,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p03-04.png",
+      "status": "DELETED",
+      "bytesBefore": 1550147,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p05-06.png",
+      "status": "DELETED",
+      "bytesBefore": 1341743,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p07-08.png",
+      "status": "DELETED",
+      "bytesBefore": 1313006,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p09-10.png",
+      "status": "DELETED",
+      "bytesBefore": 1603692,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p11-12.png",
+      "status": "DELETED",
+      "bytesBefore": 1316747,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p13-14.png",
+      "status": "DELETED",
+      "bytesBefore": 1581167,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p15-16.png",
+      "status": "DELETED",
+      "bytesBefore": 1383980,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p17-18.png",
+      "status": "DELETED",
+      "bytesBefore": 1725316,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p19-20.png",
+      "status": "DELETED",
+      "bytesBefore": 1575103,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p21-22.png",
+      "status": "DELETED",
+      "bytesBefore": 1597508,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p23-24.png",
+      "status": "DELETED",
+      "bytesBefore": 1609156,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p25-26.png",
+      "status": "DELETED",
+      "bytesBefore": 1681867,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p27-28.png",
+      "status": "DELETED",
+      "bytesBefore": 1547524,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p29-30.png",
+      "status": "DELETED",
+      "bytesBefore": 1507530,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p31-32.png",
+      "status": "DELETED",
+      "bytesBefore": 1439169,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p33-34.png",
+      "status": "DELETED",
+      "bytesBefore": 1618939,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p35-36.png",
+      "status": "DELETED",
+      "bytesBefore": 1518110,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p37-38.png",
+      "status": "DELETED",
+      "bytesBefore": 1520894,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p39-40.png",
+      "status": "DELETED",
+      "bytesBefore": 1779228,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p41-42.png",
+      "status": "DELETED",
+      "bytesBefore": 1779271,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p43-44.png",
+      "status": "DELETED",
+      "bytesBefore": 1351375,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p45-46.png",
+      "status": "DELETED",
+      "bytesBefore": 1299972,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p47-48.png",
+      "status": "DELETED",
+      "bytesBefore": 1380297,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p49-50.png",
+      "status": "DELETED",
+      "bytesBefore": 1804900,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p51-52.png",
+      "status": "DELETED",
+      "bytesBefore": 1413001,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/3626-p53-53.png",
+      "status": "DELETED",
+      "bytesBefore": 155500,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p01-02.png",
+      "status": "DELETED",
+      "bytesBefore": 540760,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p03-04.png",
+      "status": "DELETED",
+      "bytesBefore": 709388,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p05-06.png",
+      "status": "DELETED",
+      "bytesBefore": 766044,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p07-08.png",
+      "status": "DELETED",
+      "bytesBefore": 680333,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p09-10.png",
+      "status": "DELETED",
+      "bytesBefore": 736200,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p11-12.png",
+      "status": "DELETED",
+      "bytesBefore": 816037,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p13-14.png",
+      "status": "DELETED",
+      "bytesBefore": 804417,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p15-16.png",
+      "status": "DELETED",
+      "bytesBefore": 811733,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p17-18.png",
+      "status": "DELETED",
+      "bytesBefore": 841253,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p19-20.png",
+      "status": "DELETED",
+      "bytesBefore": 869519,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p21-22.png",
+      "status": "DELETED",
+      "bytesBefore": 783672,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p23-24.png",
+      "status": "DELETED",
+      "bytesBefore": 779811,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p25-26.png",
+      "status": "DELETED",
+      "bytesBefore": 782813,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p27-28.png",
+      "status": "DELETED",
+      "bytesBefore": 740484,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p29-30.png",
+      "status": "DELETED",
+      "bytesBefore": 684440,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p31-32.png",
+      "status": "DELETED",
+      "bytesBefore": 769837,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p33-34.png",
+      "status": "DELETED",
+      "bytesBefore": 771374,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p35-36.png",
+      "status": "DELETED",
+      "bytesBefore": 907672,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p37-38.png",
+      "status": "DELETED",
+      "bytesBefore": 760935,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p39-40.png",
+      "status": "DELETED",
+      "bytesBefore": 813174,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p41-42.png",
+      "status": "DELETED",
+      "bytesBefore": 629661,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p43-44.png",
+      "status": "DELETED",
+      "bytesBefore": 731075,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p45-46.png",
+      "status": "DELETED",
+      "bytesBefore": 875269,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p47-48.png",
+      "status": "DELETED",
+      "bytesBefore": 536086,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/5115-p49-50.png",
+      "status": "DELETED",
+      "bytesBefore": 525048,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/audit_metadata.py",
+      "status": "DELETED",
+      "bytesBefore": 5035,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/build_report.py",
+      "status": "DELETED",
+      "bytesBefore": 18885,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/prepare_review.py",
+      "status": "DELETED",
+      "bytesBefore": 2307,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t88/review_records.py",
+      "status": "DELETED",
+      "bytesBefore": 33376,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t89/correct_candidates.py",
+      "status": "DELETED",
+      "bytesBefore": 79412,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t89/package_review.py",
+      "status": "DELETED",
+      "bytesBefore": 12805,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t89/verify_candidates.py",
+      "status": "DELETED",
+      "bytesBefore": 8299,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/author_review.py",
+      "status": "DELETED",
+      "bytesBefore": 22293,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-3079-32.png",
+      "status": "DELETED",
+      "bytesBefore": 210133,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-3079-35.png",
+      "status": "DELETED",
+      "bytesBefore": 182132,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-3626-18.png",
+      "status": "DELETED",
+      "bytesBefore": 521536,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-3626-38.png",
+      "status": "DELETED",
+      "bytesBefore": 420593,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-3626-47.png",
+      "status": "DELETED",
+      "bytesBefore": 424818,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-5115-27.png",
+      "status": "DELETED",
+      "bytesBefore": 220091,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/pdf-5115-38.png",
+      "status": "DELETED",
+      "bytesBefore": 199857,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/prepare_review.py",
+      "status": "DELETED",
+      "bytesBefore": 6091,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/record_v8_approval.py",
+      "status": "DELETED",
+      "bytesBefore": 2858,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/verify_review.py",
+      "status": "DELETED",
+      "bytesBefore": 6113,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t90/write_report.py",
+      "status": "DELETED",
+      "bytesBefore": 17286,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t91/author_corrections.py",
+      "status": "DELETED",
+      "bytesBefore": 29722,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t91/verify_corrections.py",
+      "status": "DELETED",
+      "bytesBefore": 13816,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t91/write_report.py",
+      "status": "DELETED",
+      "bytesBefore": 11100,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/finalize_review.py",
+      "status": "DELETED",
+      "bytesBefore": 16056,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/negative_search.py",
+      "status": "DELETED",
+      "bytesBefore": 2411,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/overlap.py",
+      "status": "DELETED",
+      "bytesBefore": 2187,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/pdf",
+      "status": "DELETED",
+      "bytesBefore": 4703758,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/prepare_review.py",
+      "status": "DELETED",
+      "bytesBefore": 6597,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/render_sources.py",
+      "status": "DELETED",
+      "bytesBefore": 987,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/source_view.py",
+      "status": "DELETED",
+      "bytesBefore": 724,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/verify_review.py",
+      "status": "DELETED",
+      "bytesBefore": 6533,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t92/view_cases.py",
+      "status": "DELETED",
+      "bytesBefore": 894,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t93/author_corrections.py",
+      "status": "DELETED",
+      "bytesBefore": 18845,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t93/finalize_artifacts.py",
+      "status": "DELETED",
+      "bytesBefore": 10667,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t93/inspect_inputs.py",
+      "status": "DELETED",
+      "bytesBefore": 983,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t93/probe.py",
+      "status": "DELETED",
+      "bytesBefore": 1037,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t93/review_output.py",
+      "status": "DELETED",
+      "bytesBefore": 994,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t93/verify_corrections.py",
+      "status": "DELETED",
+      "bytesBefore": 8571,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t94/prepare_cleanup.py",
+      "status": "DELETED",
+      "bytesBefore": 3118,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t94/pytest-eval",
+      "status": "DELETED",
+      "bytesBefore": 1053447,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t94/update_links.py",
+      "status": "DELETED",
+      "bytesBefore": 1345,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t94/verify_cleanup.py",
+      "status": "DELETED",
+      "bytesBefore": 6139,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t95/finalize_merge.py",
+      "status": "DELETED",
+      "bytesBefore": 2747,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t95/merge_candidates.py",
+      "status": "DELETED",
+      "bytesBefore": 3531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t95/pytest-after-delete",
+      "status": "DELETED",
+      "bytesBefore": 1053445,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t95/pytest-eval",
+      "status": "DELETED",
+      "bytesBefore": 1053441,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/data_pipeline/tests/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 285250,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/eval_harness/tests/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 431968,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/query_api/tests/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 43665,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-01.png",
+      "status": "DELETED",
+      "bytesBefore": 48534,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-02.png",
+      "status": "DELETED",
+      "bytesBefore": 53490,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-03.png",
+      "status": "DELETED",
+      "bytesBefore": 122309,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-04.png",
+      "status": "DELETED",
+      "bytesBefore": 50182,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-05-deliver.png",
+      "status": "DELETED",
+      "bytesBefore": 109146,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-05.png",
+      "status": "DELETED",
+      "bytesBefore": 103584,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-06.png",
+      "status": "DELETED",
+      "bytesBefore": 19245,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-07.png",
+      "status": "DELETED",
+      "bytesBefore": 39863,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-08-deliver.png",
+      "status": "DELETED",
+      "bytesBefore": 171055,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-08.png",
+      "status": "DELETED",
+      "bytesBefore": 162918,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-09-final.png",
+      "status": "DELETED",
+      "bytesBefore": 181669,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-09.png",
+      "status": "DELETED",
+      "bytesBefore": 181669,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-10-final.png",
+      "status": "DELETED",
+      "bytesBefore": 183609,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-10.png",
+      "status": "DELETED",
+      "bytesBefore": 183609,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-11-final.png",
+      "status": "DELETED",
+      "bytesBefore": 215959,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-11.png",
+      "status": "DELETED",
+      "bytesBefore": 215959,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-12-final.png",
+      "status": "DELETED",
+      "bytesBefore": 193398,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-12-final2.png",
+      "status": "DELETED",
+      "bytesBefore": 185903,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-12.png",
+      "status": "DELETED",
+      "bytesBefore": 193398,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13-deliver.png",
+      "status": "DELETED",
+      "bytesBefore": 200396,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13-final.png",
+      "status": "DELETED",
+      "bytesBefore": 184835,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13-final2.png",
+      "status": "DELETED",
+      "bytesBefore": 189268,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13-final3.png",
+      "status": "DELETED",
+      "bytesBefore": 188760,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13-final4.png",
+      "status": "DELETED",
+      "bytesBefore": 200893,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13-final5.png",
+      "status": "DELETED",
+      "bytesBefore": 200893,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-13.png",
+      "status": "DELETED",
+      "bytesBefore": 184835,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14-deliver.png",
+      "status": "DELETED",
+      "bytesBefore": 177934,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14-final.png",
+      "status": "DELETED",
+      "bytesBefore": 178286,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14-final2.png",
+      "status": "DELETED",
+      "bytesBefore": 171628,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14-final3.png",
+      "status": "DELETED",
+      "bytesBefore": 169387,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14-final4.png",
+      "status": "DELETED",
+      "bytesBefore": 178286,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14-final5.png",
+      "status": "DELETED",
+      "bytesBefore": 172192,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-14.png",
+      "status": "DELETED",
+      "bytesBefore": 183593,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-15-deliver.png",
+      "status": "DELETED",
+      "bytesBefore": 20284,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-15-final.png",
+      "status": "DELETED",
+      "bytesBefore": 20284,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-15.png",
+      "status": "DELETED",
+      "bytesBefore": 41324,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/chapter1-layout/page-16.png",
+      "status": "DELETED",
+      "bytesBefore": 18725,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3079-019.png",
+      "status": "DELETED",
+      "bytesBefore": 201804,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3079-021.png",
+      "status": "DELETED",
+      "bytesBefore": 191289,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3079-040.png",
+      "status": "DELETED",
+      "bytesBefore": 231822,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3079-043.png",
+      "status": "DELETED",
+      "bytesBefore": 207349,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-039.png",
+      "status": "DELETED",
+      "bytesBefore": 526261,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-040.png",
+      "status": "DELETED",
+      "bytesBefore": 502065,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-041.png",
+      "status": "DELETED",
+      "bytesBefore": 489484,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-042.png",
+      "status": "DELETED",
+      "bytesBefore": 552820,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-043.png",
+      "status": "DELETED",
+      "bytesBefore": 389226,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-044.png",
+      "status": "DELETED",
+      "bytesBefore": 418343,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-045.png",
+      "status": "DELETED",
+      "bytesBefore": 474363,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-046.png",
+      "status": "DELETED",
+      "bytesBefore": 303212,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-047.png",
+      "status": "DELETED",
+      "bytesBefore": 424818,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/3626-048.png",
+      "status": "DELETED",
+      "bytesBefore": 400914,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-034.png",
+      "status": "DELETED",
+      "bytesBefore": 236738,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-035.png",
+      "status": "DELETED",
+      "bytesBefore": 263097,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-036.png",
+      "status": "DELETED",
+      "bytesBefore": 261920,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-037.png",
+      "status": "DELETED",
+      "bytesBefore": 257258,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-038.png",
+      "status": "DELETED",
+      "bytesBefore": 199857,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-039.png",
+      "status": "DELETED",
+      "bytesBefore": 244939,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-040.png",
+      "status": "DELETED",
+      "bytesBefore": 236414,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-041.png",
+      "status": "DELETED",
+      "bytesBefore": 169208,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-042.png",
+      "status": "DELETED",
+      "bytesBefore": 203961,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-020/5115-043.png",
+      "status": "DELETED",
+      "bytesBefore": 213084,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2010-p25.png",
+      "status": "DELETED",
+      "bytesBefore": 218627,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2010-p29.png",
+      "status": "DELETED",
+      "bytesBefore": 230403,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2010-p41.png",
+      "status": "DELETED",
+      "bytesBefore": 243208,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2010-p44.png",
+      "status": "DELETED",
+      "bytesBefore": 266164,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2010-p48.png",
+      "status": "DELETED",
+      "bytesBefore": 212134,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2010-p54.png",
+      "status": "DELETED",
+      "bytesBefore": 240966,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p17.png",
+      "status": "DELETED",
+      "bytesBefore": 287440,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p23.png",
+      "status": "DELETED",
+      "bytesBefore": 274725,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p24.png",
+      "status": "DELETED",
+      "bytesBefore": 265077,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p34.png",
+      "status": "DELETED",
+      "bytesBefore": 275052,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p38.png",
+      "status": "DELETED",
+      "bytesBefore": 231100,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p41.png",
+      "status": "DELETED",
+      "bytesBefore": 195487,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p42.png",
+      "status": "DELETED",
+      "bytesBefore": 235336,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p47.png",
+      "status": "DELETED",
+      "bytesBefore": 161130,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2014-p6.png",
+      "status": "DELETED",
+      "bytesBefore": 266757,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p17.png",
+      "status": "DELETED",
+      "bytesBefore": 606487,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p21.png",
+      "status": "DELETED",
+      "bytesBefore": 636172,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p24.png",
+      "status": "DELETED",
+      "bytesBefore": 668133,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p32.png",
+      "status": "DELETED",
+      "bytesBefore": 551771,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p45.png",
+      "status": "DELETED",
+      "bytesBefore": 596182,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p46.png",
+      "status": "DELETED",
+      "bytesBefore": 379080,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p47.png",
+      "status": "DELETED",
+      "bytesBefore": 531363,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p48.png",
+      "status": "DELETED",
+      "bytesBefore": 503823,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p5.png",
+      "status": "DELETED",
+      "bytesBefore": 477957,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p50.png",
+      "status": "DELETED",
+      "bytesBefore": 665366,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/gold-pilot-qc/2022-p53.png",
+      "status": "DELETED",
+      "bytesBefore": 124723,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/overleaf-parse/sect0007.html",
+      "status": "DELETED",
+      "bytesBefore": 32183,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3079_2010-08.png",
+      "status": "DELETED",
+      "bytesBefore": 171725,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3079_2010-24.png",
+      "status": "DELETED",
+      "bytesBefore": 197017,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3079_2010-45.png",
+      "status": "DELETED",
+      "bytesBefore": 183524,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3079_2010-46.png",
+      "status": "DELETED",
+      "bytesBefore": 202215,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3079_2010-47.png",
+      "status": "DELETED",
+      "bytesBefore": 135322,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-02.png",
+      "status": "DELETED",
+      "bytesBefore": 455901,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-07.png",
+      "status": "DELETED",
+      "bytesBefore": 397862,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-16.png",
+      "status": "DELETED",
+      "bytesBefore": 408117,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-27.png",
+      "status": "DELETED",
+      "bytesBefore": 542802,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-43.png",
+      "status": "DELETED",
+      "bytesBefore": 402220,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-44.png",
+      "status": "DELETED",
+      "bytesBefore": 433767,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-46.png",
+      "status": "DELETED",
+      "bytesBefore": 313531,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_3626_2022-53.png",
+      "status": "DELETED",
+      "bytesBefore": 103741,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_5115_2014-08.png",
+      "status": "DELETED",
+      "bytesBefore": 195418,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_5115_2014-15.png",
+      "status": "DELETED",
+      "bytesBefore": 258514,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_5115_2014-29.png",
+      "status": "DELETED",
+      "bytesBefore": 208693,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_5115_2014-38.png",
+      "status": "DELETED",
+      "bytesBefore": 204535,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_5115_2014-40.png",
+      "status": "DELETED",
+      "bytesBefore": 240593,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/review-2026-09-06/vnu_qd_5115_2014-41.png",
+      "status": "DELETED",
+      "bytesBefore": 171939,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-03.png",
+      "status": "DELETED",
+      "bytesBefore": 144696,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-09.png",
+      "status": "DELETED",
+      "bytesBefore": 223526,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-10.png",
+      "status": "DELETED",
+      "bytesBefore": 77326,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-13.png",
+      "status": "DELETED",
+      "bytesBefore": 250426,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-14.png",
+      "status": "DELETED",
+      "bytesBefore": 244606,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-15.png",
+      "status": "DELETED",
+      "bytesBefore": 230878,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-20-final.png",
+      "status": "DELETED",
+      "bytesBefore": 162995,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-20.png",
+      "status": "DELETED",
+      "bytesBefore": 162543,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-check/page-21.png",
+      "status": "DELETED",
+      "bytesBefore": 29660,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-contact/contact-01-04.png",
+      "status": "DELETED",
+      "bytesBefore": 81414,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-contact/contact-05-08.png",
+      "status": "DELETED",
+      "bytesBefore": 111745,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-contact/contact-09-12.png",
+      "status": "DELETED",
+      "bytesBefore": 188930,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-contact/contact-13-16.png",
+      "status": "DELETED",
+      "bytesBefore": 204413,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-contact/contact-17-20.png",
+      "status": "DELETED",
+      "bytesBefore": 24910,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-contact/contact-21-23.png",
+      "status": "DELETED",
+      "bytesBefore": 52308,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-01.png",
+      "status": "DELETED",
+      "bytesBefore": 37840,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-02.png",
+      "status": "DELETED",
+      "bytesBefore": 41159,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-03.png",
+      "status": "DELETED",
+      "bytesBefore": 81398,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-05.png",
+      "status": "DELETED",
+      "bytesBefore": 79789,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-07.png",
+      "status": "DELETED",
+      "bytesBefore": 33476,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-11.png",
+      "status": "DELETED",
+      "bytesBefore": 129511,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-15.png",
+      "status": "DELETED",
+      "bytesBefore": 142239,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-19.png",
+      "status": "DELETED",
+      "bytesBefore": 15341,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render-final/page-23.png",
+      "status": "DELETED",
+      "bytesBefore": 93581,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-01.png",
+      "status": "DELETED",
+      "bytesBefore": 37840,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-02.png",
+      "status": "DELETED",
+      "bytesBefore": 41159,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-03.png",
+      "status": "DELETED",
+      "bytesBefore": 81398,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-05.png",
+      "status": "DELETED",
+      "bytesBefore": 80030,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-07.png",
+      "status": "DELETED",
+      "bytesBefore": 33476,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-11.png",
+      "status": "DELETED",
+      "bytesBefore": 129511,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-15.png",
+      "status": "DELETED",
+      "bytesBefore": 142239,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-19.png",
+      "status": "DELETED",
+      "bytesBefore": 15341,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/revised-render/page-23.png",
+      "status": "DELETED",
+      "bytesBefore": 93581,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/tectonic/tectonic.zip",
+      "status": "DELETED",
+      "bytesBefore": 21060223,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/thesis-review/3079-page1.png",
+      "status": "DELETED",
+      "bytesBefore": 76672,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/thesis-review/3079-page54.png",
+      "status": "DELETED",
+      "bytesBefore": 100559,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/thesis-review/3626-page53.png",
+      "status": "DELETED",
+      "bytesBefore": 50016,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/pdfs/thesis-review/5115-page47.png",
+      "status": "DELETED",
+      "bytesBefore": 140144,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.mypy_cache",
+      "status": "DELETED",
+      "bytesBefore": 64884965,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.pytest-tmp-t72-focused",
+      "status": "DELETED",
+      "bytesBefore": 28155,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.pytest-tmp-t72-full",
+      "status": "MOVED_FOR_MANUAL_DELETE",
+      "bytesBefore": 36482527,
+      "errorType": "DirectoryNotFoundException",
+      "hresult": -2147024893,
+      "manualPath": "D:\\edu-law-chatbot\\_delete-manually-20261006\\463\\.pytest-tmp-t72-full",
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.pytest_cache",
+      "status": "DELETED",
+      "bytesBefore": 94210,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.pytest_tmp",
+      "status": "DELETED",
+      "bytesBefore": 5932,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/release-v0.1.0/cleanup-backup/.ruff_cache",
+      "status": "DELETED",
+      "bytesBefore": 18330,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/hardcode-audit/pytest",
+      "status": "DELETED",
+      "bytesBefore": 10986,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/review/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 10443,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/review/final-review",
+      "status": "DELETED",
+      "bytesBefore": 899580,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/review/fix-review",
+      "status": "DELETED",
+      "bytesBefore": 861578,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/review/pytest",
+      "status": "DELETED",
+      "bytesBefore": 408796,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/review/pytest-proof",
+      "status": "DELETED",
+      "bytesBefore": 94454,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/review/recovery-red",
+      "status": "DELETED",
+      "bytesBefore": 612700,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/data_pipeline/src/edu_law_data/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 253967,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/eval_harness/src/edu_law_eval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 248003,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/query_api/src/edu_law_api/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 13073,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 1371,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/cli/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 49590,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/graph/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 16805,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/providers/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 123507,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/retrieval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 146878,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/serving/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 77992,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 775972,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 1754,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/review-mutation/workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 31301,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/eval_harness/src/edu_law_eval/legacy_retrieval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 643,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/eval_harness/src/edu_law_eval/legacy_workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 25039,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/cli/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 103521,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/graph/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 10706,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/providers/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 49332,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/retrieval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 48730,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/serving/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 27085,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 201592,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/graph/entities/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 403732,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/graph/publication/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 194132,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/graph/quality/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 105976,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/graph/relations/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 127149,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/graph/review/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 73211,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/retrieval/hierarchical/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 133745,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/tests/retrieval/standard/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 21885,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/graph/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 10758,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/providers/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 25880,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/retrieval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 35099,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 162106,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t81/cloud-namespace/edu_law_rag/serving/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 26113,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/eval_harness/src/edu_law_eval/legacy_retrieval/hierarchical/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 92063,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/graph/entities/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 425344,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/graph/publication/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 254946,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/graph/quality/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 86071,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/graph/relations/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 139074,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/graph/review/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 132262,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/retrieval/bookrag/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 97568,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "packages/rag_engine/src/edu_law_rag/retrieval/standard/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 38087,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/graph/entities/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 113802,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/graph/publication/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 222030,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/graph/quality/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 86149,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/graph/relations/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 139230,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/graph/review/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 75445,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/retrieval/hierarchical/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 92095,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/bookrag-integration-20261001/rollback-sandbox/edu_law_rag/retrieval/standard/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 33456,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/evaluator-staging/packages/eval_harness/src/edu_law_eval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 248033,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t84/generation-candidate/packages/rag_engine/src/edu_law_rag/workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 31413,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/evaluator-staging/packages/eval_harness/src/edu_law_eval/legacy_retrieval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 643,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/evaluator-staging/packages/eval_harness/src/edu_law_eval/legacy_workflow/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 25039,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/retrieval-scenario50-v2/source-snapshot/packages/eval_harness/src/edu_law_eval/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 17772,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    },
+    {
+      "path": "tmp/t86/evaluator-staging/packages/eval_harness/src/edu_law_eval/legacy_retrieval/hierarchical/__pycache__",
+      "status": "DELETED",
+      "bytesBefore": 92063,
+      "errorType": null,
+      "hresult": null,
+      "manualPath": null,
+      "moveError": null
+    }
+  ],
+  "preserveMoveResults": [
+    {
+      "source": "tmp/t88/3079-article-locators.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3079-article-locators.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3079_2010_quy_che_dao_tao_dai_hoc_trich_tu_phan_I.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/3626-article-locators.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3626-article-locators.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_scan.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/3626_2022_quy_che_dao_tao_dai_hoc_ban_text.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/5115-article-locators.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/5115-article-locators.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/5115_2014_quy_che_dao_tao_dai_hoc.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/5115_2014_quy_che_dao_tao_dai_hoc.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/cases-condensed.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/cases-condensed.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/metadata-audit.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/metadata-audit.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/review-records.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/review-records.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/similarity-candidates.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/similarity-candidates.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/source-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/source-manifest.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/verification.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/verification.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t89/changes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/changes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t89/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/source-nodes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t89/source-nodes.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/source-nodes.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t89/t87-output-hashes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/t87-output-hashes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t89/verification.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t89/verification.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/markdown-3079-review.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-3079-review.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/markdown-3626-review.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-3626-review.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/markdown-5115-review.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-5115-review.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/markdown-page-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/markdown-page-inventory.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/metadata-audit.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/metadata-audit.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/overlap-review.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/overlap-review.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/pdf-review-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/pdf-review-inventory.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/prior-result-hashes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/prior-result-hashes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/review-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/review-manifest.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/review-records.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/review-records.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/source-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/source-manifest.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/source-nodes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t90/verification.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t90/verification.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t91/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t91/source-nodes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-001-020.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-001-020.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-021-040.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-021-040.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-041-060.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-041-060.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-061-080.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-061-080.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-081-100.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-081-100.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-101-120.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-101-120.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-121-140.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-121-140.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-141-160.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-141-160.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-161-180.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-161-180.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/cases-181-200.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/cases-181-200.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/coverage.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/coverage.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/manual_notes.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/manual_notes.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/markdown-page-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/markdown-page-inventory.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/metadata-audit.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/metadata-audit.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/negative-search-traces.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/negative-search-traces.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/overlap-screen.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/overlap-screen.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/pdf-inventory.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/pdf-inventory.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/preflight-manifest.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/preflight-manifest.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t92/source-nodes.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t92/source-nodes.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t93/preflight.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t93/preflight.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t94/cleanup-plan.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t94/cleanup-plan.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t94/updated-links.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t94/updated-links.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t95/source-deletion-plan.json",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t95/source-deletion-plan.json",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t95/verify_merge.py",
+      "target": "scripts/maintenance/verify_gold300_merge.py",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/release-v0.1.0/edu-law-runtime-v0.1.0.zip",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/edu-law-runtime-v0.1.0.zip",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/release-v0.1.0/edu-law-regression-data-v0.1.0.zip",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/edu-law-regression-data-v0.1.0.zip",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/release-v0.1.0/SHA256SUMS.txt",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/SHA256SUMS.txt",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/release-v0.1.0/cleanup-backup",
+      "target": "output/archives/workspace-artifact-history-20261006/release-v0.1.0/cleanup-backup",
+      "status": "MOVED"
+    },
+    {
+      "source": "tmp/t88/review.csv",
+      "target": "output/archives/workspace-artifact-history-20261006/curation/t88/review.csv",
+      "status": "MOVED"
+    }
+  ],
+  "reparsePointsUnlinked": 4350,
+  "reparseFailures": [],
+  "manualDeleteFolder": "_delete-manually-20261006",
+  "additionalManualMoveResults": [
+    {
+      "source": "tmp/t96",
+      "target": "_delete-manually-20261006/t96-audit",
+      "status": "MOVED_FOR_MANUAL_DELETE",
+      "bytesBefore": 17866636,
+      "reason": "Automatic approval review rejected recursive audit-tmp deletion: blocked by policy; reversible move succeeded"
+    }
+  ]
+}

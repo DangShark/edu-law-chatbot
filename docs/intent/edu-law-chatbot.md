@@ -1,5 +1,13 @@
 # Ý định đề tài: Edu Law Chatbot
 
+## Quyết định hiện hành 20/10/2026 — trọng tâm luận điểm: nhận biết phiên bản
+
+Theo [ADR-0111](../decisions/0111-version-aware-adaptive-bookrag.md), user chốt: tên đề tài giữ nguyên; câu hỏi nghiên
+cứu chính là *vì sao RAG có cấu trúc (BookRAG) thất bại trên quy chế nhiều phiên bản và cần thành phần nào để đúng*.
+Hệ thống là Version-Aware Adaptive RAG (router + Hybrid + V-BookRAG + Clarification + `GENERAL_LLM`). Đóng góp của graph
+thực thể được báo cáo trung thực theo số đo, kể cả khi không đáng kể; graph giữ vai ràng buộc cấu trúc (mặt nạ phiên bản,
+ghép cặp phiên bản, dẫn chiếu). Thời hạn hoàn thành khoảng 20/11/2026.
+
 ## Quyết định hiện hành16/10/2026 — bỏ training và ACD
 
 Theo [ADR0097](../decisions/0097-remove-training-acd-scope.md), user hủy hẳn

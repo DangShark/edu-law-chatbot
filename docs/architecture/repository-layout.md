@@ -1,5 +1,98 @@
 # Quy chuẩn tổ chức repository
 
+Tổng quan hệ thống, workflow và hai nhánh truy xuất (ảnh chụp 20/10/2026):
+[system-overview.md](system-overview.md).
+
+## T161 — Legal Rule Graph v2 + Rule-Chain (22/10/2026, ADR-0112)
+
+Không thêm package. Mở rộng gói `rag_engine/retrieval/rule_graph/` (đọc được release 1.0):
+
+- `contracts_v2.py`: record schema `legal-rule-graph/2.0` — L2 `ConceptRelation`, L3 `RuleLink`, L4 `VersionEdge`
+  hai trục S/N (ADDED/REMOVED ghi `counterpartDocument`), `aggregate_normative`.
+- `ontology.py`: L2 — cặp ứng viên tất định (lồng nhãn, khớp hệ quả→điều kiện), gán nhãn theo lô, bỏ chu trình NARROWER.
+- `versioning.py`: L4 — nhãn bề mặt bằng code, đơn vị gọi model, Điểm suy ra, ADDED/REMOVED, tổng hợp nhãn Điều.
+- `chains.py`: L3 — đơn vị family nguồn → quy tắc đích qua khái niệm + L2, trích nguyên văn hai đầu.
+- `release_v2.py`: collect (kiểm lại mọi record), mẫu audit phân tầng, publish bất biến (sao nguyên file cha), loader.
+- CLI: `cli/rule_graph_v2_commands.py` (`edu-law-rag rule-graph-v2-*`), chỉ gọi API công khai; output build dưới
+  `data/reports/t161-legal-rule-graph-v2/`, release dưới `data/indexes/legal-rule-graph-v2-<ngày>/`.
+- Cổng G0 (0 LLM): `eval_harness/t161_graph_gate.py` với fixture `data/benchmarks/t161-version-checks-v1.json`;
+  kiểm trôi judge: `eval_harness/t161_judge_drift.py`. Bộ câu chuỗi: `data/benchmarks/rule-chain-v1.json` + manifest.
+
+## T159 — Version-Aware Adaptive RAG / V-BookRAG (20/10/2026, ADR-0111)
+
+Không thêm package. Module mới, mỗi module một trách nhiệm:
+
+- `rag_engine/workflow/version_plan.py`: bộ xác định phiên bản `R(q) → (V_q, mode)` và gắn `V_s` cho câu con; bọc
+  `question_scope` (hàm `requested_documents` nay là public), là nguồn duy nhất cho mọi consumer phiên bản.
+- `eval_harness/version_leakage.py`: chỉ số rò rỉ phiên bản (hàm thuần).
+- `eval_harness/t159_version_leakage.py`: harness E1 đọc receipt đã lưu, output dưới `tmp/t159/`.
+
+- `rag_engine/workflow/plan_axes.py`: E4 — `PlanProfile`, category suy từ `reason` của router + `mode` phiên bản.
+- `eval_harness/bookrag_official_version.py`: E2 — bậc LABELED/VMASK/EDIFF bọc `bookrag_official_runtime`.
+- `eval_harness/t159_version_e3.py`, `eval_harness/t159_router_planner_e4.py`: harness E3/E4, output dưới `tmp/t159/`.
+
+Đổi trong module sẵn có (cùng trách nhiệm): `retrieval/contracts.py` (`PlannerHint`), `bookrag/planner.py`
+(`QueryPlanner.decompose`), `bookrag/retriever.py` (`_plan`), `bookrag/operators.py` (`document_filter`,
+`subquery_scope`), `workflow/routing.py` (`route_with_plan`), `workflow/engine.py` / `runtime.py` (cờ
+`ADAPTIVE_BOOKRAG_VERSION_SCOPE`, `ADAPTIVE_BOOKRAG_EDIFF`, `ADAPTIVE_PLAN_PROFILE`, tham số `version_ablation`),
+`eval_harness/t158_official_bookrag.py` (arm bậc thang, `--import-from`).
+
+## T157 — BookIndex v3, BookRAG theo paper (20/10/2026, ADR-0109)
+
+Không thêm package. Module mới trong `rag_engine/retrieval/bookrag/`, mỗi module một trách nhiệm:
+
+- `bookindex.py`: BookIndex v3 = Tree + Legal Rule Graph v1 + GT-Link, đồ thị duyệt LRG, mục lục.
+- `concept_linking.py`: toán tử Extract (câu hỏi/entity → concept).
+- `bookindex_operators.py`: Selector, Graph_Reasoning, Skyline, Filter_Range, arm ablation; dùng chung
+  `text_scores`/`query_scope`/`select_from_trace` của `operators.py`.
+- `relations.py`: dẫn chiếu, mapping phiên bản, mở rộng Chương, đa dạng Điều theo intent (dùng lại `structure.py`).
+- `planner.py`: thêm `BookIndexPlanner` (planner v3 + Select_by_Section) và `complete_with_repair`.
+
+Phía workflow: `workflow/map_reduce.py` (bước Map), profile `MAP_REDUCE_V1` trong `answer_augmentation.py`,
+router `V6` trong `routing.py`, nối `ADAPTIVE_BOOKRAG_PROFILE` trong `runtime.py`. Đo offline:
+`eval_harness/t157_bookindex_offline.py`, output dưới `tmp/t157/`.
+
+## T150 — Legal Rule Graph v1 (18/10/2026, ADR-0104)
+
+Không thêm package. Gói con mới `rag_engine/retrieval/rule_graph/`, mỗi module một trách nhiệm:
+
+- Nền tảng:
+  - `contracts.py`: record của schema `legal-rule-graph/1.0`.
+  - `numbers.py`: đọc số tiếng Việt trong trích dẫn.
+  - `tree.py`: view chỉ đọc của Tree, family dùng lại `EvidenceFamilyIndex`, phạm vi được trích.
+  - `validation.py`: kiểm quote, số, ID theo Tree.
+  - `calls.py`: ledger DeepSeek, retry và điểm dừng, `RESUME` có ghi chú.
+- Các bước build:
+  - `vocabulary.py`: khái niệm dùng chung.
+  - `rules.py`: rule card theo family.
+  - `references.py`: dẫn chiếu và ngoại lệ.
+  - `alignment.py`: mapping phiên bản.
+- Release:
+  - `release.py`: biên dịch, STOP theo bậc, mẫu audit, publish bất biến, loader kiểm hash.
+  - `audit_sheet.py`: bảng audit dễ đọc.
+- Phía workflow:
+  - `workflow/rule_context.py`: khối `ruleGraph` cho profile `RULE_GRAPH_V1`, chỉ ở nhánh BookRAG.
+  - `workflow/rule_check.py`: phép so ngưỡng tất định và kiểm mâu thuẫn cho profile `RULE_CHECK_V1` (T150K).
+  - Biến môi trường `ADAPTIVE_RULE_GRAPH_BUNDLE`.
+- CLI: `cli/rule_graph_commands.py` (`edu-law-rag rule-graph-*`), chỉ gọi API công khai.
+- Đo dev: `eval_harness/t150_rule_graph_dev.py` (`--candidate RULE_GRAPH_V1|RULE_CHECK_V1`).
+- Output build ghi dưới `data/reports/t150-legal-rule-graph/`; release ghi dưới
+  `data/indexes/legal-rule-graph-v1-<ngày>/`.
+- Schema: [legal-rule-graph-v1-schema](../specs/legal-rule-graph-v1-schema.md).
+
+## T151–T152 — thinking DEEP và tập bổ sung BookRAG (19/10/2026, ADR-0105/0106)
+
+- `eval_harness/t151_thinking_dev.py`: đo cặp thinking OFF/ON (chỉ DEEP) trên dev; `diagnostic_budget.py` có
+  `allow_deep_thinking` (mặc định vẫn từ chối provider có thinking).
+- `eval_harness/t152_stress_pilot.py`: đo retrieval Hybrid/BookRAG/V4 trên tập bổ sung.
+- `eval_harness/t151_heldout.py`: held-out một lần cho T151 (freeze phải trùng freeze dev).
+- `rag_engine/retrieval/bookrag/structure.py`: toán tử STRUCTURED_V1 (ADR-0107); `eval_harness/t153_structured_offline.py`
+  đo offline G1/G2.
+- `eval_harness/t153_g3_offline.py` (G3, 0 LLM) và `eval_harness/t153_g4.py` (G4 trên held-out mới).
+- Dữ liệu: `data/benchmarks/bookrag-stress-v2.json` + `.manifest.json` (45 câu đã gộp vào benchmark chính, ADR-0108).
+- Dữ liệu: `data/benchmarks/bookrag-stress-pilot-v1.json` và `.manifest.json` (nhóm câu, DEV, hash, ghi chú duyệt).
+  Gold-300 không đổi.
+
 ## T140 — khắc phục điểm nghẽn Adaptive (16/10/2026, ADR-0098)
 
 Không thêm package. Module mới, mỗi module một trách nhiệm:

@@ -4,6 +4,9 @@ Trạng thái: ACCEPTED (user duyệt hướng ngày 17/10/2026); profile/bundle
 khi đạt gate dev. Bổ sung [ADR-0092](0092-full-source-reviewed-bookrag-graph.md),
 [ADR-0098](0098-adaptive-bottleneck-remediation.md), [ADR-0099](0099-article-merge-and-multi-query-hybrid.md).
 
+> Cập nhật 18/10/2026: "cách 2 — xây lại graph" đã được user duyệt thành
+> [ADR-0104 — Legal Rule Graph v1](0104-legal-rule-graph-v1.md). Graph v2 giữ làm mốc tới khi có quyết định promote.
+
 ## Bối cảnh
 
 Rà Graph/Tree/mapping ngày 17/10 (0 LLM):
