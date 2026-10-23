@@ -153,3 +153,17 @@ def test_mapping_errors_are_sanitized():
     with pytest.raises(ProviderSettingsError) as caught:
         settings(enable_thinking=True, thinking_budget=2048)
     assert ENV["EMPIRIOLABS_API_KEY"] not in str(caught.value)
+
+
+def test_runtime_default_thinks_on_deep_for_empiriolabs_only():
+    from edu_law_rag.providers.query_factory import runtime_deep_thinking
+
+    assert runtime_deep_thinking(ENV) is True
+    assert runtime_deep_thinking({**ENV, "EMPIRIOLABS_DEEP_THINKING": "0"}) is False
+    assert runtime_deep_thinking({"WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE"}) is False
+    with pytest.raises(ProviderSettingsError, match="EMPIRIOLABS_DEEP_THINKING"):
+        runtime_deep_thinking({**ENV, "EMPIRIOLABS_DEEP_THINKING": "yes"})
+    thinking = runtime_deep_thinking(ENV)
+    with build_query_providers(ENV, development_deep_thinking=thinking) as clients:
+        assert clients.deep.settings.enable_thinking is True
+        assert clients.fast.settings.enable_thinking is False

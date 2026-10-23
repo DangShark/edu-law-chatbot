@@ -81,6 +81,48 @@ def test_wire_contract_schema_and_telemetry_are_request_local() -> None:
     assert KEY not in repr(telemetry)
 
 
+def test_text_completion_omits_response_format_and_keeps_envelope_checks() -> None:
+    calls: list[dict[str, object]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(200, json=envelope("Trả lời tự do, không phải JSON."))
+
+    with (
+        EmpirioLabsChatClient(
+            EmpirioLabsChatSettings.from_mapping(ENV),
+            httpx.Client(transport=httpx.MockTransport(handle)),
+        ) as client,
+        capture_workflow_telemetry() as telemetry,
+        output_schema({"type": "object"}),
+    ):
+        assert client.complete_text(MESSAGES) == "Trả lời tự do, không phải JSON."
+    (sent,) = calls
+    assert "response_format" not in sent
+    assert sent["temperature"] == 0 and sent["enable_thinking"] is False
+    assert sent["messages"] == [item.model_dump() for item in MESSAGES]
+    assert len(telemetry.provider_calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("content", "finish", "code"),
+    [
+        ("Trả lời", "length", ProviderResponseCode.TRUNCATED),
+        ("", "stop", ProviderResponseCode.EMPTY_CONTENT),
+        (None, "stop", ProviderResponseCode.EMPTY_CONTENT),
+    ],
+)
+def test_text_completion_rejects_truncated_or_empty_output(
+    content: object, finish: object, code: ProviderResponseCode
+) -> None:
+    with (
+        response_client(envelope(content, finish)) as client,
+        pytest.raises(ProviderResponseError) as caught,
+    ):
+        client.complete_text(MESSAGES)
+    assert caught.value.code == code
+
+
 @pytest.mark.parametrize("status", [401, 403, 429, 500, 503, 302, 303])
 def test_http_failures_are_sanitized_and_not_retried(status: int) -> None:
     calls = 0

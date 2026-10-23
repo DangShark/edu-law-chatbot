@@ -43,6 +43,20 @@ class QueryProviders:
         self.close()
 
 
+def runtime_deep_thinking(environment: Mapping[str, str]) -> bool:
+    """ADR-0105 (user, 19/10/2026): runtime-built EmpirioLabs providers think on DEEP by default.
+
+    ``EMPIRIOLABS_DEEP_THINKING=0`` restores the non-thinking profile. Experiment harnesses build
+    their providers with an explicit flag and are not affected.
+    """
+    if environment.get("WORKFLOW_LLM_PROVIDER", "QWEN_REMOTE") != "EMPIRIOLABS":
+        return False
+    flag = environment.get("EMPIRIOLABS_DEEP_THINKING", "1")
+    if flag not in ("0", "1"):
+        raise ProviderSettingsError("EMPIRIOLABS_DEEP_THINKING must be 0 or 1")
+    return flag == "1"
+
+
 def build_query_providers(
     environment: Mapping[str, str], *, development_deep_thinking: bool = False,
 ) -> QueryProviders:

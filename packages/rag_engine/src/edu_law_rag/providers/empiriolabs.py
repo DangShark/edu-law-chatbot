@@ -178,6 +178,26 @@ class EmpirioLabsChatClient:
             raise ProviderResponseError("EmpirioLabs model metadata is invalid") from None
 
     def complete_json(self, messages: Sequence[ChatMessage]) -> str:
+        response_format: dict[str, object] = {"type": "json_object"}
+        schema = current_output_schema()
+        if schema is not None:
+            response_format = {
+                "type": "json_schema",
+                "json_schema": {"name": "workflow_output", "schema": schema, "strict": True},
+            }
+        return self._complete(messages, response_format)
+
+    def complete_text(self, messages: Sequence[ChatMessage]) -> str:
+        """Free-text final content (no response_format), for external baselines only.
+
+        Workflow roles keep using ``complete_json``; the same transport, envelope,
+        truncation and telemetry checks apply, only the JSON-object check is skipped.
+        """
+        return self._complete(messages, None)
+
+    def _complete(
+        self, messages: Sequence[ChatMessage], response_format: dict[str, object] | None
+    ) -> str:
         if not messages:
             raise ValueError("EmpirioLabs completion requires messages")
         payload: dict[str, object] = {
@@ -188,16 +208,11 @@ class EmpirioLabsChatClient:
             "web_search_linkup": False,
             "max_tokens": self.settings.max_tokens,
             "stream": False,
-            "response_format": {"type": "json_object"},
         }
+        if response_format is not None:
+            payload["response_format"] = response_format
         if self.settings.thinking_budget is not None:
             payload["thinking_budget"] = self.settings.thinking_budget
-        schema = current_output_schema()
-        if schema is not None:
-            payload["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {"name": "workflow_output", "schema": schema, "strict": True},
-            }
         if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > _MAX_BODY_BYTES:
             raise ProviderRequestError(
                 "EmpirioLabs request exceeds transport limit", status_code=413
@@ -241,6 +256,8 @@ class EmpirioLabsChatClient:
                 raise ProviderResponseError(
                     "EmpirioLabs output is empty", code=ProviderResponseCode.EMPTY_CONTENT
                 )
+            if response_format is None:
+                return content
             try:
                 _json_object(content)
             except ValueError:

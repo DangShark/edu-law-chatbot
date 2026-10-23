@@ -22,7 +22,7 @@ _DECISION = re.compile(
     re.IGNORECASE,
 )
 _ADMISSION = re.compile(
-    r"(?:tuyển\s*sinh|nhập\s*học|khóa\s*học|khóa)\s*(?:năm\s*)?(20\d{2})\b",
+    r"(?:tuyển\s*sinh|nhập\s*học|vào\s*trường|khóa\s*học|khóa)\s*(?:năm\s*)?(20\d{2})\b",
     re.IGNORECASE,
 )
 _RULE_LOOKUP = re.compile(
@@ -101,11 +101,12 @@ def _result(ids: tuple[str, ...], context: QuestionContext, question: str) -> Qu
         program_sensitive=bool(_PROGRAM_SENSITIVE.search(question)),
         personal_eligibility=bool(_PERSONAL_ELIGIBILITY.search(question)),
         limited_condition=bool(_LIMITED_CONDITION.search(question)),
-        explicit_documents=bool(_requested_documents(question)),
+        explicit_documents=bool(requested_documents(question)),
     )
 
 
-def _requested_documents(question: str) -> tuple[str, ...]:
+def requested_documents(question: str) -> tuple[str, ...]:
+    """Regulations the text names by decision number or regulation year, in corpus order."""
     # Personal dates are applicability facts, not members of a regulation list.
     references = _ADMISSION.sub("", _COHORT.sub("", question))
     requested = {_BY_DECISION_NUMBER[number] for number in _DECISION.findall(references)}
@@ -119,7 +120,7 @@ def _requested_documents(question: str) -> tuple[str, ...]:
 
 def analyze_question(question: str, context: QuestionContext) -> QuestionAnalysis:
     """Keep requested retrieval scope separate from cohort/applicability context."""
-    requested = _requested_documents(question)
+    requested = requested_documents(question)
     if context.document_id:
         return _result(requested or (context.document_id,), context, question)
     if context.admission_year is not None:
@@ -198,4 +199,5 @@ __all__ = [
     "QuestionAnalysis",
     "analyze_question",
     "extract_question_facets",
+    "requested_documents",
 ]

@@ -124,3 +124,30 @@ def test_mixed_decision_and_regulation_references_are_combined() -> None:
         "Đối chiếu Quyết định 3079/QĐ-ĐHQGHN với QC 2014 về lịch học.", QuestionContext()
     )
     assert analysis.document_ids == ("vnu_qd_3079_2010", "vnu_qd_5115_2014")
+
+
+@pytest.mark.parametrize(
+    ("question", "year", "document"),
+    [
+        ("Em vào trường năm 2018, học chương trình chuẩn, rút môn được không?", 2018,
+         "vnu_qd_5115_2014"),
+        ("Em vào trường năm 2022. Em đã bị cảnh báo học vụ 2 lần liên tiếp.", 2022,
+         "vnu_qd_3626_2022"),
+        ("Sinh viên vào trường 2012 cần bao nhiêu tín chỉ?", 2012, "vnu_qd_3079_2010"),
+    ],
+)
+def test_entering_school_year_is_an_admission_year(
+    question: str, year: int, document: str
+) -> None:
+    analysis = analyze_question(question, QuestionContext())
+    assert analysis.document_ids == (document,)
+    assert analysis.context.admission_year == year
+    assert analysis.applicability_resolved
+
+
+def test_entering_school_year_is_not_a_requested_regulation() -> None:
+    analysis = analyze_question(
+        "Em vào trường năm 2014, so sánh quy chế 2014 và 2022 về học cải thiện?",
+        QuestionContext(),
+    )
+    assert analysis.document_ids == ("vnu_qd_5115_2014", "vnu_qd_3626_2022")

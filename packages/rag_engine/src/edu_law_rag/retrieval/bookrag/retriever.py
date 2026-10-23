@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from edu_law_rag.providers.telemetry import measure_stage
+from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexOperators
 from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
+from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner, QueryPlanner, RetrievalPlan
 from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder
 from edu_law_rag.retrieval.bookrag.vectors import query_variants
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
@@ -17,6 +19,12 @@ from edu_law_rag.retrieval.requirement_support import (
     SupportSelector,
 )
 from edu_law_rag.retrieval.sources import SourceResolver
+
+# BookIndex v3 relation step: (question, plan, evidence, documentIds) -> (evidence, origins).
+Relations = Callable[
+    [str, Mapping[str, Any], tuple[Evidence, ...], Sequence[str]],
+    tuple[tuple[Evidence, ...], dict[str, str]],
+]
 
 
 @dataclass(frozen=True)
@@ -32,7 +40,7 @@ class BookRAGRetriever:
     def __init__(
         self,
         operators: PaperStyleRetriever,
-        planner: QueryPlanner | RequirementPlanner,
+        planner: QueryPlanner | RequirementPlanner | BookIndexPlanner,
         context_bytes: int = 36000,
         *,
         lock: asyncio.Lock | None = None,
@@ -41,8 +49,13 @@ class BookRAGRetriever:
         rerank_mode: RerankMode = RerankMode.DISABLED,
         support_selector: SupportSelector | None = None,
         hierarchy_order: HierarchyOrder = HierarchyOrder.LEGACY,
+        relations: Relations | None = None,
+        bookindex: BookIndexOperators | None = None,
     ) -> None:
         self.operators = operators
+        # ADR-0109: BookIndex v3 ranks families; packing and evidence stay on ``operators``.
+        self.bookindex = bookindex
+        self.relations = relations
         self.hierarchy_order = HierarchyOrder(hierarchy_order)
         self.planner = planner
         self.context_bytes = context_bytes
@@ -113,9 +126,25 @@ class BookRAGRetriever:
             )
         return tuple(output)
 
+    async def _plan(self, request: RetrievalRequest) -> RetrievalPlan:
+        hint = request.planner_hint
+        if hint is None:
+            return await (
+                self.planner.plan(request.question, request.document_ids)
+                if isinstance(self.planner, BookIndexPlanner)
+                else self.planner.plan(request.question)
+            )
+        # ADR-0111 E4: the router already classified the question (DERIVED_V1/UNIFIED_V1).
+        if type(self.planner) is not QueryPlanner:
+            raise ValueError("Planner hints need the default BookRAG query planner")
+        if hint.subqueries is not None:
+            return RetrievalPlan(category=hint.category, subqueries=list(hint.subqueries),
+                                 entities=list(hint.entities))
+        return await self.planner.decompose(request.question, hint.category)
+
     async def retrieve_prepared(self, request: RetrievalRequest) -> PreparedRetrieval:
         with measure_stage("retrieval_planning"):
-            plan = await self.planner.plan(request.question)
+            plan = await self._plan(request)
         # Serialize encoder/cache access across concurrent requests to bound RAM/VRAM.
         async with self._lock:
             with measure_stage("query_embedding"):
@@ -125,13 +154,17 @@ class BookRAGRetriever:
                 )
             with measure_stage("graph_family_retrieval"):
                 result = await asyncio.to_thread(
-                    self.operators.retrieve,
+                    (self.bookindex or self.operators).retrieve,
                     request.question,
                     plan.model_dump(),
                     context_bytes=self.context_bytes,
                     document_ids=request.document_ids,
                 )
         evidence = self.evidence_for_result(result)
+        if self.relations is not None:
+            evidence, added = self.relations(
+                request.question, plan.model_dump(), evidence, request.document_ids)
+            result["bookIndexRelations"] = added
         if self.support_selector is not None:
             support_input_ids = [e.node_id for e in evidence]
             if not isinstance(plan, RequirementPlan):

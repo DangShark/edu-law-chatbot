@@ -1,5 +1,95 @@
 # Rag Engine
 
+## Cấu hình chạy app (23/10/2026, ADR-0113)
+
+App ASGI (`uv run uvicorn apps.api.main:app --host 127.0.0.1`) chạy cấu hình tốt nhất: router V4, BookRAG
+`PLAN_SOLVE_V1`, thinking DEEP, ranking `GRAPH_PRIOR_V1` + graph pool, `ARTICLE_MERGE_V1`, Hybrid `FAMILY_V1`,
+`COMPACT_V2`, `APPLICABILITY_V1` (`BEST_PROFILE_ENVIRONMENT` trong `workflow/runtime.py`). Biến `ADAPTIVE_*` đặt trong
+`.env`/môi trường luôn thắng; đặt về `LEGACY` để quay lại hành vi cũ. `build_workflow_runtime` gọi trực tiếp (harness) vẫn
+mặc định LEGACY. Verify: `uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_runtime.py
+packages/query_api/tests/test_api_entrypoint.py`.
+
+## T161 Legal Rule Graph v2 (22/10/2026, ADR-0112, DỪNG 23/10 theo ADR-0113; OFF, không nối runtime)
+
+Mở rộng LRG v1 thêm ba lớp: L2 quan hệ khái niệm, L3 chuỗi quy tắc, L4 phiên bản hai trục. Dựng bằng DeepSeek
+(`deepseek-flash`); mỗi lớp có ledger riêng dưới `data/reports/t161-legal-rule-graph-v2/`, trần call nằm trong envelope
+ADR-0112 (L2 ≤ 300, L4 ≤ 900, L3 ≤ 1.200; `--cap` không vượt trần). Thứ tự L2 → L4 → L3 (L3 cần L2 xong):
+
+```
+uv run --locked --offline edu-law-rag rule-graph-v2-plan
+uv run --locked --offline edu-law-rag rule-graph-v2-ontology --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-v2-versions --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-v2-chains --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-v2-compile
+uv run --locked --offline edu-law-rag rule-graph-v2-publish --audit-review <audit.json> --release <id>
+```
+
+Record không qua validator bị loại và đếm, không sửa tay. Publish từ chối nếu độ chính xác audit < 0,90 ở lớp nào.
+Verify: `uv run --locked --offline pytest packages/rag_engine/tests -k "rule_graph"`.
+
+## T159 bộ xác định phiên bản (20/10/2026, ADR-0111)
+
+`workflow/version_plan.py`: `resolve_version_plan(question, context, subqueries)` trả `VersionPlan` gồm `mode`
+(APPLY / COMPARE / UNRESOLVED), `documents` (`V_q`, lấy nguyên từ `question_scope.analyze_question`) và `V_s` của từng
+câu con (`documents_for`). Câu con chỉ thu hẹp được phạm vi của câu hỏi, không mở rộng.
+
+Profile (đều OFF mặc định; đã đo ở E3/E4, xem ADR-0111):
+
+| Biến | Giá trị | Tác dụng |
+|---|---|---|
+| `ADAPTIVE_BOOKRAG_VERSION_SCOPE` | `QUESTION` (mặc định) / `SUBQUERY_V1` | mặt nạ phiên bản theo câu con ở nhánh BookRAG |
+| `ADAPTIVE_BOOKRAG_EDIFF` | `OFF` / `EDIFF_PAIRS_V1` | node tương ứng + khối `versionDiff` cho câu COMPARE (cần `ADAPTIVE_RULE_GRAPH_BUNDLE`) |
+| `ADAPTIVE_PLAN_PROFILE` | `PLANNER_V1` (mặc định) / `DERIVED_V1` / `UNIFIED_V1` | ai quyết định category của planner BookRAG |
+
+`version_ablation` (`NO_DOC_FILTER` / `NO_APPLICABILITY`) chỉ là tham số của `build_workflow_runtime` cho harness,
+không có biến môi trường.
+
+## T157 BookIndex v3 — BookRAG theo paper (20/10/2026, ADR-0109, OFF mặc định)
+
+- `ADAPTIVE_BOOKRAG_PROFILE=BOOKINDEX_V3` + `ADAPTIVE_RULE_GRAPH_BUNDLE=data/indexes/legal-rule-graph-v1-20261018`:
+  nhánh BookRAG dùng BookIndex v3 (Tree + LRG + GT-Link), planner v3 trên vai trò DEEP (có thinking), Selector mềm,
+  PPR trên LRG + Skyline, rồi dẫn chiếu/mapping phiên bản/mở rộng Chương theo intent. Không kết hợp được với
+  `STRUCTURED_V1` hay chế độ rerank/support của BookRAG. LRG phải dựng trên đúng Tree đang phục vụ (`treeSha256`).
+- `ADAPTIVE_BOOKRAG_ANSWER_PROFILE=MAP_REDUCE_V1`: Map (≤ 4 nhóm theo vế/quy chế/Điều) rồi Reduce với
+  Plan-and-Solve + khối LRG + `mapFindings`; chỉ nhánh BookRAG.
+- `ADAPTIVE_ROUTER_PROFILE=V6`: Hybrid cho tra cứu đơn giản/độc lập 1–3 quy chế; BookRAG cho suy luận, xuyên văn bản,
+  dẫn chiếu, cấu trúc/tổng hợp.
+- Verify: `uv run --locked --offline pytest packages/rag_engine/tests -k "bookindex or map_reduce" -q
+  --basetemp=tmp/t157/pytest`.
+
+## T153 retrieval có cấu trúc cho nhánh BookRAG (19/10/2026, ADR-0107, OFF mặc định)
+
+- `retrieval/bookrag/structure.py`: CHAPTER_EXPAND, REFERENCE_FOLLOW, VERSION_ALIGN, ARTICLE_DIVERSITY (tất định,
+  không LLM). Bật bằng `ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE=STRUCTURED_V1` cùng
+  `ADAPTIVE_RULE_GRAPH_BUNDLE=data/indexes/<release>`; engine áp toán tử ngay sau retrieval BookRAG, trước bộ lọc
+  văn bản, gộp Điều và giới hạn byte.
+- `ADAPTIVE_ROUTER_PROFILE=V5`: prompt V4 + quy tắc tất định gửi câu "gồm những điều nào"/"những trường hợp nào"
+  sang BookRAG khi LLM chọn Hybrid.
+- Verify: `uv run --locked --offline pytest packages/rag_engine/tests -k "structure or structured_wiring"`.
+
+## T150 Legal Rule Graph v1 (18/10/2026, ADR-0104, OFF until its gate)
+
+Các bước build offline dùng DeepSeek V4.1 Flash. Mỗi lần gọi đều ghi vào
+`data/reports/t150-legal-rule-graph/ledger.jsonl`. Khi gặp điểm dừng, phải ghi `rule-graph-resume --note …`
+(nêu nguyên nhân và cách sửa) trước khi chạy tiếp:
+
+```
+uv run --locked --offline edu-law-rag rule-graph-terms --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-cluster
+uv run --locked --offline edu-law-rag rule-graph-concepts --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-vocabulary
+uv run --locked --offline edu-law-rag rule-graph-lock-vocabulary --review <review.json>
+uv run --locked --offline edu-law-rag rule-graph-rules --confirm-live-api [--retry-failed]
+uv run --locked --offline edu-law-rag rule-graph-references --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-align --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-compile
+uv run --locked --offline edu-law-rag rule-graph-publish --audit-review <audit.json> --release <id>
+```
+
+Runtime: đặt `ADAPTIVE_BOOKRAG_ANSWER_PROFILE=RULE_GRAPH_V1` và `ADAPTIVE_RULE_GRAPH_BUNDLE=data/indexes/<release>`.
+Khi đó chỉ câu đi nhánh BookRAG nhận thêm khối `ruleGraph`. Không đặt hai biến này thì hành vi giữ nguyên.
+Verify: `uv run --locked --offline pytest packages/rag_engine/tests -k "rule_graph or rule_context"`.
+
 ## T140 profiles (16/10/2026, ADR-0098, default OFF until dev gate)
 
 | Biến môi trường / tham số runtime | Giá trị mới | Cũ (mặc định) |

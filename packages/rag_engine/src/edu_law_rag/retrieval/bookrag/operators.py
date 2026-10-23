@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
@@ -14,7 +15,7 @@ import numpy as np
 import yaml
 
 from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex
-from edu_law_rag.retrieval.bookrag.profile import profile_question
+from edu_law_rag.retrieval.bookrag.profile import QueryProfile, profile_question
 from edu_law_rag.retrieval.bookrag.selection import (
     CoverageAwareSelector,
     FacetRanking,
@@ -36,6 +37,10 @@ RELATION_WEIGHTS = {
 }
 RECIPROCAL_RELATIONS = {"REGULATES", "DEFINED_IN", "APPLIES_TO", "CORRESPONDS_TO"}
 BOOKRAG_RANKING_CONFIG = Path("configs/retrieval/bookrag-ranking-v1.yaml")
+
+
+# (subquery, regulations of the question) → regulations the subquery may retrieve from.
+SubqueryScope = Callable[[str, tuple[str, ...]], tuple[str, ...]]
 
 
 class BookRAGRankingProfile(StrEnum):
@@ -117,6 +122,16 @@ def pooled_rank(
     kept = set(head)
     ordered = [*head, *(item for item in skyline_rank(scores, limit)[0] if item not in kept)]
     return (ordered, {item: index for index, item in enumerate(ordered)})
+
+
+@dataclass(frozen=True)
+class TextScores:
+    """Text_Reasoning of one query: dense and BM25 family rankings fused by RRF."""
+
+    dense_all: dict[str, float]
+    dense_rank: list[str]
+    lexical_rank: list[str]
+    text_norm: dict[str, float]
 
 
 @dataclass(frozen=True)
@@ -232,7 +247,15 @@ class PaperStyleRetriever:
         selection_policy: SelectionPolicy = SelectionPolicy.FUSED,
         hierarchy_order: HierarchyOrder = HierarchyOrder.LEGACY,
         ranking: RankingSettings | None = None,
+        document_filter: bool = True,
+        subquery_scope: SubqueryScope | None = None,
     ) -> None:
+        """``document_filter=False`` is the ADR-0111 E3 ``NO_DOC_FILTER`` ablation: neither the
+        caller scope nor regulations named in the question restrict retrieval.
+        ``subquery_scope`` (``ADAPTIVE_BOOKRAG_VERSION_SCOPE=SUBQUERY_V1``) maps a subquery and
+        the question's regulations to the regulations that subquery may retrieve from."""
+        self.document_filter = document_filter
+        self.subquery_scope = subquery_scope
         self.ranking = ranking or RankingSettings()
         self.records = records
         self.allowed = allowed
@@ -321,6 +344,55 @@ class PaperStyleRetriever:
         values = matrix @ vector
         return {item_id: float(values[index]) for index, item_id in enumerate(ids)}
 
+    def text_scores(
+        self, query: str, allowed_families: set[str], *, dense_limit: int = 40,
+    ) -> TextScores:
+        dense_all = self._dense_scores(query, "families", self.family_ids, self.family_matrix)
+        dense_rank = sorted(allowed_families, key=lambda key: (-dense_all[key], key))[:dense_limit]
+        lexical_rank, lexical_scores = self.family_index.rank_with_scores(query)
+        lexical_rank = [
+            key for key in lexical_rank if key in allowed_families and lexical_scores[key] > 0
+        ][:dense_limit]
+        text_rrf: dict[str, float] = defaultdict(float)
+        for ranking in (dense_rank, lexical_rank):
+            for index, family_id in enumerate(ranking):
+                text_rrf[family_id] += 1.0 / (20 + index)
+        return TextScores(dense_all, dense_rank, lexical_rank, minmax(dict(text_rrf)))
+
+    def query_scope(
+        self, question: str, plan: dict[str, Any], document_ids: tuple[str, ...] = (),
+    ) -> tuple[list[str], QueryProfile, set[str]]:
+        """Normalized queries (question first), the question profile and allowed families."""
+        question = " ".join(question.split())
+        planner_queries = [" ".join(item.split()) for item in plan.get("subqueries", [])]
+        subqueries = list(dict.fromkeys([question, *planner_queries]))
+        profile = profile_question(
+            " ".join(subqueries), self.document_ids,
+            resolve_document_aliases=self.document_filter,
+        )
+        if document_ids and self.document_filter:
+            if not set(document_ids) <= self.document_ids:
+                raise ValueError("Unknown BookRAG document scope")
+            profile = replace(profile, target_documents=document_ids, explicit_document_filter=True)
+        allowed_families = {
+            family_id
+            for family_id, family in self.family_index.families.items()
+            if not profile.explicit_document_filter
+            or family.document_id in profile.target_documents
+        }
+        return subqueries, profile, allowed_families
+
+    def subquery_families(
+        self, query: str, profile: QueryProfile, allowed_families: set[str],
+    ) -> set[str]:
+        """``M_V(e | V_s)`` (ADR-0111 VER-002): narrow the question scope to the subquery's
+        regulations. Without an injected scope or an explicit question scope it is unchanged."""
+        if self.subquery_scope is None or not profile.explicit_document_filter:
+            return allowed_families
+        scope = set(self.subquery_scope(query, profile.target_documents))
+        return {family_id for family_id in allowed_families
+                if self.family_index.families[family_id].document_id in scope}
+
     def rank_families(
         self,
         query: str,
@@ -332,17 +404,9 @@ class PaperStyleRetriever:
         output_limit: int = 24,
         enforce_graph_scope: bool = False,
     ) -> QueryRanking:
-        dense_all = self._dense_scores(query, "families", self.family_ids, self.family_matrix)
-        dense_rank = sorted(allowed_families, key=lambda key: (-dense_all[key], key))[:dense_limit]
-        lexical_rank, lexical_scores = self.family_index.rank_with_scores(query)
-        lexical_rank = [
-            key for key in lexical_rank if key in allowed_families and lexical_scores[key] > 0
-        ][:dense_limit]
-        text_rrf: dict[str, float] = defaultdict(float)
-        for ranking in (dense_rank, lexical_rank):
-            for index, family_id in enumerate(ranking):
-                text_rrf[family_id] += 1.0 / (20 + index)
-        text_norm = minmax(dict(text_rrf))
+        text = self.text_scores(query, allowed_families, dense_limit=dense_limit)
+        dense_all, dense_rank, lexical_rank, text_norm = (
+            text.dense_all, text.dense_rank, text.lexical_rank, text.text_norm)
         entity_all = self._dense_scores(
             entity_query, "entities", self.entity_ids, self.entity_matrix
         )
@@ -424,33 +488,18 @@ class PaperStyleRetriever:
         document_ids: tuple[str, ...] = (),
     ) -> dict[str, Any]:
         question = " ".join(question.split())
-        plan = {
-            **plan,
-            "subqueries": [" ".join(item.split()) for item in plan.get("subqueries", [])],
-        }
-        subqueries = list(dict.fromkeys([question, *plan.get("subqueries", [])]))
+        subqueries, profile, allowed_families = self.query_scope(question, plan, document_ids)
         entities_text = " ".join(plan.get("entities", []))
-        expanded = " ".join(subqueries)
-        profile = profile_question(expanded, self.document_ids, resolve_document_aliases=True)
-        if document_ids:
-            if not set(document_ids) <= self.document_ids:
-                raise ValueError("Unknown BookRAG document scope")
-            profile = replace(profile, target_documents=document_ids, explicit_document_filter=True)
-        allowed_families = {
-            family_id
-            for family_id, family in self.family_index.families.items()
-            if not profile.explicit_document_filter
-            or family.document_id in profile.target_documents
-        }
         per_query = []
         for query in subqueries:
             entity_query = f"{query} {entities_text}".strip()
+            allowed = self.subquery_families(query, profile, allowed_families)
             ranking = self.rank_families(
                 query,
                 entity_query,
-                allowed_families,
+                allowed,
                 output_limit=family_limit,
-                enforce_graph_scope=bool(document_ids),
+                enforce_graph_scope=bool(document_ids) or allowed != allowed_families,
             )
             per_query.append((query, entity_query, ranking))
         trace = [
@@ -505,9 +554,10 @@ class PaperStyleRetriever:
         if [item["query"] for item in trace] != subqueries:
             raise ValueError("Selection trace does not match planner queries")
         profile = profile_question(
-            " ".join(subqueries), self.document_ids, resolve_document_aliases=True
+            " ".join(subqueries), self.document_ids,
+            resolve_document_aliases=self.document_filter,
         )
-        if document_ids:
+        if document_ids and self.document_filter:
             if not set(document_ids) <= self.document_ids:
                 raise ValueError("Unknown BookRAG document scope")
             profile = replace(profile, target_documents=document_ids, explicit_document_filter=True)

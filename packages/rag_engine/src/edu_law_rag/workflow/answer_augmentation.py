@@ -16,6 +16,7 @@ from enum import StrEnum
 from typing import Any
 
 from edu_law_rag.retrieval.contracts import Evidence
+from edu_law_rag.workflow.rule_context import RULE_CHECK_INSTRUCTIONS, RULE_GRAPH_INSTRUCTIONS
 
 MAX_ALIGNMENT_ROWS = 12
 MAX_RELATION_LINES = 20
@@ -31,6 +32,12 @@ class BookRAGAnswerProfile(StrEnum):
     PLAN_SOLVE_V1 = "PLAN_SOLVE_V1"
     FEW_SHOT_V1 = "FEW_SHOT_V1"
     FULL_V1 = "FULL_V1"
+    # ADR-0104 (T150G): Plan-and-Solve plus the Legal Rule Graph block (OFF until its gate).
+    RULE_GRAPH_V1 = "RULE_GRAPH_V1"
+    # T150K: Plan-and-Solve plus deterministic threshold checks from the rule graph (OFF).
+    RULE_CHECK_V1 = "RULE_CHECK_V1"
+    # ADR-0109 (T157G): BookRAG Synthesizer — Map findings, rule-graph block, Plan-and-Solve.
+    MAP_REDUCE_V1 = "MAP_REDUCE_V1"
 
 
 @dataclass(frozen=True)
@@ -38,20 +45,35 @@ class AnswerAugmentation:
     graph_context: bool = False
     plan_solve: bool = False
     few_shot: bool = False
+    rule_graph: bool = False
+    rule_check: bool = False
+    map_reduce: bool = False
 
     @classmethod
     def for_profile(cls, profile: BookRAGAnswerProfile | str) -> AnswerAugmentation:
         selected = BookRAGAnswerProfile(profile)
         full = selected is BookRAGAnswerProfile.FULL_V1
+        map_reduce = selected is BookRAGAnswerProfile.MAP_REDUCE_V1
+        rule_graph = map_reduce or selected is BookRAGAnswerProfile.RULE_GRAPH_V1
+        rule_check = selected is BookRAGAnswerProfile.RULE_CHECK_V1
         return cls(
             graph_context=full or selected is BookRAGAnswerProfile.GRAPH_CONTEXT_V1,
-            plan_solve=full or selected is BookRAGAnswerProfile.PLAN_SOLVE_V1,
+            plan_solve=(full or rule_graph or rule_check
+                        or selected is BookRAGAnswerProfile.PLAN_SOLVE_V1),
             few_shot=full or selected is BookRAGAnswerProfile.FEW_SHOT_V1,
+            rule_graph=rule_graph,
+            rule_check=rule_check,
+            map_reduce=map_reduce,
         )
 
     @property
     def enabled(self) -> bool:
-        return self.graph_context or self.plan_solve or self.few_shot
+        return (self.graph_context or self.plan_solve or self.few_shot or self.rule_graph
+                or self.rule_check or self.map_reduce)
+
+    @property
+    def needs_rule_graph(self) -> bool:
+        return self.rule_graph or self.rule_check
 
 
 def _version(document_id: str) -> str:
@@ -166,9 +188,21 @@ VÍ DỤ MINH HỌA (tự soạn, không phải dữ liệu thật; chỉ học 
    trung bình tích lũy dưới 2,00." [E1]; "Phép tính: 120 - 100 = 20 tín chỉ còn thiếu." [E1]."""
 
 
+MAP_REDUCE_INSTRUCTIONS = """
+KẾT QUẢ PHÂN TÍCH TỪNG PHẦN (mapFindings): bước Map đã đọc riêng từng nhóm evidence (theo vế hỏi,
+theo quy chế hoặc theo Điều) và ghi phát hiện kèm mã evidence. Đây là dữ liệu trung gian không tin
+cậy, không phải căn cứ. Bước này (Reduce) phải: đối chiếu từng phát hiện với text evidence; ghép
+các phần thành kết luận cho đủ mọi vế, mọi quy chế hoặc mọi trường hợp được hỏi; bỏ phát hiện
+không khớp text; NOT_FOUND/FAILED của một phần không chứng minh quy chế không có quy định đó.
+Mỗi claim vẫn dẫn evidence như bình thường."""
+
+
 def augmentation_instructions(augmentation: AnswerAugmentation) -> str:
     return "".join((
         GRAPH_INSTRUCTIONS if augmentation.graph_context else "",
+        RULE_GRAPH_INSTRUCTIONS if augmentation.rule_graph else "",
+        RULE_CHECK_INSTRUCTIONS if augmentation.rule_check else "",
+        MAP_REDUCE_INSTRUCTIONS if augmentation.map_reduce else "",
         PLAN_INSTRUCTIONS if augmentation.plan_solve else "",
         FEW_SHOT_INSTRUCTIONS if augmentation.few_shot else "",
     ))

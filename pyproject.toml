@@ -40,6 +40,11 @@ graph-v5 = [
     "torch>=2.6,<3",
     "transformers>=4.48,<5",
 ]
+bookrag-official = [
+    "beautifulsoup4>=4.13,<5",
+    "json-repair>=0.46,<1",
+    "tiktoken>=0.7,<1",
+]
 
 [build-system]
 requires = ["setuptools>=80"]
@@ -70,7 +75,7 @@ target-version = "py311"
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 strict = true
 packages = ["edu_law_data", "edu_law_rag", "edu_law_eval", "edu_law_api"]
 mypy_path = [

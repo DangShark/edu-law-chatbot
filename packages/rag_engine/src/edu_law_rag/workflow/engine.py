@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Literal, cast
 
@@ -18,8 +18,15 @@ from edu_law_rag.providers.telemetry import (
 )
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
 from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
-from edu_law_rag.retrieval.contracts import Evidence, RetrievalRequest, Retriever
+from edu_law_rag.retrieval.bookrag.structure import (
+    StructureContext,
+    align_versions,
+    apply_structure,
+)
+from edu_law_rag.retrieval.contracts import Evidence, PlannerHint, RetrievalRequest, Retriever
 from edu_law_rag.retrieval.cross_encoder import CrossEncoderReranker
+from edu_law_rag.retrieval.rule_graph.release import RuleGraph
+from edu_law_rag.workflow import rule_check
 from edu_law_rag.workflow.answer_augmentation import (
     AnswerAugmentation,
     BookRAGAnswerProfile,
@@ -78,13 +85,27 @@ from edu_law_rag.workflow.grounded import (
 )
 from edu_law_rag.workflow.hybrid_context import select_hybrid_context
 from edu_law_rag.workflow.literal_context import literal_conversion_context
+from edu_law_rag.workflow.map_reduce import MapFinding, MapStep, findings_payload, plan_map_tasks
+from edu_law_rag.workflow.plan_axes import (
+    PlanProfile,
+    derived_category,
+    direct_plan,
+    planner_needed,
+)
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.question_scope import analyze_question, extract_question_facets
 from edu_law_rag.workflow.routing import RouterProfile, RoutingAgent
+from edu_law_rag.workflow.rule_context import build_rule_context
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_references import SourceReferenceReceipt
 from edu_law_rag.workflow.source_selection import SourceSelector
 from edu_law_rag.workflow.verification import CitationVerifier, VerificationResult
+from edu_law_rag.workflow.version_plan import (
+    VersionAblation,
+    VersionMode,
+    resolve_version_plan,
+    retrieval_documents,
+)
 
 _RETRIEVAL_CANDIDATE_LIMIT = 100
 _MAX_REPAIR_ATTEMPTS = 2
@@ -161,9 +182,28 @@ class AdaptiveWorkflow:
         article_merge_bytes: int | None = None,
         article_merge_head: int | None = None,
         bookrag_answer_profile: BookRAGAnswerProfile | str = BookRAGAnswerProfile.LEGACY,
+        rule_graph: RuleGraph | None = None,
+        bookrag_structure: StructureContext | None = None,
+        version_ablation: VersionAblation | str = VersionAblation.NONE,
+        version_pairs: StructureContext | None = None,
+        plan_profile: PlanProfile | str = PlanProfile.PLANNER_V1,
     ) -> None:
+        # ADR-0111 E4 (VER-005): who decides the BookRAG category (OFF = the planner).
+        self._plan_profile = PlanProfile(plan_profile)
         self._answer_profile = GroundedAnswerProfile(answer_profile)
+        # ADR-0111 E3: evaluation-only ablation of the retrieval regulation scope.
+        self._version_ablation = VersionAblation(version_ablation)
+        if version_pairs is not None and version_pairs.graph is None:
+            raise ValueError("EDIFF_PAIRS_V1 needs a verified Legal Rule Graph release")
+        # ADR-0111 EDIFF_PAIRS_V1 (OFF unless given): version pairs for comparison questions.
+        self._version_pairs = version_pairs
         self._bookrag_answer = AnswerAugmentation.for_profile(bookrag_answer_profile)
+        if self._bookrag_answer.needs_rule_graph and rule_graph is None:
+            raise ValueError(
+                "RULE_GRAPH_V1/RULE_CHECK_V1/MAP_REDUCE_V1 need a verified Legal Rule Graph "
+                "release")
+        self._rule_graph = rule_graph
+        self._bookrag_structure = bookrag_structure
         if article_merge_bytes is not None and article_merge_bytes < 1:
             raise ValueError("article_merge_bytes must be positive")
         # ADR-0099 ARTICLE_MERGE_V1: None keeps the T140 presentation units.
@@ -210,6 +250,8 @@ class AdaptiveWorkflow:
         self._general = GeneralAgent()
         fast_provider = reasoning_provider or provider
         deep_provider = deep_reasoning_provider or fast_provider
+        # ADR-0109: the BookRAG Synthesizer maps on the DEEP role (thinking allowed).
+        self._map_step = MapStep(deep_provider) if self._bookrag_answer.map_reduce else None
         self._fast_answer_led = AnswerLedExecution(fast_provider, sources)
         self._deep_answer_led = AnswerLedExecution(deep_provider, sources)
         self._fast_grounded = GroundedGenerator(
@@ -392,6 +434,8 @@ class AdaptiveWorkflow:
         stage = "analysis"
         audit: VerificationAudit | None = None
         pending: ClarificationDecision | None = None
+        routed = False  # ADR-0111 E4 plan hints follow a real router decision only
+        unified_plan: dict[str, list[str]] | None = None
         try:
             if bookrag_only or hybrid_only:
                 route = RouteDecision(
@@ -414,7 +458,12 @@ class AdaptiveWorkflow:
                     active_context = pending.normalized_context
                 stage = "routing"
                 with measure_stage("routing"):
-                    route = await self._routing.route(question, active_context)
+                    if self._plan_profile is PlanProfile.UNIFIED_V1:
+                        route, unified_plan = await self._routing.route_with_plan(
+                            question, active_context)
+                    else:
+                        route = await self._routing.route(question, active_context)
+                routed = retrieval_route is None
                 if retrieval_route is not None and route.route is not Route.GENERAL_LLM:
                     # Change only the branch: preserve the same semantic reason,
                     # applicability context and reasoning policy across conditions.
@@ -438,12 +487,18 @@ class AdaptiveWorkflow:
                 return WorkflowRun(await self._general.answer(question, request_id, trace))
             active_context = route.normalized_context
             analysis = analyze_question(question, active_context)
+            version = resolve_version_plan(question, active_context)
+            # ADR-0111 EDIFF_PAIRS_V1 pairs versions only for a comparison, never for a question
+            # whose regulation is merely unresolved (its scope is also all three regulations).
+            compare_documents = version.documents if version.mode is VersionMode.COMPARE else ()
             request = RetrievalRequest(
                 question=question,
-                document_ids=analysis.document_ids,
+                document_ids=retrieval_documents(analysis, self._version_ablation),
                 cohort_code=active_context.cohort_code,
                 admission_year=active_context.admission_year,
                 top_k=_RETRIEVAL_CANDIDATE_LIMIT,
+                planner_hint=(self._planner_hint(question, route.reason, version.mode,
+                                                 unified_plan) if routed else None),
             )
             facets = self._question_facets(question)
             question_parts = tuple(
@@ -451,7 +506,10 @@ class AdaptiveWorkflow:
                 for index, facet in enumerate(facets or (question,), 1)
             )
             stage = "retrieval"
-            prepare_options = {"force_mode": reasoning_mode} if reasoning_mode is not None else {}
+            prepare_options: dict[str, Any] = (
+                {"force_mode": reasoning_mode} if reasoning_mode is not None else {})
+            if self._version_pairs is not None and compare_documents:
+                prepare_options["compare_documents"] = compare_documents
             deferred_focus = bool(
                 pending is not None and pending.required and self._source_selector is not None
             )
@@ -677,6 +735,18 @@ class AdaptiveWorkflow:
                               for i, item in enumerate(evidence, 1)),
                         question_parts=question_parts,
                     )
+            map_findings: tuple[MapFinding, ...] = ()
+            if self._map_step is not None and route.route is Route.HIERARCHICAL_RAG:
+                tasks = plan_map_tasks(
+                    question, selection.diagnostics.get("validatedPlan", {}), evidence,
+                    selection.diagnostics.get("graphTrace", ()),
+                )
+                if tasks:
+                    stage = "map"
+                    with measure_stage("map"):
+                        map_findings = await self._map_step.run(
+                            question, active_context, tasks, evidence)
+                    selection.diagnostics["mapReduce"] = findings_payload(map_findings)
             stage = "generation"
             capture("generation")
             generation_options: dict[str, Any] = (
@@ -700,7 +770,8 @@ class AdaptiveWorkflow:
                     question_parts=question_parts,
                     required_document_ids=required_document_ids,
                     **generation_options,
-                    **self._augmentation_options(route.route, evidence),
+                    **self._augmentation_options(route.route, evidence, question, map_findings,
+                                                 compare_documents=compare_documents),
                 )
             stage = "verification"
             capture("verification", input_draft=draft)
@@ -714,6 +785,7 @@ class AdaptiveWorkflow:
                     required_document_ids=required_document_ids,
                     **verification_options,
                 )
+            first = self._rule_check_result(route.route, question, evidence, draft, first)
             repair_eligible = not self._frozen_requirement_review and (
                 first.status is VerificationStatus.FAIL or not draft.claims
             )
@@ -779,7 +851,12 @@ class AdaptiveWorkflow:
                         question_parts=question_parts,
                         required_document_ids=required_document_ids,
                         **generation_options,
-                        **self._augmentation_options(route.route, repair_evidence),
+                        **self._augmentation_options(
+                            route.route, repair_evidence, question,
+                            # Map labels index the mapped evidence; a changed pack drops them.
+                            map_findings if repair_evidence is evidence else (),
+                            compare_documents=compare_documents,
+                        ),
                     )
                 stage = "repair_verification"
                 capture("repair_verification", attempt, repaired, repair_evidence)
@@ -969,27 +1046,81 @@ class AdaptiveWorkflow:
             "khi sau khi rà lại vẫn thiếu căn cứ hoặc dữ kiện thiết yếu cụ thể."
         )
 
+    def _planner_hint(
+        self, question: str, reason: RouteReason, mode: VersionMode,
+        unified_plan: Mapping[str, Sequence[str]] | None,
+    ) -> PlannerHint | None:
+        """ADR-0111 E4: the router's decision replaces the planner's category (VER-005)."""
+        if self._plan_profile is PlanProfile.PLANNER_V1:
+            return None
+        category = derived_category(reason, mode)
+        if unified_plan is not None:
+            return PlannerHint(category=category,
+                               subqueries=tuple(unified_plan["subqueries"]),
+                               entities=tuple(unified_plan["entities"]))
+        if not planner_needed(reason, mode):
+            plan = direct_plan(question)
+            return PlannerHint(category=category,
+                               subqueries=tuple(plan["subqueries"]))
+        return PlannerHint(category=category)
+
     @staticmethod
     def _question_facets(question: str) -> tuple[str, ...]:
         return extract_question_facets(question)
 
     def _augmentation_options(
-        self, route: Route, evidence: tuple[Evidence, ...],
+        self, route: Route, evidence: tuple[Evidence, ...], question: str = "",
+        map_findings: tuple[MapFinding, ...] = (),
+        *, compare_documents: tuple[str, ...] = (),
     ) -> dict[str, Any]:
         """ADR-0102: augment only BookRAG-routed answers; Hybrid keeps its prompt."""
         if not self._bookrag_answer.enabled or route is not Route.HIERARCHICAL_RAG:
             return {}
         options: dict[str, Any] = {"augmentation": self._bookrag_answer}
+        if (self._version_pairs is not None and compare_documents
+                and not self._bookrag_answer.rule_graph):
+            # ADR-0111 EDIFF_PAIRS_V1: only the version pairs of the rule-graph block.
+            assert self._version_pairs.graph is not None
+            pairs = build_rule_context(evidence, self._version_pairs.graph).get("versionDiff")
+            if pairs:
+                options["augmentation"] = replace(self._bookrag_answer, rule_graph=True)
+                options["rule_context"] = {"versionDiff": pairs}
         if self._bookrag_answer.graph_context and isinstance(self._retriever, BookRAGRetriever):
             operators = self._retriever.operators
             options["evidence_map"] = build_evidence_map(
                 evidence, operators.records, operators.bundle)
+        if self._bookrag_answer.rule_graph and self._rule_graph is not None:
+            options["rule_context"] = build_rule_context(evidence, self._rule_graph)
+        if self._bookrag_answer.rule_check and self._rule_graph is not None:
+            options["rule_checks"] = [c.describe() for c in rule_check.evaluate(
+                question, evidence, self._rule_graph)]
+        if self._bookrag_answer.map_reduce and map_findings:
+            options["map_findings"] = findings_payload(map_findings)
         return options
+
+    def _rule_check_result(
+        self, route: Route, question: str, evidence: tuple[Evidence, ...],
+        draft: GroundedDraft, result: VerificationResult,
+    ) -> VerificationResult:
+        """T150K: a draft contradicting a deterministic threshold check goes to repair."""
+        if (not self._bookrag_answer.rule_check or self._rule_graph is None
+                or route is not Route.HIERARCHICAL_RAG):
+            return result
+        found = rule_check.contradictions(
+            draft, rule_check.evaluate(question, evidence, self._rule_graph))
+        if not found:
+            return result
+        return result.model_copy(update={
+            "status": VerificationStatus.FAIL,
+            "issues": (*result.issues, "RULE_CHECK_CONTRADICTION"),
+            "review_feedback": (*result.review_feedback, *(f[:900] for f in found))[:80],
+        })
 
     async def _prepare_evidence(
         self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...],
         *, force_mode: ReasoningMode | None = None,
         defer_source_focus: bool = False,
+        compare_documents: tuple[str, ...] = (),
     ) -> tuple[EvidenceSelection, tuple[str, ...]]:
         if self._evidence_preparer is not None:
             selection, candidates = await self._evidence_preparer.prepare(request, route, facets)
@@ -1008,6 +1139,15 @@ class AdaptiveWorkflow:
         if isinstance(retriever, BookRAGRetriever):
             prepared = await retriever.retrieve_prepared(request)
             evidence, candidate_ids = prepared.evidence, prepared.candidate_ids
+            if self._bookrag_structure is not None:
+                # ADR-0107 STRUCTURED_V1; units outside the asked scope are filtered below.
+                evidence = apply_structure(request.question, evidence, self._bookrag_structure)
+            if self._version_pairs is not None and compare_documents:
+                # ADR-0111 EDIFF_PAIRS_V1: CORRESPONDS_TO counterparts in the compared
+                # regulations; the shared operator fills only a missing regulation inside the
+                # first window and appends every other counterpart after it (T153B).
+                evidence = align_versions(request.question, evidence, self._version_pairs,
+                                          compare_documents)
             diagnostics = {
                 key: prepared.diagnostics[key]
                 for key in (
@@ -1020,6 +1160,8 @@ class AdaptiveWorkflow:
                     "selectedGroupIds",
                     "evidenceReranking",
                     "requirementSupport",
+                    "bookIndex",
+                    "bookIndexRelations",
                 )
                 if key in prepared.diagnostics
             }
@@ -1030,6 +1172,10 @@ class AdaptiveWorkflow:
             candidate_ids = tuple(item.node_id for item in evidence)
         allowed = set(request.document_ids)
         evidence = tuple(item for item in evidence if not allowed or item.document_id in allowed)
+        if (self._article_merge_bytes is None and route.route is not Route.HYBRID_RAG
+                and getattr(retriever, "relations", None) is not None):
+            # ADR-0109 relation units are appended; keep the BookRAG pack inside its budget.
+            evidence = cap_context_bytes(evidence, self._hybrid_context_bytes)
         if self._article_merge_bytes is not None:
             evidence = merge_short_articles(
                 evidence, cast(ArticleSources, self._sources), self._article_merge_bytes,

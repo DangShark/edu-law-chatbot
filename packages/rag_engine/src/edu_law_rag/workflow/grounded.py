@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -296,6 +296,9 @@ class GroundedGenerator:
         caller_context: QuestionContext | None = None,
         augmentation: AnswerAugmentation | None = None,
         evidence_map: Mapping[str, Any] | None = None,
+        rule_context: Mapping[str, Any] | None = None,
+        rule_checks: Sequence[str] | None = None,
+        map_findings: Sequence[Mapping[str, Any]] | None = None,
     ) -> GroundedDraft:
         if not evidence:
             raise ValueError("grounded generation requires evidence")
@@ -353,6 +356,12 @@ class GroundedGenerator:
                 "requiredDocumentIds": required_document_ids,
                 **({"evidenceMap": dict(evidence_map)}
                    if augmentation.graph_context and evidence_map else {}),
+                **({"ruleGraph": dict(rule_context)}
+                   if augmentation.rule_graph and rule_context else {}),
+                **({"ruleChecks": list(rule_checks)}
+                   if augmentation.rule_check and rule_checks else {}),
+                **({"mapFindings": [dict(item) for item in map_findings]}
+                   if augmentation.map_reduce and map_findings else {}),
                 **({"reviewFeedback": list(review_feedback)} if review_feedback else {}),
                 **({"frozenRequirements": requirements.model_dump(mode="json", by_alias=True)}
                    if requirements is not None else {}),

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
@@ -25,12 +25,24 @@ class RetrievalMethod(StrEnum):
     TREE = "TREE"
 
 
+class PlannerHint(ContractModel):
+    """ADR-0111 E4: what the caller already decided for the BookRAG planner.
+
+    ``category`` replaces the planner's own classification; with ``subqueries`` the
+    decomposition is given too and no planner call is made (direct lookups, UNIFIED_V1)."""
+
+    category: Literal["SINGLE_HOP", "MULTI_HOP", "GLOBAL_AGGREGATION"]
+    subqueries: tuple[str, ...] | None = Field(default=None, min_length=1, max_length=4)
+    entities: tuple[str, ...] = Field(default=(), max_length=8)
+
+
 class RetrievalRequest(ContractModel):
     question: str = Field(min_length=1)
     document_ids: tuple[str, ...] = ()
     cohort_code: str | None = Field(default=None, min_length=1)
     admission_year: int | None = Field(default=None, ge=1900, le=2200)
     top_k: int = Field(default=10, ge=1, le=100)
+    planner_hint: PlannerHint | None = None
 
     @model_validator(mode="after")
     def validate_document_ids(self) -> RetrievalRequest:
@@ -76,6 +88,7 @@ class Retriever(Protocol):
 
 __all__ = [
     "Evidence",
+    "PlannerHint",
     "RetrievalMethod",
     "RetrievalRequest",
     "RetrievalTraceStep",

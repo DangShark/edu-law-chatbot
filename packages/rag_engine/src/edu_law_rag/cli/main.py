@@ -18,6 +18,14 @@ from edu_law_rag.cli.retrieval_commands import (
     dispatch_retrieval_command,
     register_retrieval_commands,
 )
+from edu_law_rag.cli.rule_graph_commands import (
+    dispatch_rule_graph_command,
+    register_rule_graph_commands,
+)
+from edu_law_rag.cli.rule_graph_v2_commands import (
+    dispatch_rule_graph_v2_command,
+    register_rule_graph_v2_commands,
+)
 from edu_law_rag.cli.workflow_commands import (
     dispatch_workflow_command,
     register_workflow_commands,
@@ -34,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_graph_commands(subcommands)
     register_gradient_commands(subcommands)
     register_workflow_commands(subcommands)
+    register_rule_graph_commands(subcommands)
+    register_rule_graph_v2_commands(subcommands)
     return parser
 
 
@@ -55,6 +65,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         dispatch_graph_command,
         dispatch_gradient_command,
         dispatch_workflow_command,
+        dispatch_rule_graph_command,
+        dispatch_rule_graph_v2_command,
     ):
         result = dispatch(args, repository_root, config_path)
         if result is not None:
