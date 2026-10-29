@@ -35,7 +35,7 @@ SCAN_INTENTS = frozenset({"STRUCTURE", "ENUMERATE"})
 REFERENCE_INTENTS = frozenset({"FOLLOW_REFERENCE", "APPLY"})
 
 
-def _mark(before: Sequence[Evidence], after: Sequence[Evidence], label: str,
+def mark_added(before: Sequence[Evidence], after: Sequence[Evidence], label: str,
           origins: dict[str, str]) -> None:
     known = {item.node_id for item in before}
     for item in after:
@@ -60,20 +60,20 @@ def relate(
             node = context.tree.nodes.get(str(section))
             if node is not None and node.node_type == "CHAPTER":
                 expanded = expand_chapter(node.node_id, current, context)
-                _mark(current, expanded, "SECTION_EXPAND", origins)
+                mark_added(current, expanded, "SECTION_EXPAND", origins)
                 current = expanded
     # A v1 plan has no intent: references always, versions whenever two regulations are asked
     # (E0 replay). With an intent, each relation runs only for the needs that call for it.
     if not intent or intent in REFERENCE_INTENTS or plan.get("category") == "MULTI_HOP":
         referenced = follow_references(current, context)
-        _mark(current, referenced, "REFERENCE", origins)
+        mark_added(current, referenced, "REFERENCE", origins)
         current = referenced
     documents = set(document_ids) | set(asked_documents(question))
     if intent == "COMPARE_VERSIONS" and len(documents) < 2:
         documents = set(DOCUMENT_ORDER)
     if len(documents) >= 2 and (not intent or intent == "COMPARE_VERSIONS"):
         aligned = align_versions(question, current, context, documents)
-        _mark(current, aligned, "VERSION_ALIGN", origins)
+        mark_added(current, aligned, "VERSION_ALIGN", origins)
         current = aligned
     if scan:
         current = diversify_articles(question, current, context.sources, enabled=True)

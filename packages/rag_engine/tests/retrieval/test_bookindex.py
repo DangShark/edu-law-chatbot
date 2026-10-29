@@ -64,6 +64,34 @@ def test_toc_lists_chapters_and_articles_in_reading_order() -> None:
         nid(NEW, "article_10", "clause_2"))
 
 
+def test_toc_follows_the_tree_when_order_counts_siblings_only() -> None:
+    # The serving Tree numbers ``order`` within a parent: Article 1 and Chapter I may share 1.
+    from dataclasses import replace
+
+    tree = build_tree()
+    for node_id, node in list(tree.nodes.items()):
+        siblings = sorted((n for n in tree.nodes.values() if n.parent_id == node.parent_id
+                           and n.document_id == node.document_id), key=lambda n: n.order)
+        tree.nodes[node_id] = replace(node, order=[n.node_id for n in siblings].index(node_id))
+    toc = BookIndex(tree, build_graph()).toc([NEW])
+    assert [entry.node_id for entry in toc] == [
+        nid(NEW, "chapter_i"), nid(NEW, "article_10"), nid(NEW, "chapter_ii"),
+        nid(NEW, "article_11"), nid(NEW, "article_12")]
+
+
+def test_toc_shows_an_article_heading_never_its_body() -> None:
+    from dataclasses import replace
+
+    index = build_index()
+    node_id = nid(NEW, "article_12")
+    body = "Điều 12. Nghỉ học tạm thời Sinh viên được nghỉ học tạm thời khi có đơn."
+    index.tree.nodes[node_id] = replace(index.tree.nodes[node_id], text=body,
+                                        title="Điều 12. Nghỉ học tạm thời")
+    entry = next(e for e in index.toc([NEW]) if e.node_id == node_id)
+    assert entry.title == "Điều 12. Nghỉ học tạm thời"
+    assert index.tree.heading(nid(NEW, "article_10")) == "Điều 10. Điều kiện tốt nghiệp"
+
+
 def test_linker_prefers_the_longest_term_and_ignores_stop_concepts() -> None:
     linker = build_linker(build_index())
     links = linker.link("Sinh viên có Điểm trung bình chung tích lũy 1,9 và bị điểm F",

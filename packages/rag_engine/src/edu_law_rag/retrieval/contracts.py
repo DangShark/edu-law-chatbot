@@ -43,6 +43,9 @@ class RetrievalRequest(ContractModel):
     admission_year: int | None = Field(default=None, ge=1900, le=2200)
     top_k: int = Field(default=10, ge=1, le=100)
     planner_hint: PlannerHint | None = None
+    # Router V7 reasoning type (ADR-0114); only the planner v3 fallback reads it. Not serialized,
+    # so request payloads of other profiles stay as they were.
+    reasoning_type: str | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
     def validate_document_ids(self) -> RetrievalRequest:

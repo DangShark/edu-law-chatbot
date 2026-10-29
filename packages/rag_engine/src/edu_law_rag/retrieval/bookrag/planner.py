@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, SecretStr, ValidationInfo, field_validato
 from edu_law_rag.providers.chat import (
     ChatMessage,
     ProviderRequestError,
+    ProviderResponseCode,
     ProviderResponseError,
     ProviderSettingsError,
     ProviderTimeoutError,
@@ -198,6 +199,56 @@ class BookIndexPlan(RetrievalPlan):
 
     intent: PlanIntent = PlanIntent.LOOKUP
     sections: list[str] = Field(default_factory=list, max_length=4)
+    # T163D: set only by the deterministic fallback — the provider code that made it run.
+    fallback: str | None = None
+    # ADR-0115 A: concepts Qwen chose after planning, and how the choice ended.
+    concepts: list[str] = Field(default_factory=list, max_length=8)
+    concept_selection: str | None = None
+    # T163F 1a: Articles Qwen chose from the table of contents after planning.
+    articles: list[str] = Field(default_factory=list, max_length=48)
+    article_selection: str | None = None
+    # T164 P4: rule properties the question enumerates by, chosen by Qwen after planning.
+    facets: list[str] = Field(default_factory=list, max_length=2)
+    facet_topic_only: bool = True
+    facet_selection: str | None = None
+
+
+# The key order BOOKINDEX_PROMPT shows. A strict json_schema grammar emits keys in schema order,
+# so the schema must follow the prompt: with ``intent`` last (pydantic's order) Qwen closed the
+# object after ``entities`` and, refused ``}``, emitted whitespace until max_tokens (T163D).
+BOOKINDEX_KEYS = ("category", "intent", "subqueries", "entities")
+# Router V7 reasoning type -> (category, intent) of the fallback plan (ADR-0114; taxonomy §1).
+REASONING_PLANS: dict[str, tuple[str, PlanIntent]] = {
+    "L1_LOOKUP": ("SINGLE_HOP", PlanIntent.LOOKUP),
+    "L2_LIGHT_REASONING": ("SINGLE_HOP", PlanIntent.LOOKUP),
+    "R1_CROSS_DOCUMENT": ("MULTI_HOP", PlanIntent.COMPARE_VERSIONS),
+    "R2_REFERENCE_EXCEPTION": ("MULTI_HOP", PlanIntent.FOLLOW_REFERENCE),
+    "R3_MULTI_HOP_CHAIN": ("MULTI_HOP", PlanIntent.APPLY),
+    "R4_CALCULATION": ("MULTI_HOP", PlanIntent.APPLY),
+    "R5_STRUCTURE_AGGREGATE": ("GLOBAL_AGGREGATION", PlanIntent.ENUMERATE),
+}
+# Output failures the fallback absorbs; transport errors and envelope drift still fail the run.
+FALLBACK_CODES = frozenset({
+    ProviderResponseCode.TRUNCATED, ProviderResponseCode.INVALID_JSON,
+    ProviderResponseCode.EMPTY_CONTENT, ProviderResponseCode.INCOMPLETE,
+})
+
+
+def bookindex_schema() -> dict[str, Any]:
+    """The planner v3 output schema, keys in ``BOOKINDEX_KEYS`` order (no sections/fallback)."""
+    schema = BookIndexPlan.model_json_schema()
+    properties = schema["properties"]
+    schema["properties"] = {key: properties[key] for key in BOOKINDEX_KEYS}
+    schema["required"] = list(BOOKINDEX_KEYS)
+    return schema
+
+
+def fallback_plan(question: str, reasoning_type: str | None, cause: str) -> BookIndexPlan:
+    """No extra call: the question is the only subquery, the intent follows router V7."""
+    category, intent = REASONING_PLANS.get(reasoning_type or "", ("SINGLE_HOP", PlanIntent.LOOKUP))
+    return BookIndexPlan.model_validate({"category": category, "intent": intent,
+                                         "subqueries": [question], "entities": [],
+                                         "fallback": cause})
 
 
 class SectionChoice(BaseModel):
@@ -227,33 +278,45 @@ class BookIndexPlanner:
 
     def __init__(
         self, provider: AsyncJsonChatProvider, catalog: SectionCatalog, linker: ConceptLookup,
+        *, section_types: frozenset[str] = frozenset(),
     ) -> None:
         self.provider = provider
         self.catalog = catalog
         self.linker = linker
+        # ADR-0115 P5: router V7 reasoning types that always run Select_by_Section.
+        self.section_types = section_types
 
     def needs_sections(self, question: str, plan: BookIndexPlan) -> bool:
         return (plan.category == "GLOBAL_AGGREGATION" or plan.intent in SECTION_INTENTS
                 or not self.linker.link(question, plan.entities))
 
-    async def plan(self, question: str, document_ids: Sequence[str] = ()) -> BookIndexPlan:
-        schema = BookIndexPlan.model_json_schema()
-        schema["properties"].pop("sections")
-        schema["required"] = ["category", "intent", "subqueries", "entities"]
-        plan = await complete_with_repair(
-            self.provider,
-            [ChatMessage(role="system", content=BOOKINDEX_PROMPT),
-             ChatMessage(role="user", content=question)],
-            schema,
-            lambda content: BookIndexPlan.model_validate_json(_unfenced(content)),
-            "BookIndex planner returned invalid JSON/schema",
-        )
-        if plan.sections:
+    async def plan(self, question: str, document_ids: Sequence[str] = (),
+                   reasoning_type: str | None = None) -> BookIndexPlan:
+        """Planner v3; a truncated/empty/invalid output falls back to ``fallback_plan``."""
+        try:
+            plan = await complete_with_repair(
+                self.provider,
+                [ChatMessage(role="system", content=BOOKINDEX_PROMPT),
+                 ChatMessage(role="user", content=question)],
+                bookindex_schema(),
+                lambda content: BookIndexPlan.model_validate_json(_unfenced(content)),
+                "BookIndex planner returned invalid JSON/schema",
+            )
+        except ProviderResponseError as exc:
+            if exc.code not in FALLBACK_CODES:
+                raise
+            return fallback_plan(question, reasoning_type, exc.code.value)
+        if plan.sections or plan.fallback is not None:
             raise ProviderResponseError("BookIndex planner must not choose sections itself")
-        if not self.needs_sections(question, plan):
+        if not self.needs_sections(question, plan) and reasoning_type not in self.section_types:
             return plan
-        return plan.model_copy(update={"sections": await self.select_sections(
-            question, plan, document_ids)})
+        try:
+            sections = await self.select_sections(question, plan, document_ids)
+        except ProviderResponseError as exc:
+            if exc.code not in FALLBACK_CODES:
+                raise
+            return plan.model_copy(update={"fallback": f"SECTIONS_{exc.code.value}"})
+        return plan.model_copy(update={"sections": sections})
 
     async def select_sections(
         self, question: str, plan: BookIndexPlan, document_ids: Sequence[str] = (),

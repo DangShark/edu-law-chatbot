@@ -37,10 +37,15 @@ from edu_law_rag.retrieval.bookrag.operators import (
 
 
 class BookRAGProfile(StrEnum):
-    """PAPER_V1 is the measured branch on Graph v2; BOOKINDEX_V3 is ADR-0109 (OFF)."""
+    """PAPER_V1 is the measured branch on Graph v2; BOOKINDEX_V3 is ADR-0109 (OFF);
+    GRAPH_V3_WALK is the ADR-0114 Hierarchical branch walking Graph v3 (OFF); GRAPH_NATIVE_V1
+    is ADR-0115."""
 
     PAPER_V1 = "PAPER_V1"
     BOOKINDEX_V3 = "BOOKINDEX_V3"
+    GRAPH_V3_WALK = "GRAPH_V3_WALK"
+    # ADR-0115: no regulation-text retrieval; anchors from Graph + Tree + Link (OFF).
+    GRAPH_NATIVE_V1 = "GRAPH_NATIVE_V1"
 
 
 class BookIndexAblation(StrEnum):
@@ -73,6 +78,8 @@ GLOBAL_AGGREGATION = "GLOBAL_AGGREGATION"
 
 
 class BookIndexOperators:
+    strategy = "bookindex_v3"
+
     def __init__(
         self,
         base: PaperStyleRetriever,
@@ -96,6 +103,10 @@ class BookIndexOperators:
     def _families_in(self, node_ids: Sequence[str]) -> tuple[str, ...]:
         family_of = self.base.family_index.family_for_node
         return tuple(dict.fromkeys(family_of[node] for node in node_ids if node in family_of))
+
+    def link_concepts(self, query: str, entities: Sequence[str]) -> list[str]:
+        """Extract: concepts of the query in first-mention order (a subclass may weigh them)."""
+        return [link.concept_id for link in self.linker.link(query, entities)]
 
     def select_by_entity(self, concepts: Sequence[str], allowed: set[str]) -> list[str]:
         """Families of every Article holding a rule about a linked concept (GT-Link)."""
@@ -200,8 +211,7 @@ class BookIndexOperators:
         trace: list[dict[str, Any]] = []
         links_by_query: dict[str, list[str]] = {}
         for query in subqueries:
-            links = self.linker.link(query, entities)
-            concepts = [link.concept_id for link in links]
+            concepts = self.link_concepts(query, entities)
             links_by_query[query] = concepts
             ranked = self.rank_query(
                 query, concepts, sections, self.base.subquery_families(query, profile, allowed),
@@ -235,6 +245,6 @@ class BookIndexOperators:
             "familyOrigins": {family: origins.get(family, Origin.TEXT.value)
                               for family in selected},
         }
-        result["config"] = {**result["config"], "strategy": "bookindex_v3",
+        result["config"] = {**result["config"], "strategy": self.strategy,
                             "ruleGraph": self.index.graph.release_id}
         return result

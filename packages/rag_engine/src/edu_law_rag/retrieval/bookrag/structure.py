@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -99,7 +99,7 @@ def _unit(node_id: str, sources: Sources, score: float) -> Evidence:
                     score=score)
 
 
-def _covered(evidence: Sequence[Evidence]) -> set[str]:
+def covered_nodes(evidence: Sequence[Evidence]) -> set[str]:
     return {node for item in evidence for node in (item.node_id, *item.covered_node_ids)}
 
 
@@ -151,12 +151,12 @@ def expand_chapter(chapter: str, evidence: Sequence[Evidence],
                        if context.tree.nodes[c].node_type == "CLAUSE"]
             node = clauses[0] if clauses else article
         head.append(_unit(node, context.sources, top))
-    shown = _covered(head)
+    shown = covered_nodes(head)
     return (*head, *(item for item in evidence if item.node_id not in shown))
 
 
-def _insert(evidence: Sequence[Evidence], position: int, nodes: Sequence[str],
-            sources: Sources) -> tuple[Evidence, ...]:
+def insert_units(evidence: Sequence[Evidence], position: int, nodes: Sequence[str],
+                 sources: Sources) -> tuple[Evidence, ...]:
     if not nodes:
         return tuple(evidence)
     score = evidence[min(position, len(evidence)) - 1].score if evidence else 0.0
@@ -170,7 +170,7 @@ def follow_references(evidence: Sequence[Evidence],
     instead of displacing a directly retrieved unit."""
     if context.graph is None:
         return tuple(evidence)
-    shown = _covered(evidence)
+    shown = covered_nodes(evidence)
     targets: list[str] = []
     for item in evidence[:WINDOW]:
         for node in (item.node_id, *item.covered_node_ids):
@@ -180,7 +180,7 @@ def follow_references(evidence: Sequence[Evidence],
                     continue
                 targets.append(target)
                 shown |= {target, *context.sources.resolve(target).covered_node_ids}
-    return _insert(evidence, WINDOW, targets, context.sources)
+    return insert_units(evidence, WINDOW, targets, context.sources)
 
 
 def align_versions(question: str, evidence: Sequence[Evidence],
@@ -192,26 +192,43 @@ def align_versions(question: str, evidence: Sequence[Evidence],
     ``documents`` overrides the regulations named in the question (BookIndex v3 passes the
     planner's COMPARE_VERSIONS scope)."""
     documents = set(asked_documents(question) if documents is None else documents)
-    if context.graph is None or len(documents) < 2:
+    graph = context.graph
+    if graph is None or len(documents) < 2:
         return tuple(evidence)
+
+    def counterparts(item: Evidence) -> Iterator[tuple[str, str]]:
+        for node in (item.node_id, *item.covered_node_ids):
+            for alignment in graph.alignments_by_node.get(node, ()):
+                for side in (alignment.older, alignment.newer):
+                    if side is not None and side.node_id != node:
+                        yield side.node_id, side.document_id
+
+    return fill_versions(evidence, documents, counterparts, context.sources)
+
+
+def fill_versions(evidence: Sequence[Evidence], documents: set[str],
+                  counterparts: Callable[[Evidence], Iterable[tuple[str, str]]],
+                  sources: Sources, *, window: int = WINDOW,
+                  limit: int = MAX_ADDED, tail: bool = False) -> tuple[Evidence, ...]:
+    """The version gap fill of :func:`align_versions` over any ``(node, document)`` source.
+
+    ``window`` units are aligned (ADR-0115 closes versions over every anchor); ``limit`` caps
+    the counterparts added. ``tail`` appends the counterparts that fill no gap after every
+    retrieved unit instead of after the first window."""
     missing = documents - {item.document_id for item in evidence[:WINDOW]}
-    shown = _covered(evidence)
+    shown = covered_nodes(evidence)
     gap: list[str] = []
     extra: list[str] = []
-    for item in evidence[:WINDOW]:
-        for node in (item.node_id, *item.covered_node_ids):
-            for alignment in context.graph.alignments_by_node.get(node, ()):
-                for side in (alignment.older, alignment.newer):
-                    if (side is None or side.node_id == node or side.node_id in shown
-                            or side.document_id not in documents
-                            or len(gap) + len(extra) >= MAX_ADDED):
-                        continue
-                    filling = side.document_id in missing
-                    (gap if filling else extra).append(side.node_id)
-                    missing.discard(side.document_id)
-                    shown |= {side.node_id, *context.sources.resolve(side.node_id).covered_node_ids}
-    expanded = _insert(evidence, min(WINDOW - 1, len(evidence)), gap, context.sources)
-    return _insert(expanded, WINDOW, extra, context.sources)
+    for item in evidence[:window]:
+        for node_id, document_id in counterparts(item):
+            if (node_id in shown or document_id not in documents
+                    or len(gap) + len(extra) >= limit):
+                continue
+            (gap if document_id in missing else extra).append(node_id)
+            missing.discard(document_id)
+            shown |= {node_id, *sources.resolve(node_id).covered_node_ids}
+    expanded = insert_units(evidence, min(WINDOW - 1, len(evidence)), gap, sources)
+    return insert_units(expanded, len(expanded) if tail else WINDOW, extra, sources)
 
 
 def diversify_articles(question: str, evidence: Sequence[Evidence],

@@ -6,9 +6,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from edu_law_rag.providers.telemetry import measure_stage
+from edu_law_rag.retrieval.bookrag.article_selection import ArticleSelector
+from edu_law_rag.retrieval.bookrag.attribute_selection import AttributeSelector
 from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexOperators
+from edu_law_rag.retrieval.bookrag.concept_selection import ConceptSelector
 from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
-from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner, QueryPlanner, RetrievalPlan
+from edu_law_rag.retrieval.bookrag.planner import (
+    BookIndexPlan,
+    BookIndexPlanner,
+    QueryPlanner,
+    RetrievalPlan,
+)
 from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder
 from edu_law_rag.retrieval.bookrag.vectors import query_variants
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
@@ -51,11 +59,20 @@ class BookRAGRetriever:
         hierarchy_order: HierarchyOrder = HierarchyOrder.LEGACY,
         relations: Relations | None = None,
         bookindex: BookIndexOperators | None = None,
+        concept_selector: ConceptSelector | None = None,
+        article_selector: ArticleSelector | None = None,
+        attribute_selector: AttributeSelector | None = None,
     ) -> None:
         self.operators = operators
         # ADR-0109: BookIndex v3 ranks families; packing and evidence stay on ``operators``.
         self.bookindex = bookindex
         self.relations = relations
+        # ADR-0115 A: Qwen chooses the concepts of a GRAPH_NATIVE_V1 plan (OFF unless given).
+        self.concept_selector = concept_selector
+        # T163F 1a: Qwen chooses Articles from the table of contents (OFF unless given).
+        self.article_selector = article_selector
+        # T164 P4: Qwen names the rule properties an enumeration lists by (OFF unless given).
+        self.attribute_selector = attribute_selector
         self.hierarchy_order = HierarchyOrder(hierarchy_order)
         self.planner = planner
         self.context_bytes = context_bytes
@@ -130,7 +147,8 @@ class BookRAGRetriever:
         hint = request.planner_hint
         if hint is None:
             return await (
-                self.planner.plan(request.question, request.document_ids)
+                self.planner.plan(request.question, request.document_ids,
+                                  request.reasoning_type)
                 if isinstance(self.planner, BookIndexPlanner)
                 else self.planner.plan(request.question)
             )
@@ -145,6 +163,26 @@ class BookRAGRetriever:
     async def retrieve_prepared(self, request: RetrievalRequest) -> PreparedRetrieval:
         with measure_stage("retrieval_planning"):
             plan = await self._plan(request)
+        if self.concept_selector is not None and isinstance(plan, BookIndexPlan):
+            async with self._lock:  # candidates embed short phrases with the shared encoder
+                candidates = await asyncio.to_thread(
+                    self.concept_selector.candidates, request.question, plan.model_dump())
+            with measure_stage("concept_selection"):
+                chosen, status = await self.concept_selector.select(
+                    request.question, plan.model_dump(), candidates)
+            plan = plan.model_copy(update={"concepts": chosen, "concept_selection": status.value})
+        if self.article_selector is not None and isinstance(plan, BookIndexPlan):
+            with measure_stage("article_selection"):
+                articles, article_status = await self.article_selector.select(
+                    request.question, plan.model_dump(), request.document_ids)
+            plan = plan.model_copy(update={"articles": articles,
+                                           "article_selection": article_status.value})
+        if self.attribute_selector is not None and isinstance(plan, BookIndexPlan):
+            with measure_stage("facet_selection"):
+                facets, topic_only, facet_status = await self.attribute_selector.select(
+                    request.question, plan.model_dump())
+            plan = plan.model_copy(update={"facets": facets, "facet_topic_only": topic_only,
+                                           "facet_selection": facet_status.value})
         # Serialize encoder/cache access across concurrent requests to bound RAM/VRAM.
         async with self._lock:
             with measure_stage("query_embedding"):

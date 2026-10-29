@@ -130,8 +130,9 @@ def test_selected_ranking_config_is_the_graph_pool_on_graph_v2() -> None:
     root = Path(__file__).resolve().parents[4]
     settings = RankingSettings.load(root)
     assert settings == RankingSettings(profile=PRIOR, subquery_weight=0.0, graph_pool=True)
+    # 26/10: the same graph v2 release re-published on clean-tree-v1-2 (edu-law-rag tree-rebase).
     assert ranking_bundle_path(root).as_posix() == (
-        "data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017")
+        "data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261026")
 
 
 def test_ranking_bundle_must_stay_under_data_indexes(tmp_path: Any) -> None:

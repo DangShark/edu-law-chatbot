@@ -194,6 +194,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Không gọi API; chỉ bác false positive chắc chắn và đẩy ca mơ hồ cho người duyệt.",
     )
 
+    correct = data_commands.add_parser(
+        "correct-clean-tree",
+        help="Sửa lỗi trích xuất của clean Tree theo trang PDF canonical (ghi phiên bản mới).",
+    )
+    correct.add_argument("--repo-root", type=Path, default=Path("."))
+    correct.add_argument("--tree", type=Path, default=Path("data/processed/clean-tree-v1-2.json"))
+    correct.add_argument("--corrections", type=Path, required=True)
+    correct.add_argument("--output", type=Path, required=True)
+    correct.add_argument("--report", type=Path, required=True)
     publish = data_commands.add_parser(
         "publish-clean-tree",
         help="Publish clean Tree sau khi mọi gate được phê duyệt.",
@@ -390,6 +399,18 @@ def run(argv: Sequence[str] | None = None) -> int:
                 indent=2,
             )
         )
+        return 0
+
+    if args.data_command == "correct-clean-tree":
+        from edu_law_data.source_corrections import write_corrected_tree
+
+        correction_report = write_corrected_tree(
+            repo_root=repo_root, tree_path=args.tree, corrections_path=args.corrections,
+            output_path=args.output, report_path=args.report,
+        )
+        print(json.dumps({"output": correction_report["output"],
+                          "changedNodes": len(correction_report["changedNodes"])},
+                         ensure_ascii=False))
         return 0
 
     if args.data_command == "publish-clean-tree":

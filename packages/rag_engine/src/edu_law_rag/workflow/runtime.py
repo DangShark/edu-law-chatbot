@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import yaml
 from qdrant_client import QdrantClient
@@ -17,6 +18,8 @@ from edu_law_rag.providers.query_factory import (
     runtime_deep_thinking,
 )
 from edu_law_rag.providers.workflow import AsyncChatAdapter
+from edu_law_rag.retrieval.bookrag.article_selection import ArticleSelector
+from edu_law_rag.retrieval.bookrag.attribute_selection import AttributeSelector
 from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
 from edu_law_rag.retrieval.bookrag.bookindex_operators import (
     BookIndexAblation,
@@ -31,7 +34,16 @@ from edu_law_rag.retrieval.bookrag.bundle import (
     load_bundle,
 )
 from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
+from edu_law_rag.retrieval.bookrag.concept_selection import ConceptSelector
 from edu_law_rag.retrieval.bookrag.encoder import load_encoder
+from edu_law_rag.retrieval.bookrag.evidence_set_selection import EvidenceSetSelector
+from edu_law_rag.retrieval.bookrag.graph_anchors import (
+    ConceptIndex,
+    GraphAnchorOperators,
+    defines,
+)
+from edu_law_rag.retrieval.bookrag.graph_walk import HUB_LIMIT, VERSION_LIMIT, WalkContext, walk
+from edu_law_rag.retrieval.bookrag.heading_index import HeadingIndex
 from edu_law_rag.retrieval.bookrag.operators import (
     BookRAGRankingProfile,
     PaperStyleRetriever,
@@ -42,9 +54,14 @@ from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner, QueryPlanner
 from edu_law_rag.retrieval.bookrag.relations import relate
 from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder, SelectionPolicy
-from edu_law_rag.retrieval.bookrag.structure import BookRAGStructureProfile, StructureContext
-from edu_law_rag.retrieval.bookrag.vectors import EmbeddingStore
+from edu_law_rag.retrieval.bookrag.structure import (
+    MAX_ARTICLE_BYTES,
+    BookRAGStructureProfile,
+    StructureContext,
+)
+from edu_law_rag.retrieval.bookrag.vectors import EmbeddingStore, stable_id
 from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
+from edu_law_rag.retrieval.contracts import Evidence
 from edu_law_rag.retrieval.cross_encoder import CrossEncoderClient, CrossEncoderReranker
 from edu_law_rag.retrieval.evidence_reranking import EvidenceReranker, RerankMode
 from edu_law_rag.retrieval.family_hybrid import (
@@ -54,6 +71,19 @@ from edu_law_rag.retrieval.family_hybrid import (
 )
 from edu_law_rag.retrieval.hybrid import HybridRetriever
 from edu_law_rag.retrieval.requirement_support import RequirementPlanner, SupportSelector
+from edu_law_rag.retrieval.rule_graph.concept_aliases import load_aliases
+from edu_law_rag.retrieval.rule_graph.concept_cards import load_cards
+from edu_law_rag.retrieval.rule_graph.concept_equivalence import (
+    load_equivalence,
+    without_aliases,
+)
+from edu_law_rag.retrieval.rule_graph.graph_v3 import GraphIndex
+from edu_law_rag.retrieval.rule_graph.graph_v3_release import GraphV3Release, load_release
+from edu_law_rag.retrieval.rule_graph.gt_link_repair import (
+    apply_repairs,
+    heading_links,
+    load_repairs,
+)
 from edu_law_rag.retrieval.rule_graph.release import RuleGraph, load_rule_graph
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 from edu_law_rag.retrieval.sources import SourceResolver
@@ -61,15 +91,22 @@ from edu_law_rag.retrieval.span_support import SpanRequirementPlanner, SpanSuppo
 from edu_law_rag.retrieval.standard.embeddings import DenseEncoder
 from edu_law_rag.retrieval.standard.index import IndexManifest, create_sparse_encoder, sha256_file
 from edu_law_rag.retrieval.standard.validation import validate_payloads, validate_standard_index
-from edu_law_rag.workflow.answer_augmentation import BookRAGAnswerProfile
+from edu_law_rag.workflow.answer_augmentation import (
+    AnswerAugmentation,
+    BookRAGAnswerProfile,
+    IclGate,
+    PlanSolveGate,
+    RelationMapGate,
+)
 from edu_law_rag.workflow.answer_led import AnswerWorkflowProfile, validate_answer_workflow_profile
 from edu_law_rag.workflow.article_merge import ArticleMergeSettings, EvidenceUnitProfile
 from edu_law_rag.workflow.clarification import ClarificationProfile
+from edu_law_rag.workflow.contracts import Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.grounded import GroundedAnswerProfile
 from edu_law_rag.workflow.plan_axes import PlanProfile
 from edu_law_rag.workflow.question_bound import validate_profile
-from edu_law_rag.workflow.routing import RouterProfile
+from edu_law_rag.workflow.routing import TAXONOMY_PROFILES, RouterProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_selection import SourceSelector
 from edu_law_rag.workflow.version_plan import (
@@ -80,7 +117,8 @@ from edu_law_rag.workflow.version_plan import (
 )
 
 BOOKRAG_CONFIG = Path("configs/retrieval/bookrag-v1.yaml")
-HYBRID_CONFIG = Path("configs/retrieval/standard-v1-3.yaml")
+# 26/10: the Standard index rebuilt on clean-tree-v1-2 (user: use the corrected Tree).
+HYBRID_CONFIG = Path("configs/retrieval/standard-v1-4.yaml")
 
 # ADR-0113 (user, 23/10/2026): the best measured configuration — router V4 + BookRAG
 # Plan-and-Solve + thinking DEEP + graph pool + Article merge (system-overview §6) — is the
@@ -212,6 +250,12 @@ def build_workflow_runtime(
         )
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_ROUTER_PROFILE") from None
+    # T164 Q3 (user 26/10): where router V7/V8 sends L2_LIGHT_REASONING; both are measured.
+    l2_route = environment.get("ADAPTIVE_ROUTER_L2_ROUTE", Route.HYBRID_RAG.value)
+    if l2_route not in (Route.HYBRID_RAG.value, Route.HIERARCHICAL_RAG.value):
+        raise ProviderSettingsError("Invalid ADAPTIVE_ROUTER_L2_ROUTE")
+    if l2_route != Route.HYBRID_RAG.value and selected_router not in TAXONOMY_PROFILES:
+        raise ProviderSettingsError("ADAPTIVE_ROUTER_L2_ROUTE needs ADAPTIVE_ROUTER_PROFILE=V7/V8")
     try:
         selected_order = HierarchyOrder(
             hierarchy_order
@@ -246,7 +290,75 @@ def build_workflow_runtime(
             bookrag_profile or environment.get("ADAPTIVE_BOOKRAG_PROFILE", BookRAGProfile.PAPER_V1))
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_PROFILE") from None
-    bookindex = selected_bookrag is BookRAGProfile.BOOKINDEX_V3
+    bookindex = selected_bookrag in (BookRAGProfile.BOOKINDEX_V3, BookRAGProfile.GRAPH_V3_WALK,
+                                     BookRAGProfile.GRAPH_NATIVE_V1)
+    alias_release = environment.get("ADAPTIVE_CONCEPT_ALIASES")
+    if alias_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_CONCEPT_ALIASES needs GRAPH_NATIVE_V1")
+    card_release = environment.get("ADAPTIVE_CONCEPT_CARDS")
+    if card_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_CONCEPT_CARDS needs GRAPH_NATIVE_V1")
+    if card_release and alias_release:
+        raise ProviderSettingsError(
+            "ADAPTIVE_CONCEPT_CARDS carries its verified aliases; unset ADAPTIVE_CONCEPT_ALIASES")
+    alias_scope = environment.get("ADAPTIVE_CONCEPT_ALIAS_SCOPE", "LINK")
+    if alias_scope not in ("LINK", "CANDIDATES"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_CONCEPT_ALIAS_SCOPE")
+    if alias_scope != "LINK" and not (alias_release or card_release):
+        raise ProviderSettingsError("ADAPTIVE_CONCEPT_ALIAS_SCOPE needs ADAPTIVE_CONCEPT_ALIASES")
+    repair_release = environment.get("ADAPTIVE_GT_LINK_REPAIR")
+    equivalence_release = environment.get("ADAPTIVE_CONCEPT_EQUIVALENCE")  # T164 P1
+    if equivalence_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_CONCEPT_EQUIVALENCE needs GRAPH_NATIVE_V1")
+    if repair_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_GT_LINK_REPAIR needs GRAPH_NATIVE_V1")
+    selection = environment.get("ADAPTIVE_CONCEPT_SELECTION", "OFF")
+    if selection not in ("OFF", "QWEN_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_CONCEPT_SELECTION")
+    if selection != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_CONCEPT_SELECTION needs GRAPH_NATIVE_V1")
+    native_pack = environment.get("ADAPTIVE_GRAPH_NATIVE_PACK", "V1")
+    if native_pack not in ("V1", "SUPPORT_TAIL_V1", "ANCHORED_V1", "ANCHORED_TITLES_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_NATIVE_PACK")
+    if native_pack != "V1" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_GRAPH_NATIVE_PACK needs GRAPH_NATIVE_V1")
+    # T164 P3 (ADR-0116): REVERSE_V1 follows REFERS_TO both ways; ANCHORS_V1 also walks from
+    # every unit of a chosen Article or section; ANCHORS_COMPACT_V1 adds P5 (long walked
+    # Articles as heading + lead); ANCHORS_COMPACT_V2 compacts every walked Article with Clauses.
+    graph_defines = environment.get("ADAPTIVE_GRAPH_DEFINES", "OFF")  # T164 P2
+    if graph_defines not in ("OFF", "V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_DEFINES")
+    if graph_defines != "OFF" and native_pack not in ("ANCHORED_V1", "ANCHORED_TITLES_V1"):
+        raise ProviderSettingsError("ADAPTIVE_GRAPH_DEFINES needs an ANCHORED native pack")
+    rule_facets = environment.get("ADAPTIVE_RULE_FACETS", "OFF")  # T164 P4
+    if rule_facets not in ("OFF", "QWEN_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_RULE_FACETS")
+    if rule_facets != "OFF" and native_pack not in ("ANCHORED_V1", "ANCHORED_TITLES_V1"):
+        raise ProviderSettingsError("ADAPTIVE_RULE_FACETS needs an ANCHORED native pack")
+    evidence_set = environment.get("ADAPTIVE_EVIDENCE_SET", "OFF")  # T164-R B
+    if evidence_set not in ("OFF", "QWEN_V1", "QWEN_V2"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_EVIDENCE_SET")
+    if evidence_set != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_EVIDENCE_SET needs GRAPH_NATIVE_V1")
+    graph_walk = environment.get("ADAPTIVE_GRAPH_WALK", "V1")
+    if graph_walk not in ("V1", "REVERSE_V1", "ANCHORS_V1", "ANCHORS_COMPACT_V1",
+                          "ANCHORS_COMPACT_V2"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_WALK")
+    if graph_walk != "V1" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_GRAPH_WALK needs GRAPH_NATIVE_V1")
+    article_selection = environment.get("ADAPTIVE_ARTICLE_SELECTION", "OFF")
+    if article_selection not in ("OFF", "QWEN_V1", "QWEN_DEEP_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_ARTICLE_SELECTION")
+    if article_selection != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+        raise ProviderSettingsError("ADAPTIVE_ARTICLE_SELECTION needs GRAPH_NATIVE_V1")
+    graph_v3: GraphV3Release | None = None
+    if selected_bookrag in (BookRAGProfile.GRAPH_V3_WALK, BookRAGProfile.GRAPH_NATIVE_V1):
+        if (BookIndexAblation(bookindex_ablation) is not BookIndexAblation.FULL
+                or BookIndexFusion(bookindex_fusion) is not BookIndexFusion.TEXT_FIRST_POOL
+                or bookindex_legacy_planner):
+            raise ValueError(
+                f"{selected_bookrag} fixes its anchors; E0 options are BOOKINDEX_V3 only")
+        graph_v3 = load_graph_v3_release(root, environment.get("ADAPTIVE_GRAPH_V3_RELEASE"))
     if selected_plan is not PlanProfile.PLANNER_V1 and (bookindex or environment.get(
             "BOOKRAG_SUPPORT_MODE", "DISABLED") != "DISABLED"):
         # ADR-0111 E4 hints replace the default query planner only.
@@ -254,11 +366,31 @@ def build_workflow_runtime(
             "ADAPTIVE_PLAN_PROFILE needs the default BookRAG planner (PAPER_V1, no support mode)")
     if bookindex and selected_structure is BookRAGStructureProfile.STRUCTURED_V1:
         raise ProviderSettingsError(
-            "BOOKINDEX_V3 already runs the relation operators; disable STRUCTURED_V1")
+            f"{selected_bookrag} already runs the relation operators; disable STRUCTURED_V1")
     if bookindex and any(environment.get(key, "DISABLED") != "DISABLED" for key in (
             "BOOKRAG_EVIDENCE_RERANK_MODE", "BOOKRAG_SUPPORT_MODE")):
-        raise ProviderSettingsError("BOOKINDEX_V3 cannot combine with BookRAG rerank/support modes")
+        raise ProviderSettingsError(
+            f"{selected_bookrag} cannot combine with BookRAG rerank/support modes")
     rule_graph_tree: str | None = None
+    try:
+        selected_gate = PlanSolveGate(environment.get("ADAPTIVE_PLAN_SOLVE_GATE",
+                                                      PlanSolveGate.OFF))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_PLAN_SOLVE_GATE") from None
+    try:
+        selected_icl = IclGate(environment.get("ADAPTIVE_ICL_GATE", IclGate.OFF))  # T164 Q4
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_ICL_GATE") from None
+    try:  # T164 Q5
+        selected_relation_map = RelationMapGate(environment.get("ADAPTIVE_RELATION_MAP",
+                                                                RelationMapGate.OFF))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_RELATION_MAP") from None
+    if selected_gate is not PlanSolveGate.OFF and selected_router not in TAXONOMY_PROFILES:
+        raise ProviderSettingsError("ADAPTIVE_PLAN_SOLVE_GATE needs ADAPTIVE_ROUTER_PROFILE=V7/V8")
+    if graph_v3 is None and (AnswerAugmentation.for_profile(selected_bookrag_answer).graph_v3
+                             or selected_relation_map is not RelationMapGate.OFF):
+        graph_v3 = load_graph_v3_release(root, environment.get("ADAPTIVE_GRAPH_V3_RELEASE"))
     if rule_graph is None and (
         selected_bookrag_answer in (BookRAGAnswerProfile.RULE_GRAPH_V1,
                                     BookRAGAnswerProfile.RULE_CHECK_V1,
@@ -266,6 +398,7 @@ def build_workflow_runtime(
         or selected_structure is BookRAGStructureProfile.STRUCTURED_V1
         or bookindex
         or selected_pairs is VersionPairsProfile.EDIFF_PAIRS_V1
+        or selected_relation_map is not RelationMapGate.OFF
     ):
         release = environment.get("ADAPTIVE_RULE_GRAPH_BUNDLE")
         rule_graph = load_rule_graph_release(root, release)
@@ -396,6 +529,7 @@ def build_workflow_runtime(
             hybrid_profile=selected_hybrid,
             hierarchy_order=selected_order,
             router_profile=selected_router,
+            router_l2_route=Route(l2_route),
             grounded_answer_profile=selected_answer,
             evidence_unit_profile=selected_units,
             bookrag_ranking=bookrag_ranking,
@@ -407,6 +541,29 @@ def build_workflow_runtime(
             bookindex_legacy_planner=bookindex_legacy_planner,
             bookindex_fusion=BookIndexFusion(bookindex_fusion),
             rule_graph_tree_sha256=rule_graph_tree,
+            graph_v3=graph_v3,
+            concept_aliases=(release_path(root, alias_release, "ADAPTIVE_CONCEPT_ALIASES")
+                             if alias_release else None),
+            concept_selection=selection == "QWEN_V1",
+            alias_link=alias_scope == "LINK",
+            concept_cards=(release_path(root, card_release, "ADAPTIVE_CONCEPT_CARDS")
+                           if card_release else None),
+            article_selection=article_selection,
+            support_tail=native_pack == "SUPPORT_TAIL_V1",
+            graph_walk=graph_walk,
+            graph_defines=graph_defines == "V1",
+            rule_facets=rule_facets == "QWEN_V1",
+            concept_equivalence=(release_path(root, equivalence_release,
+                                              "ADAPTIVE_CONCEPT_EQUIVALENCE")
+                                 if equivalence_release else None),
+            anchored=native_pack in ("ANCHORED_V1", "ANCHORED_TITLES_V1"),
+            titles=native_pack == "ANCHORED_TITLES_V1",
+            gt_link_repair=(release_path(root, repair_release, "ADAPTIVE_GT_LINK_REPAIR")
+                            if repair_release else None),
+            plan_solve_gate=selected_gate,
+            icl_gate=selected_icl,
+            relation_map_gate=selected_relation_map,
+            evidence_set=evidence_set,
             version_scope=selected_version_scope,
             version_pairs=selected_pairs,
             plan_profile=selected_plan,
@@ -426,6 +583,27 @@ def load_rule_graph_release(root: Path, bundle: str | None) -> RuleGraph:
         return load_rule_graph(path)
     except (OSError, ValueError) as exc:
         raise ProviderSettingsError(f"Legal Rule Graph release is invalid: {exc}") from exc
+
+
+def release_path(root: Path, release: str, variable: str) -> Path:
+    """A release directory inside data/indexes, or a configuration error before any I/O."""
+    path = (root / release).resolve()
+    if not path.is_relative_to((root / "data/indexes").resolve()) or not path.is_dir():
+        raise ProviderSettingsError(f"{variable} must be a release in data/indexes")
+    return path
+
+
+def load_graph_v3_release(root: Path, release: str | None) -> GraphV3Release:
+    """ADR-0114 GRAPH_V3_WALK reads one published Graph v3 release under data/indexes."""
+    if not release:
+        raise ProviderSettingsError("GRAPH_V3_WALK requires ADAPTIVE_GRAPH_V3_RELEASE")
+    path = (root / release).resolve()
+    if not path.is_relative_to((root / "data/indexes").resolve()) or not path.is_dir():
+        raise ProviderSettingsError("ADAPTIVE_GRAPH_V3_RELEASE must be a release in data/indexes")
+    try:
+        return load_release(path)
+    except (OSError, ValueError, KeyError) as exc:
+        raise ProviderSettingsError(f"Graph v3 release is invalid: {exc}") from exc
 
 
 def _build_runtime(
@@ -454,6 +632,7 @@ def _build_runtime(
     hybrid_profile: HybridProfile = HybridProfile.ARTICLE_LEGACY,
     hierarchy_order: HierarchyOrder = HierarchyOrder.LEGACY,
     router_profile: RouterProfile = RouterProfile.LEGACY,
+    router_l2_route: Route = Route.HYBRID_RAG,
     grounded_answer_profile: GroundedAnswerProfile = GroundedAnswerProfile.LEGACY,
     evidence_unit_profile: EvidenceUnitProfile = EvidenceUnitProfile.LEGACY,
     bookrag_ranking: RankingSettings | None = None,
@@ -465,6 +644,24 @@ def _build_runtime(
     bookindex_legacy_planner: bool = False,
     bookindex_fusion: BookIndexFusion = BookIndexFusion.TEXT_FIRST_POOL,
     rule_graph_tree_sha256: str | None = None,
+    graph_v3: GraphV3Release | None = None,
+    concept_aliases: Path | None = None,
+    concept_selection: bool = False,
+    alias_link: bool = True,
+    concept_cards: Path | None = None,
+    article_selection: str = "OFF",
+    support_tail: bool = False,
+    graph_walk: str = "V1",
+    graph_defines: bool = False,
+    rule_facets: bool = False,
+    concept_equivalence: Path | None = None,
+    anchored: bool = False,
+    titles: bool = False,
+    gt_link_repair: Path | None = None,
+    plan_solve_gate: PlanSolveGate = PlanSolveGate.OFF,
+    icl_gate: IclGate = IclGate.OFF,
+    relation_map_gate: RelationMapGate = RelationMapGate.OFF,
+    evidence_set: str = "OFF",
     version_scope: VersionScopeProfile = VersionScopeProfile.QUESTION,
     version_pairs: VersionPairsProfile = VersionPairsProfile.OFF,
     plan_profile: PlanProfile = PlanProfile.PLANNER_V1,
@@ -565,6 +762,32 @@ def _build_runtime(
                 rule_graph, rule_graph_tree_sha256, bookindex_ablation, bookindex_legacy_planner,
                 bookindex_fusion,
             )
+        elif bookrag_profile is BookRAGProfile.GRAPH_NATIVE_V1:
+            if graph_v3 is None:
+                raise ValueError("GRAPH_NATIVE_V1 needs a published Graph v3 release")
+            # ADR-0115: no regulation-text retrieval in this branch.
+            retriever = _bookindex_retriever(
+                root, config, providers, operators, sources, encoder_lock, hierarchy_order,
+                rule_graph, rule_graph_tree_sha256, BookIndexAblation.FULL, False,
+                BookIndexFusion.TEXT_FIRST_POOL, graph_v3=graph_v3, native=True,
+                concept_aliases=concept_aliases, concept_selection=concept_selection,
+                alias_link=alias_link, concept_cards=concept_cards,
+                article_selection=article_selection,
+                support_tail=support_tail, anchored=anchored, titles=titles,
+                gt_link_repair=gt_link_repair, graph_walk=graph_walk,
+                graph_defines=graph_defines, concept_equivalence=concept_equivalence,
+                rule_facets=rule_facets,
+            )
+        elif bookrag_profile is BookRAGProfile.GRAPH_V3_WALK:
+            if graph_v3 is None:
+                raise ValueError("GRAPH_V3_WALK needs a published Graph v3 release")
+            # ADR-0114 C: anchors are text + GT-Link + Tree sections; the graph is walked, not
+            # used as a ranking signal (PPR lost in T157).
+            retriever = _bookindex_retriever(
+                root, config, providers, operators, sources, encoder_lock, hierarchy_order,
+                rule_graph, rule_graph_tree_sha256, BookIndexAblation.NO_GRAPH, False,
+                BookIndexFusion.TEXT_FIRST_POOL, graph_v3=graph_v3,
+            )
         selected_hybrid: HybridRetriever | FamilyHybridRetriever = hybrid
         if hybrid_profile is HybridProfile.FAMILY_V1:
             settings = FamilyHybridSettings.load(root)
@@ -610,6 +833,7 @@ def _build_runtime(
             answer_workflow_profile=answer_workflow_profile,
             clarification_profile=clarification_profile,
             router_profile=router_profile,
+            router_l2_route=router_l2_route,
             answer_profile=grounded_answer_profile,
             article_merge_bytes=merge.max_article_bytes if merge else None,
             article_merge_head=merge.head_units if merge else None,
@@ -622,6 +846,14 @@ def _build_runtime(
             ),
             version_ablation=version_ablation,
             plan_profile=plan_profile,
+            graph_v3=_graph_v3_index(root, config, graph_v3) if graph_v3 is not None else None,
+            plan_solve_gate=plan_solve_gate,
+            icl_gate=icl_gate,
+            relation_map_gate=relation_map_gate,
+            evidence_set_selector=(
+                EvidenceSetSelector(AsyncChatAdapter(providers.planner),
+                                    skip_scans=evidence_set == "QWEN_V2")
+                if evidence_set != "OFF" else None),
             version_pairs=(
                 _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
                 if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1 else None
@@ -631,6 +863,13 @@ def _build_runtime(
         return WorkflowRuntime(workflow=workflow, sources=sources, resources=resources.pop_all(),
                                dense_encoder=encoder, bookrag=retriever, article_hybrid=hybrid,
                                hybrid_profile=hybrid_profile)
+
+
+def _graph_v3_index(root: Path, config: BookRAGConfig, release: GraphV3Release) -> GraphIndex:
+    tree = TreeIndex.from_citation_tree(root / config.bundle_path / "citation-tree.json")
+    if tree.source_sha256 != release.tree_sha256:
+        raise ValueError("Graph v3 release was built on a different Tree")
+    return GraphIndex(tree, release.edges)
 
 
 def _version_pairs(
@@ -659,28 +898,127 @@ def _bookindex_retriever(
     ablation: BookIndexAblation,
     legacy_planner: bool,
     fusion: BookIndexFusion,
+    *,
+    graph_v3: GraphV3Release | None = None,
+    native: bool = False,
+    concept_aliases: Path | None = None,
+    concept_selection: bool = False,
+    alias_link: bool = True,
+    concept_cards: Path | None = None,
+    article_selection: str = "OFF",
+    support_tail: bool = False,
+    anchored: bool = False,
+    titles: bool = False,
+    gt_link_repair: Path | None = None,
+    graph_walk: str = "V1",
+    graph_defines: bool = False,
+    concept_equivalence: Path | None = None,
+    rule_facets: bool = False,
 ) -> BookRAGRetriever:
-    """ADR-0109 BookRAG branch: BookIndex v3 operators, planner v3 on DEEP, LRG relations."""
+    """ADR-0109 BookRAG branch: BookIndex v3 operators, planner v3 on DEEP, LRG relations.
+
+    With ``graph_v3`` (ADR-0114 GRAPH_V3_WALK) the relation step walks Graph v3 edges instead.
+    """
     if rule_graph is None:
         raise ValueError("BOOKINDEX_V3 needs a verified Legal Rule Graph release")
     tree = TreeIndex.from_citation_tree(root / config.bundle_path / "citation-tree.json")
     if rule_graph_tree_sha256 is not None and tree.source_sha256 != rule_graph_tree_sha256:
         raise ValueError("Legal Rule Graph release was built on a different Tree")
+    if graph_v3 is not None and tree.source_sha256 != graph_v3.tree_sha256:
+        raise ValueError("Graph v3 release was built on a different Tree")
     index = BookIndex(tree, rule_graph)
-    linker = ConceptLinker(rule_graph.vocabulary.concepts)
+    if gt_link_repair is not None:
+        # ADR-0115: repaired provisions join GT-Link before any operator reads it.
+        apply_repairs(index, load_repairs(gt_link_repair, index))
+    equivalence = (load_equivalence(concept_equivalence, rule_graph)
+                   if native and concept_equivalence is not None else None)
+    # T164 P1: aliases the equivalence review flagged as naming another notion stop linking.
+    linker = ConceptLinker(without_aliases(rule_graph.vocabulary.concepts,
+                                           equivalence.alias_removals)
+                           if equivalence is not None else rule_graph.vocabulary.concepts)
+    headings = heading_links(index, linker) if native and anchored else {}
+    if headings:
+        # T163F A2: an Article is linked to the concepts its own heading names.
+        apply_repairs(index, headings)
     structure = StructureContext(tree, sources, rule_graph)
+
+    def relations(question: str, plan: Mapping[str, Any], evidence: tuple[Evidence, ...],
+                  documents: Sequence[str]) -> tuple[tuple[Evidence, ...], dict[str, str]]:
+        if walked is not None:
+            return walk(question, plan, evidence, walked, documents)
+        return relate(question, plan, evidence, structure, documents)
+
+    walked = WalkContext(GraphIndex(tree, graph_v3.edges), sources) if graph_v3 else None
+    if native:
+        if walked is None:
+            raise ValueError("GRAPH_NATIVE_V1 needs a published Graph v3 release")
+        # ADR-0115 P3 + P6: walk by need, skip hubs, close versions over every anchor.
+        walked = WalkContext(walked.graph, sources, directed=True, hub_limit=HUB_LIMIT,
+                             version_window=64, version_limit=VERSION_LIMIT,
+                             support_tail=support_tail,
+                             from_anchors=graph_walk.startswith("ANCHORS"),
+                             reverse_references=graph_walk != "V1",
+                             compact_articles=graph_walk.startswith("ANCHORS_COMPACT"),
+                             compact_min_bytes=(0 if graph_walk == "ANCHORS_COMPACT_V2"
+                                                else MAX_ARTICLE_BYTES))
+    planner = (QueryPlanner(AsyncChatAdapter(providers.planner)) if legacy_planner
+               else BookIndexPlanner(AsyncChatAdapter(providers.deep), index, linker,
+                                     section_types=frozenset({"R5_STRUCTURE_AGGREGATE"})
+                                     if native else frozenset()))
+    bookindex: BookIndexOperators = BookIndexOperators(operators, index, linker,
+                                                       ablation=ablation, fusion=fusion)
+    selector: ConceptSelector | None = None
+    # T163F 1a: QWEN_V1 on the planner role (no thinking); QWEN_DEEP_V1 on the DEEP role that
+    # planner v3 already uses (thinking allowed).
+    article_role = {"QWEN_V1": providers.planner, "QWEN_DEEP_V1": providers.deep}.get(
+        article_selection)
+    articles = (ArticleSelector(AsyncChatAdapter(article_role), index,
+                                main_concepts=anchored, headings=headings)
+                if native and article_role is not None else None)
+    if native:
+        store = operators.embeddings
+        if store.encoder is None:
+            raise ValueError("GRAPH_NATIVE_V1 needs the online encoder for concept linking")
+        encoder = store.encoder
+
+        def query_vector(text: str) -> Any:
+            store.encode_queries([text])
+            return store.vector("queries", stable_id(text))
+
+        aliases = load_aliases(concept_aliases, rule_graph) if concept_aliases else None
+        definitions = None
+        if concept_cards is not None:
+            # T163F 1d: definitions join the representation; the cards' verified aliases
+            # replace the v1 alias release.
+            definitions, aliases = load_cards(concept_cards, rule_graph)
+        concepts = ConceptIndex(index, linker, encoder.embed_documents, query_vector, aliases,
+                                equivalents=equivalence.equivalents if equivalence else None,
+                                alias_removals=equivalence.alias_removals if equivalence else None,
+                                alias_link=alias_link, definitions=definitions)
+        concepts.spoken_zero = rule_facets  # T164 P4: "điểm 0" links "điểm không"
+        native_operators = GraphAnchorOperators(operators, index, linker, concepts)
+        native_operators.anchored = anchored  # T163F A1
+        if graph_defines:  # T164 P2: DEFINES relation from the Legal Rule Graph rules
+            native_operators.definitions = defines(index)
+        if titles:  # T163F C: dense over Tree headings, never provision text
+            native_operators.headings = HeadingIndex(index, encoder.embed_documents,
+                                                     query_vector)
+        bookindex = native_operators
+        if concept_selection:
+            selector = ConceptSelector(AsyncChatAdapter(providers.planner), concepts)
     return BookRAGRetriever(
         operators,
-        (QueryPlanner(AsyncChatAdapter(providers.planner)) if legacy_planner
-         else BookIndexPlanner(AsyncChatAdapter(providers.deep), index, linker)),
+        planner,
         config.context_bytes,
         lock=lock,
         sources=sources,
         hierarchy_order=hierarchy_order,
-        relations=lambda question, plan, evidence, documents: relate(
-            question, plan, evidence, structure, documents),
-        bookindex=BookIndexOperators(operators, index, linker, ablation=ablation,
-                                     fusion=fusion),
+        relations=relations,
+        bookindex=bookindex,
+        concept_selector=selector,
+        article_selector=articles,
+        attribute_selector=(AttributeSelector(AsyncChatAdapter(providers.planner))
+                            if native and rule_facets else None),
     )
 
 

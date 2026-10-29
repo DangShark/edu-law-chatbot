@@ -8,7 +8,6 @@ from edu_law_rag.cli.entity_commands import (
     dispatch_entity_command,
     register_entity_commands,
 )
-from edu_law_rag.cli.gradient_commands import dispatch_gradient_command, register_gradient_commands
 from edu_law_rag.cli.graph_commands import dispatch_graph_command, register_graph_commands
 from edu_law_rag.cli.relation_commands import (
     dispatch_relation_command,
@@ -26,6 +25,14 @@ from edu_law_rag.cli.rule_graph_v2_commands import (
     dispatch_rule_graph_v2_command,
     register_rule_graph_v2_commands,
 )
+from edu_law_rag.cli.rule_graph_v3_commands import (
+    dispatch_rule_graph_v3_command,
+    register_rule_graph_v3_commands,
+)
+from edu_law_rag.cli.tree_rebase_commands import (
+    dispatch_tree_rebase_command,
+    register_tree_rebase_commands,
+)
 from edu_law_rag.cli.workflow_commands import (
     dispatch_workflow_command,
     register_workflow_commands,
@@ -40,10 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
     register_entity_commands(subcommands)
     register_relation_commands(subcommands)
     register_graph_commands(subcommands)
-    register_gradient_commands(subcommands)
     register_workflow_commands(subcommands)
     register_rule_graph_commands(subcommands)
     register_rule_graph_v2_commands(subcommands)
+    register_rule_graph_v3_commands(subcommands)
+    register_tree_rebase_commands(subcommands)
     return parser
 
 
@@ -63,10 +71,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         dispatch_entity_command,
         dispatch_relation_command,
         dispatch_graph_command,
-        dispatch_gradient_command,
         dispatch_workflow_command,
         dispatch_rule_graph_command,
         dispatch_rule_graph_v2_command,
+        dispatch_rule_graph_v3_command,
+        dispatch_tree_rebase_command,
     ):
         result = dispatch(args, repository_root, config_path)
         if result is not None:

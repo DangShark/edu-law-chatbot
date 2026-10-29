@@ -604,7 +604,17 @@ class GroundedGenerator:
                     citations.append(citation)
                     seen.add(key)
             claim_documents.append(documents)
-        if isinstance(payload, _ServerOwnedGroundedPayload):
+        # T163F F8b: when every section abstains with no claim, no requested document is
+        # answered; a contradicting ANSWERED declaration has no citation to check, so it is not
+        # validated (it turned correct abstentions into ERROR, bench-039/043 on dev).
+        abstained = not claims and all(
+            section.status is GroundedSectionStatus.INSUFFICIENT_EVIDENCE
+            for section in payload.sections)
+        if abstained:
+            if len(required_document_ids) > 1 and (
+                    set(payload.document_coverage) != set(required_document_ids)):
+                raise DocumentDeclarationError(required_document_ids)
+        elif isinstance(payload, _ServerOwnedGroundedPayload):
             derive_document_coverage(
                 payload.document_coverage, required_document_ids, claim_documents,
             )

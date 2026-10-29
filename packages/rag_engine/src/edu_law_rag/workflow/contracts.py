@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, TypeAdapter, model_validator
+from pydantic import (
+    Field,
+    SerializerFunctionWrapHandler,
+    TypeAdapter,
+    model_serializer,
+    model_validator,
+)
 
 from edu_law_rag.providers.diagnostics import ProviderFailureCode
 from edu_law_rag.providers.telemetry import FinishReason
@@ -47,6 +53,19 @@ class RouteReason(StrEnum):
     LOW_CONFIDENCE_FALLBACK = "LOW_CONFIDENCE_FALLBACK"
 
 
+class ReasoningType(StrEnum):
+    """Benchmark v2 reasoning types a router may assign (ADR-0114; taxonomy §1)."""
+
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
+    L1_LOOKUP = "L1_LOOKUP"
+    L2_LIGHT_REASONING = "L2_LIGHT_REASONING"
+    R1_CROSS_DOCUMENT = "R1_CROSS_DOCUMENT"
+    R2_REFERENCE_EXCEPTION = "R2_REFERENCE_EXCEPTION"
+    R3_MULTI_HOP_CHAIN = "R3_MULTI_HOP_CHAIN"
+    R4_CALCULATION = "R4_CALCULATION"
+    R5_STRUCTURE_AGGREGATE = "R5_STRUCTURE_AGGREGATE"
+
+
 class ContextSlot(StrEnum):
     SUBJECT = "SUBJECT"
     PROGRAM = "PROGRAM"
@@ -81,6 +100,17 @@ class RouteDecision(ContractModel):
     reason: RouteReason
     retrieval_strategy: RetrievalStrategy | None = None
     normalized_context: QuestionContext = Field(default_factory=QuestionContext)
+    # Router V7 (ADR-0114): the reasoning type the route was derived from.
+    reasoning_type: ReasoningType | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_reasoning_type(self, handler: SerializerFunctionWrapHandler) -> Any:
+        """Other router profiles keep the exact trace they produced before router V7."""
+        data = handler(self)
+        if self.reasoning_type is None and isinstance(data, dict):
+            data.pop("reasoningType", None)
+            data.pop("reasoning_type", None)
+        return data
 
 
 class Citation(ContractModel):

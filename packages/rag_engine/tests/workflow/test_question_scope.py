@@ -151,3 +151,26 @@ def test_entering_school_year_is_not_a_requested_regulation() -> None:
         QuestionContext(),
     )
     assert analysis.document_ids == ("vnu_qd_5115_2014", "vnu_qd_3626_2022")
+
+
+@pytest.mark.parametrize(
+    ("question", "document_id"),
+    [
+        ("Em học khóa năm 2012, điểm nào được cải thiện?", "vnu_qd_3079_2010"),
+        ("Em vào trường năm 2013 thì học lại thế nào?", "vnu_qd_3079_2010"),
+        ("Em học khóa năm 2014, điều kiện tốt nghiệp?", "vnu_qd_5115_2014"),
+        ("Em học khóa năm 2016, điều kiện tốt nghiệp?", "vnu_qd_5115_2014"),
+        ("Em tuyển sinh năm 2021 thì bị cảnh báo học vụ khi nào?", "vnu_qd_5115_2014"),
+        ("Khóa QH-2014 có được học cải thiện?", "vnu_qd_5115_2014"),
+        ("Em nhập học năm 2022, điều kiện tốt nghiệp?", "vnu_qd_3626_2022"),
+        ("Em học khóa năm 2023, điều kiện tốt nghiệp?", "vnu_qd_3626_2022"),
+    ],
+)
+def test_cohort_year_selects_the_regulation_in_force_at_admission(
+    question: str, document_id: str
+) -> None:
+    """User 28/10 (T166): 2010–2013 → 2010, 2014–2021 → 2014 (2014 itself included), 2022 on
+    → 2022; a question with no regulation or cohort consults all three (test above)."""
+    analysis = analyze_question(question, QuestionContext())
+    assert analysis.scope is DocumentScope.SINGLE
+    assert analysis.document_ids == (document_id,)

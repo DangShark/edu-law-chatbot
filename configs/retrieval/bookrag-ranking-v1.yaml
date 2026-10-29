@@ -9,5 +9,6 @@ questionWeight: 1.0
 subqueryWeight: 0.0
 correspondenceWeight: 0.0
 graphPool: true
-bundlePath: data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017
+# 26/10: same release re-published on clean-tree-v1-2 (edu-law-rag tree-rebase).
+bundlePath: data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261026
 selectionReceipt: tmp/t144/bookrag-ranking-grid-dev-v2/report.json

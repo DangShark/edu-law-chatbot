@@ -298,6 +298,33 @@ def test_experiment_does_not_replace_default_legacy_contract(explicit_disabled: 
     assert "claimIndices" in json.dumps(provider.schemas[0])
 
 
+ABSTAINED = [{"questionId": "Q1", "status": "INSUFFICIENT_EVIDENCE", "claims": [],
+              "missingInformation": "No selected source states the limit."}]
+
+
+@pytest.mark.parametrize("server_owned", (True, False))
+def test_an_abstaining_draft_is_not_an_error_when_coverage_says_answered(
+    server_owned: bool,
+) -> None:
+    # T163F F8b (bench-039/043): sections abstain, documentCoverage contradicts them.
+    entries = {document: coverage() if server_owned else {**coverage(), "claimIndices": [0]}
+               for document in DOCUMENTS}
+    provider = CaptureProvider((payload([], entries, sections=ABSTAINED),))
+    draft = asyncio.run(GroundedGenerator(
+        provider, Sources(), max_response_attempts=1,
+        server_owned_document_coverage=server_owned,
+    ).generate("Compare the requested synthetic rules.", QuestionContext(), evidence(),
+               required_document_ids=DOCUMENTS))
+    assert draft.claims == () and draft.citations == ()
+    assert draft.sections[0].status.value == "INSUFFICIENT_EVIDENCE"
+
+
+def test_an_abstaining_draft_still_names_every_requested_document() -> None:
+    provider = CaptureProvider((payload([], {DOCUMENTS[0]: coverage()}, sections=ABSTAINED),))
+    with pytest.raises(ProviderResponseError):
+        generate(provider)
+
+
 def test_derived_links_use_flattened_zero_based_claim_order_for_arbitrary_documents() -> None:
     documents = ("arbitrary-left", "arbitrary-right", "arbitrary-absent")
     declarations = {

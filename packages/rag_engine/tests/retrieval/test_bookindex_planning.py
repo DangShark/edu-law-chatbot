@@ -172,3 +172,95 @@ def test_retriever_runs_planner_v3_operators_and_relations_in_order() -> None:
     assert {e.document_id for e in prepared.evidence} == {OLD, NEW}
     assert "bookIndexRelations" in prepared.diagnostics
     assert len(provider.calls) == 1  # a linked comparison needs no section selection
+
+
+# T163D: schema key order and the deterministic fallback of planner v3.
+
+
+def test_schema_keys_follow_the_order_the_prompt_shows() -> None:
+    import re
+
+    from edu_law_rag.retrieval.bookrag.planner import (
+        BOOKINDEX_KEYS,
+        BOOKINDEX_PROMPT,
+        bookindex_schema,
+    )
+
+    template = BOOKINDEX_PROMPT[BOOKINDEX_PROMPT.index("{"):BOOKINDEX_PROMPT.index("}") + 1]
+    shown = tuple(re.findall(r'"(\w+)":', template))
+    schema = bookindex_schema()
+    assert shown == BOOKINDEX_KEYS == tuple(schema["properties"]) == tuple(schema["required"])
+    assert "fallback" not in schema["properties"] and "sections" not in schema["properties"]
+
+
+def truncated() -> ProviderResponseError:
+    from edu_law_rag.providers.chat import ProviderResponseCode
+
+    return ProviderResponseError("cut", code=ProviderResponseCode.TRUNCATED)
+
+
+@pytest.mark.parametrize(("kind", "category", "intent"), [
+    ("R4_CALCULATION", "MULTI_HOP", PlanIntent.APPLY),
+    ("R1_CROSS_DOCUMENT", "MULTI_HOP", PlanIntent.COMPARE_VERSIONS),
+    ("R5_STRUCTURE_AGGREGATE", "GLOBAL_AGGREGATION", PlanIntent.ENUMERATE),
+    (None, "SINGLE_HOP", PlanIntent.LOOKUP),
+])
+def test_a_truncated_plan_falls_back_to_the_router_type_without_a_call(
+    kind: str | None, category: str, intent: PlanIntent,
+) -> None:
+    plan_maker, provider = planner(truncated())
+    plan = asyncio.run(plan_maker.plan("  Câu hỏi   gốc? ", (NEW,), kind))
+    assert (plan.category, plan.intent, plan.fallback) == (category, intent, "TRUNCATED")
+    assert plan.subqueries == ["Câu hỏi gốc?"] and plan.entities == [] and plan.sections == []
+    assert len(provider.calls) == 1  # no repair, no section selection
+
+
+def test_a_failed_section_call_keeps_the_plan_and_other_errors_still_raise() -> None:
+    from edu_law_rag.providers.chat import ProviderRequestError
+
+    plan_maker, _ = planner(plan_json(category="GLOBAL_AGGREGATION", intent="STRUCTURE"),
+                            truncated())
+    plan = asyncio.run(plan_maker.plan("Chương học tập gồm những điều nào?", (NEW,)))
+    assert plan.intent is PlanIntent.STRUCTURE and plan.sections == []
+    assert plan.fallback == "SECTIONS_TRUNCATED"
+    drift, _ = planner(ProviderResponseError("envelope"))
+    with pytest.raises(ProviderResponseError):
+        asyncio.run(drift.plan("x"))
+    transport, _ = planner(ProviderRequestError("down"))
+    with pytest.raises(ProviderRequestError):
+        asyncio.run(transport.plan("x"))
+
+
+def test_the_retriever_hands_the_router_type_to_the_fallback() -> None:
+    index = build_index()
+    linker = build_linker(index)
+    base = build_base(index.tree)
+    provider = FakeJsonChatProvider(model="deep", responses=(truncated(),))
+    retriever = BookRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
+                                 bookindex=BookIndexOperators(base, index, linker))
+    request = RetrievalRequest(question="Điểm trung bình chung tích lũy để tốt nghiệp?",
+                               document_ids=(NEW,), reasoning_type="R2_REFERENCE_EXCEPTION")
+    prepared = asyncio.run(retriever.retrieve_prepared(request))
+    plan = prepared.diagnostics["validatedPlan"]
+    assert (plan["intent"], plan["fallback"]) == ("FOLLOW_REFERENCE", "TRUNCATED")
+    assert "reasoningType" not in request.model_dump(by_alias=True)
+
+
+def test_router_typed_structure_questions_always_select_sections() -> None:
+    # T163F P5 (ADR-0115): a lookup-like plan still chooses sections when router V7 says R5.
+    index = build_index()
+    provider = FakeJsonChatProvider(model="q", responses=(
+        plan_json(), json.dumps({"sections": ["S3"]})))
+    sectioned = BookIndexPlanner(provider, index, build_linker(index),
+                                 section_types=frozenset({"R5_STRUCTURE_AGGREGATE"}))
+    plan = asyncio.run(sectioned.plan("Điều kiện điểm trung bình chung tích lũy để tốt nghiệp?",
+                                    (NEW,), "R5_STRUCTURE_AGGREGATE"))
+    assert plan.sections == [nid(NEW, "chapter_ii")] and len(provider.calls) == 2
+    plain, calls = planner_for_lookup()
+    asyncio.run(plain.plan("Điều kiện điểm trung bình chung tích lũy để tốt nghiệp?", (NEW,),
+                           "R5_STRUCTURE_AGGREGATE"))
+    assert len(calls.calls) == 1  # without section_types the planner keeps its own rule
+
+
+def planner_for_lookup() -> tuple[BookIndexPlanner, FakeJsonChatProvider]:
+    return planner(plan_json())

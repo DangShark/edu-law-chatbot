@@ -1,0 +1,98 @@
+"""T163C GRAPH_V3_WALK runtime wiring (ADR-0114): configuration errors before any I/O."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from edu_law_rag.providers.chat import ProviderSettingsError
+from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexAblation
+from edu_law_rag.retrieval.rule_graph.graph_v3_release import GraphV3Release
+from edu_law_rag.workflow.runtime import (
+    BEST_PROFILE_ENVIRONMENT,
+    build_workflow_runtime,
+    load_graph_v3_release,
+)
+
+WALK = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK"}
+TREE = "data/indexes/bundle/citation-tree.json"
+
+
+def test_walk_profile_needs_a_graph_v3_release_inside_data_indexes(tmp_path: Path) -> None:
+    with pytest.raises(ProviderSettingsError, match="requires ADAPTIVE_GRAPH_V3_RELEASE"):
+        build_workflow_runtime(tmp_path, WALK)
+    with pytest.raises(ProviderSettingsError, match="requires ADAPTIVE_GRAPH_V3_RELEASE"):
+        load_graph_v3_release(tmp_path, "")
+    (tmp_path / "elsewhere").mkdir()
+    with pytest.raises(ProviderSettingsError, match="data/indexes"):
+        load_graph_v3_release(tmp_path, "elsewhere")
+    (tmp_path / "data/indexes/broken").mkdir(parents=True)
+    with pytest.raises(ProviderSettingsError, match="invalid"):
+        load_graph_v3_release(tmp_path, "data/indexes/broken")
+
+
+def test_walk_profile_fixes_its_anchors(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="BOOKINDEX_V3 only"):
+        build_workflow_runtime(tmp_path, WALK, bookindex_ablation=BookIndexAblation.NO_TEXT)
+    with pytest.raises(ValueError, match="BOOKINDEX_V3 only"):
+        build_workflow_runtime(tmp_path, WALK, bookindex_legacy_planner=True)
+
+
+def test_walk_profile_stays_off_in_the_deployment_default() -> None:
+    assert BEST_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
+    assert "ADAPTIVE_GRAPH_V3_RELEASE" not in BEST_PROFILE_ENVIRONMENT
+
+
+def test_release_names_the_tree_it_was_built_on() -> None:
+    def release(inputs: dict[str, str]) -> GraphV3Release:
+        return GraphV3Release("r", (), {"staging": {"inputs": inputs}})
+
+    assert release({TREE: "a" * 64, "data/reports/x.jsonl": "b" * 64}).tree_sha256 == "a" * 64
+    with pytest.raises(ValueError, match="exactly one Tree"):
+        _ = release({"data/reports/x.jsonl": "b" * 64}).tree_sha256
+
+
+def test_native_profile_needs_the_same_graph_v3_release(tmp_path: Path) -> None:
+    native = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_NATIVE_V1"}
+    with pytest.raises(ProviderSettingsError, match="requires ADAPTIVE_GRAPH_V3_RELEASE"):
+        build_workflow_runtime(tmp_path, native)
+    with pytest.raises(ValueError, match="BOOKINDEX_V3 only"):
+        build_workflow_runtime(tmp_path, native, bookindex_ablation=BookIndexAblation.NO_TEXT)
+    assert BEST_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
+
+
+def test_concept_aliases_need_the_native_profile_and_a_release(tmp_path: Path) -> None:
+    from edu_law_rag.workflow.runtime import release_path
+
+    with pytest.raises(ProviderSettingsError, match="needs GRAPH_NATIVE_V1"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK",
+                                          "ADAPTIVE_GRAPH_V3_RELEASE": "data/indexes/x",
+                                          "ADAPTIVE_CONCEPT_ALIASES": "data/indexes/y"})
+    (tmp_path / "elsewhere").mkdir()
+    with pytest.raises(ProviderSettingsError, match="data/indexes"):
+        release_path(tmp_path, "elsewhere", "ADAPTIVE_CONCEPT_ALIASES")
+
+
+def test_t163f_tuning_flags_are_checked_before_any_io(tmp_path: Path) -> None:
+    native = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_NATIVE_V1"}
+    walk = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK"}
+    cases = [
+        ({**native, "ADAPTIVE_CONCEPT_ALIAS_SCOPE": "X"}, "Invalid ADAPTIVE_CONCEPT_ALIAS_SCOPE"),
+        ({**native, "ADAPTIVE_CONCEPT_ALIAS_SCOPE": "CANDIDATES"}, "needs ADAPTIVE_CONCEPT_ALIAS"),
+        ({**walk, "ADAPTIVE_ARTICLE_SELECTION": "QWEN_V1"}, "ARTICLE_SELECTION needs GRAPH_NATIVE"),
+        ({**native, "ADAPTIVE_ARTICLE_SELECTION": "X"}, "Invalid ADAPTIVE_ARTICLE_SELECTION"),
+        ({**walk, "ADAPTIVE_GRAPH_NATIVE_PACK": "SUPPORT_TAIL_V1"}, "PACK needs GRAPH_NATIVE"),
+        ({**native, "ADAPTIVE_GRAPH_NATIVE_PACK": "X"}, "Invalid ADAPTIVE_GRAPH_NATIVE_PACK"),
+        ({**walk, "ADAPTIVE_GRAPH_NATIVE_PACK": "ANCHORED_V1"}, "PACK needs GRAPH_NATIVE"),
+    ]
+    for environment, message in cases:
+        with pytest.raises(ProviderSettingsError, match=message):
+            build_workflow_runtime(tmp_path, environment)
+
+
+
+def test_the_evidence_set_flag_is_validated_and_needs_the_native_profile(tmp_path: Path) -> None:
+    with pytest.raises(ProviderSettingsError, match="Invalid ADAPTIVE_EVIDENCE_SET"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_EVIDENCE_SET": "TEXT_V1"})
+    with pytest.raises(ProviderSettingsError, match="EVIDENCE_SET needs GRAPH_NATIVE_V1"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_EVIDENCE_SET": "QWEN_V1"})

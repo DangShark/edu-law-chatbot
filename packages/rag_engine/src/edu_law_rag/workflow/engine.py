@@ -17,6 +17,7 @@ from edu_law_rag.providers.telemetry import (
     measure_stage,
 )
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
+from edu_law_rag.retrieval.bookrag.evidence_set_selection import EvidenceSetSelector
 from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.bookrag.structure import (
     StructureContext,
@@ -25,12 +26,19 @@ from edu_law_rag.retrieval.bookrag.structure import (
 )
 from edu_law_rag.retrieval.contracts import Evidence, PlannerHint, RetrievalRequest, Retriever
 from edu_law_rag.retrieval.cross_encoder import CrossEncoderReranker
+from edu_law_rag.retrieval.rule_graph.graph_v3 import GraphIndex
 from edu_law_rag.retrieval.rule_graph.release import RuleGraph
 from edu_law_rag.workflow import rule_check
 from edu_law_rag.workflow.answer_augmentation import (
+    PLAN_SOLVE_TYPES,
     AnswerAugmentation,
     BookRAGAnswerProfile,
+    IclGate,
+    PlanSolveGate,
+    RelationMapGate,
     build_evidence_map,
+    build_graph_v3_map,
+    build_relation_map,
 )
 from edu_law_rag.workflow.answer_format import render_grounded_answer, render_grounded_sections
 from edu_law_rag.workflow.answer_led import AnswerWorkflowProfile, validate_answer_workflow_profile
@@ -54,6 +62,7 @@ from edu_law_rag.workflow.contracts import (
     OutputAttemptTrace,
     ProviderCallTrace,
     QuestionContext,
+    ReasoningType,
     RetrievalStrategy,
     Route,
     RouteDecision,
@@ -94,7 +103,7 @@ from edu_law_rag.workflow.plan_axes import (
 )
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.question_scope import analyze_question, extract_question_facets
-from edu_law_rag.workflow.routing import RouterProfile, RoutingAgent
+from edu_law_rag.workflow.routing import TAXONOMY_PROFILES, RouterProfile, RoutingAgent
 from edu_law_rag.workflow.rule_context import build_rule_context
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_references import SourceReferenceReceipt
@@ -148,6 +157,13 @@ class RetrievalRun:
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
+
+def weak_anchor(diagnostics: Mapping[str, Any]) -> bool:
+    """ADR-0115: GRAPH_NATIVE_V1 reports a question without a specific graph anchor."""
+    book = diagnostics.get("bookIndex")
+    return bool(isinstance(book, Mapping) and (book.get("anchor") or {}).get("weak"))
+
+
 class AdaptiveWorkflow:
     def __init__(
         self,
@@ -178,6 +194,7 @@ class AdaptiveWorkflow:
         answer_workflow_profile: AnswerWorkflowProfile | str = AnswerWorkflowProfile.LEGACY,
         clarification_profile: ClarificationProfile | str = ClarificationProfile.LEGACY,
         router_profile: RouterProfile | str = RouterProfile.LEGACY,
+        router_l2_route: Route = Route.HYBRID_RAG,
         answer_profile: GroundedAnswerProfile | str = GroundedAnswerProfile.LEGACY,
         article_merge_bytes: int | None = None,
         article_merge_head: int | None = None,
@@ -187,7 +204,14 @@ class AdaptiveWorkflow:
         version_ablation: VersionAblation | str = VersionAblation.NONE,
         version_pairs: StructureContext | None = None,
         plan_profile: PlanProfile | str = PlanProfile.PLANNER_V1,
+        graph_v3: GraphIndex | None = None,
+        plan_solve_gate: PlanSolveGate | str = PlanSolveGate.OFF,
+        icl_gate: IclGate | str = IclGate.OFF,
+        relation_map_gate: RelationMapGate | str = RelationMapGate.OFF,
+        evidence_set_selector: EvidenceSetSelector | None = None,
     ) -> None:
+        # T164-R B (OFF unless given): Qwen chooses the evidence set inside the Hierarchical pack.
+        self._evidence_set_selector = evidence_set_selector
         # ADR-0111 E4 (VER-005): who decides the BookRAG category (OFF = the planner).
         self._plan_profile = PlanProfile(plan_profile)
         self._answer_profile = GroundedAnswerProfile(answer_profile)
@@ -203,6 +227,20 @@ class AdaptiveWorkflow:
                 "RULE_GRAPH_V1/RULE_CHECK_V1/MAP_REDUCE_V1 need a verified Legal Rule Graph "
                 "release")
         self._rule_graph = rule_graph
+        if self._bookrag_answer.graph_v3 and graph_v3 is None:
+            raise ValueError("GRAPH_V3_MAP_V1/GRAPH_V3_MAP_PLAN_V1 need a Graph v3 release")
+        # ADR-0114 D: the Graph v3 relation block of the Hierarchical branch.
+        self._graph_v3 = graph_v3
+        self._plan_solve_gate = PlanSolveGate(plan_solve_gate)
+        self._icl_gate = IclGate(icl_gate)
+        # T164 Q5: the Graph/Tree/Link relation block on both branches.
+        self._relation_map_gate = RelationMapGate(relation_map_gate)
+        if self._relation_map_gate is not RelationMapGate.OFF and (
+                graph_v3 is None or rule_graph is None):
+            raise ValueError("The relation map needs Graph v3 and Legal Rule Graph releases")
+        if self._plan_solve_gate is not PlanSolveGate.OFF and RouterProfile(
+                router_profile) not in TAXONOMY_PROFILES:
+            raise ValueError("The Plan-and-Solve reasoning gate needs router V7/V8")
         self._bookrag_structure = bookrag_structure
         if article_merge_bytes is not None and article_merge_bytes < 1:
             raise ValueError("article_merge_bytes must be positive")
@@ -246,7 +284,8 @@ class AdaptiveWorkflow:
             typed_clarification=typed_clarification,
             profile=clarification_profile,
         )
-        self._routing = RoutingAgent(provider, profile=router_profile)
+        self._routing = RoutingAgent(provider, profile=router_profile,
+                                     l2_route=router_l2_route)
         self._general = GeneralAgent()
         fast_provider = reasoning_provider or provider
         deep_provider = deep_reasoning_provider or fast_provider
@@ -499,6 +538,7 @@ class AdaptiveWorkflow:
                 top_k=_RETRIEVAL_CANDIDATE_LIMIT,
                 planner_hint=(self._planner_hint(question, route.reason, version.mode,
                                                  unified_plan) if routed else None),
+                reasoning_type=route.reasoning_type.value if route.reasoning_type else None,
             )
             facets = self._question_facets(question)
             question_parts = tuple(
@@ -542,6 +582,28 @@ class AdaptiveWorkflow:
                         **prepare_options,
                     )
                 candidate_ids = tuple(dict.fromkeys((*candidate_ids, *hierarchy_ids)))
+                trace = trace.model_copy(update={"route_decision": route})
+            elif (
+                self._hybrid_retriever is not None
+                and not bookrag_only
+                and retrieval_route is None
+                and route.route is Route.HIERARCHICAL_RAG
+                and weak_anchor(selection.diagnostics)
+            ):
+                # ADR-0115: the text-free Hierarchical branch found no specific graph anchor;
+                # the Hybrid branch answers instead of a weakly anchored hierarchy.
+                trace = trace.model_copy(
+                    update={"retrieval_escalation_reason": "HIERARCHICAL_WEAK_ANCHOR"})
+                route = route.model_copy(update={
+                    "route": Route.HYBRID_RAG, "retrieval_strategy": RetrievalStrategy.HYBRID_ONLY,
+                })
+                stage = "retrieval_escalation"
+                with measure_stage("retrieval_escalation"):
+                    selection, hybrid_ids = await self._prepare_evidence(
+                        request, route, facets, defer_source_focus=deferred_focus,
+                        **prepare_options,
+                    )
+                candidate_ids = tuple(dict.fromkeys((*candidate_ids, *hybrid_ids)))
                 trace = trace.model_copy(update={"route_decision": route})
             assert route.route is not Route.GENERAL_LLM
             # Explicit evaluation-only boundary; default API behavior is unchanged.
@@ -771,7 +833,8 @@ class AdaptiveWorkflow:
                     required_document_ids=required_document_ids,
                     **generation_options,
                     **self._augmentation_options(route.route, evidence, question, map_findings,
-                                                 compare_documents=compare_documents),
+                                                 compare_documents=compare_documents,
+                                                 reasoning_type=route.reasoning_type),
                 )
             stage = "verification"
             capture("verification", input_draft=draft)
@@ -856,6 +919,7 @@ class AdaptiveWorkflow:
                             # Map labels index the mapped evidence; a changed pack drops them.
                             map_findings if repair_evidence is evidence else (),
                             compare_documents=compare_documents,
+                            reasoning_type=route.reasoning_type,
                         ),
                     )
                 stage = "repair_verification"
@@ -1072,8 +1136,32 @@ class AdaptiveWorkflow:
         self, route: Route, evidence: tuple[Evidence, ...], question: str = "",
         map_findings: tuple[MapFinding, ...] = (),
         *, compare_documents: tuple[str, ...] = (),
+        reasoning_type: ReasoningType | None = None,
     ) -> dict[str, Any]:
-        """ADR-0102: augment only BookRAG-routed answers; Hybrid keeps its prompt."""
+        """ADR-0102: the branch profile augments only BookRAG-routed answers. ADR-0114 D: the
+        Plan-and-Solve reasoning gate applies to both branches by router reasoning type."""
+        options = self._branch_augmentation(route, evidence, question, map_findings,
+                                            compare_documents=compare_documents)
+        if (self._plan_solve_gate is PlanSolveGate.REASONING_R_V1
+                and reasoning_type is not None and reasoning_type.value in PLAN_SOLVE_TYPES):
+            current = options.get("augmentation", AnswerAugmentation())
+            options["augmentation"] = replace(current, plan_solve=True)
+        if self._icl_gate is IclGate.ALL_V1:
+            current = options.get("augmentation", AnswerAugmentation())
+            options["augmentation"] = replace(current, icl=True)
+        if self._relation_map_gate is RelationMapGate.ALL_V1:
+            assert self._graph_v3 is not None and self._rule_graph is not None
+            current = options.get("augmentation", AnswerAugmentation())
+            options["augmentation"] = replace(current, graph_context=True, graph_v3=True,
+                                              relation_map=True)
+            options["evidence_map"] = build_relation_map(evidence, self._graph_v3,
+                                                         self._rule_graph)
+        return options
+
+    def _branch_augmentation(
+        self, route: Route, evidence: tuple[Evidence, ...], question: str,
+        map_findings: tuple[MapFinding, ...], *, compare_documents: tuple[str, ...],
+    ) -> dict[str, Any]:
         if not self._bookrag_answer.enabled or route is not Route.HIERARCHICAL_RAG:
             return {}
         options: dict[str, Any] = {"augmentation": self._bookrag_answer}
@@ -1085,7 +1173,10 @@ class AdaptiveWorkflow:
             if pairs:
                 options["augmentation"] = replace(self._bookrag_answer, rule_graph=True)
                 options["rule_context"] = {"versionDiff": pairs}
-        if self._bookrag_answer.graph_context and isinstance(self._retriever, BookRAGRetriever):
+        if self._bookrag_answer.graph_v3:
+            assert self._graph_v3 is not None
+            options["evidence_map"] = build_graph_v3_map(evidence, self._graph_v3)
+        elif self._bookrag_answer.graph_context and isinstance(self._retriever, BookRAGRetriever):
             operators = self._retriever.operators
             options["evidence_map"] = build_evidence_map(
                 evidence, operators.records, operators.bundle)
@@ -1184,6 +1275,11 @@ class AdaptiveWorkflow:
             if route.route is not Route.HYBRID_RAG:
                 # Hybrid re-packs below; the BookRAG pack must stay within its budget.
                 evidence = cap_context_bytes(evidence, self._hybrid_context_bytes)
+        if route.route is not Route.HYBRID_RAG and self._evidence_set_selector is not None:
+            # T164-R B: a permutation of the final pack, so what the LLM is sent never changes.
+            evidence, chosen = await self._evidence_set_selector.select(
+                request.question, evidence, diagnostics.get("validatedPlan", {}))
+            diagnostics = {**diagnostics, "evidenceSetSelection": chosen}
         focused = not defer_source_focus and self._source_selector is not None and (
             route.route is Route.HYBRID_RAG or self._select_hierarchy_sources
         )

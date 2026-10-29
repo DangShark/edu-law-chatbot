@@ -24,6 +24,7 @@ CONCEPT_PREFIX = "concept:"
 # Schema §8: traversal edge weights are configuration; v1 weighs every relation equally.
 EDGE_WEIGHT = 1.0
 SECTION_TYPES = frozenset({"CHAPTER", "ARTICLE"})
+TITLE_CHARACTERS = 120
 
 
 def concept_node(concept_id: str) -> str:
@@ -110,18 +111,25 @@ class BookIndex:
         return current.node_id if current is not None else None
 
     def toc(self, document_ids: Iterable[str] = DOCUMENT_ORDER) -> tuple[TocEntry, ...]:
-        """Chapters and Articles of the given regulations in reading order."""
+        """Chapters and Articles of the given regulations in reading order.
+
+        ``order`` counts siblings only, so the Tree is walked from each document root; sorting
+        by ``order`` listed every first Article before its Chapter (T163F). Titles are headings
+        only: an Article without Clauses used to show its body as well (48 of 164 entries)."""
         wanted = [doc for doc in DOCUMENT_ORDER if doc in set(document_ids)]
         entries: list[TocEntry] = []
         for document_id in wanted:
-            nodes = sorted(
-                (node for node in self.tree.nodes.values()
-                 if node.document_id == document_id and node.node_type in SECTION_TYPES),
-                key=lambda node: (node.order, node.node_id),
-            )
+            roots = sorted((node for node in self.tree.nodes.values()
+                            if node.document_id == document_id
+                            and node.parent_id not in self.tree.nodes),
+                           key=lambda node: (node.order, node.node_id))
+            nodes = [self.tree.nodes[node_id] for root in roots
+                     for node_id in self.tree.subtree(root.node_id)
+                     if self.tree.nodes[node_id].node_type in SECTION_TYPES]
             entries.extend(
                 TocEntry(node.node_id, document_id, node.node_type,
-                         " ".join(node.text.replace("*", " ").split())[:160])
+                         " ".join(self.tree.heading(node.node_id).replace("*", " ").split())
+                         [:TITLE_CHARACTERS])
                 for node in nodes
             )
         return tuple(entries)

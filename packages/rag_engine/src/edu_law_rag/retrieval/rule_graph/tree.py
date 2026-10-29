@@ -17,6 +17,18 @@ from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex
 from edu_law_rag.retrieval.rule_graph.contracts import DOCUMENT_ORDER
 
 LEGAL_NODE_TYPES = frozenset({"ARTICLE", "CLAUSE", "POINT"})
+HEADED_TYPES = frozenset({"ARTICLE", "CHAPTER"})
+
+
+def _heading(node: dict[str, Any]) -> str:
+    """An Article's heading is the first line of its source text; a Chapter's number and name
+    span the first two lines ("Chương I" / "**NHỮNG QUY ĐỊNH CHUNG**")."""
+    lines = [line.strip() for line in str(node.get("sourceText") or "").splitlines()
+             if line.strip()]
+    if not lines:
+        return ""
+    taken = lines[:2] if node["nodeType"] == "CHAPTER" else lines[:1]
+    return " ".join(" ".join(taken).replace("*", " ").split())
 
 
 @dataclass(frozen=True)
@@ -28,6 +40,9 @@ class TreeNode:
     order: int
     path: tuple[str, ...]
     text: str
+    # The heading line of an Article/Chapter ("Điều 11. Cấu trúc chương trình đào tạo");
+    # ``text`` joins it with the Article's own body when the Article has no Clauses.
+    title: str = ""
 
 
 @dataclass(frozen=True)
@@ -73,11 +88,17 @@ class TreeIndex:
                     node_type=node["nodeType"], parent_id=node.get("parentNodeId"),
                     order=int(node.get("order", 0)), path=tuple(node["hierarchyPath"]),
                     text=node["normalizedText"] or "",
+                    title=_heading(node) if node["nodeType"] in HEADED_TYPES else "",
                 )
         return cls(nodes, hashlib.sha256(raw).hexdigest())
 
     def text(self, node_id: str) -> str:
         return self.nodes[node_id].text
+
+    def heading(self, node_id: str) -> str:
+        """The heading of an Article/Chapter, never its body; other nodes give their text."""
+        node = self.nodes[node_id]
+        return node.title or node.text
 
     def family_text(self, family_id: str) -> list[tuple[str, str]]:
         """``(node_id, text)`` of a family's members in reading order."""
