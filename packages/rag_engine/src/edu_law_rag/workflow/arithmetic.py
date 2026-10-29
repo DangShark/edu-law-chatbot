@@ -36,7 +36,10 @@ _COMPUTATION_REQUEST = re.compile(
 )
 _COMPUTATION_LOOKUP_PREFIX = re.compile(
     r"(?:cách|công\s+thức|phương\s+pháp|quy\s+tắc|quy\s+trình|"
-    r"có\s+cần|không(?:\s+cần)?|được|việc)\s*$", re.IGNORECASE,
+    r"có\s+cần|không(?:\s+cần)?|được|việc|"
+    # T164-R: a passive "được" governs a coordinated "và tính …" ("được ghi bảng điểm và
+    # tính GPA thế nào?" asks how it is treated, bench-267).
+    r"được(?:\s+[^\s?.!;:,]+){1,4}\s+và)\s*$", re.IGNORECASE,
 )
 _REMAINDER_REQUEST = re.compile(
     r"\b(?:còn\s+thiếu|cần\s+học\s+thêm)\s+bao\s+nhiêu\b", re.IGNORECASE,

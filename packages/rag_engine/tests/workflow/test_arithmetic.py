@@ -254,6 +254,10 @@ def test_given_gpa_and_incidental_numbers_do_not_require_new_arithmetic(
     "Điểm thi chiếm bao nhiêu phần trăm tổng điểm theo quy chế 2010?",
     "Tôi không cần tính GPA từ 3 tín chỉ điểm 2 và 4 tín chỉ điểm 3; chỉ hỏi công thức.",
     "GPA được tính thế nào với chương trình 138 tín chỉ trên thang 4?",
+    # T164-R bench-267: a passive "được" governs both coordinated verbs (how it is treated).
+    "Em khóa 2011, chương trình yêu cầu sáu tín chỉ tự chọn tự do. Môn tự chọn tự do được ghi "
+    "bảng điểm và tính GPA thế nào?",
+    "Học phần được miễn và tính GPA ra sao?",
 ))
 def test_rule_or_formula_lookup_does_not_require_a_worked_example(question: str) -> None:
     assert calculation_issues(
@@ -272,6 +276,7 @@ def test_rule_or_formula_lookup_does_not_require_a_worked_example(question: str)
     "Tính 17 + 8.",
     "Tính GPA từ các điểm trong bảng đã trích dẫn.",
     "Cách tính GPA là gì? Sau đó hãy tính GPA cho 2 tín chỉ điểm 3 và 4 tín chỉ điểm 2.",
+    "Môn tự chọn được ghi bảng điểm; hãy tính GPA cho 2 tín chỉ điểm 3 và 4 tín chỉ điểm 2.",
 ))
 def test_explicit_derivation_requires_visible_arithmetic(question: str) -> None:
     assert calculation_issues(
