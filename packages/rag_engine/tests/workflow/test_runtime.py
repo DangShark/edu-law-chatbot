@@ -104,7 +104,11 @@ def test_runtime_requires_remote_before_loading_artifacts(tmp_path: Path) -> Non
     with pytest.raises(ProviderSettingsError, match="REMOTE_LLM_BASE_URL"):
         build_workflow_runtime(
             tmp_path,
-            {"FPT_LLM_API_KEY": "stale-fpt-key", "DEEPSEEK_MODEL": "deepseek-flash"},
+            {
+                "WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE",
+                "FPT_LLM_API_KEY": "stale-fpt-key",
+                "DEEPSEEK_MODEL": "deepseek-flash",
+            },
         )
 
 
@@ -165,6 +169,7 @@ def test_runtime_uses_qwen_settings_without_vendor_keys(tmp_path: Path) -> None:
         build_workflow_runtime(
             tmp_path,
             {
+                "WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE",
                 "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
                 "REMOTE_LLM_TOKEN": "test-only",
             },
@@ -173,7 +178,10 @@ def test_runtime_uses_qwen_settings_without_vendor_keys(tmp_path: Path) -> None:
 
 def test_span_mode_requires_remote_config_before_any_artifacts(tmp_path: Path) -> None:
     with pytest.raises(ProviderSettingsError, match="REMOTE_LLM_BASE_URL"):
-        build_workflow_runtime(tmp_path, {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT"})
+        build_workflow_runtime(
+            tmp_path,
+            {"WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE", "BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT"},
+        )
 
 
 def test_runtime_rejects_vendor_query_time_configuration(tmp_path: Path) -> None:

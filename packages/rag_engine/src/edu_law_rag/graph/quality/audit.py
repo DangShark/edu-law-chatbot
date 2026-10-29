@@ -22,7 +22,6 @@ from edu_law_rag.graph.models import (
     relation_layer,
 )
 from edu_law_rag.graph.publication.builder import GraphBuildManifest, TreeMappingArtifact
-from edu_law_rag.graph.publication.gradient_publish import GradientV5PublicationManifest
 from edu_law_rag.graph.publication.isolate_repair import IsolateRepairPublicationManifest
 from edu_law_rag.graph.publication.ownership_repair import OwnershipRepairPublicationManifest
 from edu_law_rag.graph.publication.review_patch import ReviewPatchManifest
@@ -35,7 +34,6 @@ QualityPublicationManifest = (
     | OwnershipRepairPublicationManifest
     | SelectiveIsolateCleanupManifest
     | ReviewPatchManifest
-    | GradientV5PublicationManifest
 )
 
 
@@ -528,12 +526,6 @@ def _assert_processed_artifact_paths(
             legacy_root / "entity-tree-mapping-v4-1.json",
             legacy_root / "selective-isolate-cleanup-v4-1.manifest.json",
         ),
-        (
-            processed_root / "clean-tree-v1-1.json",
-            processed_root / "clean-graph-v5.json",
-            processed_root / "entity-tree-mapping-v5.json",
-            processed_root / "graph-build-v5.manifest.json",
-        ),
     }
     actual_sources = (
         clean_tree_path,
@@ -603,12 +595,12 @@ def _analyze_artifact_integrity(
     )
     expected_entity_count = (
         manifest.approved_entity_count
-        if isinstance(manifest, (GraphBuildManifest, GradientV5PublicationManifest))
+        if isinstance(manifest, GraphBuildManifest)
         else manifest.entity_count
     )
     expected_relation_count = (
         manifest.approved_relation_count
-        if isinstance(manifest, (GraphBuildManifest, GradientV5PublicationManifest))
+        if isinstance(manifest, GraphBuildManifest)
         else manifest.relation_count
     )
     count_mismatches = tuple(
@@ -685,8 +677,6 @@ def build_processed_artifact_quality_report(
     manifest: QualityPublicationManifest
     if "reviewPatchSha256" in manifest_object:
         manifest = ReviewPatchManifest.model_validate_json(manifest_payload)
-    elif "ownershipClosureManifestSha256" in manifest_object:
-        manifest = GradientV5PublicationManifest.model_validate_json(manifest_payload)
     elif "cleanupPlanSha256" in manifest_object:
         manifest = SelectiveIsolateCleanupManifest.model_validate_json(manifest_payload)
     elif "ownershipCandidatesSha256" in manifest_object:

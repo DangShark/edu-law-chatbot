@@ -6,16 +6,13 @@ ROOT = next(
 PROCESSED = ROOT / "data/processed"
 LEGACY = ROOT / "output/archives/legacy-processed"
 
+# 28/10 (T165): Graph v5 artifacts moved out of the repo with the gradient ER experiment.
 CURRENT_FILES = {
-    "canonical-entities-v5.json",
     "clean-graph-v4-2.json",
-    "clean-graph-v5.json",
     "clean-tree-v1-1.json",
-    "entity-redirects-v5.json",
+    # 26/10: extraction fix of v1-1 (source_corrections); consumers still bind v1-1 until rebuilt.
+    "clean-tree-v1-2.json",
     "entity-tree-mapping-v4-2.json",
-    "entity-tree-mapping-v5.json",
-    "graph-build-v5.manifest.json",
-    "graph-unresolved-v5.json",
     "review-correction-v4-2.manifest.json",
 }
 

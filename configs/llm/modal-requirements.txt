@@ -1,2 +1,0 @@
-# SDK for an isolated deployment CLI. GPU dependencies come from the pinned image.
-modal==1.6.0

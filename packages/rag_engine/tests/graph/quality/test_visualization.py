@@ -183,21 +183,6 @@ def test_build_visualization_accepts_published_graph_v4_2_path(tmp_path: Path) -
     assert report.node_count == 2
 
 
-def test_build_visualization_accepts_published_graph_v5_path(tmp_path: Path) -> None:
-    graph_path = tmp_path / "data/processed/clean-graph-v5.json"
-    graph_path.parent.mkdir(parents=True)
-    graph_path.write_text(FIXTURE.read_text(encoding="utf-8"), encoding="utf-8")
-
-    report = build_graph_visualization(
-        graph_path=graph_path,
-        report_path=tmp_path / "data/reports/clean-graph-v5-topology.json",
-        html_path=tmp_path / "data/reports/clean-graph-v5-visualization.html",
-        repository_root=tmp_path,
-    )
-
-    assert report.node_count == 2
-
-
 def test_build_visualization_v3_adds_grounding_and_redirect_layers(
     tmp_path: Path,
 ) -> None:

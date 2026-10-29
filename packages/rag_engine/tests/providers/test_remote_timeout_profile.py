@@ -6,6 +6,7 @@ from edu_law_rag.providers.query_factory import build_query_providers
 @pytest.mark.parametrize("override,expected", [(None, 240), ("480", 480)])
 def test_query_timeout_allows_host_decode_plus_queue_and_explicit_override(override, expected):
     environment = {
+        "WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE",
         "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
         "REMOTE_LLM_TOKEN": "test-only",
     }
@@ -29,6 +30,7 @@ def test_invalid_timeout_is_rejected_before_creating_clients(override, monkeypat
     with pytest.raises(ProviderSettingsError):
         build_query_providers(
             {
+                "WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE",
                 "REMOTE_LLM_BASE_URL": "https://remote.example/v1",
                 "REMOTE_LLM_TOKEN": "test-only",
                 "REMOTE_LLM_TIMEOUT_SECONDS": override,

@@ -209,10 +209,9 @@ def _manifest(
     include_non_grounded: bool = False,
     include_support_counterfactual: bool = False,
 ) -> dict[str, Any]:
-    paths = {candidate_path, root / "apps/modal_qwen/main.py"}
+    paths = {candidate_path}
     for pattern in (
         "configs/retrieval/*.yaml",
-        "configs/llm/modal-requirements.txt",
         "data/indexes/standard-v1-3/manifest.json",
         "data/indexes/bookrag-aiteamvn-2048-v1/*",
         "packages/rag_engine/src/**/*.py",

@@ -49,7 +49,7 @@ def runtime_deep_thinking(environment: Mapping[str, str]) -> bool:
     ``EMPIRIOLABS_DEEP_THINKING=0`` restores the non-thinking profile. Experiment harnesses build
     their providers with an explicit flag and are not affected.
     """
-    if environment.get("WORKFLOW_LLM_PROVIDER", "QWEN_REMOTE") != "EMPIRIOLABS":
+    if environment.get("WORKFLOW_LLM_PROVIDER", "EMPIRIOLABS") != "EMPIRIOLABS":
         return False
     flag = environment.get("EMPIRIOLABS_DEEP_THINKING", "1")
     if flag not in ("0", "1"):
@@ -60,7 +60,7 @@ def runtime_deep_thinking(environment: Mapping[str, str]) -> bool:
 def build_query_providers(
     environment: Mapping[str, str], *, development_deep_thinking: bool = False,
 ) -> QueryProviders:
-    provider = environment.get("WORKFLOW_LLM_PROVIDER", "QWEN_REMOTE")
+    provider = environment.get("WORKFLOW_LLM_PROVIDER", "EMPIRIOLABS")
     if type(development_deep_thinking) is not bool or (
         development_deep_thinking and provider != "EMPIRIOLABS"
     ):

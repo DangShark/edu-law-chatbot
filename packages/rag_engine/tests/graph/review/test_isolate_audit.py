@@ -14,29 +14,14 @@ from edu_law_rag.graph.models import (
     RelationType,
     ReviewStatus,
     SupportingEvidence,
-    load_entity_graph,
     write_entity_graph,
 )
 from edu_law_rag.graph.publication.builder import (
-    CandidateDecision,
-    CandidateKind,
-    DecisionStatus,
     EntityTreeMapping,
-    GraphReviewManifest,
     RelationTreeMapping,
     TreeMappingArtifact,
 )
-from edu_law_rag.graph.publication.gradient_isolate_review import (
-    IsolateRelationReviewSourceManifest,
-    build_isolate_relation_candidates,
-    build_isolate_relation_review_overrides,
-)
 from edu_law_rag.graph.publication.isolate_repair import apply_isolate_audit_repairs
-from edu_law_rag.graph.relations.candidates import (
-    ConsolidatedRelationCandidate,
-    RelationCandidateSet,
-)
-from edu_law_rag.graph.review.candidate_review import GRAPH_REVIEW_PROMPT_VERSION_V2
 from edu_law_rag.graph.review.isolate_audit import (
     IsolateAuditAssistant,
     IsolateAuditDecision,
@@ -722,65 +707,6 @@ def test_isolate_review_runner_checkpoints_concurrent_batches(
     assert checkpoint.decisions == proposal.decisions
 
 
-def test_isolate_repair_candidates_require_reviewable_relation_endpoints(
-    tmp_path: Path,
-) -> None:
-    tree_path, graph_path, mapping_path = _write_fixture(tmp_path)
-    manifest_path = tmp_path / "data/reports/isolate-audit-cases-v4.json"
-    manifest = prepare_isolate_audit_manifest(
-        clean_tree_path=tree_path,
-        graph_path=graph_path,
-        mapping_path=mapping_path,
-        output_path=manifest_path,
-        repository_root=tmp_path,
-    )
-    decisions = tuple(
-        IsolateAuditDecision(
-            case_id=case.case_id,
-            disposition=(
-                IsolateAuditDisposition.MISSED_RELATION
-                if case.entity.entity_id == "entity:concept:1"
-                else IsolateAuditDisposition.JUSTIFIED_RETRIEVAL_ONLY
-            ),
-            suggested_relation_type=(
-                RelationType.DEFINED_IN
-                if case.entity.entity_id == "entity:concept:1"
-                else None
-            ),
-            candidate_endpoint_entity_id=(
-                "entity:provision:1"
-                if case.entity.entity_id == "entity:concept:1"
-                else None
-            ),
-            reason="Fixture candidate has a direct definition in the article.",
-            confidence=0.95,
-        )
-        for case in manifest.cases
-    )
-    proposal = IsolateAuditProposalSet(
-        schema_version=manifest.schema_version,
-        graph_sha256=manifest.graph_sha256,
-        manifest_sha256=_sha256(manifest_path),
-        model_name="DeepSeek-V4-Flash",
-        decision_count=len(decisions),
-        decisions=decisions,
-    )
-    candidates, skipped = build_isolate_relation_candidates(
-        graph=load_entity_graph(graph_path),
-        audit=manifest,
-        proposal=proposal,
-        canonical_entities_sha256="a" * 64,
-        proposal_sha256="b" * 64,
-    )
-    assert skipped == ()
-    assert candidates.candidate_count == 1
-    relation = candidates.candidates[0].relation
-    assert relation.relation_type is RelationType.DEFINED_IN
-    assert relation.source_entity_id == "entity:concept:1"
-    assert relation.target_entity_id == "entity:provision:1"
-    assert relation.review_status is ReviewStatus.UNREVIEWED
-
-
 @pytest.mark.parametrize("schema_version", ["4.0", "5.0"])
 def test_apply_isolate_repairs_updates_graph_mapping_and_participation(
     tmp_path: Path, schema_version: str,
@@ -893,112 +819,3 @@ def test_same_type_isolate_repair_requires_explicit_direction() -> None:
     )
 
     assert decision.isolate_entity_role is IsolateEntityRole.SOURCE
-
-
-def test_relation_review_overrides_are_exactly_bound_and_fail_closed() -> None:
-    hashes = {key: key * 64 for key in "abcd"}
-    case_ids = tuple(f"isolate:entity:{index}" for index in range(4))
-    proposal = IsolateAuditProposalSet(
-        graph_sha256=hashes["a"],
-        manifest_sha256=hashes["b"],
-        model_name="DeepSeek-V4-Flash",
-        decision_count=4,
-        decisions=tuple(
-            IsolateAuditDecision(
-                case_id=case_id,
-                disposition=(
-                    IsolateAuditDisposition.MISSING_ENTITY_ENDPOINT
-                    if index == 2
-                    else IsolateAuditDisposition.MISSED_RELATION
-                ),
-                suggested_relation_type=RelationType.DEFINED_IN,
-                candidate_endpoint_entity_id=(None if index == 2 else "entity:provision:1"),
-                reason="Original isolate proposal has insufficient independent review.",
-                confidence=0.8,
-            )
-            for index, case_id in enumerate(case_ids)
-        ),
-    )
-    candidates = RelationCandidateSet(
-        schema_version="2.0",
-        clean_tree_sha256=hashes["a"],
-        canonical_entity_set_sha256=hashes["b"],
-        extraction_report_sha256=hashes["c"],
-        model_name="DeepSeek-V4-Flash",
-        prompt_version="isolate-audit-v4",
-        source_context_count=4,
-        raw_candidate_count=3,
-        candidate_count=2,
-        candidates=tuple(
-            ConsolidatedRelationCandidate(
-                relation=GraphRelation(
-                    relation_id=f"relation:{index}",
-                    relation_type=RelationType.DEFINED_IN,
-                    source_entity_id=f"entity:concept:{index}",
-                    target_entity_id="entity:provision:1",
-                    evidence=(SupportingEvidence(node_id="node:fixture", quote="Nội dung"),),
-                    confidence=0.8,
-                    review_status=ReviewStatus.UNREVIEWED,
-                    model_name="DeepSeek-V4-Flash",
-                    prompt_version="isolate-audit-v4",
-                ),
-                source_context_ids=(case_ids[index],),
-            )
-            for index in range(2)
-        ),
-    )
-    sources = IsolateRelationReviewSourceManifest(
-        ownership_closure_manifest_sha256=hashes["a"],
-        isolate_audit_manifest_sha256=hashes["b"],
-        isolate_proposal_sha256=hashes["c"],
-        canonical_entities_sha256=hashes["b"],
-        relation_candidates_sha256=hashes["d"],
-        proposed_repair_count=3,
-        reviewable_relation_count=2,
-        skipped_case_ids=(case_ids[3],),
-    )
-    review = GraphReviewManifest(
-        schema_version="2.0",
-        clean_tree_sha256=hashes["a"],
-        canonical_entity_set_sha256=hashes["b"],
-        relation_candidates_sha256=hashes["d"],
-        assistant_report_sha256=hashes["a"],
-        assistant_model_names=("DeepSeek-V4-Flash",),
-        assistant_prompt_version=GRAPH_REVIEW_PROMPT_VERSION_V2,
-        review_policy_version="graph-review-v2",
-        reviewer="codex-human-review-proxy",
-        decisions=tuple(
-            CandidateDecision(
-                candidate_kind=CandidateKind.RELATION,
-                candidate_id=f"relation:{index}",
-                decision=(
-                    DecisionStatus.APPROVED if index == 0 else DecisionStatus.REJECTED
-                ),
-                reason_code="SUPPORTED_BY_EVIDENCE" if index == 0 else "WEAK_EVIDENCE",
-                reason="Direct support" if index == 0 else "Only a topical mention",
-            )
-            for index in range(2)
-        ),
-    )
-    overrides = build_isolate_relation_review_overrides(
-        proposal=proposal,
-        source_manifest=sources,
-        candidates=candidates,
-        relation_review=review,
-        proposal_sha256=hashes["c"],
-        reviewer="codex-human-review-proxy",
-    )
-    assert tuple(item.case_id for item in overrides.overrides) == case_ids[1:]
-    assert all(
-        item.disposition is IsolateAuditDisposition.JUSTIFIED_RETRIEVAL_ONLY
-        for item in overrides.overrides
-    )
-    with pytest.raises(ValueError, match="sources or reviewer"):
-        build_isolate_relation_review_overrides(
-            proposal=proposal,
-            source_manifest=sources,
-            candidates=candidates,
-            relation_review=review.model_copy(update={"relation_candidates_sha256": hashes["a"]}),
-            proposal_sha256=hashes["c"],
-            reviewer="codex-human-review-proxy",
-        )

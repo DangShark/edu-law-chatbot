@@ -1,1 +1,1 @@
-"""Pinned Vietnamese pairwise scoring contracts and host implementation."""
+"""Pinned Vietnamese pairwise scoring contracts."""

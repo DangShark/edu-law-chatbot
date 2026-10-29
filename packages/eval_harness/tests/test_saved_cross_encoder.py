@@ -5,8 +5,8 @@ import pytest
 from edu_law_eval import saved_contexts
 from edu_law_eval.saved_cross_encoder import run_saved_cross_encoder
 from edu_law_rag.reranking.contracts import MODEL, POLICY, REVISION, ScoreResponse
-from test_saved_evidence_reranking import Sources
-from test_saved_evidence_reranking import saved as saved
+from saved_context_fixture import Sources
+from saved_context_fixture import saved as saved
 
 
 class Scorer:

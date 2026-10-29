@@ -622,10 +622,9 @@ def build_graph_visualization(
         (repository_root / "output/archives/legacy-processed/clean-graph-v4-final.json").resolve(),
         (repository_root / "output/archives/legacy-processed/clean-graph-v4-1.json").resolve(),
         (repository_root / "data/processed/clean-graph-v4-2.json").resolve(),
-        (repository_root / "data/processed/clean-graph-v5.json").resolve(),
     }
     if graph_path not in expected_graph_paths:
-        raise ValueError("graph path must be a published clean Graph v1-v5")
+        raise ValueError("graph path must be a published clean Graph v1-v4.2")
     grounding_paths = (clean_tree_path, mapping_path)
     if (clean_tree_path is None) != (mapping_path is None):
         raise ValueError("grounding visualization requires both clean Tree and mapping")
@@ -642,7 +641,6 @@ def build_graph_visualization(
             (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v4-final.json").resolve(),
             (repository_root / "output/archives/legacy-processed/entity-tree-mapping-v4-1.json").resolve(),
             (repository_root / "data/processed/entity-tree-mapping-v4-2.json").resolve(),
-            (repository_root / "data/processed/entity-tree-mapping-v5.json").resolve(),
         }
         if clean_tree_path not in expected_trees or mapping_path not in expected_mappings:
             raise ValueError("grounding visualization requires published Tree/mapping")
@@ -650,8 +648,6 @@ def build_graph_visualization(
         (repository_root / "data/graph_extraction/entity-redirects-v2.json").resolve(),
         (repository_root / "data/graph_extraction/entity-redirects-v4.json").resolve(),
         (repository_root / "data/graph_extraction/entity-redirects-v4-1.json").resolve(),
-        (repository_root / "data/processed/entity-redirects-v5.json").resolve(),
-        (repository_root / "data/graph_extraction/entity-redirects-v5.json").resolve(),
     }
     if redirects_path is not None and redirects_path not in expected_redirects:
         raise ValueError("visualization redirects must use a published redirect artifact")

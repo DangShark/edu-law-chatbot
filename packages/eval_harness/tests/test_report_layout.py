@@ -8,32 +8,18 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 REPORTS = REPO_ROOT / "data/reports"
 ARCHIVED = REPO_ROOT / "output/archives/legacy-reports"
 
+# 28/10 (T165): Graph v5, pre-T140 pilot and T127/T133 reports moved to the external thesis archive.
 CURRENT_REPORTS = {
     "clean-graph-v4-2-topology.json",
     "clean-graph-v4-2-visualization.html",
-    "clean-graph-v5-topology.json",
-    "clean-graph-v5-visualization.html",
-    "gold-pilot-20-candidates-qc-v1.md",
-    "graph-v5-input-audit.json",
-    "hierarchical-rag-pilot-v4-2.json",
-    "hierarchical-rag-pilot-v4-2-control.json",
-    "hierarchical-rag-pilot-v4-2-embedding-v1-2.json",
-    "hierarchical-rag-pilot-v4-2-embedding-v1-2-repeat.json",
-    "hierarchical-rag-pilot-v4-2-matched.json",
-    "hierarchical-rag-pilot-v4-2-matched-comparison.json",
-    "hierarchical-rag-pilot-v4-2-matched-repeat.json",
-    "hierarchical-rag-pilot-v4-2-v5-matched-comparison.json",
-    "hierarchical-rag-pilot-v5-matched.json",
-    "hierarchical-rag-pilot-v5-matched-repeat.json",
     "processed-artifact-quality-v4-2.json",
-    "processed-artifact-quality-v5.json",
-    "workflow-route-dev-v1.json",
+    "t163-benchmark-v2-source-audit-20261026-contract.md",
 }
 
 
 def test_current_report_directory_has_only_current_and_gold_reports() -> None:
     assert {path.name for path in REPORTS.iterdir() if path.is_file()} == CURRENT_REPORTS
-    assert (REPORTS / "bookrag-v5/a905a8c1afba79f1/regulates-precision-v5.json").is_file()
+    assert not (REPORTS / "bookrag-v5").exists()
     assert not (REPORTS / "_archive").exists()
 
 

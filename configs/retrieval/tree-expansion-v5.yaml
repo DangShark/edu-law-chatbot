@@ -1,8 +1,0 @@
-schemaVersion: "2.0"
-cleanTreePath: data/processed/clean-tree-v1-1.json
-graphPath: data/processed/clean-graph-v5.json
-mappingPath: data/processed/entity-tree-mapping-v5.json
-childrenLimit: 6
-siblingsLimit: 4
-referencedLimit: 5
-maxExpandedNodes: 20

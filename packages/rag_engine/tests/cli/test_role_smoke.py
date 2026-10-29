@@ -11,6 +11,19 @@ def command(output, *flags):
     return ["workflow-role-smoke", "--output", str(output), *flags]
 
 
+@pytest.fixture
+def receipt():
+    # The CLI only accepts receipts under the repository tmp/, so remove each one afterwards.
+    from pathlib import Path
+    from uuid import uuid4
+
+    output = Path("tmp/pytest-role-smoke") / f"test-role-{uuid4().hex}.json"
+    yield output
+    output.unlink(missing_ok=True)
+    if output.parent.is_dir() and not any(output.parent.iterdir()):
+        output.parent.rmdir()
+
+
 def test_role_smoke_requires_separate_live_opt_in_before_credentials(monkeypatch, capsys):
     def forbidden(**kwargs):
         pytest.fail("Credentials accessed without live opt-in")
@@ -85,11 +98,10 @@ def setup_fake(monkeypatch, *, probe_error=False, status="ROLE_SCHEMA_SMOKE_PASS
         ("ROLE_SCHEMA_SMOKE_FAILED", 1),
     ],
 )
-def test_role_smoke_writes_new_safe_receipt_and_uses_real_source(status, exit_code, monkeypatch):
-    from pathlib import Path
-    from uuid import uuid4
-
-    output = Path("tmp/t110") / f"test-role-{uuid4().hex}.json"
+def test_role_smoke_writes_new_safe_receipt_and_uses_real_source(
+    status, exit_code, monkeypatch, receipt
+):
+    output = receipt
     captured = setup_fake(monkeypatch, status=status)
     assert main(command(output, "--confirm-max-10-live-calls")) == exit_code
     receipt = json.loads(output.read_text(encoding="utf-8"))
@@ -103,11 +115,8 @@ def test_role_smoke_writes_new_safe_receipt_and_uses_real_source(status, exit_co
     assert "private-secret" not in output.read_text(encoding="utf-8")
 
 
-def test_probe_failure_has_sanitized_receipt_no_inference(monkeypatch, capsys):
-    from pathlib import Path
-    from uuid import uuid4
-
-    output = Path("tmp/t110") / f"test-role-{uuid4().hex}.json"
+def test_probe_failure_has_sanitized_receipt_no_inference(monkeypatch, capsys, receipt):
+    output = receipt
     captured = setup_fake(monkeypatch, probe_error=True)
     assert main(command(output, "--confirm-max-10-live-calls")) == 1
     receipt = json.loads(output.read_text(encoding="utf-8"))
