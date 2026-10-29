@@ -27,6 +27,15 @@ STRESS_PILOT_V1 = ARCHIVE_V1_DIR / 'bookrag-stress-pilot-v1.json'
 STRESS_PILOT_V1_MANIFEST = ARCHIVE_V1_DIR / 'bookrag-stress-pilot-v1.manifest.json'
 T140_SPLIT_V1 = ARCHIVE_V1_DIR / 't140-split-v1.json'
 BENCHMARK_V2 = BENCHMARK_DIR / 'edu-law-benchmark-v2.json'
+# v2 after the 26/10 source audit (same case IDs and dev/held-out membership); T163F measures on it.
+BENCHMARK_V2_1 = BENCHMARK_DIR / 'edu-law-benchmark-v2.1.json'
+BENCHMARK_V2_1_SPLIT = BENCHMARK_DIR / 'edu-law-benchmark-v2.1-split-v1.json'
+# 300-case score-blind subset of v2.1 (user 26/10); same rows, IDs and dev/held-out membership.
+BENCHMARK_V2_2 = BENCHMARK_DIR / 'edu-law-benchmark-v2.2.json'
+BENCHMARK_V2_2_SPLIT = BENCHMARK_DIR / 'edu-law-benchmark-v2.2-split-v1.json'
+# v2.2 + wording corrections of 54 cases (user 28/10); same IDs, labels, evidence and split.
+BENCHMARK_V2_3 = BENCHMARK_DIR / 'edu-law-benchmark-v2.3.json'
+BENCHMARK_V2_3_SPLIT = BENCHMARK_DIR / 'edu-law-benchmark-v2.3-split-v1.json'
 
 
 def current_location(recorded: str | PurePosixPath) -> PurePosixPath:

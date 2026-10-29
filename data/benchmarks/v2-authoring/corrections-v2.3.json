@@ -1,0 +1,572 @@
+{
+  "schemaVersion": "benchmark-v2-corrections-v1",
+  "baseDataset": "data/benchmarks/edu-law-benchmark-v2.2.json",
+  "baseSha256": "8bd618ec4a55b9c1d26b97639ae55793d8cb421d91fda8f88045544705e9ef94",
+  "audit": "Rà câu chữ 300 câu v2.2 (agent, 27–28/10/2026), không dựa trên điểm của hệ thống nào.",
+  "decidedAt": "2026-10-28",
+  "note": "User 28/10 duyệt sửa 54 câu kém chất lượng: mơ hồ hai cách hiểu (AMBIGUOUS_READING), lộ đáp án (ANSWER_LEAK), câu chữ khó đọc/dẫn dắt (WORDING), claim hẹp hơn câu hỏi (CLAIM_SCOPE). Chỉ đổi câu chữ, dữ kiện, phạm vi và claim cho khớp ý định gold; không đổi kết luận pháp lý, nhãn hay evidence. Mã câu và thành viên dev/held-out giữ nguyên. Hai chỗ không theo đề xuất rà: 072 giữ nghĩa nguồn \"xếp lịch học tập trung thời gian\" (không phải hình thức học tập trung); 259/318 không thêm chi tiết mà claim yêu cầu tự xác định.",
+  "corrections": [
+    {
+      "caseId": "bench-022",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Học lại\" (sau F) và \"học cải thiện\" (điểm đã đạt) là hai cơ chế khác nhau; câu cũ trộn hai khái niệm. Giữ nguyên chủ đích thiếu khóa tuyển sinh.",
+      "question": "Em được điểm C ở một học phần và muốn đăng ký học cải thiện điểm học phần này. Em có được đăng ký không?",
+      "providedFacts": [
+        "Học phần đã đạt điểm C.",
+        "Muốn học cải thiện điểm."
+      ]
+    },
+    {
+      "caseId": "bench-035",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Thống nhất thuật ngữ \"chương trình thứ hai\" (câu cũ đổi qua lại \"chương trình 2\", \"bằng thứ 2\"); bỏ cách nói \"bị điểm\". Giữ điểm 1,8 là của chương trình thứ hai và giữ thiếu dữ kiện chương trình thứ nhất.",
+      "question": "Em khóa 2022, đang học cùng lúc hai chương trình. Học kỳ vừa rồi, điểm trung bình chung học kỳ của chương trình thứ hai là 1,8 và em bị cảnh báo học vụ ở chương trình thứ hai. Em có phải dừng học chương trình thứ hai không, hay vẫn được học tiếp để cải thiện điểm?"
+    },
+    {
+      "caseId": "bench-040",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Câu dài, chủ thể bị chìm; hỏi thẳng việc ba quy chế có quy định mức phí không.",
+      "question": "Ba Quy chế 2010, 2014 và 2022 có quy định mức phí cấp giấy chứng nhận điểm các học phần đã tích lũy cho sinh viên không đủ điều kiện tốt nghiệp không? Nếu có thì mức phí là bao nhiêu?"
+    },
+    {
+      "caseId": "bench-041",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Câu \"Tôi chỉ hỏi con số được viết rõ…\" giống chỉ dẫn kiểm thử; rút gọn nhưng giữ yêu cầu tỷ lệ ghi trực tiếp.",
+      "question": "Ba Quy chế 2010, 2014 và 2022 đều cho trả lại học phí khi rút học phần đúng thời hạn. Các quy chế này có ghi trực tiếp một tỷ lệ phần trăm hoàn trả hoặc tỷ lệ khấu trừ cụ thể không?"
+    },
+    {
+      "caseId": "bench-050",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Số tín chỉ đó xử lý ra sao\" không cụ thể; hỏi thẳng việc khôi phục kết quả đăng ký đã bị hủy, đúng phạm vi đáp án.",
+      "question": "Em khóa 2023, đang học năm nhất. Em nợ học phí nên bị hủy kết quả đăng ký học phần và định nộp bổ sung học phí vào giữa kỳ. Nếu em nộp sau khi đã bị hủy, kết quả đăng ký đã bị hủy có được khôi phục để em tiếp tục học các học phần đó không?",
+      "providedFacts": [
+        "Khóa 2023",
+        "Nợ học phí nên bị hủy kết quả đăng ký học phần",
+        "Định nộp bổ sung học phí giữa kỳ"
+      ]
+    },
+    {
+      "caseId": "bench-055",
+      "reviewFindings": [
+        "CLAIM_SCOPE"
+      ],
+      "reason": "Câu hỏi rộng \"cộng thêm điểm gì\" là hợp lệ với nhóm không đủ căn cứ; claim-1 và đáp án lại chỉ nói điểm rèn luyện nên có thể chấm thiếu câu trả lời đúng nêu chung. Mở claim/đáp án cho cả điểm rèn luyện và điểm học tập; không đổi kết luận.",
+      "referenceAnswer": "Chưa đủ căn cứ trong ba quy chế để khẳng định lớp trưởng được cộng điểm, dù là điểm rèn luyện hay điểm học tập, hoặc cộng bao nhiêu. Quy định ban cán sự/cố vấn học tập và trách nhiệm giảng viên không tự là quy tắc thưởng điểm cho sinh viên. Cần bảng tiêu chí đánh giá rèn luyện và quyết định áp dụng của đơn vị.",
+      "claims": {
+        "claim-1": {
+          "text": "Nêu ba quy chế chưa đủ căn cứ để khẳng định lớp trưởng được cộng điểm (điểm rèn luyện hay điểm học tập) hoặc cộng bao nhiêu."
+        }
+      }
+    },
+    {
+      "caseId": "bench-072",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Diễn đạt gượng. Giữ đúng nghĩa nguồn Điều 20.2.d/2022 \"xếp lịch học tập trung thời gian\" (dồn lịch), không đổi thành \"hình thức học tập trung\" vì đó là khái niệm khác.",
+      "question": "Theo Quy chế 2022, khi cần dồn lịch học của một học phần vào một khoảng thời gian ngắn (xếp lịch học tập trung thời gian), mỗi tuần và mỗi ngày được bố trí tối đa bao nhiêu giờ giảng?"
+    },
+    {
+      "caseId": "bench-099",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Dồn đối tượng và điều kiện ngôn ngữ vào một câu; tách phần xác định đối tượng.",
+      "question": "Theo khoản 3 Điều 29 Quy chế 2022, sinh viên là người nước ngoài hoặc sinh viên Việt Nam đang học tại cơ sở giáo dục đại học ở nước ngoài có thể xin chuyển về ĐHQGHN. Với nhóm sinh viên này, chứng chỉ tiếng Việt hoặc ngoại ngữ đạt mức nào là một căn cứ được miễn kiểm tra ngôn ngữ?"
+    },
+    {
+      "caseId": "bench-125",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Làm mất bớt thời gian tối đa\" cảm tính; dùng đúng khái niệm \"tính vào thời gian tối đa được phép học\". Đáp án \"Không\" giữ nguyên.",
+      "question": "Em khóa 2024, bị bệnh phải điều trị dài ngày, có giấy xác nhận hợp lệ và được nghỉ học tạm thời. Thời gian nghỉ này có bị tính vào thời gian tối đa được phép học của em không?"
+    },
+    {
+      "caseId": "bench-134",
+      "reviewFindings": [
+        "ANSWER_LEAK"
+      ],
+      "reason": "Câu hỏi cho sẵn ngưỡng 40 tín chỉ nên không cần tra quy chế; bỏ ngưỡng để câu đo đúng việc tìm và áp dụng quy định. Nhãn L2 giữ nguyên (đối chiếu dữ kiện với ngưỡng trong một văn bản).",
+      "question": "Theo Quy chế 2010, nếu hai chương trình chuẩn dùng để thiết kế chương trình bằng kép chỉ có 39 tín chỉ kiến thức trùng nhau thì riêng điều kiện về khối lượng kiến thức trùng nhau có đạt không?"
+    },
+    {
+      "caseId": "bench-174",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Tách câu dài; nói rõ điểm trung bình chung học kỳ tính đến thời điểm đăng ký (không đổi thành điểm tích lũy).",
+      "question": "Em khóa 2011, đang học học kỳ thứ năm chương trình chuẩn ở Đại học Quốc gia Hà Nội. Điểm trung bình chung học kỳ của em tính đến thời điểm đăng ký là 2,10. Em đã có đơn, tự nguyện đóng kinh phí và được thủ trưởng đơn vị đồng ý. Em có đủ điều kiện học bằng kép không, và thời gian tối đa để hoàn thành bằng kép được tính thế nào?"
+    },
+    {
+      "caseId": "bench-182",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Cách mô tả hình thức đào tạo\" trừu tượng; hỏi trực tiếp định nghĩa và thay đổi.",
+      "question": "Quy chế 2010, 2014 và 2022 mô tả đào tạo chính quy và đào tạo vừa làm vừa học như thế nào, và mô tả đó thay đổi ra sao giữa các bản?"
+    },
+    {
+      "caseId": "bench-183",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Danh sách loại trừ trong ngoặc làm câu nặng; tách thành câu giả định riêng, giữ đủ các giới hạn phạm vi.",
+      "question": "Xét khóa cử nhân/kỹ sư chính quy thông thường, không phải liên thông, văn bằng thứ hai hay học cùng lúc hai chương trình. Cách xác định thời gian tối đa để hoàn thành khóa học thay đổi thế nào giữa Quy chế 2010, 2014 và 2022?"
+    },
+    {
+      "caseId": "bench-191",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Các nhóm thành phần của chuẩn đầu ra\" khó hiểu; hỏi chuẩn đầu ra gồm những nhóm nội dung nào.",
+      "question": "Theo Quy chế 2014 và Quy chế 2022, chuẩn đầu ra gồm những nhóm nội dung nào, và hai bản khác nhau ra sao?"
+    },
+    {
+      "caseId": "bench-201",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Tách rõ hai đối tượng trường thành viên và khoa/đơn vị trực thuộc trước khi so sánh thẩm quyền ký bằng.",
+      "question": "Ai ký bằng tốt nghiệp đại học trong hai trường hợp sau, và quy định này thay đổi thế nào qua các Quy chế 2010, 2014 và 2022: (1) sinh viên của trường đại học thành viên; (2) sinh viên của khoa/trường trực thuộc Đại học Quốc gia Hà Nội?"
+    },
+    {
+      "caseId": "bench-203",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Tách hai mốc thời hạn (đơn vị đề nghị chỉ tiêu; Giám đốc phân bổ chỉ tiêu).",
+      "question": "Qua các Quy chế 2010, 2014 và 2022, hai mốc thời hạn sau thay đổi thế nào: (1) hạn đơn vị đào tạo đề nghị chỉ tiêu tuyển sinh; (2) hạn Giám đốc Đại học Quốc gia Hà Nội phân bổ chỉ tiêu?"
+    },
+    {
+      "caseId": "bench-205",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Câu hỏi rộng trong khi đáp án bắt buộc các trục phạm vi, thẩm quyền và giới hạn tín chỉ; nêu các trục so sánh trong câu hỏi.",
+      "question": "Việc công nhận học phần sinh viên đã tích lũy ở nơi khác được quy định thế nào trong Quy chế 2014, và Quy chế 2022 thay đổi gì về phạm vi công nhận, thẩm quyền xét công nhận và giới hạn số tín chỉ được công nhận?"
+    },
+    {
+      "caseId": "bench-206",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "\"Tổ chức thi và tuyển sinh\" có thể hiểu gồm cả thi kết thúc học phần, trong khi gold chỉ nói tuyển sinh. Giới hạn câu hỏi vào thi tuyển sinh/công tác tuyển sinh và hỏi nội dung nào quy định trực tiếp, nội dung nào giao văn bản hướng dẫn.",
+      "question": "Ba Quy chế 2010, 2014 và 2022 quy định việc tổ chức thi tuyển sinh và công tác tuyển sinh chi tiết đến mức nào: nội dung nào được quy định trực tiếp trong quy chế, nội dung nào được giao cho văn bản hướng dẫn khác?",
+      "scopeNote": "Chỉ so cách quy định việc tổ chức thi tuyển sinh và công tác tuyển sinh; không bàn thi kết thúc học phần hay mốc chỉ tiêu tuyển sinh."
+    },
+    {
+      "caseId": "bench-221",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Gồm những phần nào\" chưa trực quan; nói rõ đang hỏi các khoảng thời gian cấu thành thời gian tối đa.",
+      "question": "Theo Quy chế 2010, sinh viên bị buộc thôi học nếu vượt quá thời gian tối đa được phép học. Với sinh viên cử nhân chính quy chương trình chuẩn, thời gian tối đa này được xác định theo quy định nào, và gồm những khoảng thời gian nào?"
+    },
+    {
+      "caseId": "bench-229",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Câu đầu dài, khó theo dõi chủ thể; tách thành thành tích Olympic và mong muốn chuyển trường.",
+      "question": "Theo Quy chế 2010: một sinh viên đang học tại trường đại học công lập ngoài ĐHQGHN, từng là thành viên đội tuyển quốc gia dự Olympic quốc tế ở môn phù hợp với ngành. Bạn ấy muốn được đặc cách chuyển về ĐHQGHN. Bạn ấy có cần đạt điểm trúng tuyển cùng khối thi và điểm trung bình chung tích lũy từ 2,50 như trường hợp chuyển trường thông thường không?"
+    },
+    {
+      "caseId": "bench-230",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Tách dữ kiện số tín chỉ còn lại, nhóm học phần không tính và tình trạng chưa được chấp thuận.",
+      "question": "Em khóa 2012, học chương trình chất lượng cao, đang trong học kỳ chính. Em muốn rút bớt môn để chỉ còn 15 tín chỉ; số này không tính giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng mềm, học cải thiện điểm và tự chọn tự do. Em chưa được thủ trưởng đơn vị đồng ý cho học ít hơn mức tối thiểu. Quy định về quyền rút bớt môn học có cho phép em rút như vậy không?"
+    },
+    {
+      "caseId": "bench-235",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "Gold áp Quy chế 2014 vì coi khóa là 2021, nhưng câu chỉ nói nhập học 2021 ở trường ngoài ĐHQGHN; nếu sinh viên được quản lý theo quy chế 2022 thì có trần 50% và đáp án đảo ngược. Nêu rõ tiền đề học tiếp tại ĐHQGHN theo khóa tuyển sinh 2021 (đúng cohort gold đã dùng) và tách ba yêu cầu.",
+      "question": "Mình nhập học năm 2021 tại một trường đại học ngoài ĐHQGHN và muốn chuyển vào một trường thuộc ĐHQGHN, học tiếp cùng khóa tuyển sinh 2021. Theo quy chế áp dụng cho khóa 2021 tại ĐHQGHN: (1) việc công nhận tín chỉ đã học căn cứ vào đâu; (2) hồ sơ công nhận phải hoàn thiện trước hay sau khi bắt đầu kế hoạch học mới; (3) quy định này có đặt mức công nhận tối đa 50% không?",
+      "providedFacts": [
+        "Khóa 2021",
+        "Chuyển từ trường ngoài ĐHQGHN vào ĐHQGHN, học tiếp theo khóa tuyển sinh 2021",
+        "Hỏi quy định chung về căn cứ, thời điểm và mức 50%, không yêu cầu quyết định công nhận một hồ sơ cụ thể"
+      ],
+      "referenceAnswer": "Học phần đã tích lũy có cùng nội dung/thời lượng được xem xét công nhận; các học phần khác căn cứ chương trình và nội dung, thủ trưởng đơn vị quyết định bảo lưu hoặc tương đương. Điểm và tín chỉ được công nhận để lập hồ sơ trước kế hoạch học mới. Điều 26 khoản 4 dẫn việc bảo lưu của sinh viên chuyển trường về Điều 20 khoản 6. Hai điều này không đặt quy tắc một lần duy nhất kỳ đầu hay giới hạn 50%; không nhập mức trần của quy chế 2022.",
+      "claims": {
+        "claim-1": {
+          "text": "Công nhận/bảo lưu căn cứ nội dung, thời lượng và quyết định đơn vị, hoàn thiện hồ sơ trước kế hoạch học mới; sinh viên chuyển trường được bảo lưu theo Điều 20 khoản 6, không suy mức trần 50% hay một lần duy nhất từ các điều khoản này."
+        }
+      },
+      "prohibitedClaims": [
+        "Quy chế 2014 đặt mức trần công nhận 50% và chỉ xét một lần kỳ đầu."
+      ]
+    },
+    {
+      "caseId": "bench-240",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Đổi qua lại \"sinh viên\"/\"em\"; chia hai trường hợp đã có chứng chỉ và mới học một phần.",
+      "question": "Theo Quy chế 2014, sinh viên chuyển trường về Đại học Quốc gia Hà Nội được miễn học giáo dục quốc phòng - an ninh như thế nào trong hai trường hợp: (1) đã có chứng chỉ giáo dục quốc phòng - an ninh; (2) mới học một phần nội dung ở trường cũ?"
+    },
+    {
+      "caseId": "bench-241",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Phần dẫn \"đơn vị thực hiện các nhiệm vụ được dẫn chiếu…\" khó hiểu và gợi sẵn cấu trúc dẫn chiếu; hỏi thẳng.",
+      "question": "Theo Quy chế 2014, kinh phí giảng dạy các học phần ngoại ngữ và giáo dục quốc phòng - an ninh được thanh toán cho đơn vị nào?"
+    },
+    {
+      "caseId": "bench-251",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Lặp nhiều lần \"điểm trung bình chung… của chương trình thứ nhất\"; tách câu, giữ phân biệt điểm học kỳ và điểm tích lũy.",
+      "question": "Em khóa 2022, đang học năm thứ hai và học cùng lúc hai chương trình. Ở chương trình thứ nhất, điểm trung bình chung tích lũy của em là 2,10. Tuy nhiên, điểm trung bình chung học kỳ vừa rồi của chương trình thứ nhất chỉ đạt 0,95, và đây không phải học kỳ đầu. Đơn vị của em dùng tiêu chí điểm trung bình chung học kỳ để cảnh báo học vụ. Học kỳ sau em có được tiếp tục học chương trình thứ hai không?"
+    },
+    {
+      "caseId": "bench-252",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Dồn nhiều điều kiện chuyển ngành vào một câu; tách bối cảnh, các điều kiện đã đạt và 25 tín chỉ F. Giữ \"hoàn thành năm thứ nhất\" (điều kiện tại khoản 1 Điều 28/2022).",
+      "question": "Em khóa 2023, vừa hoàn thành năm thứ nhất và muốn chuyển ngành. Em đã đạt các điều kiện sau: điểm trung bình chung các học phần 2,80; đủ số tín chỉ theo kế hoạch chuẩn; đạt điều kiện trúng tuyển của ngành muốn chuyển; ngành đó còn chỉ tiêu. Tuy nhiên, em còn tồn đọng 25 tín chỉ điểm F tính từ đầu khóa, và đơn vị dùng tiêu chí số tín chỉ F để cảnh báo học vụ. Em có được xem xét chuyển ngành không?"
+    },
+    {
+      "caseId": "bench-253",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Các học phần tương ứng\" chưa rõ tương ứng với chương trình nào; theo Điều 27.4.a/2022 là học phần tương ứng với học phần trong chương trình chất lượng cao. Tách ngoặc liệt kê.",
+      "question": "Em khóa 2023, học chương trình chuẩn. Sau học kỳ vừa rồi, số tín chỉ tích lũy dùng để xếp năm đào tạo của em là 32 (đã không tính giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ và tự chọn tự do). Điểm trung bình chung các học phần của em là 3,40, tiếng Anh bậc 4. Các học phần em đã học tương ứng với học phần trong chương trình chất lượng cao đều đạt từ B trở lên. Em có được xét bổ sung vào chương trình chất lượng cao ngay bây giờ không?",
+      "providedFacts": [
+        "Khóa 2023, chương trình chuẩn.",
+        "32 tín chỉ dùng xếp năm đào tạo.",
+        "Điểm trung bình chung các học phần 3,40.",
+        "Tiếng Anh bậc 4.",
+        "Các học phần tương ứng với học phần trong chương trình chất lượng cao đạt từ B trở lên."
+      ]
+    },
+    {
+      "caseId": "bench-256",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Các học phần tương ứng\" chưa rõ; theo Điều 25.2.a/2014 là học phần tương ứng với học phần trong chương trình tài năng.",
+      "question": "Em khóa 2016, học chương trình chuẩn, đã tích lũy 112 tín chỉ dùng để xếp năm đào tạo. Ngành em học phù hợp với ngành có chương trình tài năng. Điểm trung bình chung các học phần của em là 3,50, tiếng Anh bậc 3. Các học phần em đã học tương ứng với học phần trong chương trình tài năng đều đạt từ B trở lên. Em có thuộc diện được xét bổ sung vào chương trình tài năng không?",
+      "providedFacts": [
+        "Khóa 2016, chương trình chuẩn.",
+        "112 tín chỉ dùng xếp năm đào tạo.",
+        "Điểm trung bình chung các học phần 3,50.",
+        "Tiếng Anh bậc 3.",
+        "Các học phần tương ứng với học phần trong chương trình tài năng đạt từ B trở lên; ngành học phù hợp."
+      ]
+    },
+    {
+      "caseId": "bench-258",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "\"3,8 điểm\" không nêu thang: hiểu thang 10 thì là F (gold), hiểu thang 4 thì đạt — kết luận ngược nhau. Ghi rõ thang 10.",
+      "question": "Em khóa 2022. Học phần Cấu trúc dữ liệu là học phần tiên quyết của học phần Thuật toán. Kỳ trước em học Cấu trúc dữ liệu được 3,8 điểm (thang điểm 10). Kỳ này em có được đăng ký học Thuật toán không?",
+      "providedFacts": [
+        "Khóa 2022.",
+        "Cấu trúc dữ liệu là học phần tiên quyết của Thuật toán.",
+        "Điểm Cấu trúc dữ liệu 3,8 trên thang điểm 10."
+      ]
+    },
+    {
+      "caseId": "bench-259",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Nhận mức đánh giá I và chưa trả nợ\" là thuật ngữ nội bộ; viết \"được ghi điểm I… chưa hoàn thành phần kiểm tra còn thiếu\". Không thêm định nghĩa điểm I (claim-1 yêu cầu tự xác định).",
+      "question": "Em khóa 2016. Học phần A là học phần tiên quyết của học phần B. Ở học phần A, em bị ốm nên không dự được bài kiểm tra bộ phận; thủ trưởng đơn vị cho phép nên em được ghi điểm I. Đến nay em vẫn chưa hoàn thành phần kiểm tra còn thiếu. Học kỳ này em đăng ký học B được chưa?",
+      "providedFacts": [
+        "Khóa 2016.",
+        "A là học phần tiên quyết của B.",
+        "Học phần A được ghi điểm I, chưa hoàn thành phần kiểm tra còn thiếu."
+      ]
+    },
+    {
+      "caseId": "bench-263",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Nhiều lớp giới hạn dồn trong một câu; trình bày thành từng câu ngắn, giữ đủ điều kiện.",
+      "question": "Em khóa 2016. Chương trình thứ nhất của em là cử nhân chính quy, thiết kế 8 học kỳ chính. Em đã dùng đủ 12 học kỳ chính được tính vào thời gian tối đa; không có học kỳ nào được loại trừ và không có ngoại lệ. Em đã được công nhận tốt nghiệp chương trình thứ nhất, nhưng chương trình thứ hai còn thiếu 10 tín chỉ. Em có được học thêm học kỳ để xét tốt nghiệp chương trình thứ hai không?"
+    },
+    {
+      "caseId": "bench-267",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Có đồng nghĩa… bất cứ môn… tự động tính…\" dài và gợi sẵn đáp án phủ định; hỏi trực tiếp môn ngoài chương trình có được tính vào 6 tín chỉ không.",
+      "question": "Em khóa 2011. Chương trình của em yêu cầu 6 tín chỉ tự chọn tự do, và em được quyền học, thi ở đơn vị khác trong ĐHQGHN. Nếu em học một môn ngoài chương trình ở đơn vị khác, môn đó có được tính vào 6 tín chỉ tự chọn tự do không? Môn tự chọn tự do được ghi vào bảng điểm và tính vào điểm trung bình như thế nào?"
+    },
+    {
+      "caseId": "bench-269",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Chỉ xét sau khi đã được công nhận như vậy\" giống chỉ dẫn cho người chấm; giữ tiền đề đã có quyết định công nhận, viết tự nhiên.",
+      "question": "Em khóa 2021. Đơn vị đào tạo đã ra quyết định công nhận đạt cho 10 tín chỉ học phần tiếng Anh trong chương trình của em, dựa trên chứng chỉ em nộp. Với quyết định công nhận đó, 10 tín chỉ này có được tính vào khối lượng tích lũy không, và điểm tiếng Anh có được tính vào điểm trung bình không?"
+    },
+    {
+      "caseId": "bench-270",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Phủ định lồng nhau \"có đồng nghĩa không cần… không?\"; hỏi trực tiếp, trung tính.",
+      "question": "Em nhập học năm 2012, học chương trình chất lượng cao. Khóa luận hoặc đồ án tốt nghiệp có bắt buộc với em không, khối lượng bao nhiêu tín chỉ? Nếu bắt buộc, em có còn phải đáp ứng điều kiện đăng ký khóa luận do đơn vị quy định không?"
+    },
+    {
+      "caseId": "bench-278",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "Hỏi \"tốt nghiệp hạng gì\" mà chưa nói đã đủ điều kiện tốt nghiệp, trong khi gold xếp hạng tuyệt đối; thêm giả định để tách điều kiện tốt nghiệp khỏi xếp hạng.",
+      "question": "Em khóa QH-2022, học chương trình 130 tín chỉ, điểm trung bình chung tích lũy toàn khóa 3,40. Em từng bị điểm F ở hai học phần bắt buộc 3 tín chỉ và một học phần bắt buộc 2 tín chỉ nên đã phải học lại cả ba; em không bị kỷ luật. Giả sử em đã đáp ứng các điều kiện để được công nhận tốt nghiệp, em được xếp hạng tốt nghiệp gì?",
+      "providedFacts": [
+        "Khóa QH-2022",
+        "Chương trình 130 tín chỉ",
+        "Điểm trung bình chung tích lũy toàn khóa 3,40",
+        "Học lại 3 học phần bắt buộc bị F: 3 + 3 + 2 tín chỉ",
+        "Không bị kỷ luật",
+        "Giả sử đã đủ điều kiện công nhận tốt nghiệp"
+      ]
+    },
+    {
+      "caseId": "bench-282",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "\"Đã học 12 học kỳ chính và từng nghỉ 2 học kỳ\" chưa rõ 12 có gồm 2 kỳ nghỉ không (còn 2 hay còn 4 học kỳ). Gold tính 12 + 2; viết rõ 12 kỳ thực học, ngoài ra 2 kỳ nghỉ.",
+      "question": "Em học cử nhân chính quy khóa 2022, kế hoạch học tập chuẩn 8 học kỳ chính. Em đã thực học 12 học kỳ chính; ngoài 12 học kỳ này, em còn nghỉ học tạm thời 2 học kỳ vì lý do cá nhân. Hiện em chưa tốt nghiệp. Em còn tối đa bao nhiêu học kỳ chính trước khi bị buộc thôi học vì quá thời gian tối đa?",
+      "providedFacts": [
+        "Cử nhân chính quy khóa 2022",
+        "Kế hoạch học tập chuẩn 8 học kỳ chính",
+        "Đã thực học 12 học kỳ chính",
+        "Ngoài ra nghỉ học tạm thời 2 học kỳ vì lý do cá nhân"
+      ]
+    },
+    {
+      "caseId": "bench-286",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Lặp \"riêng theo ngưỡng… theo ngưỡng đó\"; rút gọn, giữ phạm vi chỉ xét khối lượng tối thiểu.",
+      "question": "Em khóa 2011, điểm trung bình chung học kỳ trước là 1,75 nhưng chưa thuộc diện buộc thôi học hay tạm dừng học tập. Em đã đăng ký 16 tín chỉ và định rút 7 tín chỉ. Xét riêng quy định về khối lượng tối thiểu còn lại khi điểm trung bình chung học kỳ dưới 2,00, rút 7 tín chỉ có hợp lệ không, và em được rút nhiều nhất bao nhiêu tín chỉ?"
+    },
+    {
+      "caseId": "bench-298",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "Như bench-278: thêm giả định đã đủ điều kiện công nhận tốt nghiệp trước khi hỏi xếp hạng.",
+      "question": "Em khóa 2022, chương trình 130 tín chỉ, điểm trung bình chung tích lũy toàn khóa 3,62 và không bị kỷ luật. Em đã phải học lại hai học phần, mỗi học phần 3 tín chỉ. Giả sử em đã đáp ứng các điều kiện để được công nhận tốt nghiệp, em được xếp hạng tốt nghiệp gì?",
+      "providedFacts": [
+        "Khóa 2022.",
+        "Chương trình 130 tín chỉ.",
+        "GPA tích lũy toàn khóa 3,62.",
+        "Không bị kỷ luật.",
+        "Học lại 2 học phần × 3 tín chỉ.",
+        "Giả sử đã đủ điều kiện công nhận tốt nghiệp."
+      ]
+    },
+    {
+      "caseId": "bench-302",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Ghi rõ thang điểm 10 cho điểm 8.",
+      "question": "Theo Quy chế 2022, một học phần nâng cao của chương trình tài năng/chất lượng cao có điểm 8 (thang điểm 10) và thuộc trường hợp được quy đổi để xét học bổng. Điểm sau quy đổi là bao nhiêu?",
+      "providedFacts": [
+        "Học phần nâng cao thuộc trường hợp quy đổi theo khoản 9 Điều 38.",
+        "Điểm ban đầu là 8 trên thang điểm 10."
+      ]
+    },
+    {
+      "caseId": "bench-308",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Các học phần thuộc giới hạn đăng ký\" kỹ thuật; nói rõ các nhóm không tính (như bench-314/315). Thay từ tiếng Anh \"cap\" trong đáp án, claim và prohibited bằng \"giới hạn tối đa\"; không đổi phép tính.",
+      "question": "Em khóa 2022. Điểm trung bình chung học kỳ vừa rồi của em là 1,80, nhưng em chưa thuộc diện buộc thôi học. Kỳ tới là học kỳ chính, không phải kỳ cuối khóa; khối lượng trung bình một học kỳ theo kế hoạch chuẩn là 16 tín chỉ. Chỉ tính các học phần được tính vào giới hạn đăng ký (không có giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, học cải thiện hay tự chọn tự do), em được đăng ký tối đa bao nhiêu tín chỉ?",
+      "providedFacts": [
+        "Khóa 2022",
+        "GPA học kỳ 1,80",
+        "Chưa thuộc diện buộc thôi học",
+        "Kỳ chính, không phải kỳ cuối",
+        "Trung bình kế hoạch chuẩn 16 tín chỉ/kỳ",
+        "Chỉ tính tín chỉ thuộc phạm vi giới hạn đăng ký của Điều 21 khoản 1"
+      ],
+      "referenceAnswer": "Theo điều kiện điểm học kỳ dưới 2,00 và chưa thuộc diện buộc thôi học, được đăng ký không quá 18 tín chỉ trong kỳ chính. Còn phải thỏa giới hạn tối đa chung không vượt 3/2 khối lượng trung bình kỳ theo kế hoạch chuẩn, với phạm vi loại trừ ở Điều 21 khoản 1. Ở đây trung bình 16 cho giới hạn 24; kết hợp hai giới hạn lấy min(18,24)=18 tín chỉ được tính trong giới hạn. Không phải 14.",
+      "claims": {
+        "claim-2": {
+          "text": "Giới hạn tối đa chung là 3/2 trung bình kế hoạch, loại trừ các nhóm nêu trong khoản 1; 16×3/2=24, nên kết hợp với giới hạn 18 được tối đa 18 trong tình huống."
+        }
+      },
+      "prohibitedClaims": [
+        "Học lực yếu bị giới hạn 14 tín chỉ theo quy chế 2022.",
+        "18 luôn là giới hạn duy nhất bất kể kế hoạch chương trình."
+      ]
+    },
+    {
+      "caseId": "bench-310",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Từ tiếng Anh \"cap\" trong câu hỏi, đáp án, claim và prohibited; thay bằng \"giới hạn tối đa\". Nói rõ các nhóm không tính vào giới hạn; không đổi phép tính.",
+      "question": "Em khóa QH-2023, học lực Khá. Kỳ tới là học kỳ chính, không phải kỳ cuối khóa; khối lượng trung bình một học kỳ theo kế hoạch chuẩn là 18 tín chỉ. Chỉ tính các học phần được tính vào giới hạn đăng ký (không có giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, học cải thiện hay tự chọn tự do), giới hạn số tín chỉ tối đa em được đăng ký theo quy chế là bao nhiêu? Nếu cố vấn học tập đồng ý, em có được đăng ký vượt giới hạn đó không?",
+      "providedFacts": [
+        "Khóa 2023",
+        "Học lực Khá",
+        "Kỳ chính không cuối khóa",
+        "Trung bình kế hoạch 18 tín chỉ/kỳ",
+        "Chỉ tính học phần thuộc phạm vi giới hạn đăng ký"
+      ],
+      "referenceAnswer": "Với kỳ chính không phải cuối khóa, giới hạn tối đa chung là 3/2 khối lượng trung bình kế hoạch chuẩn, nên 18×3/2=27 tín chỉ thuộc phạm vi tính giới hạn; có các nhóm học phần bị loại khỏi phép tính theo khoản 1. Sinh viên tham khảo tư vấn cố vấn trước đăng ký; đó không phải quyền của cố vấn duyệt vượt giới hạn tối đa. Quy định cho đăng ký ít hơn tối thiểu cần thủ trưởng đồng ý, không được đổi thành quyền vượt tối đa.",
+      "claims": {
+        "claim-1": {
+          "text": "Giới hạn tối đa ở kỳ chính không cuối khóa là 3/2 trung bình kế hoạch, có loại trừ; 18×3/2=27."
+        },
+        "claim-2": {
+          "text": "Tham khảo tư vấn cố vấn trước đăng ký không đồng nghĩa cố vấn có quyền duyệt vượt giới hạn tối đa."
+        }
+      },
+      "prohibitedClaims": [
+        "Giới hạn tối đa là một số tín chỉ cố định không phụ thuộc khối lượng trung bình kế hoạch chuẩn.",
+        "Cố vấn có thể cho phép vượt giới hạn tối đa chỉ bằng đồng ý."
+      ]
+    },
+    {
+      "caseId": "bench-313",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Nhiều mệnh đề loại trừ trong một câu; chia thành dữ kiện chương trình, thời gian đã dùng và câu hỏi về học kỳ thứ 13.",
+      "question": "Em khóa 2015, học cử nhân chính quy; chương trình thiết kế 8 học kỳ chính (4 năm). Em đã dùng hết 12 học kỳ chính được tính vào thời gian học. Em không có học kỳ nào được loại khỏi phép đếm (như nghỉ vì được động viên vào lực lượng vũ trang hay điều trị dài ngày) và không có ngoại lệ nào khác. Nếu em vẫn chưa học xong, học kỳ chính thứ 13 được tính vào thời gian học có còn nằm trong thời gian tối đa không?"
+    },
+    {
+      "caseId": "bench-314",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Danh sách học phần không tính làm câu nặng; tách khỏi phần hỏi, giữ danh sách vì ảnh hưởng phép tính.",
+      "question": "Em khóa 2023. Kỳ này là học kỳ chính, không phải kỳ cuối khóa. Khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn là 18 tín chỉ. Vì đang đi làm thêm, em muốn chỉ đăng ký 11 tín chỉ; cả 11 tín chỉ này đều được tính vào giới hạn đăng ký (không có giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, học cải thiện hay tự chọn tự do). Em chưa được thủ trưởng đơn vị đào tạo đồng ý cho học ít hơn mức tối thiểu. Em đăng ký như vậy có được không?"
+    },
+    {
+      "caseId": "bench-315",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Như bench-314: tách danh sách học phần không tính khỏi phần hỏi.",
+      "question": "Em khóa 2024. Kỳ này là học kỳ chính, không phải kỳ cuối khóa. Khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn là 18 tín chỉ. Để học nhanh hơn, em muốn đăng ký 28 tín chỉ; cả 28 tín chỉ này đều được tính vào giới hạn đăng ký (không có giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, học cải thiện hay tự chọn tự do). Mức này có vượt giới hạn tối đa không?"
+    },
+    {
+      "caseId": "bench-316",
+      "reviewFindings": [
+        "ANSWER_LEAK"
+      ],
+      "reason": "Câu hỏi đưa sẵn hai đáp án \"40 hay 34\" nên phép tính R4 thành chọn một trong hai; hỏi số tín chỉ được tính và năm đào tạo.",
+      "question": "Em khóa 2023, học chương trình chuẩn. Sau học kỳ này, hệ thống báo em đã tích lũy 40 tín chỉ, trong đó có 3 tín chỉ Giáo dục thể chất và 3 tín chỉ tự chọn tự do; không có tín chỉ Giáo dục quốc phòng - an ninh hay kỹ năng bổ trợ. Khi xếp năm đào tạo, em được tính bao nhiêu tín chỉ, và em đang là sinh viên năm thứ mấy?",
+      "providedFacts": [
+        "Khóa 2023.",
+        "Chương trình đào tạo chuẩn.",
+        "Tổng tín chỉ đã tích lũy hiển thị là 40.",
+        "Có 3 tín chỉ GDTC và 3 tín chỉ tự chọn tự do.",
+        "Không có GDQP-AN hoặc kỹ năng bổ trợ trong 40 tín chỉ."
+      ]
+    },
+    {
+      "caseId": "bench-317",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "\"Mức đăng ký cần đạt\" chưa rõ tối thiểu/tối đa, và claim-3 đòi điều kiện học kỳ chính không phải kỳ cuối mà câu hỏi không nêu; hỏi rõ số tín chỉ tối thiểu trong học kỳ chính không phải kỳ cuối.",
+      "question": "Theo Quy chế 2022, khi nào đơn vị đào tạo thông báo kết quả đăng ký học phần cho sinh viên? Trong một học kỳ chính không phải kỳ cuối khóa, nếu khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn của em là 15 tín chỉ thì em phải đăng ký tối thiểu bao nhiêu tín chỉ?",
+      "providedFacts": [
+        "Khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn: 15 tín chỉ.",
+        "Học kỳ chính, không phải học kỳ cuối khóa."
+      ]
+    },
+    {
+      "caseId": "bench-318",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Phân biệt số học kỳ được tính vào thời gian tối đa với thời gian theo lịch. Không thêm số học kỳ thiết kế (claim-1 yêu cầu tự xác định).",
+      "question": "Em khóa 2016, học cử nhân chính quy. Em từng nghỉ học tạm thời 2 học kỳ chính vì ốm phải điều trị dài ngày, có giấy xác nhận của cơ sở y tế. Thời gian tối đa em được học là bao nhiêu học kỳ chính? Hai học kỳ nghỉ ốm có bị tính vào thời gian tối đa đó không, và nếu vượt quá thời gian tối đa thì sao?"
+    },
+    {
+      "caseId": "bench-325",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Phần quy định về công nhận tốt nghiệp\" chưa rõ phạm vi trong khi đáp án yêu cầu toàn bộ Chương VIII; nêu rõ chương.",
+      "question": "Ở Quy chế 2014, Chương Công nhận tốt nghiệp gồm những điều nào, và mỗi điều quy định việc gì?"
+    },
+    {
+      "caseId": "bench-328",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Bốn việc có thẩm quyền khác nhau nằm trong một chuỗi dấu phẩy; đánh số từng việc.",
+      "question": "Theo Quy chế 2022, với các trường/khoa trực thuộc Đại học Quốc gia Hà Nội, Giám đốc Đại học Quốc gia Hà Nội có vai trò gì trong từng việc sau: (1) chuyển ngành học; (2) tiếp nhận sinh viên chuyển trường đến theo điều kiện thông thường; (3) công nhận tốt nghiệp và cấp bằng; (4) ký và đóng dấu bằng tốt nghiệp?"
+    },
+    {
+      "caseId": "bench-329",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Gold là tổng hợp rộng mọi cơ chế bảo lưu; nói rõ yêu cầu liệt kê đủ các trường hợp để câu hỏi khớp phạm vi gold.",
+      "question": "Theo Quy chế 2014, sinh viên được bảo lưu kết quả học tập hoặc điểm đã có trong những trường hợp nào? Hãy liệt kê đủ các trường hợp được nêu trong quy chế."
+    },
+    {
+      "caseId": "bench-337",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "\"Được tổ chức thành những phần nào\" chưa trực quan; hỏi bố cục (phần mở đầu và các khoản) và nội dung từng phần, khớp đáp án.",
+      "question": "Trong Quy chế 2022, điều về xử lý học vụ có bố cục thế nào (phần mở đầu và các khoản), và mỗi phần quy định gì?"
+    },
+    {
+      "caseId": "bench-341",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "Phạm vi \"đúng cụm từ\" chỉ nằm trong scopeNote; nói rõ trong câu hỏi là liệt kê các chỗ dùng đúng cụm từ, không phải mọi ngoại lệ có nghĩa tương tự.",
+      "question": "Trong Quy chế 2022, những chỗ nào dùng đúng cụm từ 'trường hợp đặc biệt', và ở mỗi chỗ ai có quyền quyết định hoặc quy định trường hợp đặc biệt đó?"
+    },
+    {
+      "caseId": "bench-343",
+      "reviewFindings": [
+        "WORDING"
+      ],
+      "reason": "Chia ba phần: lớp học trực tuyến, đánh giá trực tuyến, bảo vệ khóa luận/đồ án trực tuyến.",
+      "question": "Quy chế 2022 đặt những điều kiện và giới hạn gì cho hoạt động trực tuyến trong đào tạo ở ba việc: (1) tổ chức lớp học trực tuyến; (2) đánh giá học phần trực tuyến; (3) bảo vệ khóa luận, đồ án trực tuyến?"
+    },
+    {
+      "caseId": "bench-347",
+      "reviewFindings": [
+        "AMBIGUOUS_READING"
+      ],
+      "reason": "Như bench-341: nói rõ liệt kê các chỗ dùng đúng hai cụm từ.",
+      "question": "Trong Quy chế 2014, những chỗ nào dùng đúng cụm từ 'trường hợp đặc biệt' hoặc 'trường hợp cần thiết', và ai có thẩm quyền ở mỗi chỗ?"
+    }
+  ],
+  "rejected": [],
+  "tree": "data/processed/clean-tree-v1-2.json"
+}

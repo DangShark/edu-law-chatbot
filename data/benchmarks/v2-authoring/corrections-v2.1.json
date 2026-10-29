@@ -1,0 +1,1446 @@
+{
+  "schemaVersion": "benchmark-v2-corrections-v1",
+  "baseDataset": "data/benchmarks/edu-law-benchmark-v2.json",
+  "baseSha256": "0ea67dca2effb20464d4fa32a11ab06caea1b29dde763f09341d85f05c680f4d",
+  "audit": "data/reports/t163-benchmark-v2-source-audit-20261026",
+  "decidedAt": "2026-10-26",
+  "note": "Đối chiếu lại từng phát hiện của đợt rà nguồn 26/10 với Tree và PDF canonical (agent, theo yêu cầu user \"chỗ nào sai thật thì sửa, chỗ nào nhận xét sai thì báo\"). Áp các phát hiện đúng; phần không áp ghi ở \"rejected\". Mã câu và thành viên dev/held-out giữ nguyên.",
+  "corrections": [
+    {
+      "caseId": "bench-151",
+      "auditFindings": [
+        "ACCUMULATED_COURSES_QUALIFICATION"
+      ],
+      "reason": "Đ51.3/2010 cấp giấy chứng nhận điểm các môn học trong chương trình đã TÍCH LŨY, không phải mọi môn đã học.",
+      "referenceAnswer": "Chưa đủ điều kiện xét tốt nghiệp vì chưa được đánh giá đạt GDQP-AN và không thuộc diện miễn. Điều 51 khoản 1g yêu cầu đạt GDQP-AN và GDTC; chưa đủ điều kiện thì chưa được cấp bằng tốt nghiệp. Sinh viên không đủ điều kiện tốt nghiệp được cấp giấy chứng nhận điểm các môn học trong chương trình đào tạo đã tích lũy (khoản 3 Điều 51), không phải mọi môn đã học.",
+      "claims": {
+        "claim-2": {
+          "text": "Sinh viên không đủ điều kiện tốt nghiệp được cấp giấy chứng nhận điểm các môn học trong chương trình đào tạo đã tích lũy."
+        }
+      }
+    },
+    {
+      "caseId": "bench-205",
+      "auditFindings": [
+        "EXCHANGE_OUTSIDE_VNU_QUALIFICATION",
+        "REDUNDANT_PARENT_HOPS"
+      ],
+      "reason": "Trần 25% của Đ22.4/2022 chỉ áp dụng cho tín chỉ tích lũy tại cơ sở đào tạo NGOÀI ĐHQGHN trong trao đổi sinh viên. Bỏ ba bước Khoản 2 → Điểm con của chính nó (cùng một đơn vị theo taxonomy §3).",
+      "referenceAnswer": "Quy chế 2014 quy định trong khoản 6 Điều 20 (học phần được bảo lưu, học phần tương đương): học phần cùng nội dung, thời lượng đã tích lũy khi chuyển trường, học văn bằng thứ hai, học cùng lúc hai chương trình, đi học ở trường nước ngoài được công nhận; học phần khác do thủ trưởng đơn vị quyết định bảo lưu hoặc tương đương. Quy chế 2022 tách thành Điều 22 riêng: hội đồng chuyên môn của đơn vị xem xét công nhận, chuyển đổi tín chỉ theo các cấp độ từng học phần, từng nhóm học phần/khối kiến thức hoặc cả chương trình; khối lượng tối đa được công nhận, chuyển đổi không vượt quá 50% khối lượng học tập tối thiểu của chương trình (riêng ngành đào tạo giáo viên thực hiện theo hướng dẫn của Bộ Giáo dục và Đào tạo); công nhận tín chỉ sinh viên tích lũy tại cơ sở đào tạo ngoài Đại học Quốc gia Hà Nội trong trao đổi sinh viên không vượt quá 25% tổng khối lượng chương trình. Các mức 50% và 25% là trần, không phải mức được công nhận đương nhiên.",
+      "claims": {
+        "claim-3": {
+          "text": "Quy chế 2022 đặt trần 50% khối lượng học tập tối thiểu (riêng ngành đào tạo giáo viên theo hướng dẫn của Bộ) và trần 25% tổng khối lượng chương trình cho tín chỉ sinh viên tích lũy tại cơ sở đào tạo ngoài Đại học Quốc gia Hà Nội trong trao đổi sinh viên."
+        }
+      },
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-2",
+            "relation": "SAME_PARENT",
+            "to": "ev-6"
+          },
+          {
+            "from": "ev-2",
+            "relation": "SAME_PARENT",
+            "to": "ev-7"
+          },
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-210",
+      "auditFindings": [
+        "CREDIT_EXCLUSION_CHANGE_OMITTED"
+      ],
+      "reason": "Câu hỏi về CÁCH xác định khối lượng đăng ký: danh mục học phần không tính của 2014 (Đ20.1) có ngoại ngữ, của 2022 (Đ21.1) không có. Bổ sung ý này và căn cứ phần dẫn khoản 1/2014.",
+      "referenceAnswer": "Quy chế 2014 đặt mức tối thiểu cố định theo loại chương trình cho học kỳ chính (không tính học kỳ cuối khóa): chương trình chuẩn tối thiểu 14 tín chỉ; chất lượng cao và chuẩn quốc tế tối thiểu 16; tài năng tối thiểu 18; chương trình vừa làm vừa học và các chương trình còn lại do thủ trưởng quy định; không nêu mức tối đa trong khoản này. Quy chế 2022 chuyển sang tỷ lệ: khối lượng đăng ký tối thiểu không ít hơn 2/3 và tối đa không vượt quá 3/2 khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn (không tính học kỳ cuối khóa). Ở cả hai quy chế, muốn đăng ký ít hơn mức tối thiểu phải được thủ trưởng đơn vị đào tạo đồng ý. Danh mục học phần không tính vào khối lượng cũng đổi: Quy chế 2014 loại ngoại ngữ, giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, cải thiện điểm, tự chọn tự do; Quy chế 2022 không còn loại ngoại ngữ.",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-4",
+          "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_20:clause_1",
+          "quote": "1. Số tín chỉ đăng ký học trong mỗi học kỳ (không bao gồm các học phần ngoại ngữ, giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, cải thiện điểm, tự chọn tự do)."
+        }
+      ],
+      "addClaims": [
+        {
+          "claimId": "claim-4",
+          "text": "Danh mục học phần không tính vào khối lượng đăng ký: Quy chế 2014 có loại ngoại ngữ, Quy chế 2022 không còn loại ngoại ngữ.",
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-4",
+                "ev-2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "caseId": "bench-214",
+      "auditFindings": [
+        "VOLUNTARY_WITHDRAWAL_SCOPE_OMITTED"
+      ],
+      "reason": "Mốc 4/2 tuần của Đ29.2/2010 nói rõ áp dụng cho việc rút bớt theo nhu cầu và khả năng lựa chọn của sinh viên (khác rút bắt buộc ở Đ29.1.b,c). Thêm phạm vi này; mở trích dẫn đủ đầu khoản 2.",
+      "referenceAnswer": "Quy chế 2010 chấp nhận việc rút bớt môn học theo nhu cầu và khả năng lựa chọn của sinh viên chậm nhất 4 tuần kể từ đầu học kỳ chính và 2 tuần kể từ đầu học kỳ phụ. Quy chế 2014 rút ngắn còn trong 2 tuần kể từ đầu học kỳ chính và 1 tuần kể từ đầu học kỳ phụ. Hậu quả quá hạn không đổi: môn học/học phần vẫn giữ trong phiếu đăng ký, không học thì nhận điểm F và không được trả lại học phí.",
+      "evidenceQuotes": {
+        "ev-1": "2. Việc rút bớt môn học trong khối lượng học tập đã đăng ký theo nhu cầu và khả năng lựa chọn của sinh viên chỉ được chấp nhận chậm nhất 4 tuần kể từ đầu học kỳ chính, 2 tuần kể từ đầu học kỳ phụ và được trả lại học phí. Ngoài thời hạn trên, môn học vẫn được giữ nguyên trong phiếu đăng ký học, nếu sinh viên không học sẽ phải nhận điểm F và không được trả lại học phí."
+      },
+      "claims": {
+        "claim-1": {
+          "text": "2010: rút bớt theo nhu cầu và khả năng lựa chọn của sinh viên được chấp nhận chậm nhất 4 tuần ở học kỳ chính, 2 tuần ở học kỳ phụ."
+        }
+      }
+    },
+    {
+      "caseId": "bench-243",
+      "auditFindings": [
+        "MISSING_TRANSFER_EXCLUSIONS"
+      ],
+      "reason": "Đ34.6/2010 loại trừ mọi trường hợp chuyển về (kể cả khoản 4): sinh viên năm thứ nhất/năm cuối và sinh viên đang chịu kỷ luật từ cảnh cáo trở lên. Câu hỏi hỏi đủ điều kiện nên phải nêu.",
+      "referenceAnswer": "Khoản 4 Điều 34: sinh viên đang học tại cơ sở đào tạo đại học ở nước ngoài đã được kiểm định chất lượng và có uy tín có thể được xét chuyển về khi đủ các điều kiện tại khoản 2 Điều 34 trừ mục b, và nộp đầy đủ hồ sơ sinh viên (bản chính). Vì trừ mục b nên không cần điều kiện điểm thi tuyển sinh đại học chính quy. Các điều kiện còn lại của khoản 2: có nguyện vọng; đủ sức khỏe; có tư cách đạo đức, ý thức kỷ luật tốt, không bị truy cứu trách nhiệm hình sự; không thuộc diện buộc thôi học và có điểm trung bình chung tích lũy từ 2,50 trở lên; được hiệu trưởng trường xin chuyển đi đồng ý; dự kiểm tra kiến thức và đạt điểm theo quy định của đơn vị tiếp nhận. Điều kiện ngôn ngữ áp dụng mục b khoản 2 Điều 20: đủ trình độ tiếng Việt hoặc ngoại ngữ đáp ứng yêu cầu học tập. Ngoài ra, theo khoản 6 Điều 34, không xem xét chuyển về nếu đang là sinh viên năm thứ nhất hoặc năm cuối của khóa học, hoặc đang chịu mức kỷ luật từ cảnh cáo trở lên.",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-5",
+          "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_34:clause_6",
+          "quote": "6. Sinh viên không được xem xét chuyển về học tại Đại học Quốc gia Hà Nội nếu thuộc một trong các trường hợp sau:"
+        },
+        {
+          "evidenceId": "ev-6",
+          "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_34:clause_6:point_a",
+          "quote": "a) Đang là sinh viên năm thứ nhất hoặc năm cuối của khóa học;"
+        },
+        {
+          "evidenceId": "ev-7",
+          "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_34:clause_6:point_b",
+          "quote": "b) Đang chịu mức kỷ luật từ cảnh cáo trở lên;"
+        }
+      ],
+      "addClaims": [
+        {
+          "claimId": "claim-4",
+          "text": "Không được xem xét chuyển về nếu đang là sinh viên năm thứ nhất hoặc năm cuối, hoặc đang chịu kỷ luật từ cảnh cáo trở lên.",
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-5",
+                "ev-6",
+                "ev-7"
+              ]
+            }
+          ]
+        }
+      ],
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "REFERS_TO",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-1",
+            "relation": "REFERS_TO",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-1",
+            "relation": "REFERS_TO",
+            "to": "ev-4"
+          },
+          {
+            "from": "ev-5",
+            "relation": "EXCEPTION_TO",
+            "to": "ev-1"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-246",
+      "auditFindings": [
+        "TEST_EXEMPTION_NOT_STANDARD_EXEMPTION"
+      ],
+      "reason": "Đ29.3/2022: điểm a đặt chuẩn bậc 4; điểm b chỉ miễn KIỂM TRA (không miễn chuẩn). Cụm \"trừ các trường hợp được miễn kiểm tra\" đặt sau yêu cầu bậc 4 dễ hiểu là miễn chuẩn; tách hai ý và bổ sung căn cứ điểm b.",
+      "referenceAnswer": "Khoản 3 Điều 29: sinh viên đang học tại cơ sở giáo dục đại học ở nước ngoài có thể được xét chuyển về khi có đủ các điều kiện tại khoản 2 Điều này và nộp đầy đủ hồ sơ sinh viên (bản chính). Trong khoản 2, điều kiện học tập là không là sinh viên năm thứ nhất hoặc năm cuối và có điểm trung bình chung các học phần tính đến thời điểm xét đạt từ 2,50 trở lên (cùng các điều kiện khác như đạt điều kiện trúng tuyển của chương trình, ngành cùng khóa tuyển sinh). Về ngôn ngữ, phải có trình độ tiếng Việt hoặc ngoại ngữ cần dùng đạt chuẩn bậc 4 trở lên trước khi được tiếp nhận; người thuộc các diện ở điểm b khoản 3 (công dân dùng ngoại ngữ đó như ngôn ngữ chính thức, đã tốt nghiệp đại học bằng ngoại ngữ đó, có chứng chỉ bậc 4 trở lên) chỉ được miễn kiểm tra, không được miễn chuẩn.",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-4",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_29:clause_3:point_b",
+          "quote": "b) Được miễn kiểm tra tiếng Việt hoặc ngoại ngữ nếu thuộc một trong các trường hợp:\n- Là công dân sử dụng ngoại ngữ cần dùng như ngôn ngữ chính thức;\n- Đã tốt nghiệp đại học bằng ngoại ngữ cần dùng;\n- Có chứng chỉ tiếng Việt hoặc ngoại ngữ đạt bậc 4 (theo Khung năng lực ngoại ngữ 6 bậc dùng cho Việt Nam) trở lên;\n- Sinh viên chuyển trường được bảo lưu điểm và số tín chỉ của học phần theo quy định tại Điều 22 và được miễn học, miễn thi các học phần giáo dục quốc phòng\n- an ninh, giáo dục thể chất theo quy định tại Điều 24 của Quy chế này."
+        }
+      ],
+      "claims": {
+        "claim-3": {
+          "text": "Phải có trình độ tiếng Việt hoặc ngoại ngữ cần dùng đạt chuẩn bậc 4 trở lên trước khi được tiếp nhận; các diện ở điểm b chỉ được miễn kiểm tra.",
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-3",
+                "ev-4"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "caseId": "bench-248",
+      "auditFindings": [
+        "RESEARCH_BONUS_AND_FINAL_CLASS_SCOPE"
+      ],
+      "reason": "Áp một phần: 3,52 thuộc khoảng Giỏi của Đ47.5/2022 nhưng hạng còn có thể bị hạ theo Đ47.7 (kỷ luật/học lại >5%) mà câu hỏi không cho dữ kiện, nên claim-3 nêu \"khoảng Giỏi, trước khi xét hạ hạng\". Không áp phần \"chia đều 0,20\": claim-1 nêu mức thưởng của giải theo bảng Đ32.2.a là đúng, câu hỏi không hỏi số điểm cá nhân nhận.",
+      "referenceAnswer": "Không. Giải nhất cấp Đại học Quốc gia Hà Nội có mức điểm thưởng 0,20, cộng vào điểm trung bình chung để xét học bổng, chuyển tiếp sau đại học và quyền lợi khác, nhưng không dùng để xếp loại học lực hoặc xác định hạng tốt nghiệp. Hạng tốt nghiệp xét theo điểm trung bình chung tích lũy toàn khóa 3,52, thuộc khoảng hạng Giỏi (khoản 5 Điều 47), trước khi xét các trường hợp bị hạ hạng ở khoản 7.",
+      "claims": {
+        "claim-3": {
+          "text": "Hạng tốt nghiệp xét theo điểm tích lũy toàn khóa 3,52, thuộc khoảng Giỏi (chưa xét các trường hợp hạ hạng); điểm thưởng không nâng lên Xuất sắc."
+        }
+      }
+    },
+    {
+      "caseId": "bench-279",
+      "auditFindings": [
+        "CONDITIONAL_GOLD_CLAIM_OMITTED"
+      ],
+      "reason": "Tổng F = 18 + 7 = 25 chỉ đúng khi 7 tín chỉ mới bỏ học không trùng các học phần F cũ và F cũ chưa được học lại đạt; claim-2 phải giữ điều kiện như đáp án.",
+      "referenceAnswer": "Có khả năng, tùy quy định của đơn vị. Quá thời hạn rút mà không học thì phải nhận điểm F, nên nếu 18 tín chỉ F cũ vẫn chưa được học lại đạt và 7 tín chỉ mới không trùng các học phần F cũ thì số tín chỉ F tồn đọng thành 18 + 7 = 25, vượt quá 24 tín chỉ, thỏa điều kiện c khoản 1 Điều 44 (nhánh còn lại của điều kiện c, không đạt quá 50% khối lượng đăng ký trong học kỳ, không xác định được vì câu hỏi không cho tổng số tín chỉ đăng ký). Tuy nhiên thủ trưởng đơn vị đào tạo quy định áp dụng một hoặc hai trong ba điều kiện để cảnh báo, nên em chỉ bị cảnh báo theo điều kiện này nếu đơn vị áp dụng nó.",
+      "claims": {
+        "claim-2": {
+          "text": "Nếu 18 tín chỉ F cũ vẫn tồn đọng và 7 tín chỉ mới không trùng chúng, tổng F tồn đọng là 25 tín chỉ, vượt quá 24 tín chỉ, thỏa điều kiện c."
+        }
+      }
+    },
+    {
+      "caseId": "bench-282",
+      "auditFindings": [
+        "UPPER_BOUND_TREATED_AS_EXACT"
+      ],
+      "reason": "Áp một phần: Đ17.1.d/2022 là trần (\"không vượt quá 2 lần\"), nên claim-1 phải nói \"không vượt quá 16\". Câu hỏi hỏi \"còn TỐI ĐA bao nhiêu\", nên đáp số \"tối đa 2 học kỳ\" vẫn đúng; không đổi kết luận.",
+      "referenceAnswer": "Còn tối đa 2 học kỳ chính. Thời gian tối đa không vượt quá 2 lần thời gian theo kế hoạch học tập chuẩn, tức không quá 16 học kỳ chính. Thời gian nghỉ học tạm thời vì nhu cầu cá nhân được tính vào thời gian tối đa, nên em đã dùng 12 + 2 = 14 học kỳ. Vượt quá thời gian tối đa được phép học thì bị buộc thôi học.",
+      "claims": {
+        "claim-1": {
+          "text": "Thời gian tối đa không vượt quá 2 lần kế hoạch chuẩn: không quá 16 học kỳ chính."
+        },
+        "claim-2": {
+          "text": "Nghỉ tạm thời vì lý do cá nhân tính vào thời gian tối đa: đã dùng 14, còn tối đa 2 học kỳ."
+        }
+      }
+    },
+    {
+      "caseId": "bench-317",
+      "auditFindings": [
+        "SEMESTER_SCOPE_NOT_FIXED"
+      ],
+      "reason": "Mức 2/3 của Đ21.1/2022 chỉ áp dụng cho học kỳ chính không phải học kỳ cuối khóa (học kỳ phụ do thủ trưởng quy định); claim-3 phải nêu phạm vi này.",
+      "claims": {
+        "claim-3": {
+          "text": "Với 15 tín chỉ trung bình, mức tối thiểu ở học kỳ chính (không phải học kỳ cuối khóa) là 2/3 × 15 = 10 tín chỉ."
+        }
+      }
+    },
+    {
+      "caseId": "bench-329",
+      "auditFindings": [
+        "MISSING_RETURN_RESERVATION_CASE"
+      ],
+      "reason": "Đ19.1.c/2014 là một chỗ khác trao quyền bảo lưu: khi trở lại sau nghỉ tạm thời vào lớp có học phần khác biệt, thủ trưởng quyết định cho bảo lưu hoặc học bổ sung.",
+      "referenceAnswer": "Theo Quy chế 2014: (1) nghỉ học tạm thời trong các trường hợp được phép thì được bảo lưu kết quả đã học (Điều 33); (2) chuyển trường, học văn bằng thứ hai, học cùng lúc hai chương trình, đi học ở trường nước ngoài: học phần cùng nội dung, thời lượng được công nhận, học phần khác do thủ trưởng quyết định bảo lưu hoặc tương đương (Điều 20); (3) với văn bằng thứ hai, cụ thể là học phần có từ 80% nội dung tương đương trở lên và điểm từ D trở lên được bảo lưu (Điều 23); (4) vắng thi kết thúc học phần có lý do chính đáng thì được bảo lưu các điểm thành phần và dự thi vào học kỳ sau (Điều 35). Ngoài ra, khi trở lại học sau thời gian nghỉ học tạm thời mà lớp khóa học mới có học phần khác biệt, thủ trưởng đơn vị quyết định cho sinh viên được bảo lưu hoặc phải học bổ sung học phần tương đương (điểm c khoản 1 Điều 19).",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-5",
+          "nodeId": "node:vnu_qd_5115_2014:attached_regulation:article_19:clause_1:point_c",
+          "quote": "c) Sinh viên được phép nghỉ học tạm thời, khi trở lại học tiếp, được bố trí vào lớp khóa học phù hợp với khối lượng kiến thức đã tích lũy nhưng giữ nguyên mã sinh viên đã được cấp. Trường hợp sinh viên được bố trí vào lớp khóa học có những học phần trong chương trình đào tạo khác biệt so với chương trình đào tạo mà sinh viên đã theo học trước khi nghỉ học tạm thời, Thủ trưởng đơn vị đào tạo quyết định cho sinh viên được bảo lưu hoặc phải học bổ sung những học phần tương đương."
+        }
+      ],
+      "addClaims": [
+        {
+          "claimId": "claim-5",
+          "text": "Trở lại học sau nghỉ tạm thời vào lớp có học phần khác biệt: thủ trưởng quyết định cho bảo lưu hoặc học bổ sung học phần tương đương.",
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-5"
+              ]
+            }
+          ]
+        }
+      ],
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-3",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-4"
+          },
+          {
+            "from": "ev-5",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-1"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-339",
+      "auditFindings": [
+        "ONLINE_CAP_FORCE_MAJEURE_SCOPE"
+      ],
+      "reason": "Đ20.3.b/2022 có cơ chế riêng khi thiên tai, dịch bệnh, bất khả kháng (theo hướng dẫn của Bộ và ĐHQGHN); trần 50% ở Đ22.3 có ngoại lệ ngành đào tạo giáo viên. Nêu đúng nguồn, không suy ra mức thay thế.",
+      "referenceAnswer": "Quy chế 2022 đặt ba giới hạn: (1) với hình thức chính quy và vừa làm vừa học, tối đa 30% tổng khối lượng chương trình được thực hiện bằng lớp học trực tuyến (điểm b khoản 3 Điều 20); trường hợp thiên tai, dịch bệnh phức tạp hoặc bất khả kháng khác, đơn vị đào tạo thực hiện theo hướng dẫn của Bộ Giáo dục và Đào tạo và của Đại học Quốc gia Hà Nội; (2) khối lượng tối đa được công nhận, chuyển đổi không vượt quá 50% khối lượng học tập tối thiểu của chương trình, riêng ngành đào tạo giáo viên theo hướng dẫn của Bộ (khoản 3 Điều 22); (3) công nhận tín chỉ trong trao đổi sinh viên tại cơ sở ngoài Đại học Quốc gia Hà Nội không vượt quá 25% tổng khối lượng chương trình (khoản 4 Điều 22).",
+      "claims": {
+        "claim-1": {
+          "text": "Với hình thức chính quy và vừa làm vừa học, tối đa 30% tổng khối lượng chương trình được thực hiện bằng lớp học trực tuyến; khi thiên tai, dịch bệnh hoặc bất khả kháng thì theo hướng dẫn của Bộ và Đại học Quốc gia Hà Nội."
+        },
+        "claim-2": {
+          "text": "Khối lượng công nhận, chuyển đổi không vượt quá 50% khối lượng học tập tối thiểu của chương trình; riêng ngành đào tạo giáo viên theo hướng dẫn của Bộ Giáo dục và Đào tạo."
+        }
+      }
+    },
+    {
+      "caseId": "bench-343",
+      "auditFindings": [
+        "ONLINE_RULES_NOT_EXHAUSTIVE"
+      ],
+      "reason": "Áp một phần: thêm cơ chế bất khả kháng của Đ20.3.b và căn cứ Đ20.3.a cho điều kiện chất lượng đã nêu. Không thêm hội đồng 5 người của Đ39.5: đó là thành phần hội đồng chấm khóa luận tài năng/chất lượng cao nói chung, không phải điều kiện riêng của hoạt động trực tuyến mà câu hỏi hỏi.",
+      "referenceAnswer": "(1) Lớp học trực tuyến: thủ trưởng quyết định khi đáp ứng quy định về ứng dụng công nghệ thông tin và bảo đảm chất lượng không thấp hơn lớp trực tiếp; với hình thức chính quy và vừa làm vừa học tối đa 30% tổng khối lượng chương trình, khi thiên tai, dịch bệnh hoặc bất khả kháng thì theo hướng dẫn của Bộ và Đại học Quốc gia Hà Nội (khoản 3 Điều 20). (2) Đánh giá trực tuyến: chỉ áp dụng khi bảo đảm trung thực, công bằng, khách quan như đánh giá trực tiếp và đóng góp không quá 50% trọng số điểm học phần (khoản 5 Điều 37). (3) Bảo vệ khóa luận, đồ án trực tuyến: chỉ khi đơn vị không thể tổ chức trực tiếp và đáp ứng đủ ba điều kiện — hội đồng chuyên môn ít nhất 3 thành viên, được sự đồng thuận của các thành viên hội đồng và người học, buổi bảo vệ được ghi hình, ghi âm đầy đủ và lưu trữ (khoản 1 Điều 39).",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-7",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_20:clause_3:point_a",
+          "quote": "a) Thủ trưởng đơn vị đào tạo quyết định tổ chức các lớp học theo phương thức trực tuyến khi đáp ứng các quy định hiện hành về ứng dụng công nghệ thông tin trong quản lý và tổ chức đào tạo qua mạng; có các giải pháp bảo đảm chất lượng và minh chứng về chất lượng tổ chức lớp học theo phương thức trực tuyến và không thấp hơn chất lượng lớp học theo phương thức trực tiếp;"
+        }
+      ],
+      "claims": {
+        "claim-1": {
+          "text": "Lớp học trực tuyến do thủ trưởng quyết định khi bảo đảm chất lượng không thấp hơn lớp trực tiếp; tối đa 30% tổng khối lượng chương trình (chính quy, vừa làm vừa học), trừ trường hợp bất khả kháng theo hướng dẫn của Bộ và Đại học Quốc gia Hà Nội.",
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-7",
+                "ev-1"
+              ]
+            }
+          ]
+        }
+      },
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-3",
+            "relation": "SAME_PARENT",
+            "to": "ev-4"
+          },
+          {
+            "from": "ev-3",
+            "relation": "SAME_PARENT",
+            "to": "ev-5"
+          },
+          {
+            "from": "ev-3",
+            "relation": "SAME_PARENT",
+            "to": "ev-6"
+          },
+          {
+            "from": "ev-7",
+            "relation": "SAME_PARENT",
+            "to": "ev-1"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-195",
+      "auditFindings": [
+        "SOURCE_PUNCTUATION_DRIFT",
+        "DEADLINE_INTERPRETATION_UNRESOLVED"
+      ],
+      "reason": "Câu nguồn viết liền \"phải có đơn đề nghị thủ trưởng ... giải quyết chậm nhất 2 tuần trước ...\" (PDF canonical 2010 tr.41, 2014 tr.34, 2022 tr.38 đều không có dấu chấm sau \"đề nghị\"; Tree 2014 thêm dấu chấm khi trích xuất), nên không đủ căn cứ khẳng định đây là hạn nộp đơn hay hạn giải quyết. Gold trung tính: chỉ so mốc tham chiếu (trước khi bắt đầu học kỳ mới / trước khi hết thời hạn nghỉ). Bỏ prohibited claim cấm cách hiểu hạn nộp đơn vì cách hiểu đó cũng có thể đúng. Dấu chấm thêm trong Tree 2014 là lỗi trích xuất Tree, ghi nhận riêng; quote không đổi vì phải khớp Tree. Tree v1-2 (data/reports/clean-tree-v1-2/correction-report.json): bỏ dấu chấm OCR thêm sau \"đơn đề nghị\" ở Đ33.3.c/2014 theo PDF canonical tr.34; trích dẫn theo văn bản đã sửa.",
+      "question": "Mốc thời gian 2 tuần đối với đơn đề nghị học tiếp sau thời gian nghỉ học tạm thời được nêu khác nhau thế nào giữa Quy chế 2010, 2014 và 2022?",
+      "referenceAnswer": "Cả ba quy chế đều yêu cầu sinh viên nghỉ học tạm thời muốn học tiếp phải có đơn đề nghị thủ trưởng đơn vị đào tạo giải quyết, với mốc chậm nhất 2 tuần. Điểm khác là mốc tham chiếu: Quy chế 2010 là trước khi bắt đầu học kỳ mới; Quy chế 2014 và 2022 là trước khi hết thời hạn nghỉ học tạm thời. Câu quy định viết liền nên không xác định chắc mốc này là hạn nộp đơn hay hạn giải quyết đơn.",
+      "claims": {
+        "claim-1": {
+          "text": "2010: mốc chậm nhất 2 tuần trước khi bắt đầu học kỳ mới."
+        },
+        "claim-2": {
+          "text": "2014: mốc chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+        },
+        "claim-3": {
+          "text": "2022: mốc chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+        }
+      },
+      "prohibitedClaims": [
+        "Quy chế 2014 và 2022 vẫn dùng mốc trước khi bắt đầu học kỳ mới như Quy chế 2010."
+      ],
+      "evidenceQuotes": {
+        "ev-2": "Sinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị Thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+      }
+    },
+    {
+      "caseId": "bench-249",
+      "auditFindings": [
+        "SUBMISSION_VS_RESOLUTION_DEADLINE"
+      ],
+      "reason": "Câu nguồn viết liền \"phải có đơn đề nghị thủ trưởng ... giải quyết chậm nhất 2 tuần trước ...\" (PDF canonical 2010 tr.41, 2014 tr.34, 2022 tr.38 đều không có dấu chấm sau \"đề nghị\"; Tree 2014 thêm dấu chấm khi trích xuất), nên không đủ căn cứ khẳng định đây là hạn nộp đơn hay hạn giải quyết. Đổi câu hỏi phụ sang mốc liên quan đến đơn và giữ câu nguồn trong đáp án.",
+      "question": "Theo Quy chế 2022, sinh viên nghỉ học tạm thời vì lý do cá nhân nếu hết thời hạn nghỉ mà không có đơn xin học trở lại thì bị xử lý thế nào? Quy chế nêu mốc thời gian nào cho đơn đề nghị học tiếp?",
+      "referenceAnswer": "Sinh viên muốn học tiếp phải có đơn đề nghị thủ trưởng đơn vị đào tạo giải quyết, với mốc chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời (câu quy định không tách rõ đây là hạn nộp đơn hay hạn giải quyết). Nếu sau khi hết hạn nghỉ mà không có đơn xin học trở lại theo quy định thì bị buộc thôi học; chậm nhất 1 tháng sau quyết định buộc thôi học, đơn vị đào tạo thông báo trả về địa phương nơi sinh viên có hộ khẩu thường trú.",
+      "claims": {
+        "claim-1": {
+          "text": "Phải có đơn đề nghị thủ trưởng giải quyết, mốc chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+        }
+      }
+    },
+    {
+      "caseId": "bench-230",
+      "auditFindings": [
+        "POSSIBLE_WITHDRAWAL_EXCEPTION"
+      ],
+      "reason": "Gold đúng, không còn chưa rõ: câu hỏi về rút bớt theo nguyện vọng (\"em muốn\"); Đ29.1.c là rút BẮT BUỘC khi điểm học kỳ dưới 2,00, không phải quyền rút tự nguyện. Đ29.3.c chính là điều kiện rút bớt \"không vi phạm khoản 1 Điều 28\", củng cố kết luận; bổ sung căn cứ này và ghi phạm vi.",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-3",
+          "nodeId": "node:vnu_qd_3079_2010:attached_regulation:article_29:clause_3:point_c",
+          "quote": "c) Không vi phạm quy định tại khoản 1, Điều 28 của Quy chế này."
+        }
+      ],
+      "claims": {
+        "claim-1": {
+          "text": "Quyền rút bớt môn bị giới hạn bởi khoản 1 Điều 28 (khoản 7 Điều 41; điểm c khoản 3 Điều 29).",
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-1"
+              ]
+            },
+            {
+              "allOfEvidenceIds": [
+                "ev-3"
+              ]
+            }
+          ]
+        }
+      },
+      "scopeNote": "Câu hỏi về rút bớt theo nguyện vọng; không xét trường hợp rút bắt buộc khi điểm trung bình chung học kỳ dưới 2,00 (điểm c khoản 1 Điều 29), vì câu hỏi không cho dữ kiện đó.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "REFERS_TO",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-3",
+            "relation": "REFERS_TO",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-078",
+      "auditFindings": [
+        "L1_APPLIES_UNMET_CONDITION"
+      ],
+      "reason": "Taxonomy §2.4: phải đối chiếu dữ kiện của người hỏi với điều kiện/ngưỡng để kết luận thì là L2 (vẫn HYBRID_RAG).",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING"
+      }
+    },
+    {
+      "caseId": "bench-114",
+      "auditFindings": [
+        "L1_COMPARES_GRADE_THRESHOLD"
+      ],
+      "reason": "Taxonomy §2.4: phải đối chiếu dữ kiện của người hỏi với điều kiện/ngưỡng để kết luận thì là L2 (vẫn HYBRID_RAG).",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING"
+      }
+    },
+    {
+      "caseId": "bench-118",
+      "auditFindings": [
+        "L1_APPLIES_UNMET_PREREQUISITE"
+      ],
+      "reason": "Taxonomy §2.4: phải đối chiếu dữ kiện của người hỏi với điều kiện/ngưỡng để kết luận thì là L2 (vẫn HYBRID_RAG).",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING"
+      }
+    },
+    {
+      "caseId": "bench-119",
+      "auditFindings": [
+        "L1_APPLIES_FAILED_DISTINCT_MAJOR_CONDITION"
+      ],
+      "reason": "Taxonomy §2.4: phải đối chiếu dữ kiện của người hỏi với điều kiện/ngưỡng để kết luận thì là L2 (vẫn HYBRID_RAG).",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING"
+      }
+    },
+    {
+      "caseId": "bench-131",
+      "auditFindings": [
+        "REASONING_TYPE_MISMATCH"
+      ],
+      "reason": "Taxonomy §2.2: tra một bảng/khoảng một lần là L1; bỏ bước Khoản → Điểm con (cùng đơn vị).",
+      "reasoning": {
+        "type": "L1_LOOKUP",
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-149",
+      "auditFindings": [
+        "REASONING_TYPE_MISMATCH"
+      ],
+      "reason": "Taxonomy §2.2: tra một bảng/khoảng một lần là L1; bỏ bước Khoản → Điểm con (cùng đơn vị).",
+      "reasoning": {
+        "type": "L1_LOOKUP",
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-155",
+      "auditFindings": [
+        "REASONING_TYPE_MISMATCH"
+      ],
+      "reason": "Taxonomy §2.2: tra một bảng/khoảng một lần là L1; bỏ bước Khoản → Điểm con (cùng đơn vị).",
+      "reasoning": {
+        "type": "L1_LOOKUP",
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-157",
+      "auditFindings": [
+        "REASONING_TYPE_MISMATCH"
+      ],
+      "reason": "Taxonomy §2.2: tra một bảng/khoảng một lần là L1; bỏ bước Khoản → Điểm con (cùng đơn vị).",
+      "reasoning": {
+        "type": "L1_LOOKUP",
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-143",
+      "auditFindings": [
+        "REDUNDANT_PARENT_HOP"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-178",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-3",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-5"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-186",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-191",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-6"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-193",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-196",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-197",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-203",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-208",
+      "auditFindings": [
+        "REDUNDANT_SAME_UNIT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-209",
+      "auditFindings": [
+        "SUPPORT_OPTION_MISSING_VERSIONS"
+      ],
+      "reason": "Claim-3 kết luận \"không đổi qua ba quy chế\" nên phải được chứng minh bằng căn cứ của cả ba bản, không chỉ 2022.",
+      "claims": {
+        "claim-3": {
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-1",
+                "ev-2",
+                "ev-4",
+                "ev-3",
+                "ev-5"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "caseId": "bench-211",
+      "auditFindings": [
+        "EVIDENCE_TRUNCATES_COMMON_RULE"
+      ],
+      "reason": "Trích đủ Đ47.7/2022 (đối tượng xuất sắc/giỏi, hạ một hạng, kỷ luật từ cảnh cáo và vế học lại >5%) để chứng minh phần giữ nguyên và phần thêm.",
+      "evidenceQuotes": {
+        "ev-2": "7. Những sinh viên có kết quả học tập toàn khóa đạt hạng xuất sắc hoặc giỏi, hạng tốt nghiệp sẽ bị hạ một hạng nếu bị kỷ luật từ mức cảnh cáo trở lên trong thời gian học hoặc khối lượng của các học phần phải học lại vượt quá 5% so với tổng số tín chỉ quy định cho toàn chương trình."
+      }
+    },
+    {
+      "caseId": "bench-212",
+      "auditFindings": [
+        "REDUNDANT_PARENT_HOPS",
+        "EVIDENCE_TRUNCATES_RETAINED_CONDITION"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ. Trích đủ Đ44.1.c/2022 để thể hiện vế >24 tín chỉ được giữ.",
+      "evidenceQuotes": {
+        "ev-2": "c) Tổng số tín chỉ của các học phần bị điểm F còn tồn đọng tính từ đầu khoá học đến thời điểm xét đã quá 24 tín chỉ hoặc tổng số tín chỉ không đạt trong học kì vượt quá 50% khối lượng đăng kí học trong học kì."
+      },
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-213",
+      "auditFindings": [
+        "WRONG_TOPIC_CORRESPONDENCE",
+        "EVIDENCE_TRUNCATES_DEREGISTRATION"
+      ],
+      "reason": "Cạnh đối ứng nối \"không đăng ký 2 kỳ\" (mới, 2022) với \"vượt số lần cảnh báo\" (2014) là sai chủ đề; đối ứng đúng là Đ41.2.a/2014 ↔ Đ44.2.a/2022. Trích đủ Đ41.2.c/2014 có vế bị kỷ luật xóa tên mà claim-2 nêu.",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-6",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_44:clause_2:point_a",
+          "quote": "a) Có số lần cảnh báo kết quả học tập vượt quá giới hạn theo quy định của thủ trưởng đơn vị đào tạo;"
+        }
+      ],
+      "evidenceQuotes": {
+        "ev-4": "c) Bị kỷ luật lần thứ hai vì lý do thi hộ hoặc nhờ người thi hộ theo quy định tại mục d, khoản 4, Điều 32 của Quy chế này hoặc bị kỷ luật ở mức xóa tên khỏi danh sách sinh viên của trường;"
+      },
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-2",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-6"
+          },
+          {
+            "from": "ev-6",
+            "relation": "SAME_PARENT",
+            "to": "ev-1"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-215",
+      "auditFindings": [
+        "REDUNDANT_PARENT_HOPS"
+      ],
+      "reason": "Taxonomy §3: Điểm và Khoản cha chứa nó (hoặc các Điểm cùng một Khoản) là cùng một đơn vị; bỏ bước SAME_PARENT nội bộ. Trích đủ điểm c khoản 2 Điều 50/2010 để có nhãn \"Khá\".",
+      "evidenceQuotes": {
+        "ev-2": "c) Khá:\n\nĐiểm trung bình chung tích lũy từ 2,50 đến 3,19;"
+      },
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-216",
+      "auditFindings": [
+        "EVIDENCE_TRUNCATES_RETURN_ENTITLEMENT"
+      ],
+      "reason": "Trích đủ Đ44.10/2014 và Đ47.10/2022 để chứng minh quyền trở về hoàn thành điều kiện tốt nghiệp mà câu hỏi hỏi.",
+      "evidenceQuotes": {
+        "ev-1": "10. Sinh viên chưa hoàn thành học phần giáo dục quốc phòng - an ninh, học phần giáo dục thể chất, kỹ năng bổ trợ nhưng đã hết thời gian tối đa được phép học, trong thời hạn 5 năm tính từ ngày phải ngừng học, được trở về đơn vị đào tạo học lại để có đủ điều kiện tốt nghiệp.",
+        "ev-2": "10. Sinh viên chưa hoàn thành học phần giáo dục quốc phòng - an ninh, học phần giáo dục thể chất, kỹ năng bổ trợ hoặc chưa đạt chuẩn đầu ra về ngoại ngữ, công nghệ thông tin (nếu có) nhưng đã hết thời gian tối đa được phép học, trong thời hạn 3 năm tính từ ngày phải ngừng học, được trở về đơn vị đào tạo hoàn thành các điều kiện còn thiếu và đề nghị xét công nhận tốt nghiệp."
+      }
+    },
+    {
+      "caseId": "bench-218",
+      "auditFindings": [
+        "PARENT_CHILD_NOT_SAME_PARENT"
+      ],
+      "reason": "SAME_PARENT nghĩa là hai đơn vị cùng cha; lời dẫn Điều với Khoản của chính Điều đó là cha–con. Bỏ các bước này, giữ đối ứng Đ10/2014 ↔ Đ11/2022.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-220",
+      "auditFindings": [
+        "SUPPORT_OPTIONS_OMIT_APPROVAL_AND_EXCLUSIONS",
+        "REDUNDANT_PARENT_HOP"
+      ],
+      "reason": "Trích dẫn cũ không chứa câu \"phải được sự đồng ý của thủ trưởng\" (claim-3) và danh mục loại trừ 2022 (claim-2); mở trích dẫn đủ điểm a/2014 và khoản 1/2022. Bỏ bước Khoản 1 → Điểm a (cùng đơn vị).",
+      "evidenceQuotes": {
+        "ev-2": "a) Đối với học kỳ chính, không tính học kỳ cuối khóa:\n- Chương trình đào tạo chuẩn: Tối thiểu 14 tín chỉ\n- Chương trình đào tạo chất lượng cao: Tối thiểu 16 tín chỉ\n- Chương trình đào tạo chuẩn quốc tế: Tối thiểu 16 tín chỉ\n- Chương trình đào tạo tài năng: Tối thiểu 18 tín chỉ\n- Chương trình đào tạo chuẩn theo hình thức vừa làm vừa học và các chương trình đào tạo còn lại: Thủ trưởng đơn vị đào tạo quy định.\n\nTrường hợp sinh viên có nguyện vọng đăng ký học ít hơn số tín chỉ tối thiểu trong một học kỳ phải được sự đồng ý của Thủ trưởng đơn vị đào tạo.",
+        "ev-3": "1. Số tín chỉ đăng ký học trong mỗi học kỳ chính (không bao gồm các học phần giáo dục thể chất, giáo dục quốc phòng - an ninh, kỹ năng bổ trợ, cải thiện điểm, tự chọn tự do) đảm bảo điều kiện khối lượng đăng ký tối thiểu không ít hơn 2/3 khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn; khối lượng tối đa không vượt quá 3/2 khối lượng trung bình một học kỳ theo kế hoạch học tập chuẩn (không tính học kỳ cuối khóa).\n\nTrường hợp sinh viên có nguyện vọng đăng ký học ít hơn số tín chỉ tối thiểu trong một học kỳ phải được sự đồng ý của thủ trưởng đơn vị đào tạo.\nĐối với học kỳ phụ: Thủ trưởng đơn vị đào tạo quy định."
+      },
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "CORRESPONDS_TO",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-232",
+      "auditFindings": [
+        "R3_PRIORITY"
+      ],
+      "reason": "Taxonomy §2.6: R3 > R2; câu có bước SHARES_CONCEPT giữa các Điều nên nhãn chính R3, R2 ghi vào traits.",
+      "reasoning": {
+        "type": "R3_MULTI_HOP_CHAIN",
+        "traits": [
+          "R2_REFERENCE_EXCEPTION"
+        ]
+      }
+    },
+    {
+      "caseId": "bench-236",
+      "auditFindings": [
+        "LOOKUP_NOT_CALCULATION"
+      ],
+      "reason": "Tra 8,5 → A một lần không tính ra số mới (taxonomy §2.2), bỏ trait R4.",
+      "reasoning": {
+        "traits": []
+      }
+    },
+    {
+      "caseId": "bench-242",
+      "auditFindings": [
+        "PARENT_CHILD_NOT_SAME_PARENT"
+      ],
+      "reason": "Lời dẫn Điều 11 với các Khoản của nó là cha–con, không phải SAME_PARENT; giữ dẫn chiếu Đ15.1.a → Đ11.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "REFERS_TO",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-244",
+      "auditFindings": [
+        "INVALID_REFERENCE_TARGET"
+      ],
+      "reason": "Đ7.2/2022 dẫn chiếu điểm a khoản 2 Điều 6, không phải điểm h; Đ7.1 dẫn chiếu a, b, c, d, đ, e, g (điểm h là ý loại trừ của claim-2, không có cạnh dẫn chiếu).",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "SAME_PARENT",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-1",
+            "relation": "REFERS_TO",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-2",
+            "relation": "REFERS_TO",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-247",
+      "auditFindings": [
+        "GRADUATION_PROGRAM_SCOPE"
+      ],
+      "reason": "Đ46.2/2022 cho sinh viên không đủ điều kiện tốt nghiệp chương trình chất lượng cao được xét tốt nghiệp hệ chuẩn; claim-3 phải giới hạn \"chương trình chất lượng cao\".",
+      "claims": {
+        "claim-3": {
+          "text": "Kết luận: chưa đủ điều kiện tốt nghiệp chương trình chất lượng cao vì điểm trung bình tích lũy dưới 2,50."
+        }
+      }
+    },
+    {
+      "caseId": "bench-250",
+      "auditFindings": [
+        "REDUNDANT_REFERENCE_NOT_R2"
+      ],
+      "reason": "Điểm d khoản 4 Điều 35/2022 tự trả lời cả hai vế (lần 1 đình chỉ 1 năm, lần 2 buộc thôi học); Đ44.2.c chỉ nhắc lại. Theo taxonomy là L1 (một đơn vị), chuyển HYBRID_RAG; Đ44.2.c giữ làm căn cứ bổ trợ.",
+      "reasoning": {
+        "type": "L1_LOOKUP",
+        "path": [],
+        "traits": []
+      },
+      "claims": {
+        "claim-2": {
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-1"
+              ]
+            },
+            {
+              "allOfEvidenceIds": [
+                "ev-2"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "caseId": "bench-254",
+      "auditFindings": [
+        "REDUNDANT_CHAIN_NOT_REQUIRED"
+      ],
+      "reason": "Câu hỏi cho sẵn \"đang học năm thứ ba\" nên Đ17.2 (xếp năm theo tín chỉ) không còn quyết định kết luận. Bỏ dữ kiện này để giữ đúng thiết kế R3 (72 tín chỉ → năm đào tạo → Đ28.2).",
+      "question": "Em khóa 2022, chương trình chuẩn, đã tích lũy 72 tín chỉ dùng để xếp năm đào tạo, điểm trung bình chung các học phần 3,10. Em muốn chuyển sang một ngành khác. Em có được xem xét chuyển ngành không?",
+      "providedFacts": [
+        "Khóa 2022, chương trình chuẩn.",
+        "72 tín chỉ dùng xếp năm đào tạo.",
+        "Điểm trung bình chung các học phần 3,10."
+      ],
+      "referenceAnswer": "Không. Theo khoản 2 Điều 17, chương trình chuẩn từ 71 đến 105 tín chỉ được xếp năm thứ ba, nên với 72 tín chỉ em đã học từ năm thứ hai trở đi. Khoản 2 Điều 28 quy định không xem xét chuyển ngành đối với sinh viên đã học từ năm thứ hai, vì vậy điểm 3,10 không làm thay đổi kết luận."
+    },
+    {
+      "caseId": "bench-262",
+      "auditFindings": [
+        "NUMERIC_INPUT_PATH_RELATION"
+      ],
+      "reason": "Điểm 0 do đình chỉ thi là giá trị đầu vào của công thức Đ41.2 (PARAMETER_OF), không phải điều kiện kích hoạt; giữ R3 vì còn chuỗi F → học lại.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "PARAMETER_OF",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "SAME_PARENT",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-3",
+            "relation": "LEADS_TO",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-268",
+      "auditFindings": [
+        "NONEXPLICIT_REFERENCE_EDGE"
+      ],
+      "reason": "Đ44.10/2014 không dẫn chiếu tường minh Đ16; dẫn chiếu tường minh là Đ41.2.b → Đ16.1. Đ44.10 là giới hạn hệ quả quá hạn (EXCEPTION_TO Đ41.2.b).",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "LEADS_TO",
+            "to": "ev-5"
+          },
+          {
+            "from": "ev-4",
+            "relation": "SAME_PARENT",
+            "to": "ev-5"
+          },
+          {
+            "from": "ev-2",
+            "relation": "PARAMETER_OF",
+            "to": "ev-1"
+          },
+          {
+            "from": "ev-3",
+            "relation": "PARAMETER_OF",
+            "to": "ev-1"
+          },
+          {
+            "from": "ev-5",
+            "relation": "REFERS_TO",
+            "to": "ev-1"
+          },
+          {
+            "from": "ev-6",
+            "relation": "EXCEPTION_TO",
+            "to": "ev-5"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-271",
+      "auditFindings": [
+        "MISSING_CALCULATION_TRAIT"
+      ],
+      "reason": "Đáp án tính 22 − 18 = 4 tín chỉ phải rút: thêm trait R4.",
+      "reasoning": {
+        "traits": [
+          "R4_CALCULATION"
+        ]
+      }
+    },
+    {
+      "caseId": "bench-273",
+      "auditFindings": [
+        "NUMERIC_INPUT_PATH_RELATION"
+      ],
+      "reason": "Điểm bài thi sau xử lý kỷ luật là giá trị đầu vào của công thức (PARAMETER_OF), không phải điều kiện kích hoạt; không còn bước chuỗi R3 nên nhãn chính là R4 (cùng HIERARCHICAL_RAG).",
+      "reasoning": {
+        "type": "R4_CALCULATION",
+        "traits": [],
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "PARAMETER_OF",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-4",
+            "relation": "PARAMETER_OF",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "SAME_PARENT",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-274",
+      "auditFindings": [
+        "NUMERIC_INPUT_PATH_RELATION"
+      ],
+      "reason": "Điểm bài thi sau xử lý kỷ luật là giá trị đầu vào của công thức (PARAMETER_OF), không phải điều kiện kích hoạt; không còn bước chuỗi R3 nên nhãn chính là R4 (cùng HIERARCHICAL_RAG).",
+      "reasoning": {
+        "type": "R4_CALCULATION",
+        "traits": [],
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "PARAMETER_OF",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-2",
+            "relation": "PARAMETER_OF",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-3",
+            "relation": "SAME_PARENT",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-276",
+      "auditFindings": [
+        "NUMERIC_INPUT_PATH_RELATION"
+      ],
+      "reason": "Điểm bài thi sau xử lý kỷ luật là giá trị đầu vào của công thức (PARAMETER_OF), không phải điều kiện kích hoạt; không còn bước chuỗi R3 nên nhãn chính là R4 (cùng HIERARCHICAL_RAG).",
+      "reasoning": {
+        "type": "R4_CALCULATION",
+        "traits": [],
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "PARAMETER_OF",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-2",
+            "relation": "PARAMETER_OF",
+            "to": "ev-3"
+          },
+          {
+            "from": "ev-3",
+            "relation": "SAME_PARENT",
+            "to": "ev-4"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-280",
+      "auditFindings": [
+        "SHARED_CONSTRAINT_NOT_TRIGGER"
+      ],
+      "reason": "Quy tắc loại học phần khỏi điểm trung bình không kích hoạt quy tắc xếp hạng tốt nghiệp; đây là hai quy tắc cùng ràng buộc điểm trung bình (SHARES_CONCEPT), vẫn R3.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-281",
+      "auditFindings": [
+        "SHARED_CONSTRAINT_NOT_TRIGGER"
+      ],
+      "reason": "Quy tắc loại học phần khỏi điểm trung bình không kích hoạt quy tắc xếp hạng tốt nghiệp; đây là hai quy tắc cùng ràng buộc điểm trung bình (SHARES_CONCEPT), vẫn R3.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "SHARES_CONCEPT",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "SAME_PARENT",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-292",
+      "auditFindings": [
+        "NUMERIC_INPUT_PATH_RELATION"
+      ],
+      "reason": "Điểm chữ là đầu vào tra bảng quy đổi hệ 4 (PARAMETER_OF), không phải hệ quả kích hoạt.",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-4",
+            "relation": "PARAMETER_OF",
+            "to": "ev-1"
+          },
+          {
+            "from": "ev-1",
+            "relation": "SAME_PARENT",
+            "to": "ev-2"
+          },
+          {
+            "from": "ev-2",
+            "relation": "PARAMETER_OF",
+            "to": "ev-3"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-296",
+      "auditFindings": [
+        "REASONING_PRIORITY_R3_OVER_R4"
+      ],
+      "reason": "Taxonomy §2.6: R3 > R4; câu có bước SHARES_CONCEPT giữa hai Điều nên nhãn chính R3, R4 vào traits.",
+      "reasoning": {
+        "type": "R3_MULTI_HOP_CHAIN",
+        "traits": [
+          "R4_CALCULATION"
+        ]
+      }
+    },
+    {
+      "caseId": "bench-308",
+      "auditFindings": [
+        "REASONING_PRIORITY_R3_OVER_R4"
+      ],
+      "reason": "Taxonomy §2.6: R3 > R4; câu có bước SHARES_CONCEPT giữa hai Điều nên nhãn chính R3, R4 vào traits.",
+      "reasoning": {
+        "type": "R3_MULTI_HOP_CHAIN",
+        "traits": [
+          "R4_CALCULATION"
+        ]
+      }
+    },
+    {
+      "caseId": "bench-309",
+      "auditFindings": [
+        "PATH_FRAGMENT_ENDPOINT_MISMATCH"
+      ],
+      "reason": "Bước quy đổi phải nối đúng đoạn trích có B+ (ev-4) với đoạn có B+ → 3,5 (ev-5); bỏ bước Khoản → Điểm con (cùng đơn vị).",
+      "reasoning": {
+        "path": [
+          {
+            "from": "ev-4",
+            "relation": "PARAMETER_OF",
+            "to": "ev-5"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-321",
+      "auditFindings": [
+        "SINGLE_LOOKUP_NOT_CALCULATION"
+      ],
+      "reason": "Không tính ra số mới: một quy tắc thay điểm và một lần tra bảng hệ 4 cho điểm B đã cho. Theo taxonomy là L2 nhiều ý (MULTI_PART), chuyển HYBRID_RAG.",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING",
+        "traits": [
+          "MULTI_PART"
+        ],
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-322",
+      "auditFindings": [
+        "UPPER_BOUND_CLAIM_NEEDS_QUALIFIER"
+      ],
+      "reason": "Đ17.1.d/2022 là trần \"không vượt quá\"; claim-2 phải giữ cụm này như đáp án.",
+      "claims": {
+        "claim-2": {
+          "text": "2022: không vượt quá 2 × 8 = 16 học kỳ chính."
+        }
+      }
+    },
+    {
+      "caseId": "bench-328",
+      "auditFindings": [
+        "PRESELECTED_MULTIPART_NOT_AGGREGATE"
+      ],
+      "reason": "Các việc đã được chỉ định sẵn trong câu hỏi, mỗi ý trả lời bằng một đơn vị độc lập; không liệt kê toàn văn. Theo taxonomy là L2 nhiều ý (MULTI_PART), chuyển HYBRID_RAG.",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING",
+        "traits": [
+          "MULTI_PART"
+        ],
+        "path": []
+      }
+    },
+    {
+      "caseId": "bench-344",
+      "auditFindings": [
+        "PRESELECTED_SCORE_MULTIPART"
+      ],
+      "reason": "Các việc đã được chỉ định sẵn trong câu hỏi, mỗi ý trả lời bằng một đơn vị độc lập; không liệt kê toàn văn. Theo taxonomy là L2 nhiều ý (MULTI_PART), chuyển HYBRID_RAG.",
+      "reasoning": {
+        "type": "L2_LIGHT_REASONING",
+        "traits": [
+          "MULTI_PART"
+        ],
+        "path": [
+          {
+            "from": "ev-1",
+            "relation": "SAME_PARENT",
+            "to": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "bench-336",
+      "auditFindings": [
+        "SPECIAL_ADVISOR_STANDARD_SCOPE"
+      ],
+      "reason": "Đ34.1/2022 còn câu \"Các trường hợp đặc biệt do thủ trưởng đơn vị đào tạo quy định\"; đáp án nêu tiêu chuẩn như tuyệt đối.",
+      "referenceAnswer": "Chương V của Quy chế 2022 gồm hai điều. Điều 33 (Giảng viên) quy định trách nhiệm và quyền hạn, quyền lợi của giảng viên và tiêu chuẩn giảng viên tham gia giảng dạy chương trình tài năng, chất lượng cao. Điều 34 (Giáo viên chủ nhiệm, cố vấn học tập) quy định giáo viên chủ nhiệm là giảng viên đã hết thời gian tập sự, sẵn sàng nhận nhiệm vụ, có trách nhiệm, tận tâm; cố vấn học tập là cán bộ có trình độ thạc sĩ trở lên, ít nhất 2 năm trực tiếp giảng dạy, am hiểu chương trình đào tạo; các trường hợp đặc biệt do thủ trưởng đơn vị đào tạo quy định; cùng trách nhiệm và quyền lợi của họ."
+    },
+    {
+      "caseId": "bench-345",
+      "auditFindings": [
+        "GPA_THRESHOLD_CONDITION_SCOPE"
+      ],
+      "reason": "Đ33.1.a/2010 áp dụng cho sinh viên chưa bị buộc thôi học; mốc 2,50 của Đ34.2.e là điều kiện chuyển trường thông thường (khoản 3 có trường hợp đặc cách).",
+      "referenceAnswer": "Quy chế 2010 dùng mốc 2,50 ở năm chỗ: (1) sinh viên trường đại học công lập khác ở Hà Nội đăng ký học bằng kép tại Đại học Quốc gia Hà Nội phải có điểm trung bình chung học kỳ đến thời điểm đăng ký từ 2,50 (Điều 32); (2) sinh viên chương trình tài năng, chất lượng cao chưa bị buộc thôi học có điểm trung bình chung học kỳ đến thời điểm xét dưới 2,50 phải chuyển sang chương trình chuẩn (khoản 1 Điều 33), còn sinh viên chương trình đạt chuẩn quốc tế có điểm này dưới 2,50 được xem xét chuyển sang chương trình chuẩn của ngành khác nếu điểm thi đại học bằng hoặc lớn hơn điểm chuẩn ngành đó (khoản 2 Điều 33); (3) theo điều kiện thông thường, sinh viên trường ngoài chuyển về Đại học Quốc gia Hà Nội phải có điểm trung bình chung tích lũy từ 2,50 (Điều 34); (4) tốt nghiệp chương trình chất lượng cao, tài năng, đạt chuẩn quốc tế phải có điểm trung bình chung tích lũy khóa học từ 2,50 (Điều 51).",
+      "claims": {
+        "claim-2": {
+          "text": "Sinh viên tài năng, chất lượng cao chưa bị buộc thôi học có điểm trung bình chung học kỳ dưới 2,50 phải chuyển sang chương trình chuẩn; sinh viên đạt chuẩn quốc tế dưới 2,50 được xem xét chuyển sang chương trình chuẩn ngành khác."
+        },
+        "claim-3": {
+          "text": "Chuyển trường về Đại học Quốc gia Hà Nội theo điều kiện thông thường: điểm trung bình chung tích lũy từ 2,50."
+        }
+      }
+    },
+    {
+      "caseId": "bench-346",
+      "auditFindings": [
+        "PUBLICATION_EVIDENCE_AND_SEARCH_SCOPE"
+      ],
+      "reason": "Áp một phần: claim-5 nêu các nội dung của Đ50.3/2022 nhưng chỉ trích câu dẫn; bổ sung căn cứ các điểm a–đ. Không thu hẹp câu hỏi: rà Tree 2022 thấy mọi chỗ dùng từ \"công khai\" (22.3, 25.4, 39.2, 47.9, 50.3) đã có trong gold.",
+      "addEvidence": [
+        {
+          "evidenceId": "ev-6",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_50:clause_3:point_a",
+          "quote": "a) Quy chế đào tạo đại học của Đại học Quốc gia Hà Nội và các quy định quản lý đào tạo có liên quan của đơn vị;"
+        },
+        {
+          "evidenceId": "ev-7",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_50:clause_3:point_b",
+          "quote": "b) Quyết định mở ngành và các quyết định tổ chức đào tạo chính quy, vừa làm vừa học, liên kết đào tạo trong nước (nếu có) bảo đảm đầy đủ các yêu cầu theo Quy chế đào tạo đại học hiện hành đối với chương trình sẽ tổ chức đào tạo;"
+        },
+        {
+          "evidenceId": "ev-8",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_50:clause_3:point_c",
+          "quote": "c) Các điều kiện bảo đảm chất lượng, các minh chứng về việc các chương trình đào tạo đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành;"
+        },
+        {
+          "evidenceId": "ev-9",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_50:clause_3:point_d",
+          "quote": "d) Thông báo tuyển sinh theo quy chế tuyển sinh hiện hành;"
+        },
+        {
+          "evidenceId": "ev-10",
+          "nodeId": "node:vnu_qd_3626_2022:attached_regulation:article_50:clause_3:point_dd",
+          "quote": "đ) Các minh chứng về việc đáp ứng các yêu cầu tối thiểu đối với liên kết đào tạo vừa làm vừa học theo quy định tại khoản 2, 3, Điều 10 của Quy chế này."
+        }
+      ],
+      "claims": {
+        "claim-5": {
+          "supportOptions": [
+            {
+              "allOfEvidenceIds": [
+                "ev-5",
+                "ev-6",
+                "ev-7",
+                "ev-8",
+                "ev-9",
+                "ev-10"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "caseId": "bench-148",
+      "auditFindings": [
+        "TREE_V1_2_SOURCE_FIX"
+      ],
+      "reason": "Tree v1-2 (data/reports/clean-tree-v1-2/correction-report.json): bỏ dấu chấm OCR thêm sau \"đơn đề nghị\" ở Đ33.3.c/2014 theo PDF canonical tr.34; trích dẫn theo văn bản đã sửa.",
+      "evidenceQuotes": {
+        "ev-1": "c) Vì lý do chủ quan của cá nhân. Trường hợp này, sinh viên phải học ít nhất một học kỳ ở đơn vị đào tạo, không bị buộc thôi học và phải đạt điểm trung bình chung tích lũy không dưới 2,00. Thời gian nghỉ học tạm thời vì nhu cầu cá nhân được tính vào thời gian tối đa được phép học.\n\nSinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị Thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+      }
+    },
+    {
+      "caseId": "bench-239",
+      "auditFindings": [
+        "TREE_V1_2_SOURCE_FIX"
+      ],
+      "reason": "Tree v1-2 (data/reports/clean-tree-v1-2/correction-report.json): bỏ dấu chấm OCR thêm sau \"đơn đề nghị\" ở Đ33.3.c/2014 theo PDF canonical tr.34; trích dẫn theo văn bản đã sửa.",
+      "evidenceQuotes": {
+        "ev-2": "c) Vì lý do chủ quan của cá nhân. Trường hợp này, sinh viên phải học ít nhất một học kỳ ở đơn vị đào tạo, không bị buộc thôi học và phải đạt điểm trung bình chung tích lũy không dưới 2,00. Thời gian nghỉ học tạm thời vì nhu cầu cá nhân được tính vào thời gian tối đa được phép học.\n\nSinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị Thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+      }
+    },
+    {
+      "caseId": "bench-342",
+      "auditFindings": [
+        "TREE_V1_2_SOURCE_FIX"
+      ],
+      "reason": "Tree v1-2 (data/reports/clean-tree-v1-2/correction-report.json): bỏ dấu chấm OCR thêm sau \"đơn đề nghị\" ở Đ33.3.c/2014 theo PDF canonical tr.34; trích dẫn theo văn bản đã sửa.",
+      "evidenceQuotes": {
+        "ev-3": "Sinh viên nghỉ học tạm thời nếu muốn học tiếp phải có đơn đề nghị Thủ trưởng đơn vị đào tạo giải quyết chậm nhất 2 tuần trước khi hết thời hạn nghỉ học tạm thời."
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "caseId": "bench-139",
+      "finding": "REASONING_TYPE_MISMATCH (L2 → R4)",
+      "reason": "So chênh lệch 9 − 8 = 1 học kỳ với khoảng \"1–2 học kỳ\" là đối chiếu dữ kiện với ngưỡng (L2), không phải tính một số mới để kết luận; tương tự quy tắc §2.5 không coi hiệu hai giá trị là R4. Giữ L2."
+    },
+    {
+      "caseId": "bench-158",
+      "finding": "REASONING_TYPE_MISMATCH (L2 → R4)",
+      "reason": "10 ngày so với \"2 tuần đầu học kỳ\" là đối chiếu với thời hạn (L2); hiểu 2 tuần = 14 ngày là đọc đơn vị, không phải phép tính tạo số mới. Giữ L2."
+    },
+    {
+      "caseId": "bench-184",
+      "finding": "UNNECESSARY_SHARED_CONCEPT_PATH",
+      "reason": "Hai mốc (công bố kế hoạch giảng dạy ở Điều kế hoạch đào tạo và thông báo thời khóa biểu ở Điều đăng ký học phần) cùng quy định một đối tượng (thời hạn công bố trước đăng ký) ở hai Điều khác nhau và phải gom để trả lời đủ: đúng định nghĩa SHARES_CONCEPT. Giữ path."
+    },
+    {
+      "caseId": "bench-204",
+      "finding": "UNNECESSARY_SHARED_CONCEPT_PATH",
+      "reason": "\"Người được giao theo dõi, hướng dẫn việc học\" ở 2014 gồm cả cố vấn học tập (Đ31) và giáo viên chủ nhiệm (Đ19.1.a), hai Điều khác nhau cùng quy định một đối tượng: đúng SHARES_CONCEPT. Giữ path."
+    },
+    {
+      "caseId": "bench-243",
+      "finding": "Bổ sung trích dẫn 34.2.a,c,d,f",
+      "reason": "Các điều kiện này chỉ nêu trong đáp án tham khảo, không phải claim bắt buộc; không thêm căn cứ."
+    },
+    {
+      "caseId": "bench-248",
+      "finding": "Chia đều 0,20 điểm theo Đ32.2.b",
+      "reason": "Claim-1 nêu mức thưởng của giải theo bảng Đ32.2.a; câu hỏi không hỏi số điểm cá nhân nhận, câu chia đều nằm cuối điểm b. Không áp."
+    },
+    {
+      "caseId": "bench-343",
+      "finding": "Hội đồng ít nhất 5 người, 2 phản biện (Đ39.5)",
+      "reason": "Đó là thành phần hội đồng chấm khóa luận tài năng/chất lượng cao nói chung, không phải điều kiện riêng của bảo vệ trực tuyến mà câu hỏi hỏi. Không áp."
+    }
+  ],
+  "tree": "data/processed/clean-tree-v1-2.json"
+}

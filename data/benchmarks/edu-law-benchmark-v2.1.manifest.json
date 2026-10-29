@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "benchmark-v2-corrected-manifest-v1",
+  "datasetPath": "data/benchmarks/edu-law-benchmark-v2.1.json",
+  "datasetSha256": "3d90ec93ff9a3f87ec991fbecaa87309d80c73a1b6a7eb1ffaf286cebeef5b38",
+  "splitPath": "data/benchmarks/edu-law-benchmark-v2.1-split-v1.json",
+  "splitSha256": "e20810dad06a170ba8f5c1a47247db5c68dc3085c15f9a3b1309b27d143eedc5",
+  "inputs": {
+    "data/benchmarks/edu-law-benchmark-v2.json": "0ea67dca2effb20464d4fa32a11ab06caea1b29dde763f09341d85f05c680f4d",
+    "data/benchmarks/v2-authoring/corrections-v2.1.json": "d30e2d0d88edf71ac9105f03067d4e7298a006bf880255fc10c322547507cc93",
+    "data/processed/clean-tree-v1-2.json": "76d8a9df8287138144b5f098daa163ccb5acb941bfe1e6e4bb92fe8e8a559a63",
+    "data/benchmarks/edu-law-benchmark-v2-split-v1.json": "1f9438fdb858d094e4d64af6c994d636c89bc9f8bde07bca463700c410a613a4"
+  },
+  "corrected": [
+    "bench-078",
+    "bench-114",
+    "bench-118",
+    "bench-119",
+    "bench-131",
+    "bench-143",
+    "bench-148",
+    "bench-149",
+    "bench-151",
+    "bench-155",
+    "bench-157",
+    "bench-178",
+    "bench-186",
+    "bench-191",
+    "bench-193",
+    "bench-195",
+    "bench-196",
+    "bench-197",
+    "bench-203",
+    "bench-205",
+    "bench-208",
+    "bench-209",
+    "bench-210",
+    "bench-211",
+    "bench-212",
+    "bench-213",
+    "bench-214",
+    "bench-215",
+    "bench-216",
+    "bench-218",
+    "bench-220",
+    "bench-230",
+    "bench-232",
+    "bench-236",
+    "bench-239",
+    "bench-242",
+    "bench-243",
+    "bench-244",
+    "bench-246",
+    "bench-247",
+    "bench-248",
+    "bench-249",
+    "bench-250",
+    "bench-254",
+    "bench-262",
+    "bench-268",
+    "bench-271",
+    "bench-273",
+    "bench-274",
+    "bench-276",
+    "bench-279",
+    "bench-280",
+    "bench-281",
+    "bench-282",
+    "bench-292",
+    "bench-296",
+    "bench-308",
+    "bench-309",
+    "bench-317",
+    "bench-321",
+    "bench-322",
+    "bench-328",
+    "bench-329",
+    "bench-336",
+    "bench-339",
+    "bench-342",
+    "bench-343",
+    "bench-344",
+    "bench-345",
+    "bench-346"
+  ],
+  "retyped": {
+    "bench-078": [
+      "L1_LOOKUP",
+      "L2_LIGHT_REASONING"
+    ],
+    "bench-114": [
+      "L1_LOOKUP",
+      "L2_LIGHT_REASONING"
+    ],
+    "bench-118": [
+      "L1_LOOKUP",
+      "L2_LIGHT_REASONING"
+    ],
+    "bench-119": [
+      "L1_LOOKUP",
+      "L2_LIGHT_REASONING"
+    ],
+    "bench-131": [
+      "L2_LIGHT_REASONING",
+      "L1_LOOKUP"
+    ],
+    "bench-149": [
+      "L2_LIGHT_REASONING",
+      "L1_LOOKUP"
+    ],
+    "bench-155": [
+      "L2_LIGHT_REASONING",
+      "L1_LOOKUP"
+    ],
+    "bench-157": [
+      "L2_LIGHT_REASONING",
+      "L1_LOOKUP"
+    ],
+    "bench-232": [
+      "R2_REFERENCE_EXCEPTION",
+      "R3_MULTI_HOP_CHAIN"
+    ],
+    "bench-250": [
+      "R2_REFERENCE_EXCEPTION",
+      "L1_LOOKUP"
+    ],
+    "bench-273": [
+      "R3_MULTI_HOP_CHAIN",
+      "R4_CALCULATION"
+    ],
+    "bench-274": [
+      "R3_MULTI_HOP_CHAIN",
+      "R4_CALCULATION"
+    ],
+    "bench-276": [
+      "R3_MULTI_HOP_CHAIN",
+      "R4_CALCULATION"
+    ],
+    "bench-296": [
+      "R4_CALCULATION",
+      "R3_MULTI_HOP_CHAIN"
+    ],
+    "bench-308": [
+      "R4_CALCULATION",
+      "R3_MULTI_HOP_CHAIN"
+    ],
+    "bench-321": [
+      "R4_CALCULATION",
+      "L2_LIGHT_REASONING"
+    ],
+    "bench-328": [
+      "R5_STRUCTURE_AGGREGATE",
+      "L2_LIGHT_REASONING"
+    ],
+    "bench-344": [
+      "R5_STRUCTURE_AGGREGATE",
+      "L2_LIGHT_REASONING"
+    ]
+  },
+  "rerouted": [
+    "bench-250",
+    "bench-321",
+    "bench-328",
+    "bench-344"
+  ],
+  "notApplied": [
+    "bench-139",
+    "bench-158",
+    "bench-184",
+    "bench-204",
+    "bench-243",
+    "bench-248",
+    "bench-343"
+  ],
+  "counts": {
+    "OUT_OF_SCOPE": 20,
+    "CLARIFICATION": 15,
+    "INSUFFICIENT_EVIDENCE": 20,
+    "L1_LOOKUP": 71,
+    "L2_LIGHT_REASONING": 53,
+    "R1_CROSS_DOCUMENT": 45,
+    "R2_REFERENCE_EXCEPTION": 28,
+    "R3_MULTI_HOP_CHAIN": 32,
+    "R4_CALCULATION": 40,
+    "R5_STRUCTURE_AGGREGATE": 23
+  }
+}

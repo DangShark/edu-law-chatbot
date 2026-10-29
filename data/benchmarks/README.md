@@ -1,6 +1,59 @@
 # Bộ đánh giá hiện hành
 
-## T163A — benchmark v2 HIỆN HÀNH, ĐÃ KHÓA (23/10/2026, ADR-0114)
+## Benchmark v2.3 — HIỆN HÀNH từ 28/10/2026 (300 câu, v2.2 sửa câu chữ 54 câu)
+
+[edu-law-benchmark-v2.3.json](edu-law-benchmark-v2.3.json) (sha `db9883593e5e…`, [manifest](edu-law-benchmark-v2.3.manifest.json),
+[split](edu-law-benchmark-v2.3-split-v1.json): dev 151 / held-out 149) = v2.2 + [corrections-v2.3.json](v2-authoring/corrections-v2.3.json).
+User 28/10 duyệt sửa 54 câu kém chất lượng do rà câu chữ chỉ ra (không dựa trên điểm hệ thống): mơ hồ hai cách hiểu (206, 235,
+258, 278, 282, 298, 317, 341, 347), lộ đáp án (134, 316), claim hẹp hơn câu hỏi (055), còn lại là câu chữ khó đọc/dẫn dắt/
+thuật ngữ ("cap" → "giới hạn tối đa"). Chỉ đổi câu hỏi, dữ kiện, phạm vi và claim cho khớp ý định gold: **0 câu đổi nhãn, 0 đổi
+nhánh, 0 evidence đổi**, mã câu và split giữ nguyên. QC 300/300 schema, 569/569 evidence, 0 blocker. 42 câu đổi là gold
+Hierarchical; số đo v2.2 của các câu này không còn dùng được, phải đo lại cả hai nhánh. Dựng lại:
+`uv run --locked --offline edu-law-eval benchmark-v2-correct --dataset data/benchmarks/edu-law-benchmark-v2.2.json --split
+data/benchmarks/edu-law-benchmark-v2.2-split-v1.json --corrections data/benchmarks/v2-authoring/corrections-v2.3.json --output
+<file mới> --split-output <file mới>` (test tái lập hash trong `test_benchmark_corrections.py`).
+
+## Benchmark v2.2 — nguồn dựng v2.3 (26/10/2026, 300 câu, user chốt; thay bởi v2.3 ngày 28/10)
+
+Từ 28/10 đo mới dùng v2.3 (`t163_native_offline` đọc v2.3; 137 câu gold Hierarchical như v2.2). F9 (`t163_f9_answers`) đã khóa
+`freeze.json` trên v2.1 nên ghim v2.1 làm hồ sơ; `t163_graph_gate` giữ v2 theo freeze cũ. v2 và v2.1 bên dưới là chuỗi dựng
+của v2.2 (test tái lập hash cần cả hai), không còn là bộ hiện hành.
+
+[edu-law-benchmark-v2.2.json](edu-law-benchmark-v2.2.json) (sha `8bd618ec4a55b9c1d26b97639ae55793d8cb421d91fda8f88045544705e9ef94`,
+[manifest](edu-law-benchmark-v2.2.manifest.json), [split](edu-law-benchmark-v2.2-split-v1.json): dev 151 / held-out 149)
+là tập con của v2.1 theo [subset-v2.2.json](v2-authoring/subset-v2.2.json). **Chọn không dựa trên điểm của hệ thống nào**:
+
+- bỏ 32 câu còn lỗi gold theo [remaining-fixes A8](../reports/t163-benchmark-v2.1-verification-20261026/remaining-fixes.json)
+  (3 nội dung 220/339/345, 2 chưa rõ thời hạn 239/342, 27 nhãn/path/căn cứ);
+- bỏ 8 câu mức L trùng questionFamily với câu được giữ (091, 111, 112, 118, 124, 142, 144, 149);
+- bỏ thêm 4 L1 + 3 L2 theo thứ tự `sha256("20261026:<caseId>")` (079, 097, 101, 108, 169, 170, 172) để tỷ lệ L1/L2 giữ như v2.1.
+
+| Loại | v2.1 | v2.2 |
+|---|---:|---:|
+| L1 / L2 | 71 / 53 | 62 / 46 |
+| R1 / R2 / R3 / R4 / R5 | 45 / 28 / 32 / 40 / 23 | 31 / 23 / 29 / 36 / 18 |
+| OUT_OF_SCOPE / INSUFFICIENT_EVIDENCE / CLARIFICATION | 20 / 20 / 15 | 20 / 20 / 15 |
+
+Gold Hierarchical 168 → 137, Hybrid 124 → 108. R1 giảm nhiều nhất vì 14/32 câu lỗi gold là R1. Mỗi dòng giữ lại trùng byte
+với v2.1 (cùng mã, thứ tự tương đối, split), nên số đo cũ trên v2.1 lọc theo mã câu là số đo trên v2.2, không cần gọi lại.
+Còn 4 questionFamily có hai câu (034/270, 277/278, 308/310, 314/315; ba cặp đầu nằm hai phía split). Tập này đã từng được
+đo trong T163F/F9 nên không phải tập kiểm tra mù. Dựng lại: `uv run --locked --offline edu-law-eval benchmark-v2-subset
+--output <file mới> --split-output <file mới>` (test tái lập hash: `packages/eval_harness/tests/test_benchmark_subset.py`).
+
+## Benchmark v2.1 — LỊCH SỬ, nguồn dựng v2.2 (26/10/2026)
+
+[edu-law-benchmark-v2.1.json](edu-law-benchmark-v2.1.json) = v2 khóa + [corrections-v2.1.json](v2-authoring/corrections-v2.1.json)
+(67 câu sửa, mỗi câu có lý do; 7 phát hiện không áp, có lý do). Nguồn phát hiện:
+[đối soát 347 câu](../reports/t163-benchmark-v2-source-audit-20261026/review-summary.md); mỗi phát hiện được đối chiếu lại
+với Tree và PDF canonical trước khi áp. **Giữ nguyên mã câu và thành viên dev/held-out**
+([split v2.1](edu-law-benchmark-v2.1-split-v1.json) chép danh sách của split v1, chỉ đếm lại theo nhãn mới), nên điểm v2 và
+v2.1 so được theo từng câu. 18 câu đổi nhãn, 4 câu đổi nhánh (bench-250, 321, 328, 344: Hierarchical → Hybrid); gold
+Hierarchical 172 → 168, Hybrid 120 → 124. 347/347 câu đúng schema v2, mọi trích dẫn khớp nguyên văn Tree, trang tính lại theo
+fragment; 721 → 736 evidence. Dựng lại: `uv run --locked --offline edu-law-eval benchmark-v2-correct --corrections
+data/benchmarks/v2-authoring/corrections-v2.1.json --output <file mới> --split-output <file mới>` (test tái lập hash trong
+`packages/eval_harness/tests/test_benchmark_corrections.py`). Bản v2 bên dưới giữ nguyên byte làm hồ sơ. Đã bị thay bởi v2.2.
+
+## T163A — benchmark v2, ĐÃ KHÓA, LỊCH SỬ (23/10/2026, ADR-0114; thay bởi v2.1 rồi v2.2)
 
 [edu-law-benchmark-v2.json](edu-law-benchmark-v2.json): 347 câu, sha `0ea67dca2effb20464d4fa32a11ab06caea1b29dde763f09341d85f05c680f4d`
 ([lock](edu-law-benchmark-v2.lock.json), [manifest](edu-law-benchmark-v2.manifest.json),
@@ -59,8 +112,8 @@ Packet từngcâu giữ C1/C2/PDF/duplicate review `PENDING`, reviewer null; kh�
 sau đó đã đóng bằng xác nhận user và approval sidecar phía trên, không sửa packet.
 [Receipt/IDs cần rà](../../docs/operations/benchmark-qc-t111-20261013.md).
 
-Chạy bằng `uv run --locked --offline edu-law-eval benchmark-qc --help`;
-artifact riêng dưới `tmp/t111/`, không commit source-derived packets.
+Lệnh `benchmark-qc` (T111) đã gỡ ngày 28/10 (T165) cùng các module eval T82–T139; artifact `tmp/t111/` nằm trong
+`output/archives/tmp-history-t109-t139-20261028.tar.gz`. QC của benchmark v2.x chạy trong `benchmark-v2-*`.
 
 [gold-300-candidates-v1.json](archive/v1/gold-300-candidates-v1.json) là một JSON array
 300 câu, gộp theo thứ tự user yêu cầu ngày 06/10/2026:

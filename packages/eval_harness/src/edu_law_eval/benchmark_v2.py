@@ -513,6 +513,26 @@ def run_benchmark_v2_command(command: str, options: Mapping[str, Any], *,
             revisions_path=options.get('revisions'), tree_path=options.get('tree'))
         return (f"Benchmark v2: {manifest['selection']['total']} câu, "
                 f"sha256 {manifest['datasetSha256'][:12]}…; không gọi provider.")
+    if command == 'benchmark-v2-correct':
+        from edu_law_eval.benchmark_corrections import build_corrected_files
+
+        corrected = build_corrected_files(
+            repository_root=root, dataset=options['dataset'], corrections=options['corrections'],
+            tree=options['tree'], split=options['split'], output=options['output'],
+            split_output=options['split_output'])
+        return (f"Benchmark sửa: {len(corrected['corrected'])} câu sửa, "
+                f"{len(corrected['retyped'])} đổi nhãn, {len(corrected['rerouted'])} đổi nhánh; "
+                f"sha256 {corrected['datasetSha256'][:12]}…; không gọi provider.")
+    if command == 'benchmark-v2-subset':
+        from edu_law_eval.benchmark_subset import build_subset_files
+
+        subset = build_subset_files(
+            repository_root=root, dataset=options['dataset'], split=options['split'],
+            selection=options['selection'], output=options['output'],
+            split_output=options['split_output'])
+        return (f"Benchmark con: {subset['total']} câu (dev {subset['dev']} / held-out "
+                f"{subset['heldOut']}), sha256 {subset['datasetSha256'][:12]}…; "
+                f"không gọi provider.")
     rows = _json(root / options['dataset'])
     if command == 'benchmark-v2-review':
         output = (root / options['output_dir']).resolve()
