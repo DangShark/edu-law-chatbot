@@ -145,3 +145,35 @@ def test_real_client_adapter_journals_wire_output_even_if_json_is_rejected(tmp_p
     assert rows[-1]["wireResponse"]["usage"]["total_tokens"] == 42
     assert "private-key" not in budget.journal.read_text()
     assert sent[0]["temperature"] == 0 and sent[0]["enable_thinking"] is False
+
+
+def test_a_rate_limited_call_waits_and_is_sent_again_without_a_transport_streak(
+        tmp_path, monkeypatch):
+    import httpx
+    from edu_law_eval import diagnostic_budget as db
+    from edu_law_rag.providers.chat import ChatMessage, ProviderRateLimitError
+    from edu_law_rag.providers.empiriolabs import EmpirioLabsChatClient, EmpirioLabsChatSettings
+
+    waits: list[float] = []
+    monkeypatch.setattr(db, "_sleep", waits.append)
+    replies = iter([429, 429, 429, 200])
+
+    def transport(request):
+        status = next(replies)
+        if status == 429:
+            return httpx.Response(429, json={})
+        return httpx.Response(200, json={"model": "qwen3-5-4b", "choices": [{
+            "message": {"content": "{}"}, "finish_reason": "stop"}], "usage": {}})
+
+    budget = DiagnosticBudget(tmp_path / "calls", "SMOKE")
+    budget.begin("one", "ADAPTIVE")
+    settings = EmpirioLabsChatSettings.from_mapping({"EMPIRIOLABS_API_KEY": "private-key"})
+    with httpx.Client(transport=httpx.MockTransport(transport)) as http:
+        client = db._DiagnosticClient(EmpirioLabsChatClient(settings, http), budget, "deep")
+        assert client.complete_json([ChatMessage(role="user", content="Return JSON")]) == "{}"
+        assert waits == list(db.RATE_LIMIT_WAITS) and budget.calls == 4
+        assert budget.stop_reason is None
+        replies = iter([429] * 4)
+        with pytest.raises(ProviderRateLimitError):
+            client.complete_json([ChatMessage(role="user", content="Return JSON")])
+    assert budget.stop_reason is None and budget.calls == 8

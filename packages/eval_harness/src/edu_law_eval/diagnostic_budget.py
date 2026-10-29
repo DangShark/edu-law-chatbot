@@ -9,12 +9,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from threading import Lock
-from time import monotonic
+from time import monotonic, sleep
 from typing import Literal
 
 import httpx
 from edu_law_rag.providers.chat import (
     ChatMessage,
+    ProviderRateLimitError,
     ProviderRequestError,
     ProviderResponseCode,
     ProviderResponseError,
@@ -28,6 +29,12 @@ Batch = Literal[
     "SMOKE", "DEVELOPMENT", "FIXED_EVIDENCE", "SHARED_CONTRACT", "PRESENTATION",
     "ANSWER_LED_SAFETY", "ANSWER_LED_CONTROLS",
 ]
+# T164 (26/10): two live runs side by side hit EmpirioLabs 429 and three in a row stopped a run
+# as a transport streak. A rate-limited call waits and is sent again (each attempt journaled and
+# counted); 429 never feeds the transport streak.
+RATE_LIMIT_WAITS = (30.0, 60.0, 120.0)
+_sleep = sleep
+
 CAPS = {"SMOKE": 320, "DEVELOPMENT": 6400, "FIXED_EVIDENCE": 72,
         "SHARED_CONTRACT": 128, "PRESENTATION": 80,
         "ANSWER_LED_SAFETY": 48, "ANSWER_LED_CONTROLS": 3072}
@@ -120,7 +127,9 @@ class DiagnosticBudget:
                wire: dict[str, object] | None = None, elapsed_ms: float | None = None) -> None:
         with self._lock:
             code = provider_failure_code(error) if error else None
-            if isinstance(error, ProviderRequestError):
+            if isinstance(error, ProviderRateLimitError):
+                pass  # waited and retried by the client; see RATE_LIMIT_WAITS
+            elif isinstance(error, ProviderRequestError):
                 if error.status_code in (400, 401, 403, 404):
                     self.stop_reason = (
                         "AUTH_FAILURE" if error.status_code in (401, 403) else "CONFIG_FAILURE"
@@ -151,6 +160,16 @@ class _DiagnosticClient(EmpirioLabsChatClient):
         self.original, self.budget, self.role = original, budget, role
 
     def complete_json(self, messages: Sequence[ChatMessage]) -> str:
+        for wait in (*RATE_LIMIT_WAITS, None):
+            try:
+                return self._attempt(messages)
+            except ProviderRateLimitError:
+                if wait is None:
+                    raise
+                _sleep(wait)
+        raise AssertionError("unreachable")
+
+    def _attempt(self, messages: Sequence[ChatMessage]) -> str:
         call = self.budget.reserve(self.role, messages)
         started = monotonic()
         wire: dict[str, object] = {}

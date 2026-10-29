@@ -8,7 +8,7 @@ import json
 import os
 import random
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from statistics import mean, median
@@ -25,6 +25,7 @@ from edu_law_rag.workflow.contracts import (
     Route,
     WorkflowResponseAdapter,
 )
+from edu_law_rag.workflow.evidence_selection import ReasoningMode
 from edu_law_rag.workflow.runtime import bookrag_sources, build_workflow_runtime
 
 from edu_law_eval.answer_judge import (
@@ -62,6 +63,7 @@ _EXPECTED_RESPONSE_TYPE = {
     Behavior.GROUNDED_ANSWER: "ANSWER",
     Behavior.CLARIFICATION: "CLARIFICATION",
     Behavior.ABSTENTION: "ABSTENTION",
+    Behavior.GENERAL_ANSWER: "GENERAL_ANSWER",
 }
 
 
@@ -162,6 +164,9 @@ def _expected_behavior(case: Mapping[str, Any]) -> Behavior:
         return Behavior.CLARIFICATION
     if case_type == "INSUFFICIENT_EVIDENCE":
         return Behavior.ABSTENTION
+    if case_type == "OUT_OF_SCOPE":
+        # Benchmark v2 (ADR-0114): the GENERAL_LLM branch declines gently.
+        return Behavior.GENERAL_ANSWER
     raise ValueError(f"unsupported candidate case type: {case_type}")
 
 
@@ -289,7 +294,10 @@ async def run_candidate_answer_case(
     judge: AnswerJudge,
     case: Mapping[str, Any],
     retrieval_route: Route | None = None,
+    reasoning_mode: ReasoningMode | None = None,
+    evidence_presentation: Callable[[tuple[Evidence, ...]], tuple[Evidence, ...]] | None = None,
 ) -> dict[str, Any]:
+    """``evidence_presentation`` is the engine's evaluation-only boundary (context oracle)."""
     from edu_law_eval.retrieval_comparison import visible_context
 
     case_id = str(case["caseId"])
@@ -299,6 +307,9 @@ async def run_candidate_answer_case(
         QuestionContext(),
         request_id=f"dev-{case_id}-{uuid4().hex[:8]}",
         **({"retrieval_route": retrieval_route} if retrieval_route is not None else {}),
+        **({"reasoning_mode": reasoning_mode} if reasoning_mode is not None else {}),
+        **({"evidence_presentation": evidence_presentation}
+           if evidence_presentation is not None else {}),
     )
     latency_ms = (perf_counter() - started) * 1000
     response = run.response

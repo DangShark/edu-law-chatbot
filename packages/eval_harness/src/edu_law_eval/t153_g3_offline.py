@@ -39,14 +39,19 @@ JOURNALS = (Path("tmp/t151/dev-v1/run-budget/attempts.jsonl"),
 V4, V5 = "ADAPTIVE_V4", "ADAPTIVE_V5_STRUCTURED_V1"
 
 
-def request_key(messages: Iterable[Mapping[str, Any]], schema: object) -> str:
-    """Same identity as the T145 memo: exact messages plus the active output schema."""
+def request_key(messages: Iterable[Mapping[str, Any]], schema: object, *,
+                ordered: bool = False) -> str:
+    """Same identity as the T145 memo: exact messages plus the active output schema.
+
+    ``ordered`` keeps the schema's key order in the identity. A strict json_schema grammar emits
+    keys in schema order, so two schemas that differ only in order are different requests
+    (T163D planner fix); the default keeps the identity earlier journals were replayed with."""
     payload = [[m["role"], m["content"]] for m in messages] + [schema]
-    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=not ordered,
                                      default=str).encode()).hexdigest()
 
 
-def load_responses(journals: Sequence[Path]) -> dict[str, str]:
+def load_responses(journals: Sequence[Path], *, ordered: bool = False) -> dict[str, str]:
     """First recorded successful response per request across the journals, in order."""
     responses: dict[str, str] = {}
     for journal in journals:
@@ -54,7 +59,8 @@ def load_responses(journals: Sequence[Path]) -> dict[str, str]:
         for line in journal.read_text("utf-8").splitlines():
             event = json.loads(line)
             if event["event"] == "START":
-                starts[int(event["call"])] = request_key(event["messages"], event.get("schema"))
+                starts[int(event["call"])] = request_key(event["messages"], event.get("schema"),
+                                                         ordered=ordered)
             elif (event["event"] == "FINISH" and event.get("status") == "RESPONSE"
                   and int(event["call"]) in starts and event.get("responseText")):
                 responses.setdefault(starts.pop(int(event["call"])), str(event["responseText"]))
