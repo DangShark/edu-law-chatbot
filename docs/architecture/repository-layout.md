@@ -1,7 +1,46 @@
 # Quy chuẩn tổ chức repository
 
+## T166 — thí nghiệm graph chia vùng theo quy chế: đã gỡ (29/10/2026)
+
+Kết quả âm (`tasks/plan.md` T166), user yêu cầu gỡ: không còn module `graph_partition.py`, cờ
+`ADAPTIVE_GRAPH_PARTITION` hay harness `t166_graph_partition.py`. Receipt đo giữ ở `tmp/t166/partition/` (không
+commit).
+
+## T165 — dọn code/data đã bỏ (27–28/10/2026, user chốt)
+
+Không thêm package. Đã gỡ: `apps/modal_qwen`, `apps/modal_reranker`, `rag_engine/serving/`,
+`rag_engine/reranking/{host,windows,classifier}.py`, `configs/llm/`, Graph v5 (`graph/entities/gradient_*`,
+`graph/publication/gradient_*`, `cli/gradient_commands.py`, config `*-v5*.yaml`) và 60 module eval T82–T139/T158 ngoài
+phần harness T140–T164 cần. `apps/` còn `api/`, `web/`. `rag_engine/reranking/` chỉ còn `contracts.py` (client
+`retrieval/cross_encoder.py`). Dữ liệu không dùng chuyển sang `D:\archive-KLTN\data\` (ngoài repo); `tmp/` T71–T139 nén
+trong `output/archives/tmp-history-*.tar.gz`. Các mục bên dưới nhắc tới những đường dẫn này là lịch sử.
+[Receipt](../operations/workspace-cleanup-20261028.md), [data/README](../../data/README.md).
+
+T151 bổ sung offline (23/10/2026): `eval_harness/gold_reference_f1.py` chứa metric tham chiếu gold và CLI mỏng
+`python -m edu_law_eval.gold_reference_f1`; test tại `packages/eval_harness/tests/test_gold_reference_f1.py`.
+Đầu ra riêng ở `tmp/t151/gold-reference-f1-20261023-verified/`; không sửa scorer/relevance chính hoặc runtime.
+
 Tổng quan hệ thống, workflow và hai nhánh truy xuất (ảnh chụp 20/10/2026):
 [system-overview.md](system-overview.md).
+
+## T163C — nhánh Hierarchical duyệt Graph v3 (24/10/2026, ADR-0114)
+
+Không thêm package. Module mới `rag_engine/retrieval/bookrag/graph_walk.py` (toán tử duyệt cạnh Graph v3 theo intent,
+profile `GRAPH_V3_WALK`). Đổi trong module sẵn có: `bookrag/structure.py` (`insert_units`, `covered_nodes`,
+`fill_versions` dùng chung), `bookrag/relations.py` (`mark_added`), `rule_graph/graph_v3.py`
+(`GraphIndex.ordered_anchors`), `rule_graph/graph_v3_release.py` (`tree_sha256`), `workflow/answer_augmentation.py`
+(`build_graph_v3_map`, profile `GRAPH_V3_MAP_*`), `workflow/routing.py` (router `V7`, `TAXONOMY_ROUTES`),
+`workflow/contracts.py` (`ReasoningType`, `RouteDecision.reasoning_type`), `workflow/runtime.py`/`engine.py` (nối
+profile). Chẩn đoán offline `eval_harness/t163_walk_offline.py`; receipt dưới `tmp/t163/walk/`.
+
+## T163B — Legal Rule Graph v3 (24/10/2026, ADR-0114)
+
+Không thêm package. Gói `rag_engine/retrieval/rule_graph/`: `graph_v3.py` (contract `GraphEdge`, cạnh dẫn chiếu tất
+định, nhập L4, `GraphIndex.connected`, mẫu audit), `graph_v3_links.py` (đề xuất cạnh bằng model, 1 call/Điều),
+`graph_v3_verify.py` (kiểm cạnh với toàn văn Điều đích, rubric `strict`/`taxonomy`), `graph_v3_release.py` (publish/nạp
+release bất biến). CLI mỏng `cli/rule_graph_v3_commands.py` (`edu-law-rag rule-graph-v3-*`). Cổng 0 LLM:
+`eval_harness/t163_graph_gate.py`. Build dưới `data/reports/t163-legal-rule-graph-v3/` (vòng 1 ở gốc, vòng N ở
+`round-N/`), release dưới `data/indexes/legal-rule-graph-v3-<ngày>/` (cả hai gitignore).
 
 ## T163A — benchmark v2 (23/10/2026, ADR-0114)
 
@@ -12,6 +51,10 @@ phân tầng, gói duyệt) + CLI `edu-law-eval benchmark-v2-build|review|split`
 nội dung câu cũ có lý do). Build đọc Tree để đặt trang evidence theo fragment. Bản nháp dựng dưới
 `tmp/t163/`; bản khóa ở `data/benchmarks/edu-law-benchmark-v2.json` (+ manifest, lock, split-v1). Bộ v1 ở
 `data/benchmarks/archive/v1/` (giữ byte); đường dẫn tập trung ở `eval_harness/benchmark_paths.py`.
+v2.1 (`benchmark_corrections.py`, `benchmark-v2-correct`) sửa câu có lý do trên v2; v2.2 (`benchmark_subset.py`,
+`benchmark-v2-subset`, selection `v2-authoring/subset-v2.2.json`) là tập con 300 câu của v2.1, giữ nguyên dòng/split.
+v2.3 (`benchmark-v2-correct` trên v2.2 với `v2-authoring/corrections-v2.3.json`) sửa câu chữ 54 câu. **v2.3 là benchmark hiện
+hành** (user 28/10); `t163_native_offline` đọc v2.3, F9 ghim v2.1 theo freeze, graph_gate giữ v2.
 
 ## T161 — Legal Rule Graph v2 + Rule-Chain (22/10/2026, ADR-0112)
 
@@ -668,6 +711,11 @@ Các module sửa lỗi ADR-0019 nằm đúng capability: `edu_law_data/source_o
 kiểm tra migration chỉ thêm thứ tự nguồn; `graph/publication/review_patch.py`
 sở hữu rejection/hash contract và `correction_release.py` điều phối publication.
 Không có script sửa JSON một lần chứa business logic.
+
+Sửa lỗi trích xuất Tree theo trang PDF (26/10/2026): `edu_law_data/source_corrections.py` + lệnh
+`edu-law data correct-clean-tree`; bản ghi sửa ở `data/interim_markdown/tree_audit/source-corrections-*.json`, kết quả
+`data/processed/clean-tree-v1-2.json` và báo cáo trong `data/reports/`. Benchmark v2.1: `edu_law_eval/benchmark_corrections.py`
++ `data/benchmarks/v2-authoring/corrections-v2.1.json`.
 
 Artifact sửa lỗi: `clean-tree-v1-1.json`, `clean-graph-v4-2.json`,
 `entity-tree-mapping-v4-2.json` và `review-correction-v4-2.manifest.json` trong

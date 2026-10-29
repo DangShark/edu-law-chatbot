@@ -1,5 +1,16 @@
 # Rag Engine
 
+## Tree v1-2 đang phục vụ (26/10/2026, user: "dùng luôn từ bây giờ")
+
+`edu-law-rag tree-rebase --report data/reports/clean-tree-v1-2/correction-report.json --suffix 20261026`
+(`retrieval/tree_rebase.py`, `retrieval/bookrag/source_correction.py`, `cli/tree_rebase_commands.py`) phát hành lại trên
+`clean-tree-v1-2`: bundle `bookrag-aiteamvn-2048-v1-full-reviewed-20261026` (`configs/retrieval/bookrag-v1.yaml`) và
+`bookrag-aiteamvn-2048-v2-aligned-20261026` (`bookrag-ranking-v1.yaml`) — 1 bản ghi, 7 trích dẫn graph, 1 vector family tính
+lại; `legal-rule-graph-v1-20261026` (18 trích dẫn dời vị trí); `legal-rule-graph-v3-20261026`, `gt-link-repair-v1-20261026`,
+`concept-aliases-v1-20261026`, `concept-cards-v1-20261026` (gắn lại Tree/LRG, nội dung không đổi). Index chuẩn dựng lại:
+`configs/retrieval/standard-v1-4.yaml` → `data/indexes/standard-v1-4/` (runtime `HYBRID_CONFIG`). Release cũ giữ nguyên làm hồ sơ;
+receipt đo trước 26/10 gắn Tree v1-1. Verify: `uv run edu-law-rag bookrag-verify`.
+
 ## Cấu hình chạy app (23/10/2026, ADR-0113)
 
 App ASGI (`uv run uvicorn apps.api.main:app --host 127.0.0.1`) chạy cấu hình tốt nhất: router V4, BookRAG
@@ -8,6 +19,62 @@ App ASGI (`uv run uvicorn apps.api.main:app --host 127.0.0.1`) chạy cấu hìn
 `.env`/môi trường luôn thắng; đặt về `LEGACY` để quay lại hành vi cũ. `build_workflow_runtime` gọi trực tiếp (harness) vẫn
 mặc định LEGACY. Verify: `uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_runtime.py
 packages/query_api/tests/test_api_entrypoint.py`.
+
+## T163F nhánh Hierarchical không truy vấn văn bản quy chế (25/10/2026, ADR-0115; mọi cờ OFF, mặc định app không đổi)
+
+| Biến | Giá trị | Tác dụng |
+|---|---|---|
+| `ADAPTIVE_BOOKRAG_PROFILE` | `GRAPH_NATIVE_V1` | neo chỉ từ Graph + Tree + Link (`retrieval/bookrag/graph_anchors.py`), không dense/BM25/RRF trên văn bản; cần `ADAPTIVE_GRAPH_V3_RELEASE` và `ADAPTIVE_RULE_GRAPH_BUNDLE` |
+| `ADAPTIVE_CONCEPT_ALIASES` | `data/indexes/concept-aliases-v1-20261025` | alias khái niệm (DeepSeek, audit 0,78) |
+| `ADAPTIVE_CONCEPT_ALIAS_SCOPE` | `LINK` (mặc định) / `CANDIDATES` | `CANDIDATES`: alias chỉ mở rộng ứng viên Qwen chọn, không vào Link tất định (ngưỡng alias ≥ 0,90 của user) |
+| `ADAPTIVE_CONCEPT_SELECTION` | `QWEN_V1` | Qwen (vai planner) chọn khái niệm từ ứng viên (`concept_selection.py`) |
+| `ADAPTIVE_GT_LINK_REPAIR` | `data/indexes/gt-link-repair-v1-20261025` | khái niệm cho 45/59 điều khoản GT-Link bỏ sót |
+| `ADAPTIVE_ARTICLE_SELECTION` | `QWEN_V1` / `QWEN_DEEP_V1` | Qwen đọc mục lục (tiêu đề + ≤ 4 khái niệm Graph của mỗi Điều), chọn ≤ 4 Điều/quy chế; Graph đóng phiên bản (`article_selection.py`); `QWEN_DEEP_V1` trên vai DEEP (đo không hơn) |
+| `ADAPTIVE_CONCEPT_CARDS` | `data/indexes/concept-cards-v1-20261025` | định nghĩa khái niệm + alias đã xét (DeepSeek) thay `ADAPTIVE_CONCEPT_ALIASES`; đo không hơn |
+| `ADAPTIVE_GRAPH_NATIVE_PACK` | `V1` / `SUPPORT_TAIL_V1` | `SUPPORT_TAIL_V1` đặt unit duyệt cạnh sau mọi unit xếp hạng (đo kém, giữ làm hồ sơ) |
+| `ADAPTIVE_HIERARCHY_ORDER` | `RELEVANCE_V1` | cấu hình T163F tốt nhất dùng thứ tự trình bày theo hạng gộp (cờ nhánh BookRAG sẵn có) |
+| `ADAPTIVE_EVIDENCE_SET` | `OFF` (mặc định) / `QWEN_V1` / `QWEN_V2` | T164-R B: Qwen (vai planner) đọc các unit đã có trong gói Hierarchical, chọn tập căn cứ đưa lên đầu (hoán vị, 36 KB không đổi; `bookrag/evidence_set_selection.py`); `QWEN_V2` bỏ qua câu quét cấu trúc. Đo 28/10: top-5 0,70/0,51 → 0,86/0,73 |
+
+Cấu hình tốt nhất trên dev (v11, recall 0,947 / đủ 0,882, chưa qua cổng 0,95 / 0,90): `GRAPH_NATIVE_V1` + alias v1
+`CANDIDATES` + `QWEN_V1` chọn khái niệm + GT-Link repair + `RELEVANCE_V1` + `ADAPTIVE_ARTICLE_SELECTION=QWEN_V1`.
+Đo: `uv run python -m edu_law_eval.t163_native_offline --output tmp/t163/f/<file>.json ... --env KEY=VALUE`
+(xem `packages/eval_harness/README.md`). Dựng thẻ khái niệm: `edu-law-rag rule-graph-v3-cards --confirm-live-api`,
+`rule-graph-v3-cards-publish --release <tên>`, `rule-graph-v3-cards-audit --release <tên>`.
+
+## T163C nhánh Hierarchical duyệt Graph v3 (24/10/2026, ADR-0114; mọi profile OFF, mặc định app không đổi)
+
+| Biến | Giá trị | Tác dụng |
+|---|---|---|
+| `ADAPTIVE_BOOKRAG_PROFILE` | `GRAPH_V3_WALK` | neo = BookIndex v3 `NO_GRAPH` + `TEXT_FIRST_POOL` (dense + BM25 + RRF, GT-Link, section của Tree); planner v3 (Qwen DEEP) cho intent/section; rồi `retrieval/bookrag/graph_walk.py` duyệt cạnh Graph v3 theo intent (LOOKUP 1 bước dẫn chiếu/ngoại lệ; FOLLOW_REFERENCE 2 bước; APPLY/MULTI_HOP ≤ 2 bước hệ quả/tiên quyết/tham số; COMPARE hoặc ≥ 2 quy chế được nêu → `CORRESPONDS_TO`; STRUCTURE/ENUMERATE → mở Chương + đa dạng Điều). Unit thêm vào ghi `GRAPH_V3:<quan hệ>:<bước>` trong `bookIndexRelations` |
+| `ADAPTIVE_GRAPH_V3_RELEASE` | `data/indexes/legal-rule-graph-v3-20261024` | bắt buộc cho `GRAPH_V3_WALK` và hai profile trả lời dưới; kiểm hash manifest và Tree |
+| `ADAPTIVE_BOOKRAG_ANSWER_PROFILE` | `GRAPH_V3_MAP_V1` / `GRAPH_V3_MAP_PLAN_V1` | khối `evidenceMap` từ Graph v3 (quan hệ giữa các evidence, theo nhãn E*) cho prompt sinh chung; bản `_PLAN_` thêm Plan-and-Solve |
+| `ADAPTIVE_ROUTER_PROFILE` | `V7` | Qwen phân loại kiểu suy luận benchmark v2; route/reason suy ra tất định (`TAXONOMY_ROUTES`), `RouteDecision.reasoningType` |
+
+`GRAPH_V3_WALK` cần thêm `ADAPTIVE_RULE_GRAPH_BUNDLE=data/indexes/legal-rule-graph-v1-20261018` (node/GT-Link LRG v1).
+Đo offline 0 LLM: `uv run --locked --offline python -m edu_law_eval.t163_walk_offline --output tmp/t163/walk/<file>.json`
+(chỉ dev, intent oracle — chẩn đoán, không phải điểm hệ thống). Verify: `uv run --locked --offline pytest
+packages/rag_engine/tests/retrieval/test_graph_walk.py packages/rag_engine/tests/retrieval/test_graph_v3_map.py
+packages/rag_engine/tests/workflow/test_graph_walk_runtime.py packages/rag_engine/tests/workflow/test_router_taxonomy.py`.
+
+## T163B Legal Rule Graph v3 (24/10/2026, ADR-0114; release đã publish)
+
+Release `data/indexes/legal-rule-graph-v3-20261024/` (`edges.jsonl` + `manifest.json`; nạp bằng
+`graph_v3_release.load_release`): 1.753 cạnh giữa các node Tree — `REFERS_TO` 92 (code), `CORRESPONDS_TO` 1.044 (L4 T161),
+`REQUIRES` 306, `PARAMETER_OF` 114, `LEADS_TO` 115, `EXCEPTION_TO` 82 (DeepSeek, đã qua bước kiểm cạnh). Audit vòng 3:
+dẫn chiếu 92/92, model 56/60 = 0,933; 4 cạnh audit sai không vào release. Cổng G-graph trên dev v2: R2 1,0, R1 0,972,
+R3/R4 0,80. Dựng lại theo thứ tự (build dir `data/reports/t163-legal-rule-graph-v3/`, trần chung 1.500 call):
+
+```
+uv run --locked --offline edu-law-rag rule-graph-v3-plan
+uv run --locked --offline edu-law-rag rule-graph-v3-links --confirm-live-api
+uv run --locked --offline edu-law-rag rule-graph-v3-verify --confirm-live-api --run verify-b3 --rubric taxonomy --shard I/4   # I = 0..3, song song
+uv run --locked --offline edu-law-rag rule-graph-v3-compile --round 3 --run verify-b3
+uv run --locked --offline python -m edu_law_eval.t163_graph_gate --edges data/reports/t163-legal-rule-graph-v3/round-3/staging-edges.jsonl --audit-precision <precision.json> --output tmp/t163/gate/<file>.json
+uv run --locked --offline edu-law-rag rule-graph-v3-publish --round 3 --release <tên> --gate-receipt <receipt đạt>
+```
+
+Compile không ghi đè audit của vòng trước; mẫu audit vòng sau dùng seed mới và loại cạnh đã audit. Verify:
+`uv run --locked --offline pytest packages/rag_engine/tests/retrieval/test_rule_graph_v3.py`.
 
 ## T161 Legal Rule Graph v2 (22/10/2026, ADR-0112, DỪNG 23/10 theo ADR-0113; OFF, không nối runtime)
 
@@ -604,11 +671,11 @@ uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src pac
 
 ## Tạm dừng — 08/10/2026
 
-Modal đã stopped để ngừng compute. Các lệnh deploy/run/serve và launcher bên
-dưới bị khóa mặc định trước credentials/network. Giữ code và cache, chưa xóa key.
-Chỉ khi người dùng yêu cầu dùng lại: đặt EDU_LAW_MODAL_ENABLED=1 trong process
-chạy lệnh và deploy lại; thao tác này có thể phát sinh phí. Không đưa opt-in này
-vào cấu hình tự động. [Receipt](../../docs/operations/modal-pause-20261008.md).
+Modal đã stopped để ngừng compute ([receipt](../../docs/operations/modal-pause-20261008.md)).
+**28/10 (T165, user chốt bỏ hẳn Modal/Colab):** đã gỡ `serving/`, `reranking/{host,windows,classifier}.py`,
+`apps/modal_qwen`, `apps/modal_reranker` và test `tests/serving/`; provider mặc định khi không đặt
+`WORKFLOW_LLM_PROVIDER` là `EMPIRIOLABS`. Client `QWEN_REMOTE` (`providers/remote.py`) và client reranker
+`VIETNAMESE_REMOTE` vẫn còn, chỉ chạy khi chọn tường minh, chờ user quyết định gỡ hẳn.
 
 
 T103: public `RequirementCoverageVerifier.verify(CoverageRequest)` kiểm một
@@ -699,8 +766,7 @@ Xem [plan tích hợp](../../tasks/edu-law-bookrag-integration-plan.md) và
 
 `providers/remote.py` + `query_factory.py` giữ settings/client/profiles chung
 cho API/runtime/CLI, theo [ADR-0050](../../docs/decisions/0050-retire-colab-host-before-modal.md).
-Đã gỡ host cũ; `serving/` wrapper Modal L4 FP8 đã deploy, provider smoke và
-native-capacity đã kiểm live. [Runbook](../../docs/operations/modal-qwen.md) và
+Host Modal L4 FP8 (`serving/`) đã gỡ ngày 28/10 (T165); hồ sơ [runbook](../../docs/operations/modal-qwen.md) và
 [plan](../../tasks/modal-qwen-plan.md) ghi auth/setup/verification. Client có revision/
 health/payload riêng, xem [contract](../../docs/specs/remote-llm-inference-v1.md)
 trước khi nối server mới. Không mặc định mọi OpenAI-compatible host sẽ tương thích.
@@ -713,9 +779,7 @@ remote URL/token. Thiếu config fail trước network, key DeepSeek không thay
 Local health CONFIGURED không chứng minh GPU READY. CLI
 `workflow-provider-smoke --confirm-live-api` là probe + inference opt-in.
 
-Host verification: `uv run --locked --offline pytest packages/rag_engine/tests/serving -q
---basetemp=tmp/t81/host -p no:cacheprovider`. Host chỉ non-thinking, native total
-262144, deadline 120s, không tự truncate/fallback. ACD/training chưa triển khai.
+Test host (`tests/serving`) đã gỡ cùng `serving/` (T165). ACD/training không thuộc phạm vi (ADR-0097).
 
 ```powershell
 uv run --locked --offline pytest packages/rag_engine/tests/providers packages/rag_engine/tests/workflow -q --basetemp=tmp/t80-rag-tests -p no:cacheprovider
@@ -857,92 +921,14 @@ lịch sử; cần T58A rà lại nhãn trước khi chạy/báo cáo lại. Hai
 sửa được giữ tại `output/archives/legacy-reports/workflow-route-dev-v1-pre-null-fix.json`
 và `output/archives/legacy-reports/workflow-route-dev-v1-pre-policy.json` để audit.
 
-## Graph v5 — extraction runtime và lõi ER riêng (ADR-0023)
+## Graph v5 — gradient ER (ADR-0023) — ĐÃ GỠ 28/10/2026 (T165)
 
-Các file mới có marker `BOOKRAG_V5_EXPERIMENT`; chỉ nhánh experiment dùng chúng.
-Contract chi tiết: `docs/specs/gradient-er-v5-contract.md`.
-
-| Module trong `src/edu_law_rag/graph/entities/` | Trách nhiệm |
-|---|---|
-| `gradient_contracts.py` | `validate_raw_input(tree_bytes=..., raw_bytes=...)`: kiểm đầy đủ raw source unit/mention/endpoint/quote và trả manifest hash-bound, vẫn UNREVIEWED |
-| `gradient_preflight.py` | `audit_legacy_sources(...)` và `write_legacy_input_audit(root)`: báo nguồn cũ cần re-extraction; không xuất graph |
-| `gradient_selection.py` | sigmoid score và `select_gradient_prefix(...)`; NEW/LLM_SELECT cùng trace prefix, không merge hoặc gọi model |
-| `gradient_state.py` | transaction theo source unit, scope/alias, merge proposal, evidence union và flat redirect |
-| `gradient_vectors.py`, `gradient_backend.py`, `gradient_models.py` | cosine, adapter typed cho LLM/model, runtime revision-pinned và inference cache |
-| `gradient_extraction.py`, `gradient_journal.py`, `gradient_run.py` | raw prompt/parser, immutable call journal và extraction runner có resume |
-
-Marker `BOOKRAG_V5_BUGFIX` chỉ chỗ sửa so sánh hai độ dài. Singleton sau điểm cắt
-vẫn yêu cầu LLM chọn theo code tác giả, không tự merge. Input unit giữ origin node
-và thứ tự Tree; quote không được tự sửa. Tham chiếu response/config hash vẫn cần
-runner kiểm file tương ứng; validator không tự cấp semantic approval.
-
-Chạy lại audit offline (chỉ đọc ba input cố định, không đọc `.env` hoặc gọi mạng):
-
-```powershell
-uv run python -c "from pathlib import Path; from edu_law_rag.graph.entities.gradient_preflight import write_legacy_input_audit; print(write_legacy_input_audit(Path.cwd()).status)"
-uv run pytest packages/rag_engine/tests/graph/entities/test_gradient_contracts.py packages/rag_engine/tests/graph/entities/test_gradient_selection.py -q --basetemp=tmp/gradient-focused-tests -p no:cacheprovider
-uv run ruff check packages/rag_engine
-uv run mypy packages/rag_engine/src
-```
-
-Input audit: Tree v1.1, `entity-full-v4.json`,
-`relation-full-v4-workload-aware-sequential.json`; output
-`data/reports/graph-v5-input-audit.json`. Writer không ghi đè report khác byte.
-Report hiện yêu cầu re-extraction toàn bộ 1.513 source unit, không phải 1.513
-API call bắt buộc: T61C có thể batch nhưng không bỏ coverage. Các artifact
-`relation-full-v5.json` lịch sử không thuộc experiment Graph v5 này.
-
-Cài runtime tùy chọn trước khi mở process dài:
-
-```powershell
-uv sync --extra graph-v5
-uv run edu-law-rag gradient-v5-preflight
-uv run --extra graph-v5 edu-law-rag gradient-v5-model-smoke --allow-model-download
-uv run edu-law-rag gradient-v5-extract --allow-live --limit 6 --workers 4
-uv run edu-law-rag gradient-v5-extract --allow-live --workers 8
-```
-
-`--allow-live` chỉ dùng sau khi người vận hành cho phép chi phí DeepSeek. CLI nạp
-credentials tại runtime, không hiển thị nội dung. Call journal/raw units ở
-`data/graph_extraction/bookrag-v5/bookrag-v5-raw-node-v2/`; smoke v1 giữ riêng.
-Chỉ khi đủ coverage/quote/endpoint mới có `bookrag-v5/raw-extraction.json` và
-`raw-input-manifest.json`. Không gọi API lại cho response cache hợp lệ.
-Inference cache Gradient vẫn ở `data/model_cache/graph-v5-v2/` nhưng config
-được version theo hash. Embedding AITeamVN dùng Hugging Face cache chung;
-reranker weight giữ trong `graph-v5-v2/weights`; tất cả đều không commit.
-Windows có thể khóa CLI exe khi đang chạy: không sync/reinstall project trong
-lúc đó; dùng `uv run --no-sync` cho kiểm tra không cần thay dependency và sync
-lại khi process kết thúc. Không dừng lượt chạy để thay dependency ngoài phạm vi.
-
-Graph v5 hiện đã có publication clean tại `data/processed/clean-graph-v5.json`
-(manifest `graph-build-v5.manifest.json`), độc lập với v4.2. Trình tự bắt buộc
-là candidate ER → second-pass review proxy/hash-bound → ownership closure →
-isolate disposition, gồm phản biện relation độc lập → precision review phân
-tầng ≥95% → `--confirm-publication`. Vòng isolate relation dùng
-`gradient-v5-isolate-relation-review --allow-live`, rồi
-`gradient-v5-finalize-isolate-relation-review --review-overrides ... --confirm-review`;
-`gradient-v5-finalize-isolate-review` nhận override isolate đã khóa. Không dùng
-`--retry-failures` ở lượt relation review đầu tiên; cờ đó chỉ chọn batch đã lỗi.
-Các cạnh `REGULATES` được chấm sai trong mẫu precision, nếu có, bị loại khỏi
-Graph/Mapping xuất bản và thêm vào unresolved; manifest ghi
-`precisionRejectedRelationIds` cùng hash nguồn trước correction. Đây là correction
-xác định, không tạo cạnh thay thế hoặc biến proxy thành duyệt độc lập. Các
-model/revision nằm trong contract, không tự fallback; baseline v4.2 không đổi.
-Audit độc lập:
-
-```powershell
-uv run edu-law-rag audit-graph-quality `
-  --clean-tree data/processed/clean-tree-v1-1.json `
-  --graph data/processed/clean-graph-v5.json `
-  --mapping data/processed/entity-tree-mapping-v5.json `
-  --manifest data/processed/graph-build-v5.manifest.json `
-  --output data/reports/processed-artifact-quality-v5.json
-```
-
-Kết quả hiện `PASS` trên 1.513
-Tree node, 3.001 entity/3.651 relation; review vẫn là proxy, không phải duyệt
-ngữ nghĩa độc lập. Config matched v5 chưa được chọn làm R2 mặc định vì paired
-development giảm Recall@5 so với v4.2.
+User bỏ nhánh thử nghiệm Graph v5 (chưa từng promote). Đã gỡ `graph/entities/gradient_*`,
+`graph/publication/gradient_*`, `cli/gradient_commands.py` (lệnh `gradient-v5-*`), test `test_gradient_*`, config
+`traversal-v5.yaml`/`hierarchical-v5-*.yaml`/`tree-expansion-v5.yaml`, extra `graph-v5` và model cache `graph-v5-v2`.
+Artifact `data/processed/*-v5*`, `data/graph_extraction/bookrag-v5`, `data/reports/bookrag-v5` ở `D:\archive-KLTN\data\`.
+Code cũ xem Git trước commit T165. `relation-*-v5.json` trong `data/graph_extraction/` là vòng relation của pipeline v4,
+không thuộc nhánh này và vẫn giữ.
 
 ## Reranker cho cặp matched (ADR-0022)
 
@@ -1361,8 +1347,8 @@ selection/escalation, using the original question. Errors retain the original
 order and record explicit fallback diagnostics. It does not invoke another RAG
 branch. Host contracts and complete token windows live in `reranking/`;
 HTTP client and evidence permutation live in `retrieval/cross_encoder.py`.
-See [T99 plan](../../tasks/vietnamese-reranker-improvement-plan.md) and
-[Modal app](../../apps/modal_reranker/README.md) for verification and cleanup.
+See [T99 plan](../../tasks/vietnamese-reranker-improvement-plan.md); the Modal reranker host was removed
+on 28/10 (T165).
 
 Saved T99 reduced Book/Adaptive Recall@5, with zero host failures and unchanged
 full coverage. Keep DISABLED; fresh confirmation was skipped by the predeclared

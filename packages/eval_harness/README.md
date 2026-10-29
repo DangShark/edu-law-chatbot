@@ -1,5 +1,74 @@
 # Evaluation Harness
 
+## Đã gỡ 28/10/2026 (T165, user chốt)
+
+Luận văn chỉ dùng kết quả T140 trở đi; baseline BookRAG chính thức T158 bị bỏ; Modal/Colab bỏ hẳn. Đã gỡ 60 module
+không nằm trong phần mà harness T140–T164 cần (đồ thị import), cùng test của chúng:
+`answer_comparison`, `answer_led_*`, `benchmark_qc`, `benchmark_review`, `bookrag_official_*`, `branch_ablation*`,
+`branch_judge_audit`, `calibration_freeze`, `calibration_pilot`, `classifier_smoke`, `coverage_calibration`,
+`coverage_dataset`, `diagnostic_continuation`, `diagnostic_protocol`, `diagnostic_web`, `fixed_presentation`,
+`graph_impact_*`, `judge_calibration*`, `oracle_diagnostic`, `question_bound_*`, `rank_stage_diagnostics`,
+`requirements_controls`, `retrieval_oracle`, `saved_answer_judgment`, `saved_evidence_reranking`,
+`saved_facet_selection`, `saved_requirement_support`, `saved_retrieval`, `saved_verdict_audit`,
+`saved_workflow_diagnostics`, `shared_contract_controls`, `source_audit_transport`, `source_reference_*`,
+`t158_*`, `typed_clarification_*`, `v6_*`. Lệnh CLI đã gỡ: `requirements-controls-*`, `judge-checklist-prepare`,
+`benchmark-qc`, `judge-calibration-*`, `judge-witness-calibration-confirm`, `coverage-calibration`,
+`requirement-support-saved`, `facet-selection-saved`, `retrieval-oracle`, `cross-encoder-smoke`,
+`evidence-rerank-saved`, `diagnostic-v5`, `diagnostic-v5-continue`, `answer-comparison`, `answer-judge-consistent`,
+`retrieval-rescore`. Còn lại: `benchmark-v2-*`, `retrieval-comparison`, `baseline-comparison`, `answer-sample`,
+`protocol-freeze`, `development-quality-check*`, pilot lịch sử, `cross-encoder-saved` và các module `t140_*`–`t164_*`.
+Giữ `paired_statistics` (bootstrap ghép cặp dùng được cho chương thực nghiệm) và `legacy_*` (test lõi rag_engine
+dùng). Mọi mục bên dưới nhắc tới module/lệnh trên là **lịch sử**; code cũ xem Git trước commit T165, `tmp/` T71–T139 ở
+`output/archives/tmp-history-*.tar.gz`. [Receipt](../../docs/operations/workspace-cleanup-20261028.md).
+
+## T151 bổ sung F1 đối chiếu gold archive (23/10/2026, 0 LLM)
+
+`python -m edu_law_eval.gold_reference_f1 --gold <gold archive> --tree <citation-tree.json>
+--run tmp/t151/dev-v1 --run tmp/t151/heldout-v1 --output <thư mục mới>` đọc context đã lưu, xuất từng câu CSV/JSONL
+và summary có hash. Đây là harmonic diagnostic giữa precision theo unit và recall theo nhóm, giả định đóng theo gold;
+không thay scorer hoặc nhãn relevance chính. [Công thức, kết quả và lệnh đầy đủ](../../docs/operations/t151-gold-reference-f1-20261023.md).
+Verification: `uv run --locked --offline --no-sync pytest packages/eval_harness/tests/test_gold_reference_f1.py packages/eval_harness/tests/test_retrieval_scoring.py -q -p no:cacheprovider`.
+
+## T163B/C — cổng Graph v3 và chẩn đoán duyệt (24/10/2026, ADR-0114, 0 LLM, chỉ dev)
+
+- `python -m edu_law_eval.t163_graph_gate --edges <edges.jsonl> --audit-precision <json> --output tmp/t163/gate/<file>.json`:
+  cổng G-graph (bước gold R1/R2/R3–R4 nối được bằng Graph v3, kèm tỷ lệ ngẫu nhiên).
+- `python -m edu_law_eval.t163_walk_offline --output tmp/t163/walk/<file>.json`: recall node gold / bước path theo ngân
+  sách context cho neo text, toán tử LRG v1 và duyệt Graph v3; intent lấy từ nhãn gold nên chỉ là chẩn đoán.
+- Verify: `uv run --locked --offline pytest packages/eval_harness/tests/test_t163_graph_gate.py
+  packages/eval_harness/tests/test_t163_walk_offline.py`.
+
+## T164-R — chấm retrieval ADR-0117 và chẩn đoán thứ hạng (27/10/2026)
+
+- `retrieval_recall`: Macro Recall + allFound tại top-5, top-10, 6 KB, 12 KB, 36 KB (khớp ID hoặc node cha có text đầy
+  đủ, `coveredNodeIds`). `t163_native_offline` ghi `recallAt` từng câu và `macroRecall` theo ALL / side / R1–R5.
+- `python -m edu_law_eval.t164_rank_diagnosis --receipt <receipt t163_native_offline> --output <file mới>.json`: quy
+  khâu cho node gold ngoài top-5, câu neo sai, và điểm của các cách sắp lại context (hoán vị; `ORACLE` là trần).
+- `context_oracle` + arm `ORACLE_GOLD_ONLY` / `ORACLE_GOLD_FIRST` của `t164_q4_answers` (chỉ Q4 dev, câu gold Hierarchical
+  đủ gold trong context DEEP; báo cáo ở khóa `oracle`, so cặp với DEEP).
+- Verify: `uv run --locked --offline pytest packages/eval_harness/tests/test_retrieval_recall.py
+  packages/eval_harness/tests/test_t164_rank_diagnosis.py packages/eval_harness/tests/test_context_oracle.py
+  packages/eval_harness/tests/test_t164_q4_answers.py packages/eval_harness/tests/test_t163_native_offline.py`.
+
+## Benchmark v2.3 — HIỆN HÀNH (28/10/2026)
+
+v2.3 = v2.2 + `v2-authoring/corrections-v2.3.json` (54 câu sửa câu chữ), dựng bằng `benchmark-v2-correct --dataset
+v2.2 --split v2.2-split`; `t163_native_offline` đọc v2.3.
+
+## Benchmark v2.2 — 300 câu con của v2.1, chọn không theo điểm (26/10/2026, 0 LLM)
+
+Từ 26/10 đến 28/10 `t163_native_offline` đo trên v2.2; `t163_f9_answers` ghim v2.1 vì F9 đã khóa `freeze.json` trên v2.1.
+
+```
+uv run --locked --offline edu-law-eval benchmark-v2-subset --output <file mới>.json --split-output <split mới>.json
+```
+
+`benchmark_subset.py` đọc `data/benchmarks/v2-authoring/subset-v2.2.json`: mỗi câu bị bỏ có nhóm (`DEFECT` phải trùng
+đúng danh sách `remaining-fixes.json` của A8; `FAMILY_DUPLICATE` phải cùng questionFamily với câu được giữ) và lý do,
+rồi bỏ thêm theo loại bằng thứ tự `sha256("<seed>:<caseId>")`. Từ chối nếu sai cỡ đích hoặc mất một loại suy luận.
+Dòng giữ lại chép nguyên byte, giữ mã/thứ tự/thành viên dev–held-out. Verify:
+`uv run --locked --offline pytest packages/eval_harness/tests/test_benchmark_subset.py` (gồm test tái lập hash v2.2).
+
 ## T163A — benchmark v2 theo kiểu suy luận (23/10/2026, ADR-0114, 0 LLM)
 
 ```

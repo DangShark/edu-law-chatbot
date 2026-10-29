@@ -1318,7 +1318,7 @@ thiếu evidence phải abstain vẫn được kiểm qua test T35/T38/T49, khô
 | Nhóm | Metric chính | Phụ/chẩn đoán | Task scorer |
 |---|---|---|---|
 | Tầng 2 — semantic | Route Macro-F1; Slot micro-F1 | Route Accuracy/confusion/support; Slot Exact Match; Clarification P/R/F1 | T50B |
-| Tầng 2 — retrieval | Recall@5 theo requirement group | MRR@5; Context Precision@5 khi đủ relevance labels; document coverage; median/p95 latency | T50A |
+| Tầng 2 — retrieval | Macro Recall@k (recall node gold từng câu, trung bình theo câu) và allFound tại top-5, top-10, 6 KB, 12 KB, 36 KB, khớp theo ID hoặc node cha có text đầy đủ (ADR-0117) | document coverage; median/p95 latency. Không báo precision/F1 (ADR-0117); Recall@5 theo requirement group/Context Precision@5 của T50A là lịch sử | T50A → T164 |
 | Tầng 3 — answer | Citation Accuracy; Reasoning Accuracy; Conclusion Accuracy | Strict Answer Success = AND của ba score; error type | T50C |
 | Tầng 3 — verifier | Verifier F1 (positive = answer có lỗi) | Precision/Recall; False Accept/Reject Rate; independently judged Repair Success Rate | T50D |
 

@@ -1,5 +1,16 @@
 # Pipeline PDF sang Markdown
 
+## Sửa lỗi trích xuất của clean Tree (26/10/2026)
+
+`edu-law data correct-clean-tree --corrections <file> --output <file mới> --report <file mới>`
+(`edu_law_data/source_corrections.py`) sửa lỗi OCR/trích xuất đã kiểm trên ảnh PDF canonical. Mỗi bản sửa nêu node,
+đoạn `sourceText` cần thay (phải xuất hiện đúng một lần và nằm trong một fragment), nội dung đúng, trang canonical và lý
+do; `normalizedText` được chuẩn hóa lại, `sourceTextSha256` tính lại, Tree được validate; Tree đầu vào không bị ghi đè.
+Bản đầu: [source-corrections-v1-2.json](../../data/interim_markdown/tree_audit/source-corrections-v1-2.json) bỏ dấu chấm
+OCR thêm sau "đơn đề nghị" ở Điều 33.3.c/2014 (PDF tr.34) → `data/processed/clean-tree-v1-2.json`
+(sha `76d8a9df…`), báo cáo `data/reports/clean-tree-v1-2/correction-report.json`; chỉ node đó đổi. **User 26/10: dùng v1-2 từ nay**;
+bundle, index và release phục vụ đã được dựng lại trên v1-2 (xem `packages/rag_engine/README.md`).
+
 ## Bổ sung thứ tự nguồn
 
 Parser lưu `sourceFragments` (`sourceOrder`, `text`, `canonicalPage`) trên node.

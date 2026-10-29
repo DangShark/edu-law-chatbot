@@ -75,7 +75,7 @@ DEEPSEEK_MODEL=deepseek-flash
 
 ```bash
 # Index Hybrid (Qdrant local, dense AITeamVN + BM25)
-uv run edu-law-rag build-index --config configs/retrieval/standard-v1-3.yaml
+uv run edu-law-rag build-index --config configs/retrieval/standard-v1-4.yaml
 
 # Kiểm tra bundle BookRAG (hash, tree, graph, mapping)
 uv run edu-law-rag bookrag-verify
@@ -167,8 +167,9 @@ Quy chế 3626/2022
 
 ## Đánh giá
 
-- Benchmark chính: `data/benchmarks/gold-300-candidates-v1.json`, 360 câu (tra cứu, tình huống tính toán, so sánh
-  phiên bản, hỏi lại, thiếu căn cứ), chia dev/held-out theo `t140-split-v1.json`.
+- Benchmark chính: `data/benchmarks/edu-law-benchmark-v2.3.json`, 300 câu (tra cứu, tình huống tính toán, so sánh
+  phiên bản, hỏi lại, thiếu căn cứ), chia dev 151 / held-out 149 theo `edu-law-benchmark-v2.3-split-v1.json`
+  ([danh mục](data/benchmarks/README.md)). Bộ 360 câu cũ nằm ở `data/benchmarks/archive/v1/`.
 - Retrieval: R@5, MRR@5, FCR (căn cứ đúng có trong ngữ cảnh cuối).
 - Đáp án: judge `deepseek-flash` (temperature 0), strict = đúng cả trích dẫn, suy luận và kết luận.
 

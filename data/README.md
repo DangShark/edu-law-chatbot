@@ -1,6 +1,36 @@
 # Bản đồ artifact dữ liệu
 
-## Hiện hành 15/10/2026 — serving bundle full review T128
+## Hiện hành 28/10/2026 — Tree v1-2 và benchmark v2.3 (T165)
+
+Mọi thành phần dưới đây dựng trên cùng `processed/clean-tree-v1-2.json`:
+
+| Thành phần | Đường dẫn | Ai dùng |
+| --- | --- | --- |
+| Benchmark | `benchmarks/edu-law-benchmark-v2.3.json` (+ manifest, split; chuỗi dựng v2 → v2.1 → v2.2 → v2.3 giữ đủ để tái lập hash) | Đo hiện hành |
+| Tree | `processed/clean-tree-v1-2.json` | Hybrid, BookRAG, benchmark v2.3 |
+| Index Hybrid | `indexes/standard-v1-4` (`configs/retrieval/standard-v1-4.yaml`) | App, nhánh Hybrid |
+| Bundle BookRAG | `indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026` (`bookrag-v1.yaml`) | App, nhánh Hierarchical |
+| Bundle xếp hạng | `indexes/bookrag-aiteamvn-2048-v2-aligned-20261026` (`bookrag-ranking-v1.yaml`) | `GRAPH_PRIOR_V1` |
+| Dữ liệu Graph/Link chốt (T164-R, 28/10) | `indexes/legal-rule-graph-v1-curated-r2-20261028`, `legal-rule-graph-v3-curated-r2-20261028`, `gt-link-repair-v3-curated-r2-20261028`, `concept-aliases-v2-curated-r2-20261028`, `concept-equivalence-v3-curated-r2-20261028` (promote sau đo live; bản `*-curated-20261028` r1 là lịch sử) | `R2_HIERARCHICAL` (`t164_q4_answers --retrieval r2`) |
+| Graph quy tắc v1 / v3 (trước r2) | `indexes/legal-rule-graph-v1-20261026`, `indexes/legal-rule-graph-v3-20261026` | Harness T163/T164, đường quay về |
+| GT-Link | `indexes/gt-link-repair-v2-20261026` (T164, trước r2), `-v1-20261026` (T163 F9/native) | `FINAL_HIERARCHICAL`, hồ sơ T163 |
+| Khái niệm | `indexes/concept-equivalence-v3-20261027` (chốt), `concept-aliases-v1-20261026`, `concept-cards-v1-20261026` (`tree-rebase`), `concept-equivalence-v1-20261026` (profile Q4 của T164) | `FINAL_HIERARCHICAL`, T163/T164 |
+| Model | `model_cache/bookrag-aiteamvn-dea33aa1`, `model_cache/fastembed` | Dense + BM25 |
+
+Giữ thêm vì code/test còn dùng (không phải pointer runtime): `clean-tree-v1-1.json` (dựng benchmark v2,
+`standard-v1-3`), Graph/mapping v4.2, `indexes/standard-v1`/`-v1-2`/`-v1-3`, `bookrag-aiteamvn-2048-v1`,
+`-v1-full-reviewed-20261015`, `-v2-aligned-20261017`, `legal-rule-graph-v1-20261018` (harness T140–T161 và test),
+`graph_extraction/` v1–v6 (pipeline Graph v4), `reports/` T128/T143/T150/T161/T163/T164 và `clean-tree-v1-2`
+(provenance của release đang dùng).
+
+T165 (28/10) chuyển 36 mục không còn dùng (8.460 file, 511 MB) sang `D:\archive-KLTN\data\` giữ nguyên đường dẫn tương
+đối: Graph v5 (`processed/*-v5*`, `graph_extraction/bookrag-v5`, `reports/bookrag-v5`, report v5), bản nháp 25/10,
+`concept-equivalence-v2`/`v2-verified`/`v4`, `legal-rule-graph-v3-20261024`, bundle T127, `standard-v1-2` index, pilot
+v4.2/v5, report T127/T133, `graph_extraction/_archive`. Danh sách và sha256 từng file:
+`D:\archive-KLTN\data-moved-20261028.{list.txt,sha256}`. Khôi phục: chép mục cần dùng về đúng đường dẫn cũ.
+[Receipt](../docs/operations/workspace-cleanup-20261028.md).
+
+## Lịch sử 15/10/2026 — serving bundle full review T128 (đã thay bằng bản 20261026)
 
 Runtime đọc `configs/retrieval/bookrag-v1.yaml`, hiện trỏ
 `data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261015/`:
@@ -48,16 +78,10 @@ không coi chúng là cache chỉ vì là dữ liệu dẫn xuất.
 
 ## `data/processed/` — bộ đã lưu, lịch sử trước serving bundle
 
-Thư mục này chỉ giữ 10 file của hai bộ sau:
-
-- Bộ mặc định lịch sử: `clean-tree-v1-1.json`, `clean-graph-v4-2.json`,
-  `entity-tree-mapping-v4-2.json`, `review-correction-v4-2.manifest.json`.
-- Graph v5 thử nghiệm: `clean-graph-v5.json`, `entity-tree-mapping-v5.json`,
-  `canonical-entities-v5.json`, `entity-redirects-v5.json`,
-  `graph-unresolved-v5.json`, `graph-build-v5.manifest.json`.
-
-Ở thời điểm hồ sơ lịch sử này, Graph v5 đã publish kỹ thuật nhưng chưa thay v4.2. Không tráo Tree
-v1.1 vào thí nghiệm lịch sử vì hash và nội dung nguồn khác nhau.
+Thư mục này giữ 5 file (28/10, T165): Tree hiện hành `clean-tree-v1-2.json` và bộ lịch sử
+`clean-tree-v1-1.json`, `clean-graph-v4-2.json`, `entity-tree-mapping-v4-2.json`,
+`review-correction-v4-2.manifest.json`. Sáu file Graph v5 thử nghiệm đã chuyển sang `D:\archive-KLTN\data\processed\`
+cùng nhánh gradient ER (user bỏ 28/10). Không tráo Tree v1.1 vào thí nghiệm lịch sử vì hash và nội dung nguồn khác nhau.
 
 ## Bản lịch sử và khôi phục
 
@@ -76,10 +100,10 @@ từ ZIP về `data/processed/` rồi dọn lại sau; không dùng nhầm chún
 
 ## Báo cáo hiện hành và lịch sử
 
-`reports/` chỉ giữ 17 file ở gốc: quality/topology/HTML v4.2–v5, pilot và
-comparison v4.2–v5, input audit v5, route dev hiện hành và
-`gold-pilot-20-candidates-qc-v1.md` do người biên soạn quản lý. Nhánh
-`reports/bookrag-v5/` vẫn giữ report precision v5. Không đổi gold candidate.
+`reports/` giữ 4 file ở gốc (28/10, T165): quality/topology/HTML Graph v4.2 và hợp đồng đối soát benchmark v2
+(`t163-benchmark-v2-source-audit-20261026-contract.md`), cùng các thư mục provenance T128/T143/T150/T161/T163/T164 và
+`clean-tree-v1-2`. Report v5, pilot v4.2/v5, route dev v1, QC gold-pilot-20 và T127/T133 đã chuyển sang
+`D:\archive-KLTN\data\reports\`.
 
 38 report lịch sử (35 file ở gốc và 3 file từ `_archive/` cũ) nằm nguyên byte
 trong `../output/archives/legacy-reports/`; ZIP dự phòng là
@@ -87,6 +111,6 @@ trong `../output/archives/legacy-reports/`; ZIP dự phòng là
 38/38. R2 lock v1/v2 vẫn kiểm đúng hash các report được chuyển; nội dung khóa
 không thay. Archive bị Git bỏ qua: mang theo khi tái lập thí nghiệm cũ.
 
-`data/graph_extraction/_archive/` là archive khác, không thuộc đợt dọn report.
+`data/graph_extraction/_archive/` (cleanup 30/08) đã chuyển sang `D:\archive-KLTN\data\graph_extraction\` (T165).
 Không xóa corpus, gold, artifact hiện hành hay archive khi chưa kiểm consumer
 và hash. Xem ADR-0028 và ADR-0029.

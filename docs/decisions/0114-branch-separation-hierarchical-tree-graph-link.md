@@ -108,9 +108,74 @@ lập với graph.
 
 Trượt: tối đa 2 lần dựng lại; vẫn trượt thì dừng và báo user, không hạ ngưỡng.
 
+**Cách đo (agent chốt 23/10, trước mọi call model; code `eval_harness/t163_graph_gate.py`):** một bước gold "được nối" khi
+Graph v3 có đường đơn giữa hai đầu, trong đó mỗi đầu được neo vào node gold, cây con của nó hoặc tổ tiên pháp lý
+(Điểm ↔ Khoản ↔ Điều), và điểm cuối phải khác điểm đầu (không tính đường vòng sang văn bản khác rồi quay lại cùng
+Điều). R2: bước `REFERS_TO`/`EXCEPTION_TO`, 1 cạnh thuộc hai loại đó. R1: bước `CORRESPONDS_TO`, 1 cạnh `CORRESPONDS_TO`.
+R3/R4: mọi bước khác `SAME_PARENT`, ≤ 2 cạnh loại bất kỳ; quan hệ cây không tính là cạnh. Receipt kèm tỷ lệ ngẫu nhiên
+(nguồn bước ghép với đích của bước thuộc câu khác cùng nhóm, cùng văn bản) để graph dày không qua cổng nhờ nối tràn.
+Audit: toàn bộ cạnh dẫn chiếu tất định; cạnh model lấy mẫu theo seed, tối đa 15 mỗi nhãn. Cạnh model dùng thêm nhãn
+`EXCEPTION_TO` trong cùng call (không thêm call). Nền 0 LLM (dẫn chiếu tất định 95 cạnh + L4 1.044 cạnh): R2 18/19 =
+0,947, R1 35/36 = 0,972, R3/R4 3/35 = 0,086; tỷ lệ ngẫu nhiên 0,042 / 0 / 0.
+
 ## Hệ quả
 
 - Hướng Version-Aware (ADR-0111) và Rule-Chain (ADR-0112) là lịch sử; tư liệu L2/L4 được tái dùng có kiểm.
 - Runtime mặc định không đổi tới khi nhánh mới đạt gate; profile mới đặt sau cờ, OFF.
 - Benchmark mới đổi consumer của harness (`caseType` có giá trị `OUT_OF_SCOPE`, khối `reasoning`): cần test hợp đồng.
 - Quay về: giữ cấu hình ADR-0113; bundle/graph cũ không bị sửa.
+
+## Kết quả T163B (24/10/2026)
+
+Graph v3 đạt G-graph sau 2 lần dựng lại (trong giới hạn 2). Vòng 1: audit model 0,867 trượt (đích sai Khoản, nối tắt,
+sai phạm vi). Vòng 2: thêm bước kiểm cạnh với toàn văn Điều đích → R3/R4 0,543 trượt vì định nghĩa nhãn của prompt chặt
+hơn taxonomy. Vòng 3: định nghĩa nhãn theo nguyên văn taxonomy §3 → R2 1,0 / R1 0,972 / R3–R4 0,80 (ngẫu nhiên 0,233),
+audit dẫn chiếu 92/92 (kế thừa vòng 1), model 56/60 = 0,933 (agent được user ủy quyền, không phải người duyệt độc lập).
+Release `legal-rule-graph-v3-20261024` (1.753 cạnh, bỏ 4 cạnh audit sai, cổng đo lại vẫn đạt). Dùng 439/1.500 call
+DeepSeek (+1 call không vào ledger do sự cố đã ghi). Giới hạn: LEADS_TO 13/15 trong mẫu; các cạnh nối kỷ luật phòng thi
+→ hạ hạng tốt nghiệp chưa có căn cứ phạm vi (pilot-572 vẫn GOLD_UNRESOLVED) và đã bị bỏ khỏi release.
+
+## Kết quả T163C (24/10/2026, đang làm; mọi profile OFF)
+
+Đã có sau cờ (0 LLM khi test): `ADAPTIVE_BOOKRAG_PROFILE=GRAPH_V3_WALK` (neo text + GT-Link + section, duyệt cạnh Graph v3
+theo intent của planner v3), khối quan hệ Graph v3 cho prompt sinh (`GRAPH_V3_MAP_V1` / `GRAPH_V3_MAP_PLAN_V1`), router
+`V7` (Qwen phân loại kiểu suy luận, route suy ra tất định). Mặc định app (ADR-0113) không đổi.
+
+Chẩn đoán C5 (dev v2, 145 câu có evidence, intent lấy từ nhãn gold — **không phải điểm hệ thống**, chưa có planner/section
+thật; receipt `tmp/t163/walk/c5-dev-oracle-intent-budgets.json`). Recall node gold theo ngân sách context:
+
+| Arm | 6 KB | 12 KB | 18 KB | 36 KB (engine) |
+|---|---:|---:|---:|---:|
+| Neo text (không bước quan hệ) | 0,867 | 0,925 | 0,945 | 0,961 |
+| Toán tử quan hệ LRG v1 (BOOKINDEX_V3) | 0,864 | 0,928 | 0,947 | 0,964 |
+| Duyệt Graph v3 theo intent | 0,831 | 0,922 | 0,947 | 0,964 |
+
+Ở 36 KB neo text đã phủ đủ gold của L1/L2/R3/R4 (1,0); R2 0,979 cả ba arm; duyệt chỉ thêm ở R1 (0,967 → 0,978, như LRG
+v1); R5 0,787 vì chưa có Select_by_Section. Duyệt thêm 404 unit, 10 unit là gold; ở 6 KB các unit chuỗi APPLY đẩy gold
+ra ngoài (R4 0,957 → 0,766). Nhận định: trên dev, giá trị đo được của Graph v3 không nằm ở việc tìm thêm căn cứ (text đã
+tìm được) mà phải được kiểm ở khâu sinh/kiểm (khối quan hệ nối các bước) trong T163D; giữ ngân sách 36 KB, không thu nhỏ
+context cho nhánh này khi chưa đo.
+
+## Kết quả T163D dev (24/10/2026; held-out chưa chạy)
+
+| Arm (dev 173 câu, strict trên 145 câu có căn cứ, lỗi = 0) | L1 | L2 | R1 | R2 | R3 | R4 | R5 | Tất cả |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid-only (a) | 1,00 | 0,88 | 0,77 | 0,80 | 0,50 | 0,55 | 0,25 | 0,745 |
+| Hybrid-only (b) | 1,00 | 0,88 | 0,73 | 0,93 | 0,44 | 0,50 | 0,25 | 0,738 |
+| Hierarchical-only (a) | 0,91 | 0,96 | 0,73 | 0,87 | 0,69 | 0,80 | 0,50 | 0,814 |
+| Hierarchical-only (b) | 0,91 | 0,92 | 0,64 | 0,87 | 0,69 | 0,85 | 0,67 | 0,814 |
+| Adaptive router V7 (a) | 1,00 | 0,92 | 0,73 | 0,80 | 0,44 | 0,70 | 0,42 | 0,772 |
+| Adaptive router V7 (b) | 1,00 | 0,88 | 0,64 | 0,80 | 0,44 | 0,75 | 0,58 | 0,772 |
+| Oracle-router (a) | 1,00 | 0,88 | 0,73 | 0,87 | 0,69 | 0,80 | 0,50 | 0,821 |
+| Oracle-router (b) | 1,00 | 0,88 | 0,64 | 0,87 | 0,69 | 0,85 | 0,67 | 0,828 |
+| Hierarchical trước sửa planner (hồ sơ) | 0,83 | 0,84 | 0,73 | 0,67 | 0,44 | 0,50 | 0,50 | 0,683 |
+
+(a) = Plan-and-Solve OFF; (b) = bật cho câu router V7 gán R1–R5 ở cả hai nhánh. PS theo cặp trên 62 câu R: Hybrid
+thắng 3 / thua 4, Hierarchical thắng 5 / thua 5 — không có hiệu ứng ròng. Router V7: đúng nhánh 0,774 (120/155), đúng kiểu
+0,509; lỗi chính là câu R bị gán L1/L2 (đi Hybrid). Hành vi: OOS 10/10 mọi arm; CLARIFICATION 0–1/8, INSUFFICIENT 1–3/10
+(pipeline dùng chung; một phần do `documentCoverage` mâu thuẫn với section → ERROR). Đã dùng dev 1.996/3.600 Qwen,
+515/850 judge (gồm 6 + 2 của lần chạy void). Report `tmp/t163/d/dev/report-dev.json`. Adaptive ghép từ hàng ép nhánh,
+escalation xấp xỉ (xem harness).
+Planner v3 ban đầu cắt cụt 31/173 plan (schema `json_schema strict` ép thứ tự khóa khác mẫu prompt → model sinh khoảng
+trắng tới trần token); user chọn sửa thứ tự khóa + fallback tất định theo kiểu câu router V7, sau sửa 163/163 plan bình
+thường, 0 lần fallback. Số đo dev chỉ dùng để chọn cấu hình; kết quả báo cáo là held-out.

@@ -1,13 +1,348 @@
 # Trạng thái hiện tại
 
+## 29/10 — T166: thí nghiệm graph chia vùng theo quy chế — kết quả âm, đã gỡ code
+
+Cờ `ADAPTIVE_GRAPH_PARTITION` (`OFF` mặc định / `SCORE_V1` / `SCORE_QUOTA_V1`, cần `GRAPH_NATIVE_V1`) chấm độ đặc hiệu
+khái niệm theo từng quy chế thay vì gộp ba văn bản; `SCORE_QUOTA_V1` thêm xếp hạng xen kẽ theo quy chế. Đo 0 LLM trên r2
+Hier phát lại (137 câu gold Hierarchical v2.3, parity PASS): allFound top-5 74 → 71 / 69, 12 KB 93 → 90 / 89, 36 KB
+131 → 132 / 132. Không đạt tiêu chí đã chốt; graph toàn cục r2 vẫn là cấu hình chính thức. User chốt gỡ code thí nghiệm 29/10
+(cờ `ADAPTIVE_GRAPH_PARTITION` không còn). Chi tiết `tasks/plan.md` T166,
+receipt `tmp/t166/partition/compare.json`.
+
+## 28/10 — T164-R B: r2 PROMOTE làm cấu hình Hierarchical chính thức; đã đo câu trả lời hai nhánh
+
+User duyệt promote sau đo live retrieval (398 Qwen, 0 judge; `tmp/t164/r2/{hier,hier-b2}.json`, 137 câu gold Hierarchical v2.3).
+Hier+B2 r23 → r2 (Recall/allFound): top-5 0,869/0,745 → 0,885/0,745; 12 KB 0,916/0,810 → 0,940/0,869; 36 KB 0,963/0,920 →
+0,979/0,956 (+6 −1). Hybrid cùng 137 câu: 0,880/0,752 · 0,943/0,876 · 0,979/0,942. Gate micro 0,9747/0,9562 PASS.
+Cấu hình chính thức = `R2_HIERARCHICAL` trong `edu_law_eval.t164_q4_answers` (`--retrieval r2`, benchmark v2.3): năm release
+`*-curated-r2-20261028` + A1/A2 + `ADAPTIVE_EVIDENCE_SET=QWEN_V2`. Quay về: `--retrieval final` (release 26–27/10, v2.2).
+`BEST_PROFILE_ENVIRONMENT` của app phục vụ không đổi (vẫn profile cũ, ngoài phạm vi promote này).
+Câu trả lời 137 câu gold Hierarchical (762 Qwen / 269 judge, 1 lượt): strict Hierarchical 0,788 vs Hybrid 0,737, chỉ H đúng 21 /
+chỉ Y đúng 14, sign p=0,31. R1 0,935/0,839; R2 0,826/0,783; R3 0,621/0,655; R4 0,889/0,861; R5 0,556/0,389. Câu chỉ một nhánh
+đủ căn cứ 36 KB: nhánh đủ thắng (H 0,625 vs 0,125 trên 8; Y 0,333 vs 0 trên 6). Trần chọn nhánh theo câu 0,891.
+Chi tiết `tasks/todo.md` T164-R; report `tmp/t164/r2-answers/report-all.json`.
+
+## 28/10 — T164-R B: duyệt nguồn 90 mục đã ghi; candidate r2 qua offline/runtime, chưa promote
+
+User đã ủy quyền agent duyệt nội dung. [Receipt hiện hành](../../data/reports/t163-legal-rule-graph-v3/data-quality-20261028/delegated-review-20261028/handoff.md):
+45 chấp nhận, 20 bác, 4 cần sửa đã xử lý ở r2, 21 còn mở; đủ ảnh 99 trang canonical/context và 50/50 input hash không đổi.
+Trong 42 mẫu thay đổi có 40 giữ nguyên, S06/S21 sửa; đây không phải precision toàn Graph hay independent/human audit.
+Năm release `*-curated-r2-20261028` có 899 concept/2.008 rule; 1.673 cạnh active (537 MODEL + 1.136 non-model nguyên
+payload), 69 MODEL loại, 11 cách ly; GT-Link 415/177 node; SAME 27 cặp, gỡ 2 cầu quota và 1 alias sai phạm vi.
+Validators/5 loaders/compile replay/dữ liệu regression và factory runtime thật offline PASS (0 provider/network/query).
+Full rag_engine regression **2.344 PASS**, fixture r2 đã dọn sau kiểm symlink, JUnit/receipt/ảnh review giữ nguyên.
+21 mục mở gồm 10 gap schema/annotation và 11 cạnh thiếu căn cứ/ánh xạ mốc.
+Live CLI vẫn chưa chạy, cần quyền và matching build/input/budget riêng (98 verify unit chỉ là ước tính).
+App/config vẫn đường cũ; không sửa gold/retrieval/workflow, không commit/promote. T164-R vẫn OPEN.
+
+## 28/10 — T164-R nhóm B: snapshot candidate-r1 (lịch sử; xem r2 phía trên)
+
+Đã tạo năm release `*-curated-20261028`, bảng path/old/hash tại
+[handoff](../../data/reports/t163-legal-rule-graph-v3/data-quality-20261028/handoff.md).
+LRG 899 concept/2.007 rule; Graph 1.666 cạnh active: giữ 530/617 MODEL, loại 50, cách ly 37; ba overlay rebind LRG mới.
+1.025 candidate có quyết định: 143 sửa, 834 giữ nguyên, 48 NEEDS_REVIEW. Loader/validator offline PASS;
+2.344 rag_engine test PASS; factory runtime thật với index/encoder cục bộ PASS, 0 provider call/0 network attempt.
+Tại snapshot r1, mẫu 42 action/36 trang PDF còn chờ duyệt; bước này đã được review theo ủy quyền ở mục r2 thay thế.
+Chưa có human precision, recall hoặc answer-quality mới.
+CLI verify là live DeepSeek (candidate 98 unit), chưa chạy do ràng buộc 0 API. T164-R vẫn OPEN, config app còn old.
+
+## 28/10 — Vai trò benchmark: v2.3 là bộ tối ưu (300 câu); benchmark cuối là bộ mới sau đóng băng
+
+User chốt: mọi phát triển/tinh chỉnh dùng toàn bộ v2.3; số báo cáo cuối đo trên bộ câu mới tạo sau khi đóng băng hệ thống,
+chạy một lần. Chi tiết tasks/todo.
+
+## 28/10 — Vai trò benchmark: v2.3 là bộ phát triển, đánh giá cuối trên bộ câu mới
+
+User chốt: toàn bộ 300 câu v2.3 dùng để tối ưu (không hard-code/overfit, quy tắc trong tasks/todo T164-R); benchmark
+báo cáo cuối là bộ câu mới tạo sau khi đóng băng hệ thống, chạy một lần.
+
+## 28/10 — T164-R: đo lại retrieval trên benchmark v2.3 (54 câu sửa câu chữ)
+
+137 câu gold Hierarchical, Macro top-5 / 6 KB / 36 KB (recall/allFound): Hierarchical 0,73/0,54 · 0,69/0,50 · 0,96/0,92;
++ chọn tập Qwen (`ADAPTIVE_EVIDENCE_SET=QWEN_V2`, OFF) 0,87/0,74 · 0,87/0,74 · 0,96/0,92; Hybrid 0,88/0,75 · 0,86/0,72 ·
+0,98/0,94. Cổng ADR-0116 (micro) trên v2.3 đạt 0,9672 / 0,9197. Mức câu trả lời trên câu sửa chưa đo lại. Chi tiết
+tasks/todo T164-R.
+
+## 28/10 — Benchmark v2.3 (300 câu) là benchmark HIỆN HÀNH; chờ đo lại 42 câu
+
+v2.3 = v2.2 + sửa câu chữ 54 câu kém chất lượng (user duyệt; rà không dựa trên điểm hệ thống). 0 đổi nhãn/nhánh/evidence,
+mã câu và split giữ nguyên; QC 300/300 schema, 569/569 evidence. `t163_native_offline` đọc v2.3. 42 câu đổi là gold
+Hierarchical: số đo v2.2 của các câu này (kể cả T164-R theo ADR-0117: 36 KB 0,954/0,898) không còn áp dụng cho tới
+khi đo lại hai nhánh. Lưu ý: `t164_q4_answers`/`t164_router_eval` vẫn ghim v2.2; `t164_rank_diagnosis` và `native.run`
+đọc mặc định của `t163_native_offline` (nay v2.3) — chờ user chọn ghim v2.2 hay chuyển v2.3.
+Xem `data/benchmarks/README.md`, `data/benchmarks/v2-authoring/corrections-v2.3.json`.
+
+## 28/10 — T165B: gỡ code Modal/T158/Graph v5/eval T82–T139, dọn `data/`
+
+Không còn deployment Modal (`apps/modal_*`, `serving/` đã gỡ); bỏ trống `WORKFLOW_LLM_PROVIDER` nay là `EMPIRIOLABS`.
+Graph v5 và 60 module eval T82–T139/T158 đã gỡ; harness T140–T164 và runtime không đổi. `data/` chỉ giữ thứ đang dùng
+(bảng ở [data/README](../../data/README.md)); 36 mục còn lại ở `D:\archive-KLTN\data\`. Full suite 3.013 passed / 0 failed.
+Còn chờ user: gỡ hẳn client `QWEN_REMOTE` và reranker từ xa (T165D). [Receipt](../operations/workspace-cleanup-20261028.md).
+
+## 27/10 — T165A: dọn workspace (cache, model cache, `tmp` T71–T104)
+
+User chốt: bỏ baseline BookRAG chính thức T158, bỏ hẳn Modal/Colab, luận văn chỉ dùng kết quả T140+. Đã xóa cache, model
+cache `graph-v5-v2` và `qwen3-reranker`, ảnh render PDF; nén `tmp` T71–T104 (1947/1947 hash khớp) vào `output/archives/`
+rồi xóa bản gốc. Không sửa code, không đụng T164-R đang chạy. Bước kế T165B: gỡ code Modal/T158/eval cũ sau khi chuỗi
+T164-R xong. [Receipt](../operations/workspace-cleanup-20261027.md).
+
+## 28/10 — T164-R: Qwen chọn tập căn cứ trong gói Hierarchical (hướng B, OFF) đưa top-5 ngang Hybrid
+
+`ADAPTIVE_EVIDENCE_SET=QWEN_V2` (Qwen đọc unit đã có trong gói, chọn tập lên đầu; bỏ qua câu quét cấu trúc): 135 câu gold
+Hierarchical, Macro top-5 0,70/0,51 → 0,86/0,73 (Hybrid 0,88/0,76), 6 KB 0,88/0,73 = Hybrid; dev vượt Hybrid, held-out còn
+thua; R5 hơn Hybrid mọi điểm cắt. ~2,8 s/call. Context oracle: 19% sai khi đủ gold không do nhiễu/vị trí (DEEP 0,855 =
+chỉ gold 0,855; gold lên đầu 0,818) mà do Qwen 4B bất ổn với cách trình bày context. Verifier `CALCULATION_MISSING` dương
+tính giả đã sửa (chỉ bench-267 đổi). Chưa bật mặc định; chi tiết tasks/todo T164-R.
+
+## 27/10 — T164-R: gốc retrieval Hierarchical là tín hiệu xếp hạng (unit hub), không phải luật sắp xếp
+
+Đo lại cấu hình chốt v3 + P5-V2 theo ADR-0117 (0 LLM, tái lập cổng 0,9520 / 0,8978): 137 câu gold Hierarchical, Macro
+top-5 Hierarchical 0,699/0,504 vs Hybrid 0,883/0,752; 36 KB 0,954/0,898 vs 0,981/0,949. Gốc: unit hub (50% chỗ top-5,
+23% là gold); sắp lại theo cấu trúc và chỉnh điểm khái niệm (`ADAPTIVE_CONCEPT_SCORE`, OFF) không nâng top-5. Hai nhánh
+bổ sung nhau (36 KB không câu nào cả hai thiếu; R5 là phần riêng của Hierarchical). Context oracle đang chạy. Bug Verifier
+`CALCULATION_MISSING` dương tính giả (bench-267) chờ sửa sau oracle. Chi tiết tasks/todo T164-R.
+
+## 27/10 — T164: chấm retrieval chỉ bằng recall, khớp theo ID hoặc node cha (ADR-0117)
+
+User chốt: bỏ precision/F1 retrieval; node gold tìm thấy khi context cuối có đúng node đó hoặc node cha có text đầy đủ
+(`coveredNodeIds`); chỉ số **Macro Recall@k** (trung bình recall từng câu) + allFound. Cổng ADR-0116 (cùng quy tắc khớp,
+gộp node) giữ nguyên làm hồ sơ; Spec 8.6 cập nhật. Chẩn đoán 0 LLM trên context Q4
+dev: ở 36 KB hai nhánh ngang nhau (gold Hierarchical: Hybrid 0,972 / 0,919, Hierarchical 0,961 / 0,903); siết context
+thì Hybrid hơn (6 KB: 0,856 / 0,710 vs 0,676 / 0,452). Chi tiết tasks/todo T164.
+
+## 27/10 — T164: Q5 khối quan hệ trong prompt không giúp (giữ OFF); cổng v4 = v3 → giữ v3
+
+Dev 123 câu, strict: DEEP 0,886 · NOMAP (bỏ khối Graph v3) 0,902 · RELMAP (Graph + Tree + Link, cả hai nhánh) 0,854;
+RELMAP vs DEEP 6/10 (p = 0,45), vs NOMAP 4/10 (p = 0,18) → `ADAPTIVE_RELATION_MAP` giữ OFF. Cổng v4 (39 cặp v1 audit
+true) 0,9520 / 0,8978 bằng đúng v3 → theo quy tắc khai trước giữ v3. Ma trận 2×2 (`DEEP_SWAP`, dev): câu gold Hybrid
+— Hybrid 1,000 / Hierarchical 0,932 (4/0, p = 0,125); câu gold Hierarchical — Hierarchical 0,781 / Hybrid 0,734 (10/7,
+p = 0,63); route gold 0,886 > chỉ Hybrid 0,862 > chỉ Hierarchical 0,854; oracle hai nhánh 0,943. Held-out 122 câu
+(retrieval chốt v3 + P5-V2): DEEP 0,803 vs FAST 0,672, FAST 4 thắng / 20 thua, sign p = 0,0015 → xác nhận DEEP.
+Hàng đợi T164 đã xong; lượt chạy cuối 300 câu và baseline chờ user. Chi tiết tasks/todo T164.
+
+## 27/10 — T164: user chốt ma trận 2×2, release v4 (39 cặp audit true), baseline Hybrid-only + LightRAG
+
+Release `concept-equivalence-v4-20261027` (39 liên kết v1 audit true, alias v2) chờ đo cổng; arm `DEEP_SWAP` đo hai ô
+còn thiếu của ma trận nhánh × route gold; baseline cuối: Hybrid-only, LightRAG (chạy 300 câu để sau). Hàng đợi
+`tmp/t164-queue.sh` chạy sau Q5; held-out chờ chốt cấu hình retrieval. Chi tiết tasks/todo T164.
+
+## 27/10 — T164: chốt retrieval v3 + P5-V2 (0,9520 / 0,8978, thiếu 1 câu); Q5 và held-out đang chạy
+
+`concept-equivalence-v3-20261027` (bỏ 3 link audit false) làm mất bench-269 (đúng nhờ link sai) → 0,9495 / 0,8905;
+P5-V2 (`ADAPTIVE_GRAPH_WALK=ANCHORS_COMPACT_V2`, mọi Điều do walk thêm chỉ tiêu đề + phần dẫn) gỡ lại 1 câu → 0,9520 /
+0,8978. Cổng retrieval FAIL 1 câu, chốt theo quyết định user. Q5 (mentor): cờ `ADAPTIVE_RELATION_MAP` (khối
+Graph/Tree/Link cả hai nhánh) + ablation `DEEP_NOMAP`/`DEEP_RELMAP` trên dev; sau đó held-out DEEP vs FAST trên
+retrieval chốt. Chưa commit.
+
+## 27/10 — T164: user chốt 7 điểm — P5 mở rộng, release tương đương v3, Q5 quan hệ trong prompt
+
+Thử P5 mở rộng đến 31/10; dựng `concept-equivalence-v3` bỏ E8/E12/E15 rồi đo lại cổng; trả lời bằng DEEP; thí nghiệm
+Q5 (mentor): ablation khối quan hệ Graph/Tree/Link trong prompt; held-out chỉ DEEP vs FAST; tiêu chí router như user
+chốt; chấp nhận F1 retrieval thấp; chưa commit. Chi tiết tasks/todo T164.
+
+## 27/10 — T164: cổng với v2-verified 0,9520 / 0,8978 — thiếu 1 câu; Q4 chọn DEEP
+
+Cổng 137 câu Hierarchical @36 KB với `concept-equivalence-v2-verified-20261026` (audit 0,90 PASS): recall 0,9520 đạt,
+allFound 123/137 = 0,8978 < 0,90 (thiếu 1 câu). Q4 dev 123 câu: DEEP 0,886 = DEEP+PS 0,886 > DEEP+PS+ICL 0,870 >
+DEEP+ICL 0,846 > FAST 0,699 → chọn DEEP, PS/ICL OFF. Bước kế: mở rộng P5 (gói gọn Điều) cho node CUT, 0 LLM, hạn 31/10;
+không đạt thì chốt v2-verified và ghi cổng FAIL. Thay mục "chờ đo cổng" cùng ngày. Chi tiết tasks/todo T164.
+
+## 27/10 — T164 audit v2-verified: 27/30 = 90,00%, ĐẠT đúng ngưỡng
+
+Đã điền đủ phiếu `equivalence-v2-audit/review-template.json`: 27 true, 3 false, 0 null. Audit kiểm toàn bộ 30 links trực tiếp
+của `concept-equivalence-v2-verified-20261026` (hash 5375bb46…), không phải 40 SAME trước verify hay 647 phán định.
+E8 phương pháp dạy-học/giảng dạy, E12 học phần bổ sung trộn phạm vi, E15 khối lượng miễn trừ/tín chỉ tích lũy chưa đủ SAME;
+giữ false và giữ trong mẫu số. Ba link vẫn còn ở release bất biến; không tự sửa hoặc promote.
+Đọc 246 occurrence/229 statement khớp Tree; 13 test contract PASS, public API + đếm độc lập cùng 0,9.
+Cả 30 key từng được audit v1, nên đây là tái kiểm nguồn theo cùng tiêu chí, không phải kiểm định mù mới.
+38 alias là thông tin release, chưa chấm trong phiếu này. Không phát sinh provider/live call từ lượt audit.
+[Biên bản và giới hạn](../../data/reports/t163-legal-rule-graph-v3/equivalence-v2-audit/source-review-20261026/review-summary.md).
+Kết quả FAIL 39/55 bên dưới chỉ thuộc release v1, giữ làm lịch sử; PASS mới không thay các gate retrieval/chất lượng/runtime.
+
+## 26/10 — T164 audit theo ủy quyền: ICL duyệt nội dung sửa; equivalence FAIL
+
+Đã điền đủ55cặp:39true/16false/0null,precision70,91%<90%,không đạt gateADR-0116. Release giữ nguyên,
+chưa đủ cho lượt chạy cuối. Trong16false có6cặp chưa đủ cơ sở SAME;không bỏ chúng khỏi mẫu số.
+Đã xem riêng92alias gỡ:76có cơ sở,6cần xem lại,10chưa đủ cơ sở;không dùng làm precision55cặp.
+[Audit khái niệm](../../data/reports/t163-legal-rule-graph-v3/equivalence-audit/source-review-20261026/review-summary.md).
+
+Đã duyệt7ví dụICL bản sửa,hashc4fd4a74… tại
+[prompt chính xác](../operations/t164-icl-examples-approved-20261026.txt).
+Constantcode vẫn là bản cũ;chưa sẵn sàng chạy. Còn phải pin đúngprompt,resetICL OFF ởarmđốichứng vàguardhash khiresume.
+**Cập nhật (sau bàn giao):** đã xong cả ba việc — `ICL_V1_INSTRUCTIONS` = file đã duyệt từng byte (test + hash ghim),
+arm đối chứng khóa `ADAPTIVE_ICL_GATE=OFF`, harness Q4 kiểm `freeze.json` (hash ICL) khi resume. Đang đo lại cổng
+retrieval không có release tương đương v1; hai arm ICL chạy sau. Xem tasks/todo T164.
+[Biên bảnICL](../../data/reports/t164-icl-review-20261026/review-summary.md).
+19testfocusedđạt;0callAPI/live mới;không sửa runtime/release,gold hoặc publish/promote. Cổngretrieval phía dưới
+không thay thế gateprecision vừaFAIL. T164-AUDIT đã hoàn tất phần duyệt, implementation trước run còn mở.
+
+## 26/10 — T164 (ADR-0116): cổng retrieval nhánh Hierarchical ĐẠT; router V8 đang đo
+
+Nhánh Hierarchical không truy vấn văn bản, 137 câu gold Hierarchical v2.2 @36 KB: **0,9571 / 0,9124** (cổng 0,95 / 0,90;
+v14 0,9217 / 0,8613). Sửa theo tầng: Graph walk (tham chiếu hai chiều, đi từ Điều đã chọn, giữ hai đầu cạnh), quan hệ
+DEFINES, Điều dài do walk chỉ còn tiêu đề + phần dẫn, lớp tương đương khái niệm + khái niệm chính cho Khoản chỉ mang
+khái niệm chung (release mới, 81 call DeepSeek; dòng xây graph 675/1.500), truy vấn theo thuộc tính rule cho câu liệt kê
+(Qwen chọn facet). Mọi thay đổi sau cờ, OFF mặc định; mặc định app (ADR-0113) không đổi. Context gọn theo độ phủ (Q2)
+làm tụt đủ căn cứ 7–14 điểm → OFF. Router V7 trên 300 câu: đúng nhánh 0,751, Hier→Hybrid 0,387. Audit55cặpSAME đãFAIL39/55;ICL đãduyệtnộidungbảnsửa, cònblockertrướcrun(xem mụcđầutrang). Chi tiết: [ADR-0116](../decisions/0116-graph-concept-layer-and-coverage-context.md), tasks/todo T164.
+
+## 26/10 — T163A9: v2.2 đã kiểm, dùng được cho benchmark phát triển có giới hạn
+
+Hash8bd618ec:300câu/569evidence,QC300/300schema và569/569evidence,0blocker;40test đạt.
+300dòng trùng parent3d90ec93, loại đủ32vấn đề A8;dev151/held-out149 giữ phía cũ. Không có lỗi mới đã biết
+chặn artifact hiện tại. Đây là kế thừa source-audit agent A7/A8, không là human/legal review mới300câu.
+[Báo cáo](../../data/reports/t163-benchmark-v2.2-verification-20261026/review-summary.md) ·
+[Receipt](../../data/reports/t163-benchmark-v2.2-verification-20261026/review-receipt.json).
+
+Giới hạn:137câu đã chạy(73held-out),3family xuyên split;không gọi là test mù độc lập. Reuse chỉ từ receipt phù hợp
+dataset/source/index/config/scorer/error-policy và phải tổng hợp lại trên cùng300ID/mẫu số mọiarm; không lấyaggregatev2.1
+đổi nhãn thànhv2.2. Audit không chuyển consumer/native/F9, không mở live, không sửa dataset/runtime. Lỗi guard
+partner-after-trim ở helper chỉ ảnh hưởng inputtươnglai, actualv2.2 giữ đủ8partner;đề xuất riêng đã ghi plan/todo.
+
+## 26/10 — Benchmark v2.2 (300 câu) là benchmark HIỆN HÀNH (user chốt)
+
+`data/benchmarks/edu-law-benchmark-v2.2.json` (sha `8bd618ec…`, dev 151 / held-out 149) là tập con của v2.1: bỏ 32 câu
+còn lỗi gold A8, 8 câu mức L trùng questionFamily, 7 câu L1/L2 theo hash cố định. Chọn không theo điểm hệ thống; đủ 10
+loại, tỷ lệ gần v2.1 (R1 giảm 45 → 31). Gold Hierarchical 137, Hybrid 108. Dòng giữ nguyên byte nên số đo v2.1 lọc
+theo mã câu dùng được ngay. `t163_native_offline` đã đọc v2.2; F9 ghim v2.1 vì đã khóa freeze; graph_gate giữ v2.
+Recall Hierarchical trên v2.2 (lọc receipt v14/Tree v1-2): 0,922 / allFound 0,861, cổng 0,95/0,90 chưa đạt.
+Dọn `data/benchmarks/`: không có file rác — mọi file đều có code/test/CLI/receipt dùng. Xem `data/benchmarks/README.md`.
+
+## 26/10 — T163A8: đã kiểm v2.1 mới nhất, chưa chốt gold cuối
+
+Hash `3d90ec93…` pin Treev1-2:347/347 schema,736/736 evidence,0 blocker;30test dựng benchmark đạt.
+Đọc lại74câu và kế thừa273câu không đổi từ A7. Còn3 lỗi nội dung/claim(220/339/345),27annotation và2scope
+chưa đủ cơ sở khóa nghĩa(239/342);315câu chưa phát hiện lỗi trong hồ sơ kết hợp này.
+4quote cũ đã được workspace cập nhật trong lúc audit và kiểm lại, không còn là blocker kỹ thuật.
+[Biên bản](../../data/reports/t163-benchmark-v2.1-verification-20261026/review-summary.md) ·
+[Từng câu](../../data/reports/t163-benchmark-v2.1-verification-20261026/per-case-review.md).
+Dùng chẩn đoán phát triển có nêu giới hạn; chưa coi là gold sạch hoặc tập kiểm tra mù chưa từng dùng.
+Audit này không thay dataset/runtime, không gọi live. Các dòng dưới nói67câu/chờ chuyển là checkpoint cũ;
+bản hiện tại70câu sửa, native/F9 đã dùngv2.1. Không áp các đề xuất A8 trong lượt kiểm này.
+
+## 26/10 — T163F đo lại trên benchmark v2.1; Tree v1-2 đã phát hành (chưa chuyển consumer)
+
+Retrieval nhánh Hierarchical (v14) trên 168 câu gold Hierarchical v2.1: recall 0,915 / đủ 0,845 (cổng 0,95/0,90 chưa đạt).
+F9 (dùng lại 140 câu, chấm lại 25, sinh lại 3): strict Hybrid 0,673 vs Hierarchical 0,714, nhưng khi cả hai cùng DEEP thì
+Hybrid 0,759 > 0,679 — chênh lệch vẫn do thinking. `clean-tree-v1-2.json` sửa lỗi OCR Đ33.3.c/2014 và **đang phục vụ**: hai bundle BookRAG, index
+chuẩn `standard-v1-4`, LRG v1/Graph v3/GT-Link/alias/thẻ khái niệm `-20261026` dựng lại trên v1-2; cấu hình app trỏ bản mới. Chi tiết: tasks/todo BM-v2.1.
+
+## 26/10 — Benchmark v2.1 (sửa sau đối soát nguồn) đã dựng, chờ user xác nhận chuyển harness
+
+Đối chiếu lại 71 phát hiện của đợt rà 347 câu với Tree và PDF canonical: áp 67 câu (lý do từng câu trong
+`data/benchmarks/v2-authoring/corrections-v2.1.json`), không áp 7 phát hiện sai hoặc làm quá. `edu-law-benchmark-v2.1.json`
+giữ nguyên mã câu và thành viên dev/held-out; gold Hierarchical 172 → 168 (4 câu đổi sang Hybrid), 18 câu đổi nhãn.
+v2 và lock giữ nguyên byte; mọi số đo T163 đến nay vẫn trên v2. Xem `data/benchmarks/README.md` và tasks/todo BM-v2.1.
+
+## 26/10 — T163A7: audit nguồn đủ 347 câu, còn lỗi gold cần xử lý
+
+Đã đối soát từng câu benchmark v2 theo ba quy chế canonical: **276 chưa phát hiện lỗi, 13 cần sửa nội dung/claim,
+55 chỉ cần sửa nhãn/path/căn cứ, 3 chưa rõ (195/230/249)**, tổng 347. QC offline 347/347 schema,
+721/721 evidence, 0 blocker; tính lại 105 biểu thức/so sánh; root xem 75 trang PDF canonical khác nhau.
+15 hash đầu vào giữ nguyên; 0 model/provider/retrieval call. Đây là audit bởi agent được user ủy quyền,
+không phải xác nhận của human pháp lý độc lập.
+
+[Tổng hợp](../../data/reports/t163-benchmark-v2-source-audit-20261026/review-summary.md) ·
+[Từng câu](../../data/reports/t163-benchmark-v2-source-audit-20261026/per-case-review.md) ·
+[Receipt](../../data/reports/t163-benchmark-v2-source-audit-20261026/review-receipt.json).
+Chưa áp đề xuất, sửa Tree, tái khóa hoặc promote. Các kết quả đo trên gold hiện tại cần đọc kèm danh sách lỗi;
+chưa có điểm hiệu chỉnh. Trạng thái triển khai và cổng retrieval bên dưới giữ như checkpoint đã ghi.
+
+## 25/10 — T163F 1a–1d xong, cổng retrieval chưa đạt → chờ user quyết
+
+Nhánh Hierarchical không truy vấn văn bản (ADR-0115), đo trên 85 câu gold Hierarchical của dev: tốt nhất **v11 =
+recall 0,947 / đủ căn cứ 0,882** (cổng 0,95 / 0,90; 15 node mất, 10 câu thiếu). Cải tiến giữ: thứ tự RELEVANCE_V1
+(1b), Qwen chọn Điều từ mục lục kèm khái niệm Graph + Graph đóng phiên bản (1a). Không giữ: duyệt cạnh xuống cuối, alias
+chỉ ứng viên (giữ vì ngưỡng alias, −0,007), chọn Điều có suy nghĩ, hợp hai lựa chọn, khái niệm láng giềng, thẻ định
+nghĩa (trung tính), alias đã xét (giảm). Bỏ duyệt cạnh Graph làm R2 mất 8 node → graph có đóng góp đo được. Sửa dùng
+chung: `documentCoverage` (bench-039/043/044 không còn ERROR ở bước sinh), `BookIndex.toc()` đúng thứ tự đọc. Mọi cờ OFF;
+mặc định app (ADR-0113) không đổi. Chi tiết và ngân sách: tasks/todo T163F CHECKPOINT 25/10.
+
+## 25/10 — T163F/F2d audit alias COMPLETE theo ủy quyền user
+
+Đã điền đủ 60 boolean: **47 true / 13 false / 0 null = 78,33%**, CLI audit offline trả `precision=0.7833`.
+Mẫu seed 20261025 giữ nguyên; phân bố thực tế 7 loại ×8 và TIME_PERIOD ×4, không hoàn toàn chia đều. Đây là tỷ lệ
+trên mẫu, không phải ước lượng có trọng số toàn release. Lý do từng dòng và nguồn: [biên bản audit](../../data/reports/t163-legal-rule-graph-v3/aliases-audit/source-review-20261025/review-summary.md).
+Đã đọc ngữ cảnh theo khái niệm và xem 21 trang PDF canonical; 95 node căn cứ cụ thể. Kiểm key/order/type/spans,
+đếm độc lập và hash nguồn/mẫu/release/raw/ledger trước/sau đạt; 0 call mới. Alias ledger 71 attempt, tổng dòng graph
+510 không RESUME; checkpoint cũ 511 vẫn cần đối soát riêng, audit không sửa counter/budget.
+Reviewer là agent được user ủy quyền, không phải human độc lập. Không có ngưỡng alias PASS/FAIL đã duyệt;
+không mượn gate cạnh graph, không sửa release hoặc promote runtime. Mục F2e hiện có đã ghi ablation A hoàn tất;
+không chạy lại trong audit. Gate retrieval 0,95/0,90 và đề xuất sửa lỗ GT-Link vẫn mở theo
+[ADR-0115](../decisions/0115-text-free-hierarchical-retrieval.md) và tasks/todo; audit không tái đo các checkpoint đó.
+T163D dưới đây là hồ sơ nhánh neo text cũ; hướng tiếp theo đã được user đổi thành T163F/ADR-0115 ngày 25/10.
+
+## 24/10 — T163D dev xong (hồ sơ; hướng tiếp theo đã thay bằng T163F/ADR-0115)
+
+| Arm (dev 173 câu, strict trên 145 câu có căn cứ, lỗi = 0) | L1 | L2 | R1 | R2 | R3 | R4 | R5 | Tất cả |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid-only (a) | 1,00 | 0,88 | 0,77 | 0,80 | 0,50 | 0,55 | 0,25 | 0,745 |
+| Hybrid-only (b) | 1,00 | 0,88 | 0,73 | 0,93 | 0,44 | 0,50 | 0,25 | 0,738 |
+| Hierarchical-only (a) | 0,91 | 0,96 | 0,73 | 0,87 | 0,69 | 0,80 | 0,50 | 0,814 |
+| Hierarchical-only (b) | 0,91 | 0,92 | 0,64 | 0,87 | 0,69 | 0,85 | 0,67 | 0,814 |
+| Adaptive router V7 (a) | 1,00 | 0,92 | 0,73 | 0,80 | 0,44 | 0,70 | 0,42 | 0,772 |
+| Adaptive router V7 (b) | 1,00 | 0,88 | 0,64 | 0,80 | 0,44 | 0,75 | 0,58 | 0,772 |
+| Oracle-router (a) | 1,00 | 0,88 | 0,73 | 0,87 | 0,69 | 0,80 | 0,50 | 0,821 |
+| Oracle-router (b) | 1,00 | 0,88 | 0,64 | 0,87 | 0,69 | 0,85 | 0,67 | 0,828 |
+| Hierarchical trước sửa planner (hồ sơ) | 0,83 | 0,84 | 0,73 | 0,67 | 0,44 | 0,50 | 0,50 | 0,683 |
+
+(a) = Plan-and-Solve OFF; (b) = bật cho câu router V7 gán R1–R5 ở cả hai nhánh. PS theo cặp trên 62 câu R: Hybrid
+thắng 3 / thua 4, Hierarchical thắng 5 / thua 5 — không có hiệu ứng ròng. Router V7: đúng nhánh 0,774 (120/155), đúng kiểu
+0,509; lỗi chính là câu R bị gán L1/L2 (đi Hybrid). Hành vi: OOS 10/10 mọi arm; CLARIFICATION 0–1/8, INSUFFICIENT 1–3/10
+(pipeline dùng chung; một phần do `documentCoverage` mâu thuẫn với section → ERROR). Đã dùng dev 1.996/3.600 Qwen,
+515/850 judge (gồm 6 + 2 của lần chạy void). Report `tmp/t163/d/dev/report-dev.json`. Adaptive ghép từ hàng ép nhánh,
+escalation xấp xỉ (xem harness).
+Sửa trong T163D: thứ tự khóa schema planner v3 (nguyên nhân 31/173 plan bị cắt cụt) + fallback tất định theo kiểu câu
+router V7; khóa phát lại giữ thứ tự khóa schema. Mặc định app (ADR-0113) không đổi. Chi tiết: todo T163D D1–D2.
+
+## 24/10 — T163C: nhánh Hierarchical duyệt Graph v3 đã có sau cờ (OFF); chờ user chốt giao thức T163D
+
+Code mới, mặc định app/factory không đổi: `ADAPTIVE_BOOKRAG_PROFILE=GRAPH_V3_WALK` + `ADAPTIVE_GRAPH_V3_RELEASE`
+(neo text + GT-Link + section, duyệt cạnh Graph v3 theo intent planner v3), khối quan hệ Graph v3 cho prompt sinh
+(`ADAPTIVE_BOOKRAG_ANSWER_PROFILE=GRAPH_V3_MAP_V1|GRAPH_V3_MAP_PLAN_V1`), router `ADAPTIVE_ROUTER_PROFILE=V7` (phân loại
+kiểu suy luận benchmark v2, route suy ra tất định). Chẩn đoán 0 LLM trên dev (intent oracle, không phải điểm hệ thống):
+ở 36 KB neo text đã phủ gold L1/L2/R3/R4 = 1,0; duyệt chỉ thêm ở R1 (0,967 → 0,978); ở 6 KB chuỗi APPLY làm R4 tụt 0,957
+→ 0,766 (ADR-0114 mục Kết quả T163C). Hồi quy rag_engine + eval_harness + query_api 3.598 PASS, 2 FAIL + 20 ERROR là lỗi
+môi trường cũ; ruff + mypy (332 file) PASS. Bước kế: user chốt giao thức T163D và chính sách Plan-and-Solve.
+
+## 24/10 — T163B XONG: Graph v3 đã publish
+
+Release `data/indexes/legal-rule-graph-v3-20261024/`: 1.753 cạnh (dẫn chiếu 92, phiên bản L4 1.044, REQUIRES 306,
+PARAMETER_OF 114, LEADS_TO 115, EXCEPTION_TO 82), bỏ 4 cạnh audit vòng 3 chấm sai. Cổng chính thức đạt 5/5 trên staging và
+đo lại trên release vẫn đạt (R2 1,0 / R1 0,972 / R3–R4 0,80). Đối soát call: ledger 439 lượt (links 166, verify 133,
+verify-b3 140) + 1 call không vào ledger khi shard 0 sập; số 436 ở checkpoint trước là đọc nhầm dòng in của một shard.
+Graph nối runtime ở T163C (mục trên, OFF).
+
+## 24/10 — T163B5e audit vòng 3 COMPLETE, G-graph đạt; chưa publish
+
+User ủy quyền agent audit 60 cạnh model mới: **56 true / 4 false / 0 null = 0,933333**, đạt ngưỡng chung >=0,90.
+EXCEPTION_TO 14/15, LEADS_TO 13/15, REQUIRES 14/15, PARAMETER_OF 15/15 (chỉ mô tả, không thêm gate từng nhãn).
+Deterministic giữ nguyên byte/nội dung 92/92 từ audit 1; mẫu model không trùng ID/triple vòng 1–2, nhưng một cặp đầu mút
+ở M26 trùng vòng 1 với nhãn khác (PARAMETER_OF -> LEADS_TO), đã ghi trong receipt; không thay mẫu. Đã rà hai đầu/ngữ cảnh,
+xem 55 trang canonical, kiểm hash/coverage; gate offline thật **passed=true**: R2 1,0 / R1 0,9722 / R3–R4 0,80.
+Bốn cạnh false gồm nhầm ngoại lệ vắng thi có phép/không lý do, hai liên kết kỷ luật phòng thi -> hạ hạng chưa xác nhận
+phạm vi và một đích chỉ nêu tên mục đề cương. Chúng vẫn trong staging; đạt gate mẫu không xác nhận chúng đúng.
+Hồ sơ: `data/reports/t163-legal-rule-graph-v3/round-3/audit/source-review-20261024/`. Reviewer là agent được user
+ủy quyền, không phải human độc lập. Ledger trước/sau vẫn **439 dòng attempt không RESUME**, 0 call mới; checkpoint
+436 và call mất cần đối soát riêng trước live tiếp, audit không sửa counter/budget. Chưa publish/sửa staging/đổi runtime.
+
 ## 23/10 (khuya) — T163A XONG: benchmark v2 đã khóa
 
 `data/benchmarks/edu-law-benchmark-v2.json` 347 câu (sha `0ea67dca…`), split dev 173 / held-out 174, lock ghi hash mọi đầu
 vào và hồ sơ rà (agent được user ủy quyền: 100 câu + 36 mục sửa; không phải người duyệt độc lập). Bộ cũ chuyển nguyên byte
 vào `data/benchmarks/archive/v1/` (có trong git); code đọc qua `eval_harness/benchmark_paths.py`. Kết quả T140–T161 vẫn là
-số trên bộ cũ. Bước kế: T163B Graph v3 (phần tất định trước; phần DeepSeek chờ envelope). Runtime mặc định không đổi.
+số trên bộ cũ. **T163B 24/10 (mới nhất):** sau audit 1 trượt độ chính xác cạnh model, dựng lại 2 lần bằng bước kiểm cạnh với
+toàn văn Điều đích (lần 2 dùng định nghĩa nhãn của taxonomy benchmark). Vòng 3: R2 1,0 / R1 0,972 / R3–R4 0,80 (ngẫu
+nhiên 0,233), dẫn chiếu 92/92 (dùng lại audit 1), checkpoint ghi 439/1.500 call (chênh ledger439 xem trên).
+Audit 60 cạnh model vòng 3 đã hoàn tất và gate đạt ở mục 24/10 phía trên; release chưa thực hiện.
+Lịch sử T163B (23/10): Graph v3 staging 1.973 cạnh, dùng 166/1.500 call DeepSeek; cổng trước audit R2 1,0 / R1 0,972 / R3–R4 0,886
+(ngưỡng 0,90 / 0,85 / 0,60). **B5b audit theo ủy quyền user đã điền 155/155 boolean:** dẫn chiếu 92/95 = 0,968421 đạt;
+model 52/60 = 0,866667 trượt ngưỡng 0,90. Ba dẫn chiếu sai ownership nguồn của đoạn chung Đ36.3/2022; model có sáu
+REQUIRES và hai PARAMETER_OF không đủ chứng cứ đúng đích/phạm vi/tính trực tiếp. Lý do từng cạnh và receipt dưới
+`data/reports/t163-legal-rule-graph-v3/audit/source-review-20261023/`. Gate offline thật **passed=false** (bốn check đạt,
+precision.model=false); kiểm hash/coverage hoàn tất, 0 call mới. **Không publish staging
+lần 1, chưa dựng lại/call mới**. Reviewer là agent được user ủy quyền, không phải independent human. Runtime mặc định không đổi.
 
-## 23/10 (khuya) — T163: hướng mới đã chốt, chưa triển khai
+## 23/10 (khuya) — quyết định thiết kế T163; tiến độ hiện hành xem checkpoint A6/B5b phía trên
 
 User nêu lại mục tiêu "nhánh nào làm việc nhánh đó" ([ADR-0114](../decisions/0114-branch-separation-hierarchical-tree-graph-link.md)):
 nhánh Hierarchical (trước gọi BookRAG) đang là Hybrid con (`graphWeight 0`, top 5 trùng Hybrid) và có prompt Plan-and-Solve
