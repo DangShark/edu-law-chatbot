@@ -20,6 +20,9 @@ _EQUATION = re.compile(
     r"năm|tháng|ngày|giờ|phút|học[ \t]+kỳ)?[ \t]*"
     r"(?:\[E[1-9][0-9]*\][ \t]*)*(?=$|[.;](?!\d)|\r?\n)", re.IGNORECASE,
 )
+# T164-R: "a = b = c" — each leading step joined by an exact "=" to the next one (bench-299).
+_CHAIN_STEP = re.compile(r"^(?P<expression>[^=≈;\n]+?)\s*=\s*(?=[^=≈;\n]+?[=≈])")
+_PERCENT = re.compile(r"(?<!\w)(\d+(?:[.,]\d+)?)\s*%")
 _CREDIT_REMAINDER = re.compile(r"còn\s+thiếu\s*(\d+(?:[.,]\d+)?)\s*tín\s*chỉ", re.I)
 _GPA_CONCLUSION = re.compile(
     r"(?:\bGPA\b|điểm trung bình(?: chung)?(?: tích lũy)?)\s+"
@@ -71,11 +74,23 @@ def _normalized_number(value: str) -> Decimal:
 
 
 def _source_numbers(question: str, evidence: tuple[Evidence, ...]) -> set[Decimal]:
+    """Numbers of the question and cited sources; a percentage also sources its fraction
+    ("40%" -> 0,40, T164-R bench-304)."""
+    texts = (question, *(item.text for item in evidence))
     return {
-        _normalized_number(match.group())
-        for text in (question, *(item.text for item in evidence))
-        for match in _NUMBER.finditer(text)
+        *(_normalized_number(match.group()) for text in texts for match in _NUMBER.finditer(text)),
+        *(_normalized_number(match.group(1)) / 100
+          for text in texts for match in _PERCENT.finditer(text)),
     }
+
+
+def _chain_steps(text: str) -> tuple[tuple[str, ...], str]:
+    """``"a = b = c"`` -> ``(("a",), "b = c")``: the leading steps and the final equation."""
+    steps: list[str] = []
+    while (match := _CHAIN_STEP.match(text)) is not None:
+        steps.append(match.group("expression"))
+        text = text[match.end():]
+    return tuple(steps), text
 
 
 def _cited_evidence(claim: GroundedClaim, evidence: tuple[Evidence, ...]) -> tuple[Evidence, ...]:
@@ -131,6 +146,8 @@ def _evaluate(node: ast.AST, expression: str) -> tuple[Fraction, tuple[Decimal, 
 def _parse_expression(expression: str) -> tuple[Fraction, tuple[Decimal, ...]]:
     normalized = re.sub(r"(?<=\d),(?=\d)", ".", expression)
     normalized = normalized.replace("×", "*").replace("÷", "/").replace("−", "-")
+    # A letter x between operands is multiplication ("3,5 x 4", T164-R bench-284).
+    normalized = re.sub(r"(?<=[\d)])\s*[xX]\s*(?=[\d(])", " * ", normalized)
     if len(normalized) > 180:
         raise _InvalidCalculation("expression is too long")
     try:
@@ -149,6 +166,19 @@ def _allowed_rounding_places(question: str, evidence: tuple[Evidence, ...]) -> s
             token = match.group("places").casefold()
             places.add(int(token) if token.isdigit() else _PLACE_WORDS[token])
     return places
+
+
+def _rounding_issue(value: Fraction, reported: Decimal, places: int,
+                    source_text: str) -> str | None:
+    """None when ``reported`` is ``value`` rounded half-up to ``places``; an exact tie needs a
+    stated half-up rule. Otherwise the issue name (without its claim index)."""
+    if (abs(value) * 10**places) % 1 == Fraction(1, 2) and not _HALF_UP_RULE.search(source_text):
+        return "CALCULATION_ROUNDING_TIE_UNSPECIFIED"
+    with localcontext() as context:
+        context.prec = 50
+        exact = Decimal(value.numerator) / Decimal(value.denominator)
+        expected = exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+    return None if reported == expected else "CALCULATION_MISMATCH"
 
 
 def _needs_visible_calculation(question: str) -> bool:
@@ -194,20 +224,23 @@ def calculation_issues(
             issues.append(f"CALCULATION_INVALID_{index}")
             continue
         calculation_text = claim.text[labels[0].end():].strip()
-        equation = _EQUATION.match(calculation_text)
+        steps, final_text = _chain_steps(calculation_text)
+        equation = _EQUATION.match(final_text)
         # Only the bounded equation is checked. Never silently accept a second
         # equation in its prose suffix or executable/arithmetic result tails.
-        if equation is None or re.search(r"[=≈]", calculation_text[equation.end():]):
+        if equation is None or re.search(r"[=≈]", final_text[equation.end():]):
             issues.append(f"CALCULATION_INVALID_{index}")
             continue
         cited_evidence = _cited_evidence(claim, evidence)
         available = _source_numbers(question, cited_evidence)
         rounding_places = _allowed_rounding_places(question, cited_evidence)
         try:
-            value, literals = _parse_expression(equation.group("expression"))
+            parsed = [_parse_expression(step) for step in (*steps, equation.group("expression"))]
         except _InvalidCalculation:
             issues.append(f"CALCULATION_INVALID_{index}")
             continue
+        # Inputs come from the first step; every later step must equal it exactly.
+        value, literals = parsed[0]
         allow_percent_hundred = bool(
             re.search(
                 r"%|tỷ lệ|tỉ lệ|phần trăm",
@@ -220,6 +253,9 @@ def calculation_issues(
             for literal in literals
         ):
             issues.append(f"CALCULATION_UNSOURCED_INPUT_{index}")
+            continue
+        if any(step_value != value for step_value, _ in parsed[1:]):
+            issues.append(f"CALCULATION_MISMATCH_{index}")
             continue
         result_text = equation.group("result").replace(",", ".")
         if "/" in result_text:
@@ -235,27 +271,28 @@ def calculation_issues(
         else:
             reported_decimal = Decimal(result_text)
             reported_value = Fraction(reported_decimal)
+        places = len(result_text.partition(".")[2])
+        source_text = "\n".join((question, *(item.text for item in cited_evidence)))
         if equation.group("relation") == "=":
-            if value != reported_value:
+            # T164-F (bench-288): "39,1 / 12 = 3,26" is the regulation's own value when a cited
+            # rule rounds to that many places ("làm tròn đến 2 chữ số thập phân"); any other
+            # inexact "=" result stays a mismatch.
+            if value != reported_value and not (
+                reported_decimal is not None and places in rounding_places
+                and _rounding_issue(value, reported_decimal, places, source_text) is None
+            ):
                 issues.append(f"CALCULATION_MISMATCH_{index}")
                 continue
         else:
-            places = len(result_text.partition(".")[2])
             if places not in rounding_places:
                 issues.append(f"CALCULATION_ROUNDING_UNSUPPORTED_{index}")
                 continue
-            source_text = "\n".join((question, *(item.text for item in cited_evidence)))
-            if (abs(value) * 10**places) % 1 == Fraction(1, 2) and not _HALF_UP_RULE.search(
-                source_text
-            ):
-                issues.append(f"CALCULATION_ROUNDING_TIE_UNSPECIFIED_{index}")
+            if reported_decimal is None:  # unreachable: "≈" with a fraction is INVALID above
+                issues.append(f"CALCULATION_INVALID_{index}")
                 continue
-            with localcontext() as context:
-                context.prec = 50
-                exact = Decimal(value.numerator) / Decimal(value.denominator)
-                expected = exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
-            if reported_decimal != expected:
-                issues.append(f"CALCULATION_MISMATCH_{index}")
+            rounding = _rounding_issue(value, reported_decimal, places, source_text)
+            if rounding is not None:
+                issues.append(f"{rounding}_{index}")
                 continue
         if reported_decimal is not None:
             unit = " ".join((equation.group("unit") or "").casefold().split())
@@ -290,4 +327,15 @@ def calculation_issues(
     return tuple(issues)
 
 
-__all__ = ["calculation_issues"]
+# T164-R (user 31/10): issues saying the checker could not read a calculation, not that it is
+# wrong. 5 of the 6 answers they blocked were judged right (verifier_value, 30/10).
+_FORMAT_ISSUE = re.compile(r"CALCULATION_(?:MISSING|INVALID_\d+|UNSOURCED_INPUT_\d+)")
+
+
+def calculation_format_only(issues: tuple[str, ...]) -> bool:
+    """Every issue is a calculation-format issue; a wrong result (MISMATCH), a rounding or any
+    other issue keeps the verdict."""
+    return bool(issues) and all(_FORMAT_ISSUE.fullmatch(issue) for issue in issues)
+
+
+__all__ = ["calculation_format_only", "calculation_issues"]

@@ -1,5 +1,15 @@
 # Rag Engine
 
+## Trực quan hóa Tree · Graph · Link (02/11/2026, chỉ đọc, 0 LLM)
+
+`uv run edu-law-rag visualize-tree-graph-link` (`retrieval/rule_graph/tree_graph_link_view.py`,
+`tree_graph_link_template.py`, `cli/tree_graph_link_commands.py`) ghi một trang HTML tự chứa, mở offline, cho profile
+Hierarchical r3 (`R3_HIERARCHICAL`): Tree `citation-tree.json`, LRG v1, Graph v3, GT-Link repair và concept aliases
+`*-curated-r3-20261030`, mỗi release qua loader kiểm hash/manifest và phải cùng Tree. Mặc định ghi
+`output/views/tree-graph-link-r3-20261030.html` (artifact sinh cục bộ, ignored; dời khỏi `data/reports/` ngày 07/11); đổi release bằng `--rule-graph/--graph-v3/--gt-link-repair/
+--concept-aliases/--tree`, chỉ được ghi dưới `output/views`. Không đổi runtime. Verify:
+`uv run pytest packages/rag_engine/tests/retrieval/test_tree_graph_link_view.py -q`.
+
 ## Tree v1-2 đang phục vụ (26/10/2026, user: "dùng luôn từ bây giờ")
 
 `edu-law-rag tree-rebase --report data/reports/clean-tree-v1-2/correction-report.json --suffix 20261026`
@@ -11,14 +21,35 @@ lại; `legal-rule-graph-v1-20261026` (18 trích dẫn dời vị trí); `legal-
 `configs/retrieval/standard-v1-4.yaml` → `data/indexes/standard-v1-4/` (runtime `HYBRID_CONFIG`). Release cũ giữ nguyên làm hồ sơ;
 receipt đo trước 26/10 gắn Tree v1-1. Verify: `uv run edu-law-rag bookrag-verify`.
 
-## Cấu hình chạy app (23/10/2026, ADR-0113)
+## Cấu hình chạy app = cấu hình nghiên cứu cuối (07/11/2026, ADR-0119; thay ADR-0113)
 
-App ASGI (`uv run uvicorn apps.api.main:app --host 127.0.0.1`) chạy cấu hình tốt nhất: router V4, BookRAG
-`PLAN_SOLVE_V1`, thinking DEEP, ranking `GRAPH_PRIOR_V1` + graph pool, `ARTICLE_MERGE_V1`, Hybrid `FAMILY_V1`,
-`COMPACT_V2`, `APPLICABILITY_V1` (`BEST_PROFILE_ENVIRONMENT` trong `workflow/runtime.py`). Biến `ADAPTIVE_*` đặt trong
-`.env`/môi trường luôn thắng; đặt về `LEGACY` để quay lại hành vi cũ. `build_workflow_runtime` gọi trực tiếp (harness) vẫn
-mặc định LEGACY. Verify: `uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_runtime.py
-packages/query_api/tests/test_api_entrypoint.py`.
+Thí nghiệm F21, mặc định OFF, không thuộc cấu hình phục vụ: `ADAPTIVE_ROUTER_PROFILE=V9` (router đọc thêm kết quả Hybrid,
+`workflow/router_evidence.py`; không đạt cổng) và `ADAPTIVE_ROUTE_ESCALATION=ANSWER_EVIDENCE_V1` (tầng hai sau trả lời,
+`workflow/route_escalation.py`; chờ user quyết promote), `ADAPTIVE_ROUTER_PROFILE=V10` (router đọc câu hỏi + nguyên văn top 8
+Điều Hybrid, code kiểm cạnh đồ thị; giữ để tái lập), `ADAPTIVE_ROUTER_PROFILE=V10_1` ([ADR-0120](../../docs/decisions/0120-retrieval-reading-router-v10-1.md);
+đã promote 09/11). `workflow/route_adjudication.py` (kiểm tra hai chiều, không đạt) chưa nối engine. Số đo: `tasks/todo.md` F21.
+
+App ASGI (`uv run uvicorn apps.api.main:app --host 127.0.0.1`) chạy `RESEARCH_PROFILE_ENVIRONMENT` trong
+`workflow/runtime.py` (`BEST_PROFILE_ENVIRONMENT` là bí danh): router V10.1 (đọc câu hỏi + top 8 Điều Hybrid, một lượt Qwen
+có thinking; bản router V7 giữ tên `RESEARCH_PROFILE_V7_ENVIRONMENT`), Hierarchical `GRAPH_NATIVE_V1` trên năm release
+`*-curated-r3-20261030` với `ADAPTIVE_EVIDENCE_SET=QWEN_V2`, Hybrid `FAMILY_V1`, `ARTICLE_MERGE_V1`, context trả lời 24 KB
+không khối Graph v3, `ADAPTIVE_REASONING_MODE=DEEP` (mọi câu có căn cứ trả lời thinking như harness đã ép), self-consistency
+`USC_K3_V1` chỉ ở nhánh Hierarchical (`ADAPTIVE_SELF_CONSISTENCY_ROUTES=HIERARCHICAL_RAG`). Đây đúng là cấu hình arm
+`FULL_V10_1`, tức r3 + `DEEP_24KB` của các số T164-R với router đổi sang V10.1 (test
+`test_the_served_research_profile_is_the_measured_r3_24kb_configuration`). Biến
+`ADAPTIVE_*` đặt trong `.env`/môi trường vẫn thắng; khi đó API ghi cảnh báo nêu tên key bị ghi đè (`profile_overrides`,
+không nêu giá trị) — không chụp ảnh báo cáo khi có cảnh báo này. Profile ADR-0113 cũ (router V4, Plan-and-Solve) giữ tên
+`ADR_0113_PROFILE_ENVIRONMENT` cho harness T163. `build_workflow_runtime` gọi trực tiếp (harness) vẫn mặc định LEGACY.
+Khởi động app nạp encoder và index, khoảng 4–5 phút. Verify: `uv run --locked --offline pytest
+packages/rag_engine/tests/workflow/test_runtime.py packages/query_api/tests/test_api_entrypoint.py`.
+
+| Flag mới (T164-F) | Giá trị | Ý nghĩa |
+|---|---|---|
+| `ADAPTIVE_SELF_CONSISTENCY_ROUTES` | `ALL` (mặc định) / `HIERARCHICAL_RAG` / `HYBRID_RAG` | Nhánh áp self-consistency; `ALL` giữ arm pilot `DEEP_24KB_SC3` |
+| `ADAPTIVE_REASONING_MODE` | `AUTO` (mặc định) / `DEEP` | `AUTO` để mỗi câu chọn FAST/DEEP; `DEEP` trả lời mọi câu có căn cứ ở chế độ thinking |
+| `ADAPTIVE_CLARIFICATION_RESPONSE` | `ON` (mặc định) / `OFF` | `OFF` (user 08/11): không bao giờ hỏi lại; câu thiếu dữ kiện được trả lời có điều kiện |
+| `ADAPTIVE_SCOPE_GUARD` | `OFF` (mặc định) / `CORPUS_V1` | `workflow/scope_guard.py`: router nói ngoài phạm vi nhưng câu dùng từ vựng của corpus → Hybrid; câu nêu trường khác ngoài ĐHQGHN giữ ngoài phạm vi |
+| `ADAPTIVE_NOT_REGULATED` | `OFF` (mặc định) / `ABSTAIN_V1` | Quy tắc "không suy rộng sang đối tượng/tình huống khác; điều được hỏi không có quy định → INSUFFICIENT_EVIDENCE"; mọi vế thiếu căn cứ → ABSTENTION kèm giải thích, không repair |
 
 ## T163F nhánh Hierarchical không truy vấn văn bản quy chế (25/10/2026, ADR-0115; mọi cờ OFF, mặc định app không đổi)
 
@@ -34,6 +65,11 @@ packages/query_api/tests/test_api_entrypoint.py`.
 | `ADAPTIVE_GRAPH_NATIVE_PACK` | `V1` / `SUPPORT_TAIL_V1` | `SUPPORT_TAIL_V1` đặt unit duyệt cạnh sau mọi unit xếp hạng (đo kém, giữ làm hồ sơ) |
 | `ADAPTIVE_HIERARCHY_ORDER` | `RELEVANCE_V1` | cấu hình T163F tốt nhất dùng thứ tự trình bày theo hạng gộp (cờ nhánh BookRAG sẵn có) |
 | `ADAPTIVE_EVIDENCE_SET` | `OFF` (mặc định) / `QWEN_V1` / `QWEN_V2` | T164-R B: Qwen (vai planner) đọc các unit đã có trong gói Hierarchical, chọn tập căn cứ đưa lên đầu (hoán vị, 36 KB không đổi; `bookrag/evidence_set_selection.py`); `QWEN_V2` bỏ qua câu quét cấu trúc. Đo 28/10: top-5 0,70/0,51 → 0,86/0,73 |
+| `ADAPTIVE_QUESTION_PARTS` | `OFF` (mặc định) / `COORDINATED_V1` | T164-R P1 (cả hai nhánh, experimental): tách các vế hỏi nối bằng "và" trong một câu thành questionParts riêng cho bước trả lời; truy hồi giữ facets cũ (`workflow/answer_coverage.py`). Đo 30/10 (45 câu đổi prompt): strict 0,778 → 0,733 (2 thắng/4 thua) → giữ OFF |
+| `ADAPTIVE_SCAN_COVERAGE` | `OFF` (mặc định) / `TREE_V1` | T164-R P2 (chỉ Hierarchical, experimental): câu quét cấu trúc theo Chương phải nêu tên mọi Điều của Chương có trong gói (theo đường Tree); thiếu → repair. Không đổi `deterministic_pass` nên repair hụt vẫn giữ bản nháp có trích dẫn. Đo 30/10: bắt 2 câu, sửa được 1 (bench-324) → giữ OFF (n quá nhỏ) |
+| `ADAPTIVE_ANSWER_CONTEXT_BYTES` | không đặt (mặc định = gói truy hồi) / 4000–36000 | T164-R NN1 (cả hai nhánh): cắt context của bước trả lời sau truy hồi (Hierarchical giữ thứ tự gói; Hybrid giữ cân bằng văn bản); truy hồi không đổi. Đo 30/10: 36 KB 0,853 · 24 KB 0,873 · 18 KB 0,853 (245 câu); **user chốt 24 KB + `ADAPTIVE_BOOKRAG_ANSWER_PROFILE=LEGACY`, `ADAPTIVE_RELATION_MAP=OFF` (bỏ khối Graph v3) ngày 31/10** |
+| `ADAPTIVE_ANSWER_PROMPT` | `DEFAULT` (mặc định) / `COMPACT_4B_V1` | T164-R (cả hai nhánh, experimental): prompt sinh câu trả lời rút gọn cho Qwen 4B (`workflow/answer_prompt_4b.py`, ~3.300 so với ~7.800 ký tự), cùng hợp đồng. Đo 01/11 trên r3 + 24 KB: 0,882 → 0,886 (14/13, nhiễu) → giữ OFF |
+| `ADAPTIVE_SELF_CONSISTENCY` | `OFF` (mặc định) / `USC_K3_V1` | T164-R (chỉ chế độ DEEP; phạm vi nhánh theo `ADAPTIVE_SELF_CONSISTENCY_ROUTES`, profile nghiên cứu: chỉ Hierarchical): 3 bản nháp với 3 thứ tự context (giữ 5 đơn vị đầu, xáo phần sau theo seed của câu hỏi), loại bản trượt kiểm tra nguồn tất định, Qwen (vai planner) chọn bản có kết luận được nhiều bản khác ủng hộ nhất (USC); bản được chọn đi tiếp Verifier/repair (`workflow/answer_consistency.py`). Pilot 02/11 (r3, 24 KB, 137 câu gold Hier): 0,839 → 0,869 (8/4), R3 0,724 → 0,897 |
 
 Cấu hình tốt nhất trên dev (v11, recall 0,947 / đủ 0,882, chưa qua cổng 0,95 / 0,90): `GRAPH_NATIVE_V1` + alias v1
 `CANDIDATES` + `QWEN_V1` chọn khái niệm + GT-Link repair + `RELEVANCE_V1` + `ADAPTIVE_ARTICLE_SELECTION=QWEN_V1`.
@@ -48,7 +84,7 @@ Cấu hình tốt nhất trên dev (v11, recall 0,947 / đủ 0,882, chưa qua c
 | `ADAPTIVE_BOOKRAG_PROFILE` | `GRAPH_V3_WALK` | neo = BookIndex v3 `NO_GRAPH` + `TEXT_FIRST_POOL` (dense + BM25 + RRF, GT-Link, section của Tree); planner v3 (Qwen DEEP) cho intent/section; rồi `retrieval/bookrag/graph_walk.py` duyệt cạnh Graph v3 theo intent (LOOKUP 1 bước dẫn chiếu/ngoại lệ; FOLLOW_REFERENCE 2 bước; APPLY/MULTI_HOP ≤ 2 bước hệ quả/tiên quyết/tham số; COMPARE hoặc ≥ 2 quy chế được nêu → `CORRESPONDS_TO`; STRUCTURE/ENUMERATE → mở Chương + đa dạng Điều). Unit thêm vào ghi `GRAPH_V3:<quan hệ>:<bước>` trong `bookIndexRelations` |
 | `ADAPTIVE_GRAPH_V3_RELEASE` | `data/indexes/legal-rule-graph-v3-20261024` | bắt buộc cho `GRAPH_V3_WALK` và hai profile trả lời dưới; kiểm hash manifest và Tree |
 | `ADAPTIVE_BOOKRAG_ANSWER_PROFILE` | `GRAPH_V3_MAP_V1` / `GRAPH_V3_MAP_PLAN_V1` | khối `evidenceMap` từ Graph v3 (quan hệ giữa các evidence, theo nhãn E*) cho prompt sinh chung; bản `_PLAN_` thêm Plan-and-Solve |
-| `ADAPTIVE_ROUTER_PROFILE` | `V7` | Qwen phân loại kiểu suy luận benchmark v2; route/reason suy ra tất định (`TAXONOMY_ROUTES`), `RouteDecision.reasoningType` |
+| `ADAPTIVE_ROUTER_PROFILE` | `V7` (đã thay bằng `V10_1` ở profile phục vụ) | Qwen phân loại kiểu suy luận benchmark v2; route/reason suy ra tất định (`TAXONOMY_ROUTES`), `RouteDecision.reasoningType` |
 
 `GRAPH_V3_WALK` cần thêm `ADAPTIVE_RULE_GRAPH_BUNDLE=data/indexes/legal-rule-graph-v1-20261018` (node/GT-Link LRG v1).
 Đo offline 0 LLM: `uv run --locked --offline python -m edu_law_eval.t163_walk_offline --output tmp/t163/walk/<file>.json`

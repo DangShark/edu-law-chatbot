@@ -40,10 +40,22 @@ from edu_law_rag.workflow.answer_augmentation import (
     build_graph_v3_map,
     build_relation_map,
 )
+from edu_law_rag.workflow.answer_consistency import ConsistencySelector, orderings
+from edu_law_rag.workflow.answer_coverage import (
+    SCAN_ISSUE,
+    QuestionPartsProfile,
+    ScanCoverageProfile,
+    coordinated_parts,
+    missing_scan_articles,
+    scan_articles,
+    scan_feedback,
+)
 from edu_law_rag.workflow.answer_format import render_grounded_answer, render_grounded_sections
 from edu_law_rag.workflow.answer_led import AnswerWorkflowProfile, validate_answer_workflow_profile
 from edu_law_rag.workflow.answer_led_execution import AnswerLedAudit, AnswerLedExecution
+from edu_law_rag.workflow.answer_prompt_4b import AnswerPromptProfile
 from edu_law_rag.workflow.answer_requirements import FrozenRequirements, RequirementPlanner
+from edu_law_rag.workflow.arithmetic import calculation_format_only
 from edu_law_rag.workflow.article_merge import (
     ArticleSources,
     cap_context_bytes,
@@ -89,8 +101,11 @@ from edu_law_rag.workflow.grounded import (
     GroundedAnswerProfile,
     GroundedDraft,
     GroundedGenerator,
+    NotRegulatedProfile,
     QuestionPart,
     SourceLookup,
+    declares_insufficient,
+    insufficient_reason,
 )
 from edu_law_rag.workflow.hybrid_context import select_hybrid_context
 from edu_law_rag.workflow.literal_context import literal_conversion_context
@@ -103,8 +118,28 @@ from edu_law_rag.workflow.plan_axes import (
 )
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.question_scope import analyze_question, extract_question_facets
-from edu_law_rag.workflow.routing import TAXONOMY_PROFILES, RouterProfile, RoutingAgent
+from edu_law_rag.workflow.route_escalation import (
+    ESCALATED,
+    KEPT_HYBRID,
+    RouteEscalationProfile,
+    answer_needs_hierarchy,
+)
+from edu_law_rag.workflow.router_evidence import (
+    ROUTER_CONTEXT_ARTICLES,
+    ROUTER_CONTEXT_BYTES,
+    ArticleLinks,
+    RouterArticle,
+    article_digest,
+)
+from edu_law_rag.workflow.routing import (
+    CONTEXT_PROFILES,
+    EVIDENCE_PROFILES,
+    TAXONOMY_PROFILES,
+    RouterProfile,
+    RoutingAgent,
+)
 from edu_law_rag.workflow.rule_context import build_rule_context
+from edu_law_rag.workflow.scope_guard import ScopeGuardProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_references import SourceReferenceReceipt
 from edu_law_rag.workflow.source_selection import SourceSelector
@@ -195,6 +230,10 @@ class AdaptiveWorkflow:
         clarification_profile: ClarificationProfile | str = ClarificationProfile.LEGACY,
         router_profile: RouterProfile | str = RouterProfile.LEGACY,
         router_l2_route: Route = Route.HYBRID_RAG,
+        scope_guard: ScopeGuardProfile | str = ScopeGuardProfile.OFF,
+        route_escalation: RouteEscalationProfile | str = RouteEscalationProfile.OFF,
+        article_links: ArticleLinks | None = None,
+        router_provider: AsyncJsonChatProvider | None = None,
         answer_profile: GroundedAnswerProfile | str = GroundedAnswerProfile.LEGACY,
         article_merge_bytes: int | None = None,
         article_merge_head: int | None = None,
@@ -209,9 +248,42 @@ class AdaptiveWorkflow:
         icl_gate: IclGate | str = IclGate.OFF,
         relation_map_gate: RelationMapGate | str = RelationMapGate.OFF,
         evidence_set_selector: EvidenceSetSelector | None = None,
+        question_parts: QuestionPartsProfile | str = QuestionPartsProfile.OFF,
+        scan_coverage: ScanCoverageProfile | str = ScanCoverageProfile.OFF,
+        answer_context_bytes: int | None = None,
+        answer_prompt: AnswerPromptProfile | str = AnswerPromptProfile.DEFAULT,
+        consistency_selector: ConsistencySelector | None = None,
+        consistency_routes: Sequence[Route] | None = None,
+        default_reasoning_mode: ReasoningMode | None = None,
+        clarification_response: bool = True,
+        not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
     ) -> None:
+        # T164-F P2 (user 08/11): ABSTAIN_V1 — when every part of the draft is declared
+        # unsupported the system abstains with the model's explanation, without a repair.
+        self._not_regulated = NotRegulatedProfile(not_regulated)
+        # T164-F (user 08/11): the served system never asks back; a question missing facts is
+        # answered conditionally instead (the applicability analysis still runs).
+        self._clarification_response = clarification_response
+        # T164-F (user 07/11): the served app answers as the research harness measured it —
+        # every grounded answer DEEP; None keeps the FAST/DEEP choice per question.
+        self._default_reasoning_mode = default_reasoning_mode
+        # T164-R (OFF unless given): three drafts in different context orders, one chosen.
+        # T164-F (user 07/11): ``consistency_routes`` limits it to the branches that answer;
+        # None keeps every branch (the 01/11 pilot arm DEEP_24KB_SC3).
+        self._consistency_selector = consistency_selector
+        self._consistency_routes = (frozenset(Route) if consistency_routes is None
+                                    else frozenset(consistency_routes))
+        self._answer_prompt = AnswerPromptProfile(answer_prompt)  # T164-R, both branches
+        # T164-R NN1 (None = the retrieval pack as is): a smaller context for the answer step only;
+        # retrieval, its pack and its order are unchanged.
+        if answer_context_bytes is not None and answer_context_bytes < 1:
+            raise ValueError("Answer context budget must be positive")
+        self._answer_context_bytes = answer_context_bytes
         # T164-R B (OFF unless given): Qwen chooses the evidence set inside the Hierarchical pack.
         self._evidence_set_selector = evidence_set_selector
+        # T164-R P1/P2 (OFF): answer-step question parts and structure-scan coverage.
+        self._question_parts = QuestionPartsProfile(question_parts)
+        self._scan_coverage = ScanCoverageProfile(scan_coverage)
         # ADR-0111 E4 (VER-005): who decides the BookRAG category (OFF = the planner).
         self._plan_profile = PlanProfile(plan_profile)
         self._answer_profile = GroundedAnswerProfile(answer_profile)
@@ -284,8 +356,14 @@ class AdaptiveWorkflow:
             typed_clarification=typed_clarification,
             profile=clarification_profile,
         )
-        self._routing = RoutingAgent(provider, profile=router_profile,
-                                     l2_route=router_l2_route)
+        # ADR-0120: the router may think while every other decision keeps its own client.
+        self._routing = RoutingAgent(router_provider or provider, profile=router_profile,
+                                     l2_route=router_l2_route, scope_guard=scope_guard,
+                                     article_links=article_links)
+        self._route_escalation = RouteEscalationProfile(route_escalation)
+        # Owned here: a subclass may replace ``_routing`` with a router of its own signature.
+        self._router_reads_evidence = RouterProfile(router_profile) in EVIDENCE_PROFILES
+        self._router_reads_context = RouterProfile(router_profile) in CONTEXT_PROFILES
         self._general = GeneralAgent()
         fast_provider = reasoning_provider or provider
         deep_provider = deep_reasoning_provider or fast_provider
@@ -297,7 +375,8 @@ class AdaptiveWorkflow:
             fast_provider, sources, server_owned_document_coverage=server_owned_document_coverage,
             sources_first_presentation=sources_first_presentation,
             question_bound_answerability=question_bound_answerability,
-            compact_sources=compact,
+            compact_sources=compact, prompt_profile=self._answer_prompt,
+            not_regulated=self._not_regulated,
         )
         self._fast_verifier = CitationVerifier(
             fast_provider, sources, rule_bound_review=rule_bound_review,
@@ -314,7 +393,8 @@ class AdaptiveWorkflow:
             deep_provider, sources, server_owned_document_coverage=server_owned_document_coverage,
             sources_first_presentation=sources_first_presentation,
             question_bound_answerability=question_bound_answerability,
-            compact_sources=compact,
+            compact_sources=compact, prompt_profile=self._answer_prompt,
+            not_regulated=self._not_regulated,
         )
         self._deep_verifier = CitationVerifier(
             deep_provider, sources, rule_bound_review=rule_bound_review,
@@ -330,6 +410,8 @@ class AdaptiveWorkflow:
         self._sources = sources
         self._retriever = retriever
         self._hybrid_retriever = hybrid_retriever
+        if self._router_reads_evidence and hybrid_retriever is None:
+            raise ValueError("Router V9 reads the Hybrid retrieval: it needs a Hybrid retriever")
         if hybrid_context_bytes < 1:
             raise ValueError("Hybrid context budget must be positive")
         self._hybrid_context_bytes = hybrid_context_bytes
@@ -393,17 +475,61 @@ class AdaptiveWorkflow:
         with capture_workflow_telemetry() as telemetry:
             result = await self._run(
                 question, context, request_id=request_id, retrieval_route=retrieval_route,
-                snapshots=snapshots, reasoning_mode=reasoning_mode,
+                snapshots=snapshots,
+                reasoning_mode=(reasoning_mode if reasoning_mode is not None
+                                else self._default_reasoning_mode),
                 evidence_presentation=evidence_presentation,
                 clarification_reviews=clarification_reviews,
             )
-        assert isinstance(result, WorkflowRun)
+            assert isinstance(result, WorkflowRun)
+            if retrieval_route is None:
+                result = await self._answer_escalation(
+                    question, context, result, snapshots, request_id=request_id,
+                    reasoning_mode=(reasoning_mode if reasoning_mode is not None
+                                    else self._default_reasoning_mode),
+                    evidence_presentation=evidence_presentation)
         return self._attach_telemetry(
             replace(
                 result, context_snapshots=tuple(snapshots),
                 clarification_reviews=tuple(clarification_reviews),
             ), telemetry
         )
+
+    async def _answer_escalation(
+        self, question: str, context: QuestionContext, first: WorkflowRun,
+        snapshots: list[ContextSnapshot], *, request_id: str,
+        reasoning_mode: ReasoningMode | None,
+        evidence_presentation: Callable[[tuple[Evidence, ...]], tuple[Evidence, ...]] | None,
+    ) -> WorkflowRun:
+        """F21.3: a Hybrid answer that spans Articles or calculates is answered again on the
+        Hierarchical branch, without routing again. No Hierarchical answer keeps the Hybrid one."""
+        response = first.response
+        if (self._route_escalation is RouteEscalationProfile.OFF
+                or not isinstance(response, AnswerResponse)
+                or response.route is not Route.HYBRID_RAG
+                or response.trace.initial_route is not Route.HYBRID_RAG
+                or response.trace.route_decision is None
+                or not answer_needs_hierarchy(response)):
+            return first
+        decided = response.trace.route_decision.model_copy(update={
+            "route": Route.HIERARCHICAL_RAG,
+            "retrieval_strategy": RetrievalStrategy.HIERARCHICAL_ONLY,
+        })
+        second_snapshots: list[ContextSnapshot] = []
+        second = await self._run(
+            question, context, request_id=request_id, retrieval_route=Route.HIERARCHICAL_RAG,
+            decided_route=decided, snapshots=second_snapshots, reasoning_mode=reasoning_mode,
+            evidence_presentation=evidence_presentation)
+        assert isinstance(second, WorkflowRun)
+        if not isinstance(second.response, AnswerResponse):
+            kept = response.trace.model_copy(update={"retrieval_escalation_reason": KEPT_HYBRID})
+            return replace(first, response=response.model_copy(update={"trace": kept}))
+        snapshots.extend(second_snapshots)
+        moved = second.response.trace.model_copy(update={
+            "initial_route": Route.HYBRID_RAG, "retrieval_escalation_reason": ESCALATED,
+            "route_decision": response.trace.route_decision,
+        })
+        return replace(second, response=second.response.model_copy(update={"trace": moved}))
 
     async def retrieve(
         self,
@@ -462,6 +588,7 @@ class AdaptiveWorkflow:
         hybrid_only: bool = False,
         router_only: bool = False,
         retrieval_route: Route | None = None,
+        decided_route: RouteDecision | None = None,
         snapshots: list[ContextSnapshot] | None = None,
         clarification_reviews: list[ClarificationReview] | None = None,
         reasoning_mode: ReasoningMode | None = None,
@@ -488,6 +615,8 @@ class AdaptiveWorkflow:
                     ),
                     normalized_context=analyze_question(question, context).context,
                 )
+            elif decided_route is not None:
+                route = decided_route  # the second tier: V7 has already decided (F21.3)
             else:
                 active_context = analyze_question(question, context).context
                 if not router_only:
@@ -497,11 +626,12 @@ class AdaptiveWorkflow:
                     active_context = pending.normalized_context
                 stage = "routing"
                 with measure_stage("routing"):
+                    router_input = await self._router_input(question, active_context)
                     if self._plan_profile is PlanProfile.UNIFIED_V1:
                         route, unified_plan = await self._routing.route_with_plan(
-                            question, active_context)
+                            question, active_context, **router_input)
                     else:
-                        route = await self._routing.route(question, active_context)
+                        route = await self._routing.route(question, active_context, **router_input)
                 routed = retrieval_route is None
                 if retrieval_route is not None and route.route is not Route.GENERAL_LLM:
                     # Change only the branch: preserve the same semantic reason,
@@ -541,9 +671,13 @@ class AdaptiveWorkflow:
                 reasoning_type=route.reasoning_type.value if route.reasoning_type else None,
             )
             facets = self._question_facets(question)
+            # T164-R P1: coordinated asks become separate answer parts; retrieval keeps facets.
+            answer_facets = (coordinated_parts(question)
+                             if self._question_parts is QuestionPartsProfile.COORDINATED_V1
+                             else facets)
             question_parts = tuple(
                 QuestionPart(question_id=f"Q{index}", question=facet)
-                for index, facet in enumerate(facets or (question,), 1)
+                for index, facet in enumerate(answer_facets or (question,), 1)
             )
             stage = "retrieval"
             prepare_options: dict[str, Any] = (
@@ -606,6 +740,8 @@ class AdaptiveWorkflow:
                 candidate_ids = tuple(dict.fromkeys((*candidate_ids, *hybrid_ids)))
                 trace = trace.model_copy(update={"route_decision": route})
             assert route.route is not Route.GENERAL_LLM
+            if self._answer_context_bytes is not None:
+                selection = self._answer_context(selection, route.route, request.document_ids)
             # Explicit evaluation-only boundary; default API behavior is unchanged.
             if evidence_presentation is not None:
                 presented = evidence_presentation(selection.evidence)
@@ -678,7 +814,10 @@ class AdaptiveWorkflow:
                     self.source_bound_clarification_release
                     or self._clarification.profile is ClarificationProfile.APPLICABILITY_V1
                 ) and bool(getattr(resolved, "answerable_conditionally", False))
-                if resolved.required:
+                if resolved.required and not self._clarification_response:
+                    conditional_answer = True
+                    trace = trace.model_copy(update={"missing_slots": resolved.missing_slots})
+                elif resolved.required:
                     trace = trace.model_copy(
                         update={
                             "clarification_required": True,
@@ -836,8 +975,53 @@ class AdaptiveWorkflow:
                                                  compare_documents=compare_documents,
                                                  reasoning_type=route.reasoning_type),
                 )
+            if (self._consistency_selector is not None
+                    and route.route in self._consistency_routes
+                    and selection.reasoning_mode is not ReasoningMode.FAST):
+                stage = "consistency"
+                with measure_stage("consistency"):
+                    candidates = [(evidence, draft)]
+                    for order in orderings(evidence, question)[1:]:
+                        candidates.append((order, await grounded.generate(
+                            question, active_context, order, question_parts=question_parts,
+                            required_document_ids=required_document_ids, **generation_options,
+                            # Map labels index the ranked pack; a reordered pack drops them.
+                            **self._augmentation_options(
+                                route.route, order, question, (),
+                                compare_documents=compare_documents,
+                                reasoning_type=route.reasoning_type),
+                        )))
+                    usable = [(order, candidate) for order, candidate in candidates
+                              if candidate.claims and self._source_checks_pass(
+                                  verifier, question, order, candidate, question_parts,
+                                  required_document_ids)]
+                    declined = [(order, candidate) for order, candidate in candidates
+                                if declares_insufficient(candidate)]
+                    if (self._not_regulated is NotRegulatedProfile.ABSTAIN_V1
+                            and 2 * len(declined) > len(candidates)):
+                        # T164-F P2: most drafts find the question unregulated — abstain.
+                        evidence, draft = declined[0]
+                    elif len(usable) > 1:
+                        index, _ = await self._consistency_selector.choose(
+                            question, [candidate for _, candidate in usable])
+                        evidence, draft = usable[index]
+                    elif usable:
+                        evidence, draft = usable[0]
+                trace = trace.model_copy(update={
+                    "evidence_ids": tuple(item.node_id for item in evidence)})
+            if (self._not_regulated is NotRegulatedProfile.ABSTAIN_V1
+                    and declares_insufficient(draft)):
+                # T164-F P2: the model found no applicable provision for any part; a repair would
+                # only push it to answer from a near-miss provision.
+                capture("verification", input_draft=draft, selected=evidence)
+                return WorkflowRun(AbstentionResponse(
+                    request_id=request_id, route=route.route,
+                    reason=insufficient_reason(draft), trace=trace,
+                ))
             stage = "verification"
-            capture("verification", input_draft=draft)
+            # The context the draft was written from: after self-consistency it is the chosen
+            # order, not the ranked pack bound as capture's default.
+            capture("verification", input_draft=draft, selected=evidence)
             with measure_stage("verification"):
                 first = await verifier.verify(
                     question,
@@ -849,6 +1033,8 @@ class AdaptiveWorkflow:
                     **verification_options,
                 )
             first = self._rule_check_result(route.route, question, evidence, draft, first)
+            scan_plan = selection.diagnostics.get("validatedPlan", {})
+            first = self._scan_coverage_result(route.route, scan_plan, evidence, draft, first)
             repair_eligible = not self._frozen_requirement_review and (
                 first.status is VerificationStatus.FAIL or not draft.claims
             )
@@ -934,6 +1120,8 @@ class AdaptiveWorkflow:
                         required_document_ids=required_document_ids,
                         **verification_options,
                     )
+                final = self._scan_coverage_result(route.route, scan_plan, repair_evidence,
+                                                   repaired, final)
                 trace = trace.model_copy(
                     update={
                         "repair_attempted": True,
@@ -970,6 +1158,13 @@ class AdaptiveWorkflow:
                 return WorkflowRun(self._answer_response(
                     request_id, route.route, draft, trace, status=VerificationStatus.FAIL,
                 ), audit)
+            for shown, result in ((current_draft, current_result), (draft, first)):
+                if shown.claims and calculation_format_only(result.issues):
+                    trace = trace.model_copy(
+                        update={"cited_evidence_count": len(shown.citations)})
+                    return WorkflowRun(self._answer_response(
+                        request_id, route.route, shown, trace, status=VerificationStatus.FAIL,
+                    ), audit)
             return WorkflowRun(
                 AbstentionResponse(
                     request_id=request_id,
@@ -1090,10 +1285,20 @@ class AdaptiveWorkflow:
             )
         if "APPLICABILITY" in issues:
             guidance.append("Kiểm lại khóa, thời điểm, đối tượng; không trộn các quy chế.")
-        if "CALCULATION_MISSING" in issues or any(
-            issue.startswith("CALCULATION_MISMATCH") for issue in issues
-        ):
+        if "CALCULATION_MISSING" in issues:
+            # T164-R bench-284: a worked step under another label is not checked.
+            guidance.append(
+                "Thêm claim riêng có citation bắt đầu đúng bằng 'Phép tính: <biểu thức> = "
+                "<kết quả> <đơn vị>.' từ đầu vào có nguồn."
+            )
+        if any(issue.startswith("CALCULATION_MISMATCH") for issue in issues):
             guidance.append("Tính lại từ đầu vào có nguồn; ghi Phép tính và kết quả chính xác.")
+        if any(issue.startswith("CALCULATION_UNSOURCED_INPUT_") for issue in issues):
+            # T164-R bench-299: the conversion table was cited by another claim only.
+            guidance.append(
+                "Claim Phép tính phải tự trích dẫn mọi evidence chứa số đầu vào của nó "
+                "(ví dụ bảng quy đổi điểm), không chỉ claim khác."
+            )
         if any(issue.startswith("CALCULATION_INVALID_") for issue in issues):
             guidance.append(
                 "Tách phép tính thành text riêng bắt đầu bằng Phép tính: biểu thức = "
@@ -1206,6 +1411,97 @@ class AdaptiveWorkflow:
             "issues": (*result.issues, "RULE_CHECK_CONTRADICTION"),
             "review_feedback": (*result.review_feedback, *(f[:900] for f in found))[:80],
         })
+
+    @staticmethod
+    def _source_checks_pass(
+        verifier: CitationVerifier, question: str, evidence: tuple[Evidence, ...],
+        draft: GroundedDraft, question_parts: tuple[QuestionPart, ...],
+        required_document_ids: tuple[str, ...],
+    ) -> bool:
+        """A self-consistency candidate passes the deterministic source checks; a
+        calculation-format issue alone does not drop it (it no longer blocks an answer)."""
+        issues = tuple(verifier.deterministic_issues(
+            question, evidence, draft, question_parts=question_parts,
+            required_document_ids=required_document_ids))
+        return not issues or calculation_format_only(issues)
+
+    def _answer_context(self, selection: EvidenceSelection, route: Route,
+                        document_ids: tuple[str, ...]) -> EvidenceSelection:
+        """T164-R NN1: the first units of the ranked pack that fit the answer budget. The answer
+        prompt was ~30 thousand tokens at 36 KB for a 4B model. Hybrid keeps its per-document
+        balance (``select_hybrid_context``); the Hierarchical pack keeps its order."""
+        assert self._answer_context_bytes is not None
+        evidence = (select_hybrid_context(selection.evidence, document_ids,
+                                          self._answer_context_bytes)
+                    if route is Route.HYBRID_RAG
+                    else cap_context_bytes(selection.evidence, self._answer_context_bytes))
+        present = {item.document_id for item in evidence}
+        return selection.model_copy(update={
+            "evidence": evidence, "selected_count": len(evidence),
+            "missing_document_ids": tuple(doc for doc in document_ids if doc not in present),
+        })
+
+    def _scan_coverage_result(
+        self, route: Route, plan: Mapping[str, Any], evidence: tuple[Evidence, ...],
+        draft: GroundedDraft, result: VerificationResult,
+    ) -> VerificationResult:
+        """T164-R P2: a structure-scan answer that leaves out a packed Article of the scanned
+        Chapter goes to repair, naming the Articles and their evidence labels. The
+        deterministic source checks are untouched, so a still-incomplete repair cannot turn a
+        cited answer into an abstention."""
+        if (self._scan_coverage is ScanCoverageProfile.OFF or route is not Route.HIERARCHICAL_RAG
+                or not draft.claims):
+            return result
+        missing = missing_scan_articles(draft, scan_articles(plan, evidence))
+        if not missing:
+            return result
+        return result.model_copy(update={
+            "status": VerificationStatus.FAIL,
+            "issues": (*result.issues, SCAN_ISSUE),
+            "review_feedback": (*result.review_feedback, scan_feedback(missing))[:80],
+        })
+
+    async def route_decision(self, question: str, context: QuestionContext) -> RouteDecision:
+        """Evaluation boundary: the production router alone, without clarification or retrieval
+        on the chosen branch. The normal chatbot run never calls this."""
+        active_context = analyze_question(question, context).context
+        router_input = await self._router_input(question, active_context)
+        return await self._routing.route(question, active_context, **router_input)
+
+    async def _router_input(
+        self, question: str, context: QuestionContext,
+    ) -> dict[str, tuple[RouterArticle, ...]]:
+        """Router V9 reads what the Hybrid branch would answer from; other routers read nothing."""
+        if not self._router_reads_evidence:
+            return {}
+        return {"evidence": await self.router_articles(question, context)}
+
+    async def router_articles(
+        self, question: str, context: QuestionContext,
+    ) -> tuple[RouterArticle, ...]:
+        """What a retrieval-reading router is shown. No LLM call: Hybrid retrieval is local."""
+        analysis = analyze_question(question, context)
+        request = RetrievalRequest(
+            question=question,
+            document_ids=retrieval_documents(analysis, self._version_ablation),
+            cohort_code=analysis.context.cohort_code,
+            admission_year=analysis.context.admission_year,
+            top_k=_RETRIEVAL_CANDIDATE_LIMIT,
+        )
+        hybrid = RouteDecision(route=Route.HYBRID_RAG, confidence=1,
+                               reason=RouteReason.DIRECT_PROVISION,
+                               retrieval_strategy=RetrievalStrategy.HYBRID_ONLY,
+                               normalized_context=analysis.context)
+        selection, _ = await self._prepare_evidence(
+            request, hybrid, self._question_facets(question), force_mode=ReasoningMode.DEEP)
+        if not self._router_reads_context:
+            return article_digest(selection.evidence)
+        if self._answer_context_bytes is not None:
+            # F21.9: the same units the Hybrid branch would answer from.
+            selection = self._answer_context(selection, Route.HYBRID_RAG, request.document_ids)
+        return article_digest(selection.evidence, total_bytes=ROUTER_CONTEXT_BYTES,
+                              article_bytes=ROUTER_CONTEXT_BYTES,
+                              max_articles=ROUTER_CONTEXT_ARTICLES)
 
     async def _prepare_evidence(
         self, request: RetrievalRequest, route: RouteDecision, facets: tuple[str, ...],

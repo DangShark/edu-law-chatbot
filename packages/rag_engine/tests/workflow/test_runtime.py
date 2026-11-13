@@ -238,23 +238,55 @@ def _captured_profiles(monkeypatch, environment):
     return received[0]
 
 
-def test_deployment_environment_selects_the_best_profile_and_keeps_explicit_settings(monkeypatch):
+def test_deployment_environment_is_the_research_profile_and_keeps_explicit_settings(monkeypatch):
+    """ADR-0119 (user 07/11): the served app runs the configuration every T164-R number was
+    measured on; the ADR-0113 profile it replaced stays available for the T163 harness."""
     from edu_law_rag.retrieval.bookrag.operators import BookRAGRankingProfile
-    from edu_law_rag.workflow.runtime import BEST_PROFILE_ENVIRONMENT, deployment_environment
+    from edu_law_rag.workflow.contracts import Route
+    from edu_law_rag.workflow.evidence_selection import ReasoningMode
+    from edu_law_rag.workflow.runtime import (
+        ADR_0113_PROFILE_ENVIRONMENT,
+        BEST_PROFILE_ENVIRONMENT,
+        RESEARCH_PROFILE_ENVIRONMENT,
+        deployment_environment,
+        profile_overrides,
+    )
 
+    assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
     best = _captured_profiles(monkeypatch, deployment_environment({}))
-    assert best['router_profile'].value == 'V4'
-    assert best['bookrag_answer_profile'].value == 'PLAN_SOLVE_V1'
+    assert best['router_profile'].value == 'V10_1'
+    assert best['bookrag_profile'].value == 'GRAPH_NATIVE_V1'
+    assert best['bookrag_answer_profile'].value == 'LEGACY'
     assert best['grounded_answer_profile'].value == 'COMPACT_V2'
     assert best['hybrid_profile'].value == 'FAMILY_V1'
     assert best['evidence_unit_profile'].value == 'ARTICLE_MERGE_V1'
     assert best['clarification_profile'].value == 'APPLICABILITY_V1'
+    assert best['answer_context_bytes'] == 24000
+    assert best['consistency'].value == 'USC_K3_V1'
+    assert best['consistency_routes'] == (Route.HIERARCHICAL_RAG,)
+    assert best['default_reasoning_mode'] is ReasoningMode.DEEP
+    assert best['clarification_response'] is False
+    assert best['scope_guard'].value == 'CORPUS_V1'
+    assert best['not_regulated'].value == 'ABSTAIN_V1'
     ranking = best['bookrag_ranking']
     assert ranking.profile is BookRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool
-    assert ranking.graph_weight == 0.0
+    assert all(value.endswith('-curated-r3-20261030') for key, value in
+               RESEARCH_PROFILE_ENVIRONMENT.items() if value.startswith('data/indexes/'))
     assert deployment_environment({'ADAPTIVE_ROUTER_PROFILE': 'LEGACY'})[
         'ADAPTIVE_ROUTER_PROFILE'] == 'LEGACY'
-    assert set(deployment_environment({'OTHER': 'x'})) == {*BEST_PROFILE_ENVIRONMENT, 'OTHER'}
+    assert set(deployment_environment({'OTHER': 'x'})) == {*RESEARCH_PROFILE_ENVIRONMENT, 'OTHER'}
+    assert profile_overrides({'ADAPTIVE_ROUTER_PROFILE': 'V4', 'OTHER': 'x',
+                              'ADAPTIVE_GRAPH_WALK': 'ANCHORS_COMPACT_V2'}) == (
+        'ADAPTIVE_ROUTER_PROFILE',)
+    assert ADR_0113_PROFILE_ENVIRONMENT['ADAPTIVE_ROUTER_PROFILE'] == 'V4'
+    assert ADR_0113_PROFILE_ENVIRONMENT['ADAPTIVE_BOOKRAG_ANSWER_PROFILE'] == 'PLAN_SOLVE_V1'
+
+
+def test_reasoning_mode_and_consistency_routes_flags_are_validated(tmp_path):
+    from edu_law_rag.providers.chat import ProviderSettingsError
+
+    with pytest.raises(ProviderSettingsError, match='Invalid ADAPTIVE_REASONING_MODE'):
+        build_workflow_runtime(tmp_path, {'ADAPTIVE_REASONING_MODE': 'FAST'})
 
 
 def test_factory_defaults_stay_legacy_for_experiment_harnesses(monkeypatch):

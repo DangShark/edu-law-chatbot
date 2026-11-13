@@ -98,15 +98,22 @@ from edu_law_rag.workflow.answer_augmentation import (
     PlanSolveGate,
     RelationMapGate,
 )
+from edu_law_rag.workflow.answer_consistency import ConsistencySelector, SelfConsistencyProfile
+from edu_law_rag.workflow.answer_coverage import QuestionPartsProfile, ScanCoverageProfile
 from edu_law_rag.workflow.answer_led import AnswerWorkflowProfile, validate_answer_workflow_profile
+from edu_law_rag.workflow.answer_prompt_4b import AnswerPromptProfile
 from edu_law_rag.workflow.article_merge import ArticleMergeSettings, EvidenceUnitProfile
 from edu_law_rag.workflow.clarification import ClarificationProfile
 from edu_law_rag.workflow.contracts import Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
-from edu_law_rag.workflow.grounded import GroundedAnswerProfile
+from edu_law_rag.workflow.evidence_selection import ReasoningMode
+from edu_law_rag.workflow.grounded import GroundedAnswerProfile, NotRegulatedProfile
 from edu_law_rag.workflow.plan_axes import PlanProfile
 from edu_law_rag.workflow.question_bound import validate_profile
-from edu_law_rag.workflow.routing import TAXONOMY_PROFILES, RouterProfile
+from edu_law_rag.workflow.route_escalation import RouteEscalationProfile
+from edu_law_rag.workflow.router_evidence import ArticleLinks
+from edu_law_rag.workflow.routing import CONTEXT_PROFILES, TAXONOMY_PROFILES, RouterProfile
+from edu_law_rag.workflow.scope_guard import ScopeGuardProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_selection import SourceSelector
 from edu_law_rag.workflow.version_plan import (
@@ -120,11 +127,11 @@ BOOKRAG_CONFIG = Path("configs/retrieval/bookrag-v1.yaml")
 # 26/10: the Standard index rebuilt on clean-tree-v1-2 (user: use the corrected Tree).
 HYBRID_CONFIG = Path("configs/retrieval/standard-v1-4.yaml")
 
-# ADR-0113 (user, 23/10/2026): the best measured configuration — router V4 + BookRAG
-# Plan-and-Solve + thinking DEEP + graph pool + Article merge (system-overview §6) — is the
-# default of the served app. Experiment harnesses call build_workflow_runtime directly and keep
-# the legacy factory defaults, so locked receipts stay reproducible.
-BEST_PROFILE_ENVIRONMENT: Mapping[str, str] = {
+# ADR-0113 (user, 23/10/2026; superseded for the served app by ADR-0119 on 07/11): router V4 +
+# BookRAG Plan-and-Solve + thinking DEEP + graph pool + Article merge. Kept under its own name for
+# the T163 harness, whose receipts were measured on it. Experiment harnesses call
+# build_workflow_runtime directly and keep the legacy factory defaults.
+ADR_0113_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V4.value,
     "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
     "ADAPTIVE_HYBRID_PROFILE": HybridProfile.FAMILY_V1.value,
@@ -133,6 +140,78 @@ BEST_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_ANSWER_PROFILE": GroundedAnswerProfile.COMPACT_V2.value,
     "ADAPTIVE_BOOKRAG_ANSWER_PROFILE": BookRAGAnswerProfile.PLAN_SOLVE_V1.value,
     "EMPIRIOLABS_DEEP_THINKING": "1",
+}
+
+# ADR-0119 (user, 07/11/2026): the configuration every T164-R number up to 09/11 was measured on
+# (r3 data releases, router V7, text-free Hierarchical GRAPH_NATIVE_V1 with Qwen's evidence set, a
+# 24 KB answer context without the Graph v3 block, every grounded answer DEEP) plus
+# self-consistency on the Hierarchical branch only. Kept under its own name for the arms and
+# harnesses measured on router V7; the eval harness asserts it equals its r3 + DEEP_24KB arm.
+_R3 = "data/indexes/{}-curated-r3-20261030"
+RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
+    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V7.value,
+    "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
+    "ADAPTIVE_HYBRID_PROFILE": HybridProfile.FAMILY_V1.value,
+    "ADAPTIVE_EVIDENCE_UNIT_PROFILE": EvidenceUnitProfile.ARTICLE_MERGE_V1.value,
+    "ADAPTIVE_BOOKRAG_RANKING_PROFILE": BookRAGRankingProfile.GRAPH_PRIOR_V1.value,
+    "ADAPTIVE_ANSWER_PROFILE": GroundedAnswerProfile.COMPACT_V2.value,
+    "ADAPTIVE_BOOKRAG_ANSWER_PROFILE": BookRAGAnswerProfile.LEGACY.value,
+    "ADAPTIVE_BOOKRAG_PROFILE": BookRAGProfile.GRAPH_NATIVE_V1.value,
+    "ADAPTIVE_RULE_GRAPH_BUNDLE": _R3.format("legal-rule-graph-v1"),
+    "ADAPTIVE_GRAPH_V3_RELEASE": _R3.format("legal-rule-graph-v3"),
+    "ADAPTIVE_GT_LINK_REPAIR": _R3.format("gt-link-repair-v3"),
+    "ADAPTIVE_CONCEPT_ALIASES": _R3.format("concept-aliases-v2"),
+    "ADAPTIVE_CONCEPT_EQUIVALENCE": _R3.format("concept-equivalence-v3"),
+    "ADAPTIVE_CONCEPT_ALIAS_SCOPE": "CANDIDATES",
+    "ADAPTIVE_CONCEPT_SELECTION": "QWEN_V1",
+    "ADAPTIVE_ARTICLE_SELECTION": "QWEN_V1",
+    "ADAPTIVE_RULE_FACETS": "QWEN_V1",
+    "ADAPTIVE_EVIDENCE_SET": "QWEN_V2",
+    "ADAPTIVE_HIERARCHY_ORDER": "RELEVANCE_V1",
+    "ADAPTIVE_GRAPH_NATIVE_PACK": "ANCHORED_V1",
+    "ADAPTIVE_GRAPH_WALK": "ANCHORS_COMPACT_V2",
+    "ADAPTIVE_GRAPH_DEFINES": "V1",
+    "ADAPTIVE_ANSWER_CONTEXT_BYTES": "24000",
+    "ADAPTIVE_RELATION_MAP": "OFF",
+    "ADAPTIVE_PLAN_SOLVE_GATE": "OFF",
+    "ADAPTIVE_ICL_GATE": "OFF",
+    "ADAPTIVE_SELF_CONSISTENCY": SelfConsistencyProfile.USC_K3_V1.value,
+    "ADAPTIVE_SELF_CONSISTENCY_ROUTES": "HIERARCHICAL_RAG",
+    "ADAPTIVE_REASONING_MODE": "DEEP",
+    # T164-F (user 08/11): never ask back; the router scope guard; abstain when unregulated.
+    "ADAPTIVE_CLARIFICATION_RESPONSE": "OFF",
+    "ADAPTIVE_SCOPE_GUARD": ScopeGuardProfile.CORPUS_V1.value,
+    "ADAPTIVE_NOT_REGULATED": NotRegulatedProfile.ABSTAIN_V1.value,
+    "EMPIRIOLABS_DEEP_THINKING": "1",
+}
+# ADR-0120 (user, 09/11/2026): the final research configuration, the served app's default and the
+# profile of arm FULL_V10_1: the ADR-0119 configuration with router V10.1 reading the retrieval.
+RESEARCH_PROFILE_ENVIRONMENT: Mapping[str, str] = {
+    **RESEARCH_PROFILE_V7_ENVIRONMENT,
+    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V10_1.value,
+}
+# The served app's default (ADR-0119, ADR-0120); the name is kept for its callers.
+BEST_PROFILE_ENVIRONMENT = RESEARCH_PROFILE_ENVIRONMENT
+
+# T164-F: ``ADAPTIVE_REASONING_MODE`` — AUTO lets each question choose FAST/DEEP; DEEP answers
+# every grounded question in thinking mode, as the research harness forced it.
+REASONING_MODES: Mapping[str, ReasoningMode | None] = {
+    "AUTO": None, "DEEP": ReasoningMode.DEEP,
+}
+
+
+def profile_overrides(environment: Mapping[str, str]) -> tuple[str, ...]:
+    """Keys the environment sets to a value other than the research profile's, so the served
+    app can say it is not running the measured configuration (names only, never values)."""
+    return tuple(sorted(key for key, value in RESEARCH_PROFILE_ENVIRONMENT.items()
+                        if key in environment and environment[key] != value))
+
+
+# T164-F (user 07/11): ``ADAPTIVE_SELF_CONSISTENCY_ROUTES`` → branches with self-consistency.
+CONSISTENCY_ROUTES: Mapping[str, tuple[Route, ...] | None] = {
+    "ALL": None,
+    "HIERARCHICAL_RAG": (Route.HIERARCHICAL_RAG,),
+    "HYBRID_RAG": (Route.HYBRID_RAG,),
 }
 
 
@@ -340,6 +419,52 @@ def build_workflow_runtime(
         raise ProviderSettingsError("Invalid ADAPTIVE_EVIDENCE_SET")
     if evidence_set != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
         raise ProviderSettingsError("ADAPTIVE_EVIDENCE_SET needs GRAPH_NATIVE_V1")
+    try:  # T164-R P1 (both branches)
+        question_parts = QuestionPartsProfile(environment.get("ADAPTIVE_QUESTION_PARTS", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_QUESTION_PARTS") from None
+    try:  # T164-R P2 (Hierarchical structure scans)
+        scan_coverage = ScanCoverageProfile(environment.get("ADAPTIVE_SCAN_COVERAGE", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_SCAN_COVERAGE") from None
+    answer_bytes = environment.get("ADAPTIVE_ANSWER_CONTEXT_BYTES")  # T164-R NN1, unset = pack
+    if answer_bytes is not None and not (answer_bytes.isdigit()
+                                         and 4000 <= int(answer_bytes) <= 36000):
+        raise ProviderSettingsError("ADAPTIVE_ANSWER_CONTEXT_BYTES must be 4000–36000")
+    answer_context_bytes = int(answer_bytes) if answer_bytes is not None else None
+    try:  # T164-R, both branches
+        answer_prompt = AnswerPromptProfile(environment.get("ADAPTIVE_ANSWER_PROMPT", "DEFAULT"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_ANSWER_PROMPT") from None
+    try:  # T164-R self-consistency
+        consistency = SelfConsistencyProfile(environment.get("ADAPTIVE_SELF_CONSISTENCY", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_SELF_CONSISTENCY") from None
+    # T164-F (user 07/11): the branches self-consistency applies to; ALL keeps the pilot arm.
+    routes_key = environment.get("ADAPTIVE_SELF_CONSISTENCY_ROUTES", "ALL")
+    if routes_key not in CONSISTENCY_ROUTES:
+        raise ProviderSettingsError("Invalid ADAPTIVE_SELF_CONSISTENCY_ROUTES")
+    consistency_routes = CONSISTENCY_ROUTES[routes_key]
+    reasoning_key = environment.get("ADAPTIVE_REASONING_MODE", "AUTO")
+    if reasoning_key not in REASONING_MODES:
+        raise ProviderSettingsError("Invalid ADAPTIVE_REASONING_MODE")
+    default_reasoning_mode = REASONING_MODES[reasoning_key]
+    clarification_flag = environment.get("ADAPTIVE_CLARIFICATION_RESPONSE", "ON")
+    if clarification_flag not in ("ON", "OFF"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_CLARIFICATION_RESPONSE")
+    try:  # T164-F P1
+        scope_guard = ScopeGuardProfile(environment.get("ADAPTIVE_SCOPE_GUARD", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_SCOPE_GUARD") from None
+    try:  # F21.3
+        route_escalation = RouteEscalationProfile(
+            environment.get("ADAPTIVE_ROUTE_ESCALATION", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_ROUTE_ESCALATION") from None
+    try:  # T164-F P2
+        not_regulated = NotRegulatedProfile(environment.get("ADAPTIVE_NOT_REGULATED", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_NOT_REGULATED") from None
     graph_walk = environment.get("ADAPTIVE_GRAPH_WALK", "V1")
     if graph_walk not in ("V1", "REVERSE_V1", "ANCHORS_V1", "ANCHORS_COMPACT_V1",
                           "ANCHORS_COMPACT_V2"):
@@ -564,6 +689,17 @@ def build_workflow_runtime(
             icl_gate=selected_icl,
             relation_map_gate=selected_relation_map,
             evidence_set=evidence_set,
+            question_parts=question_parts,
+            scan_coverage=scan_coverage,
+            answer_context_bytes=answer_context_bytes,
+            answer_prompt=answer_prompt,
+            consistency=consistency,
+            consistency_routes=consistency_routes,
+            default_reasoning_mode=default_reasoning_mode,
+            clarification_response=clarification_flag == "ON",
+            scope_guard=scope_guard,
+            route_escalation=route_escalation,
+            not_regulated=not_regulated,
             version_scope=selected_version_scope,
             version_pairs=selected_pairs,
             plan_profile=selected_plan,
@@ -604,6 +740,18 @@ def load_graph_v3_release(root: Path, release: str | None) -> GraphV3Release:
         return load_release(path)
     except (OSError, ValueError, KeyError) as exc:
         raise ProviderSettingsError(f"Graph v3 release is invalid: {exc}") from exc
+
+
+def _router_links(router_profile: RouterProfile, rule_graph: RuleGraph | None,
+                  graph_v3: GraphV3Release | None) -> ArticleLinks | None:
+    """F21.9: router V10/V10.1 reads the Articles it needs against the verified graph releases."""
+    if router_profile not in CONTEXT_PROFILES:
+        return None
+    if rule_graph is None or graph_v3 is None:
+        raise ProviderSettingsError(
+            "Router V10/V10.1 needs the Legal Rule Graph and Graph v3 releases")
+    references = (edge for edges in rule_graph.references_by_node.values() for edge in edges)
+    return ArticleLinks.from_graph(graph_v3.edges, references)
 
 
 def _build_runtime(
@@ -662,6 +810,17 @@ def _build_runtime(
     icl_gate: IclGate = IclGate.OFF,
     relation_map_gate: RelationMapGate = RelationMapGate.OFF,
     evidence_set: str = "OFF",
+    question_parts: QuestionPartsProfile = QuestionPartsProfile.OFF,
+    scan_coverage: ScanCoverageProfile = ScanCoverageProfile.OFF,
+    answer_context_bytes: int | None = None,
+    answer_prompt: AnswerPromptProfile = AnswerPromptProfile.DEFAULT,
+    consistency: SelfConsistencyProfile = SelfConsistencyProfile.OFF,
+    consistency_routes: tuple[Route, ...] | None = None,
+    default_reasoning_mode: ReasoningMode | None = None,
+    clarification_response: bool = True,
+    scope_guard: ScopeGuardProfile = ScopeGuardProfile.OFF,
+    route_escalation: RouteEscalationProfile = RouteEscalationProfile.OFF,
+    not_regulated: NotRegulatedProfile = NotRegulatedProfile.OFF,
     version_scope: VersionScopeProfile = VersionScopeProfile.QUESTION,
     version_pairs: VersionPairsProfile = VersionPairsProfile.OFF,
     plan_profile: PlanProfile = PlanProfile.PLANNER_V1,
@@ -834,6 +993,10 @@ def _build_runtime(
             clarification_profile=clarification_profile,
             router_profile=router_profile,
             router_l2_route=router_l2_route,
+            article_links=_router_links(router_profile, rule_graph, graph_v3),
+            # ADR-0120: V10.1 was designed on the thinking arm; V10 stays as measured.
+            router_provider=(AsyncChatAdapter(providers.deep)
+                             if router_profile is RouterProfile.V10_1 else None),
             answer_profile=grounded_answer_profile,
             article_merge_bytes=merge.max_article_bytes if merge else None,
             article_merge_head=merge.head_units if merge else None,
@@ -854,6 +1017,18 @@ def _build_runtime(
                 EvidenceSetSelector(AsyncChatAdapter(providers.planner),
                                     skip_scans=evidence_set == "QWEN_V2")
                 if evidence_set != "OFF" else None),
+            question_parts=question_parts,
+            scan_coverage=scan_coverage,
+            answer_context_bytes=answer_context_bytes,
+            answer_prompt=answer_prompt,
+            consistency_selector=(ConsistencySelector(AsyncChatAdapter(providers.planner))
+                                  if consistency is not SelfConsistencyProfile.OFF else None),
+            consistency_routes=consistency_routes,
+            default_reasoning_mode=default_reasoning_mode,
+            clarification_response=clarification_response,
+            scope_guard=scope_guard,
+            route_escalation=route_escalation,
+            not_regulated=not_regulated,
             version_pairs=(
                 _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
                 if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1 else None

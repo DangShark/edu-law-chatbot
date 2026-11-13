@@ -49,3 +49,11 @@ def test_provider_smoke_prompt_is_vietnamese() -> None:
     assert asyncio.run(smoke_workflow_provider(provider)) is True
     assert "Chỉ trả về JSON" in provider.calls[0][0].content
     assert "Trả về" in provider.calls[0][1].content
+
+
+def test_calculation_repair_names_the_label_and_the_sources_of_its_inputs() -> None:
+    missing = AdaptiveWorkflow._repair_feedback(("CALCULATION_MISSING",))
+    unsourced = AdaptiveWorkflow._repair_feedback(("CALCULATION_UNSOURCED_INPUT_4",))
+
+    assert "bắt đầu đúng bằng 'Phép tính:" in missing  # T164-R bench-284
+    assert "tự trích dẫn mọi evidence chứa số đầu vào" in unsourced  # T164-R bench-299

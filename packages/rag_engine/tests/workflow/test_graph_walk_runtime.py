@@ -9,7 +9,8 @@ from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexAblation
 from edu_law_rag.retrieval.rule_graph.graph_v3_release import GraphV3Release
 from edu_law_rag.workflow.runtime import (
-    BEST_PROFILE_ENVIRONMENT,
+    ADR_0113_PROFILE_ENVIRONMENT,
+    RESEARCH_PROFILE_ENVIRONMENT,
     build_workflow_runtime,
     load_graph_v3_release,
 )
@@ -38,9 +39,13 @@ def test_walk_profile_fixes_its_anchors(tmp_path: Path) -> None:
         build_workflow_runtime(tmp_path, WALK, bookindex_legacy_planner=True)
 
 
-def test_walk_profile_stays_off_in_the_deployment_default() -> None:
-    assert BEST_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
-    assert "ADAPTIVE_GRAPH_V3_RELEASE" not in BEST_PROFILE_ENVIRONMENT
+def test_the_served_default_moved_from_the_walk_off_profile_to_the_native_branch() -> None:
+    """ADR-0113 kept the Graph v3 walk off; ADR-0119 (user 07/11) serves the measured
+    text-free branch with the r3 Graph v3 release."""
+    assert ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
+    assert "ADAPTIVE_GRAPH_V3_RELEASE" not in ADR_0113_PROFILE_ENVIRONMENT
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_BOOKRAG_PROFILE"] == "GRAPH_NATIVE_V1"
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"].endswith("-r3-20261030")
 
 
 def test_release_names_the_tree_it_was_built_on() -> None:
@@ -58,7 +63,7 @@ def test_native_profile_needs_the_same_graph_v3_release(tmp_path: Path) -> None:
         build_workflow_runtime(tmp_path, native)
     with pytest.raises(ValueError, match="BOOKINDEX_V3 only"):
         build_workflow_runtime(tmp_path, native, bookindex_ablation=BookIndexAblation.NO_TEXT)
-    assert BEST_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
+    assert ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
 
 
 def test_concept_aliases_need_the_native_profile_and_a_release(tmp_path: Path) -> None:

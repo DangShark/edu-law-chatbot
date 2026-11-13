@@ -22,6 +22,7 @@ from edu_law_rag.workflow.answer_augmentation import (
     augmentation_instructions,
     plan_schema,
 )
+from edu_law_rag.workflow.answer_prompt_4b import AnswerPromptProfile, compact_4b_prompt
 from edu_law_rag.workflow.contracts import Citation, QuestionContext
 
 if TYPE_CHECKING:
@@ -112,6 +113,51 @@ class GroundedAnswerProfile(StrEnum):
 
 
 _CHILD_ANCHOR_CHARACTERS = 120
+
+
+class NotRegulatedProfile(StrEnum):
+    """T164-F P2 (user 08/11): OFF keeps the answer contract; ABSTAIN_V1 adds the rules below and
+    lets the engine abstain, with the model's explanation, when every part is unsupported."""
+
+    OFF = "OFF"
+    ABSTAIN_V1 = "ABSTAIN_V1"
+
+
+# Written from the failure classes, not from any question: a provision for another subject or
+# situation applied to the asker, and "the regulations do not say" written as a cited answer.
+NOT_REGULATED_RULES = """
+
+KHI QUY CHẾ KHÔNG QUY ĐỊNH ĐIỀU ĐƯỢC HỎI
+- Trước khi dùng một quy định, kiểm tra quy định đó điều chỉnh đúng ĐỐI TƯỢNG đang hỏi (sinh viên
+  đang học, người mới trúng tuyển, thí sinh, cán bộ coi thi, đơn vị đào tạo...) và đúng TÌNH
+  HUỐNG đang hỏi (ví dụ học lại do không đạt khác học cải thiện điểm; đến muộn khác vắng thi).
+  Không suy rộng quy định của đối tượng hoặc tình huống khác sang trường hợp đang hỏi.
+- Nếu sau khi rà toàn bộ evidence, điều cụ thể được hỏi (con số, thời hạn, thủ tục, tiêu chí hay
+  hệ quả) không được quy định, hoặc chỉ có quy định cho đối tượng/tình huống khác, thì vế đó dùng
+  status=INSUFFICIENT_EVIDENCE: claims=[] và missingInformation nêu ngắn gọn ba quy chế có quy
+  định gần nhất là gì và còn thiếu điều gì. Không viết điều này thành claim ANSWERED kiểu "quy
+  chế không quy định ..."; không tự đặt con số, thời hạn hay thủ tục không có trong evidence.
+- Vẫn trả lời bình thường mọi vế có căn cứ áp dụng được; chỉ vế thiếu căn cứ mới khai báo
+  INSUFFICIENT_EVIDENCE."""
+
+
+def declares_insufficient(draft: GroundedDraft) -> bool:
+    """Every part of the draft is declared unsupported (and nothing is claimed)."""
+    return bool(draft.sections) and not draft.claims and all(
+        section.status is GroundedSectionStatus.INSUFFICIENT_EVIDENCE
+        for section in draft.sections)
+
+
+INSUFFICIENT_CONCLUSION = "Chưa đủ căn cứ trong ba quy chế để trả lời câu hỏi này."
+
+
+def insufficient_reason(draft: GroundedDraft) -> str:
+    """T164-F (user 09/11): the conclusion first, owned by the server so it does not depend on
+    the model's wording, then the model's explanation of what is covered and what is missing."""
+    parts = [section.missing_information for section in draft.sections
+             if section.missing_information]
+    explanation = " ".join(dict.fromkeys(parts))
+    return f"{INSUFFICIENT_CONCLUSION} {explanation}".strip()
 
 
 class GroundedDraft(ContractModel):
@@ -266,8 +312,18 @@ class GroundedGenerator:
         sources_first_presentation: bool = False,
         question_bound_answerability: bool = False,
         compact_sources: bool = False,
+        prompt_profile: AnswerPromptProfile | str = AnswerPromptProfile.DEFAULT,
+        not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
     ) -> None:
         self._compact_sources = compact_sources
+        self._extra_rules = (NOT_REGULATED_RULES
+                             if NotRegulatedProfile(not_regulated) is NotRegulatedProfile.ABSTAIN_V1
+                             else "")
+        # T164-R (OFF = DEFAULT): the shorter procedure prompt for Qwen 4B replaces the system
+        # prompt on every path, single- and multi-document.
+        self._compact_4b = (
+            compact_4b_prompt(starts_with_children=compact_sources)
+            if AnswerPromptProfile(prompt_profile) is AnswerPromptProfile.COMPACT_4B_V1 else None)
         if max_response_attempts < 1 or max_response_attempts > 3:
             raise ValueError("max_response_attempts must be between 1 and 3")
         self._provider = provider
@@ -379,7 +435,9 @@ class GroundedGenerator:
             raise ValueError("grounded evidence context exceeds limit")
         messages = (
             ChatMessage(role="system",
-                        content=_COMPACT_SYSTEM if self._compact_sources else _SYSTEM),
+                        content=(self._compact_4b or (
+                            _COMPACT_SYSTEM if self._compact_sources else _SYSTEM))
+                        + self._extra_rules),
             ChatMessage(role="user", content=prompt),
         )
         first_retryable_error: ProviderResponseError | None = None
@@ -424,7 +482,8 @@ class GroundedGenerator:
                     "hoặc xuất danh sách chỉ số claim. Khai báo status không thay việc "
                     "kiểm tra điều kiện, ngoại lệ và đủ căn cứ của từng kết luận."
                 )
-            messages = (ChatMessage(role="system", content=_SYSTEM + instructions), messages[1])
+            messages = (ChatMessage(role="system", content=(self._compact_4b or _SYSTEM)
+                                    + self._extra_rules + instructions), messages[1])
         schema["properties"]["sections"].update(
             minItems=len(effective_parts), maxItems=len(effective_parts),
         )

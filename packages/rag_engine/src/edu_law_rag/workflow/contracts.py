@@ -93,7 +93,8 @@ class QuestionContext(ContractModel):
 
 class RouteDecision(ContractModel):
     fallback_cause: Literal[
-        "INVALID_JSON", "INVALID_SCHEMA", "LOW_CONFIDENCE", "ROUTE_REASON_CONFLICT"
+        "INVALID_JSON", "INVALID_SCHEMA", "LOW_CONFIDENCE", "ROUTE_REASON_CONFLICT",
+        "ROUTER_UNSURE", "ROUTER_FAILED",
     ] | None = None
     route: Route
     confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
@@ -102,14 +103,34 @@ class RouteDecision(ContractModel):
     normalized_context: QuestionContext = Field(default_factory=QuestionContext)
     # Router V7 (ADR-0114): the reasoning type the route was derived from.
     reasoning_type: ReasoningType | None = None
+    # Router V9 (F21.2): what the branch was derived from besides the type.
+    needed_article_count: int | None = Field(default=None, ge=0)
+    needs_calculation: bool | None = None
+    # Router V10 (F21.9): the type read from the question alone, and whether the Articles it needs
+    # are joined by a graph link or come from two regulations.
+    question_reasoning_type: ReasoningType | None = None
+    needed_articles_joined: bool | None = None
 
     @model_serializer(mode="wrap")
     def _omit_absent_reasoning_type(self, handler: SerializerFunctionWrapHandler) -> Any:
         """Other router profiles keep the exact trace they produced before router V7."""
         data = handler(self)
-        if self.reasoning_type is None and isinstance(data, dict):
-            data.pop("reasoningType", None)
-            data.pop("reasoning_type", None)
+        if isinstance(data, dict):
+            if self.reasoning_type is None:
+                data.pop("reasoningType", None)
+                data.pop("reasoning_type", None)
+            if self.needed_article_count is None:
+                data.pop("neededArticleCount", None)
+                data.pop("needed_article_count", None)
+            if self.needs_calculation is None:
+                data.pop("needsCalculation", None)
+                data.pop("needs_calculation", None)
+            if self.question_reasoning_type is None:
+                data.pop("questionReasoningType", None)
+                data.pop("question_reasoning_type", None)
+            if self.needed_articles_joined is None:
+                data.pop("neededArticlesJoined", None)
+                data.pop("needed_articles_joined", None)
         return data
 
 

@@ -180,3 +180,20 @@ def test_route_is_unaffected_by_profile() -> None:
     workflow, _ = _workflow((ROUTE,), DOC_2010, ClarificationProfile.APPLICABILITY_V1)
     result = asyncio.run(workflow.retrieve(RESOLVED_QUESTION, QuestionContext(), request_id="x"))
     assert result.trace.initial_route is Route.HYBRID_RAG
+
+
+def test_with_clarification_responses_off_a_proven_block_answers_conditionally() -> None:
+    """T164-F (user 08/11): the served system never asks back — the same proven block that
+    returns CLARIFICATION continues to an answer, with the missing slots in the trace."""
+    quote = "chương trình đào tạo chất lượng cao được đăng ký chương trình thứ hai"
+    provider = FakeJsonChatProvider(model="fake", responses=(PENDING, ROUTE, _block(quote)))
+    workflow = AdaptiveWorkflow(
+        provider=provider, retriever=Retriever(ALL_DOCS), hybrid_retriever=Retriever(ALL_DOCS),
+        sources=Sources(), source_bound_clarification_release=True,
+        clarification_profile=ClarificationProfile.APPLICABILITY_V1,
+        clarification_response=False,
+    )
+    result = asyncio.run(workflow.retrieve(OPEN_QUESTION, QuestionContext(), request_id="off"))
+    assert result.status == "READY"
+    assert [slot.value for slot in result.trace.missing_slots] == ["PROGRAM"]
+    assert result.trace.clarification_required is False

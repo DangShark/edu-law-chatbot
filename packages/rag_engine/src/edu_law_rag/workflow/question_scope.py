@@ -21,8 +21,17 @@ _DECISION = re.compile(
     r"\b(?:quyết\s*định|qđ)\s*(3079|5115|3626)(?:\s*/\s*qđ\s*-?\s*đhqghn)?\b",
     re.IGNORECASE,
 )
+# F22.1 (user 09/11): the admission year written in the question decides. VNU's schools number their
+# cohorts differently (K67, CN27, K65CA, khóa 65...), so a cohort label only says that the year next
+# to it is an admission year and never yields a year itself. "vào năm" alone is not enough: "em nghỉ
+# học vào năm 2016" dates another event. HK/TC/KỲ + number are terms and credits, not cohorts.
+_COHORT_LABEL = r"(?:\b(?!HK|TC|KỲ)[^\W\d_]{1,4}-?\d{1,3}[^\W\d_]{0,4}|\bkhóa\s*\d{1,3})"
 _ADMISSION = re.compile(
-    r"(?:tuyển\s*sinh|nhập\s*học|vào\s*trường|khóa\s*học|khóa)\s*(?:năm\s*)?(20\d{2})\b",
+    r"(?:"
+    r"(?:tuyển\s*sinh|trúng\s*tuyển|nhập\s*học|vào\s*trường|khóa\s*học|khóa)\s*(?:năm\s*)?"
+    rf"|{_COHORT_LABEL}\s*[(,:–-]?\s*(?:vào\s*(?:trường\s*)?|nhập\s*học\s*)?(?:năm\s*)?"
+    r"|\b(?:em|tôi|mình|sinh\s+viên|sv)\s+(?:là\s+)?\(?vào\s+năm\s+"
+    r")(20\d{2})\b",
     re.IGNORECASE,
 )
 _RULE_LOOKUP = re.compile(

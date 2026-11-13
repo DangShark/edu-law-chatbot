@@ -328,3 +328,76 @@ def test_given_or_cited_numeric_conclusion_is_not_a_new_calculation() -> None:
         "GPA tối thiểu là gì?", (_evidence("GPA tối thiểu là 2,4."),),
         (_claim("GPA là 2,4."),),
     ) == ()
+
+
+def test_a_chained_calculation_checks_every_step_against_the_first(  # T164-R bench-299
+) -> None:
+    question = ("Một học kỳ có: Thuật toán 3 tín chỉ điểm A, Cơ sở dữ liệu 3 tín chỉ điểm B+, "
+                "Xác suất 2 tín chỉ điểm C. Điểm trung bình chung học kỳ là bao nhiêu?")
+    evidence = (_evidence("Quy đổi: A = 3,7; B+ = 3,5; C = 2,0."),)
+    chained = "Phép tính: (3 * 3,7 + 3 * 3,5 + 2 * 2,0) / (3 + 3 + 2) = 25,6 / 8 = 3,20."
+
+    assert calculation_issues(question, evidence, (_claim(chained),)) == ()
+    wrong_step = chained.replace("25,6 / 8", "25,6 / 7")
+    assert calculation_issues(question, evidence, (_claim(wrong_step),)) == (
+        "CALCULATION_MISMATCH_1",)
+    unsourced = chained.replace("3 * 3,7", "3 * 3,9")
+    assert calculation_issues(question, evidence, (_claim(unsourced),)) == (
+        "CALCULATION_UNSOURCED_INPUT_1",)
+    prose_tail = "Phép tính: 25,6 / 8 = 3,2 điểm, tức là 3,2 = 3,2."
+    assert calculation_issues(question, evidence, (_claim(prose_tail),)) == (
+        "CALCULATION_INVALID_1",)
+
+
+def test_a_percent_weight_in_the_question_sources_its_decimal_form() -> None:  # bench-304
+    question = ("Điểm bộ phận 7,0 chiếm 40% và điểm thi kết thúc 8,0 chiếm 60%. "
+                "Điểm học phần sau tính trọng số là bao nhiêu?")
+    evidence = (_evidence("Điểm học phần là tổng điểm thành phần nhân trọng số."),)
+    claim = _claim("Phép tính: 7,0 × 0,40 + 8,0 × 0,60 = 7,6.")
+
+    assert calculation_issues(question, evidence, (claim,)) == ()
+    other = _claim("Phép tính: 7,0 × 0,45 + 8,0 × 0,55 = 7,55.")
+    assert calculation_issues(question, evidence, (other,)) == ("CALCULATION_UNSOURCED_INPUT_1",)
+
+
+def test_a_letter_x_between_operands_is_multiplication() -> None:  # bench-284
+    question = "Giải tích 4 tín chỉ điểm B+, Vật lý 3 tín chỉ điểm C. Điểm trung bình là bao nhiêu?"
+    evidence = (_evidence("Quy đổi: B+ = 3,5; C = 2,0."),)
+    claim = _claim("Phép tính: (3,5 x 4 + 2,0 x 3) / (4 + 3) = 20/7.")
+
+    assert calculation_issues(question, evidence, (claim,)) == ()
+
+
+def test_an_equals_result_rounded_by_a_cited_rule_is_the_regulation_value() -> None:
+    """T164-F (bench-288): "39,1 / 12 = 3,26" was blocked as a mismatch although the cited
+    Article rounds the GPA to two decimal places; a wrong or unauthorized value still fails."""
+    question = ("Em khóa 2017. Học kỳ vừa rồi em học: Kinh tế vi mô 3 tín chỉ điểm A, Toán kinh "
+                "tế 3 tín chỉ điểm B, Tiếng Anh 4 tín chỉ điểm B+ và Pháp luật đại cương 2 tín chỉ "
+                "điểm C+. Điểm trung bình chung học kỳ của em là bao nhiêu?")
+    rule = _evidence("2. Điểm trung bình chung học kỳ … được tính theo công thức sau và được làm "
+                     "tròn đến 2 chữ số thập phân. A tương ứng với 3,7; B tương ứng với 3,0; B+ "
+                     "tương ứng với 3,5; C+ tương ứng với 2,5.")
+    steps = "(3×3,7 + 3×3,0 + 4×3,5 + 2×2,5) / (3 + 3 + 4 + 2) = 39,1 / 12"
+    conclusion = _claim("Điểm trung bình chung học kỳ của em là 3,26.")
+
+    def issues(result: str, evidence: Evidence = rule) -> tuple[str, ...]:
+        return calculation_issues(question, (evidence,),
+                                  (conclusion, _claim(f"Phép tính: {steps} = {result}.")))
+
+    assert issues("3,26") == ()
+    assert issues("3,27") == ("CALCULATION_MISMATCH_2",)  # a wrong value is still blocked
+    assert issues("3,3") == ("CALCULATION_MISMATCH_2",)  # one place: no cited rule for it
+    no_rule = _evidence("A tương ứng với 3,7; B tương ứng với 3,0; B+ tương ứng với 3,5; C+ "
+                        "tương ứng với 2,5.")
+    assert issues("3,26", no_rule) == ("CALCULATION_MISMATCH_2",)  # rounding not authorized
+
+
+def test_an_equals_result_on_an_exact_tie_still_needs_a_half_up_rule() -> None:
+    question = "Tính 1 / 8 và làm tròn đến 2 chữ số thập phân."
+    claim = _claim("Phép tính: 1 / 8 = 0,13.")
+
+    assert calculation_issues(question, (_evidence("Tính tỷ lệ."),), (claim,)) == (
+        "CALCULATION_MISMATCH_1",
+    )
+    assert calculation_issues(
+        question, (_evidence("Từ 5 trở lên làm tròn lên."),), (claim,)) == ()

@@ -29,6 +29,10 @@ from edu_law_rag.cli.rule_graph_v3_commands import (
     dispatch_rule_graph_v3_command,
     register_rule_graph_v3_commands,
 )
+from edu_law_rag.cli.tree_graph_link_commands import (
+    dispatch_tree_graph_link_command,
+    register_tree_graph_link_commands,
+)
 from edu_law_rag.cli.tree_rebase_commands import (
     dispatch_tree_rebase_command,
     register_tree_rebase_commands,
@@ -52,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_rule_graph_v2_commands(subcommands)
     register_rule_graph_v3_commands(subcommands)
     register_tree_rebase_commands(subcommands)
+    register_tree_graph_link_commands(subcommands)
     return parser
 
 
@@ -76,6 +81,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dispatch_rule_graph_v2_command,
         dispatch_rule_graph_v3_command,
         dispatch_tree_rebase_command,
+        dispatch_tree_graph_link_command,
     ):
         result = dispatch(args, repository_root, config_path)
         if result is not None:

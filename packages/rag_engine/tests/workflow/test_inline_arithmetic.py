@@ -60,7 +60,8 @@ def test_inline_equation_is_checked_without_requiring_a_separate_claim(
         ("Reasons. Phép tính: round(9 / 180 * 100) = 5%. Conclusion.", "CALCULATION_INVALID_1"),
         ("Reasons. Phép tính: 9 / 0 = 0. Conclusion.", "CALCULATION_INVALID_1"),
         ("Reasons. Phép tính: 9 / 180 * 100 = . Conclusion.", "CALCULATION_INVALID_1"),
-        ("Reasons. Phép tính: 9 / 180 * 100 = 5 = 6. Conclusion.", "CALCULATION_INVALID_1"),
+        # T164-R: a chain is checked step by step, so the wrong last step is a mismatch.
+        ("Reasons. Phép tính: 9 / 180 * 100 = 5 = 6. Conclusion.", "CALCULATION_MISMATCH_1"),
         ("Reasons. Phép tính: 9 / 180 * 100 = 5 + 1 %. Conclusion.", "CALCULATION_INVALID_1"),
         ("Reasons. Phép tính: 9 / 180 ** 100 = 0 %. Conclusion.", "CALCULATION_INVALID_1"),
     ],
