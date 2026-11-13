@@ -15,6 +15,7 @@ __pycache__/
 /output/pdf/*.paux
 /output/pdf/*.toc
 /output/archives/
+/output/views/
 htmlcov/
 .coverage
 .coverage.*

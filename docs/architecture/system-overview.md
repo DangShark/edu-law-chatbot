@@ -236,6 +236,12 @@ giữ OFF. [Báo cáo live](../operations/t157-bookindex-live-20261020.md).
 
 ## 6. Cấu hình: mặc định runtime và cấu hình tốt nhất
 
+> **09/11/2026 — hiện hành: [ADR-0119](../decisions/0119-final-research-configuration-and-metrics.md) và
+> [ADR-0120](../decisions/0120-retrieval-reading-router-v10-1.md).** App dùng `RESEARCH_PROFILE_ENVIRONMENT` (router V10.1 đọc câu
+> hỏi + retrieval trước khi chọn nhánh, `GRAPH_NATIVE_V1` + r3, 24 KB, DEEP mọi câu, self-consistency chỉ Hierarchical), đúng cấu
+> hình arm `FULL_V10_1`; xem `packages/rag_engine/README.md`. Bảng và đoạn ADR-0113 bên dưới là lịch sử (router V4,
+> Plan-and-Solve), nay chỉ còn dưới tên `ADR_0113_PROFILE_ENVIRONMENT` cho harness T163.
+
 | Biến môi trường | Mặc định factory (harness) | Cấu hình tốt nhất = mặc định app từ 23/10 (V4 + PLAN_SOLVE_V1 + thinking) |
 |---|---|---|
 | `ADAPTIVE_ROUTER_PROFILE` | `LEGACY` | `V4` |

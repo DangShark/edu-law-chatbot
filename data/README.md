@@ -11,7 +11,7 @@ Mọi thành phần dưới đây dựng trên cùng `processed/clean-tree-v1-2.
 | Index Hybrid | `indexes/standard-v1-4` (`configs/retrieval/standard-v1-4.yaml`) | App, nhánh Hybrid |
 | Bundle BookRAG | `indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026` (`bookrag-v1.yaml`) | App, nhánh Hierarchical |
 | Bundle xếp hạng | `indexes/bookrag-aiteamvn-2048-v2-aligned-20261026` (`bookrag-ranking-v1.yaml`) | `GRAPH_PRIOR_V1` |
-| Dữ liệu Graph/Link chốt (T164-R, 28/10) | `indexes/legal-rule-graph-v1-curated-r2-20261028`, `legal-rule-graph-v3-curated-r2-20261028`, `gt-link-repair-v3-curated-r2-20261028`, `concept-aliases-v2-curated-r2-20261028`, `concept-equivalence-v3-curated-r2-20261028` (promote sau đo live; bản `*-curated-20261028` r1 là lịch sử) | `R2_HIERARCHICAL` (`t164_q4_answers --retrieval r2`) |
+| Dữ liệu Graph/Link chốt (T164-R, 31/10) | `indexes/legal-rule-graph-v1-curated-r3-20261030`, `legal-rule-graph-v3-curated-r3-20261030`, `gt-link-repair-v3-curated-r3-20261030`, `concept-aliases-v2-curated-r3-20261030`, `concept-equivalence-v3-curated-r3-20261030` (promote 31/10 sau đo live; r2 `*-curated-r2-20261028` là đường quay về, r1 lịch sử) | `R3_HIERARCHICAL` (`t164_q4_answers --retrieval r3`) |
 | Graph quy tắc v1 / v3 (trước r2) | `indexes/legal-rule-graph-v1-20261026`, `indexes/legal-rule-graph-v3-20261026` | Harness T163/T164, đường quay về |
 | GT-Link | `indexes/gt-link-repair-v2-20261026` (T164, trước r2), `-v1-20261026` (T163 F9/native) | `FINAL_HIERARCHICAL`, hồ sơ T163 |
 | Khái niệm | `indexes/concept-equivalence-v3-20261027` (chốt), `concept-aliases-v1-20261026`, `concept-cards-v1-20261026` (`tree-rebase`), `concept-equivalence-v1-20261026` (profile Q4 của T164) | `FINAL_HIERARCHICAL`, T163/T164 |

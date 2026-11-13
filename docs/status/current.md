@@ -1,5 +1,296 @@
 # Trạng thái hiện tại
 
+## 13/11 — F26: benchmark cuối capability-v1, bốn baseline (ADR-0121)
+
+- User 13/11: Adaptive đóng băng đúng `RESEARCH_PROFILE_ENVIRONMENT` (ADR-0120 + F22.1). Baseline cuối: ép nhánh Hybrid,
+  ép nhánh Hierarchical của Adaptive, LightRAG, RAPTOR; chấm chung một bộ chấm.
+- Bỏ HybridRAG-only độc lập (`D:/base_line_KLTN/hybrid_RAG`, T167-C bên dưới thành lịch sử) và bỏ `final-candidate-10`
+  (mục T168.11 bên dưới thành lịch sử). Thay các dòng "baseline cuối chỉ còn HybridRAG-only và LightRAG" ở dưới.
+- 13/11 (sau): **bộ capability-v1 đã khóa** (sha256 `2202fbec…89f0`; commitment trong `data/benchmarks/`, `LOCK.json` và
+  read-only ngoài repo).
+- **Bộ chấm chung đã viết theo cách user chốt**: `edu_law_eval.capability`, [spec](../specs/capability-v1-scoring-spec.md).
+  - Chỉ số chính là judge ADR-0119 (Overall = trung bình citation/reasoning/conclusion), profile `REQUIRED_CLAIMS_V1`.
+  - T9 chấm theo ý nghĩa; bỏ F11.
+  - 746 test `eval_harness` đạt, ruff/mypy sạch.
+  - Kiểm offline trên bộ khóa: ngữ cảnh gold cho recall 1,0 ở 270/270 câu; đáp án mẫu qua bước kiểm citation ở 255/270
+    câu; giả lập 2 × 300 câu: 0 lỗi.
+  - Chưa gọi judge live.
+- 13/11: chạy thử judge live 43 call, JSON hợp lệ 100%. Sửa prompt T9 (`T9_MEANING_SYSTEM`) vì prompt cũ cho 1 với câu
+  trả lời lạc đề.
+- 13/11: adapter cho Adaptive, 2 arm ép nhánh, LightRAG, RAPTOR viết xong và kiểm offline (F26.5).
+- 13/11 (F26.6, user chốt): LightRAG giới hạn ngữ cảnh 24 KB; dùng index `legal-v1` đã seal, kiểm bằng cấu hình gốc, chỉ cho
+  khác ở các khóa áp dụng lúc truy vấn.
+- Chưa làm: dọn repo, đóng băng, chạy. Chưa chạy hệ thống nào trên bộ này.
+
+## 10/11 — Bỏ baseline GraphRAG
+
+- User 10/11: baseline GraphRAG-only (`B3_GRAPH`) đã bỏ. Baseline báo cáo cuối chỉ còn HybridRAG-only và LightRAG.
+  Số GraphRAG ở các mục cũ bên dưới là lịch sử. Code `B3_GRAPH` vẫn giữ cho harness lịch sử; chưa xóa checkout.
+
+## 10/11 — T167-C: baseline HybridRAG-only có bước trả lời `GROUNDED_V1` (code xong, chưa đo)
+
+- User chốt 10/11: baseline `D:/base_line_KLTN/hybrid_RAG` lấy ý tưởng bước trả lời nhánh Hybrid của Adaptive để so
+  công bằng hơn: 40 ứng viên RRF → 24 KB xoay vòng theo quy chế, JSON claims có status, kiểm phép tính, LLM Verifier,
+  hỏi lại/sửa ≤2/từ chối. Retrieval dense + BM25 + RRF không đổi; code viết riêng (`hybrid_rag/grounded/`).
+- Không port: router, Hierarchical, lọc evidence theo quy chế nêu trong câu, `requiredDocumentIds`, dẫn node con,
+  self-consistency. Profile `NATIVE` giữ để tái lập T167/T167-B.
+- Harness `t167_hybrid_baseline --answer-profile grounded` sẵn sàng; test offline PASS (baseline 71, eval_harness
+  711). Chưa có số; lượt live chờ user duyệt trần call. Chi tiết T167-C trong `tasks/todo.md`.
+
+## 09/11 — F22.1: nhận năm nhập học viết trong câu, không suy năm từ mã khóa
+
+- `question_scope.py` nhận thêm mã khóa + năm ("K67 (vào năm 2022)"), "em vào năm 2022", "trúng tuyển năm 2023". Mã khóa đứng một mình vẫn là chưa biết năm vì các trường VNU đánh số khác nhau. Trên v2.3 chỉ đổi bench-048, bench-049; hai câu này chưa đo lại nên số `FULL_V10_1` là số trước khi sửa. Báo lỗi khai báo mâu thuẫn chưa đổi.
+
+## 09/11 — F21.14: user promote router V10.1; app và profile nghiên cứu đã đổi, chờ user tuyên bố đóng băng
+
+- Luồng câu hỏi → retrieval → router → một nhánh → trả lời (ADR-0120). `RESEARCH_PROFILE_ENVIRONMENT` dùng `V10_1`; các arm đã đo trên V7 giữ `RESEARCH_PROFILE_V7_ENVIRONMENT`. Quay về: `ADAPTIVE_ROUTER_PROFILE=V7`. Mục dưới về "V7 là hệ thống phục vụ" là lịch sử.
+- Đúng nhánh 216/245 = 0,882 (held-out 0,877; V7 0,776; 39/13, p=0,0004). Mục tiêu 90% không đạt. Luật được chọn sau khi đã xem held-out, nên số này không độc lập; số báo cáo lấy từ bộ niêm phong.
+- Overall 0,9224, strict 0,898, End-to-End 0,9132 (V7 0,917/0,8939/0,9044); chênh Overall đến từ 2 câu lỗi API của V7. Ép Hybrid vẫn cao hơn (0,9415; End-to-End 0,9233). Ước tính request thật ~70–75 giây, ~7 Qwen (V7 ~55 giây, ~6). Chi tiết: F21.12 trong `tasks/todo.md`.
+- F21.13: 20 câu ngoài phạm vi cũ, ngoài v2.3 đang dùng: 19/20 vào `GENERAL_LLM` (V7 20/20); bench-019 đi Hybrid, câu trả lời cuối chưa đo.
+
+## 09/11 — F21: thử tăng độ đúng nhánh của router trên v2.3, chờ user quyết promote; hệ thống phục vụ không đổi
+
+- Router V9 (đọc thêm kết quả Hybrid, 511 Qwen, 0 judge): held-out 0,836, dưới cổng 0,85; ngoài phạm vi 17/20 (V7 20/20). Giữ OFF.
+- `FULL_TWO_TIER` = V7 + tầng hai: câu trả lời Hybrid dẫn từ 2 Điều trở lên hoặc có phép tính thì trả lời lại bằng Hierarchical (`ADAPTIVE_ROUTE_ESCALATION=ANSWER_EVIDENCE_V1`, mặc định OFF; 275 Qwen, 264 judge): đúng nhánh 0,869 (dev 0,870; held-out 0,869), V7 0,776. Overall 0,9143 so với 0,917 (strict 3/4, p=1); thiếu căn cứ 15/20; End-to-End 0,902 và 0,904.
+- Một lượt, bộ tinh chỉnh; quy tắc chọn sau khi nhìn v2.3, số báo cáo phải lấy từ bộ niêm phong. Tầng hai không làm tăng điểm câu trả lời. Chi tiết `tasks/todo.md` F21.
+- Pilot đổi tiêu chí từ đếm Điều sang "các Điều có phụ thuộc nhau không" (33 Qwen, 0 judge, chưa nối engine): mô phỏng đúng nhánh 0,861 (held-out 0,844), chuyển sai 1 câu so với 6 câu của đếm Điều (0,873); đạt cổng khai báo trước; R5 giảm 18/18 → 15/18. Chờ user duyệt đo đủ v2.3 (F21.5).
+- Thử mục tiêu ≥90% (F21.7, 401 Qwen, 0 judge, chưa nối engine): không đạt. Tốt nhất 214/245 = 0,873 (kiểm tra phụ thuộc có thinking + luật số mới); kiểm tra hai chiều 213/245 = 0,869, held-out 0,852. Theo khai báo, dừng thử và quay về phương án ~87%. Hệ thống phục vụ vẫn là V7.
+- Router đọc câu hỏi + retrieval trước khi trả lời (V10, F21.9, 388 Qwen, 0 judge, OFF): thiết kế gốc 0,539 vì trường "không chắc" vô nghĩa; biến thể bỏ qua trường này 205/245 = 0,837 (dev 0,870; held-out 0,803), ngoài phạm vi 20/20; dưới ngưỡng khai báo 206 đúng 1 câu. Chờ user chọn giữa hướng này và phương án sau trả lời (0,873). Overall chưa đo.
+
+## 09/11 — F18: arm ép Hybrid trên v2.3, chờ user quyết F19 trước khi đóng băng
+
+- `FULL_HYBRID_ONLY` (cấu hình phục vụ + ép Hybrid, 228 Qwen, 263 judge): Overall 245 câu 0,9415 so với Adaptive 0,917; bỏ 4 câu nhiễu 0,942 và 0,931 (strict 10/16, p=0,33);
+  End-to-End 0,923 và 0,904. Câu router gửi Hierarchical: 0,874 và 0,847 (10/13, p=0,68). Chỉ R5 nghiêng về Hierarchical (router gán R5: 0,854 và 0,667, 7/3). Một lượt, bộ tinh chỉnh, không có ý nghĩa thống kê.
+- Hiện chưa có bằng chứng router + Hierarchical làm tăng điểm câu trả lời trên v2.3. Hệ thống không đổi. Chi tiết `tasks/todo.md` F18, F19.
+
+## 08/11 — T169: thiết kế lại giao diện web demo (chỉ `apps/web/`, chưa commit)
+
+- Một cột hỏi đáp trong phiên, panel nguồn mở khi bấm trích dẫn, chi tiết kỹ thuật thu gọn theo từng câu. Không đổi API,
+  workflow, cấu hình nghiên cứu hay benchmark; không có số chất lượng nào thay đổi.
+- Sửa lỗi hiển thị: UI cũ luôn ghi "đã kiểm tra nguồn" dù `finalVerification=FAIL` (9/263 câu ANSWER của `FULL_SYSTEM_V2`).
+  Nay FAIL có cảnh báo. Việc API vẫn trả các câu FAIL này là hành vi hiện có, chưa đổi.
+- `npm test`, lint, typecheck, build, E2E 19/19 PASS bằng provider giả; chưa chạy với provider thật qua giao diện mới.
+
+## 09/11 — Bỏ nhóm ngoài phạm vi khỏi v2.3 đang dùng (user chốt); hiện hành, thay các số hành vi bên dưới
+
+- Phạm vi đo trên v2.3 còn 265 câu (245 có căn cứ + 20 thiếu căn cứ); file v2.3 giữ nguyên byte, harness loại theo `caseType` (ADR-0119).
+- `FULL_SYSTEM_V2`: Overall 245 câu 0,917 (strict 0,894); thiếu căn cứ 15/20; End-to-End 265 câu 0,904; router đúng nhánh 0,776. `FULL_SYSTEM`
+  (07/11): 0,916; 13/20; 0,896. Tính lại từ dữ liệu đã lưu, 0 call. Các số 35/40, 32/40, 0,911, 0,901 ở mục dưới là lịch sử.
+- `GENERAL_LLM` và scope guard vẫn trong hệ thống, chỉ không đo. Chưa commit, chưa đóng băng. Benchmark cuối đã cùng phạm vi:
+  `final-candidate-10`, 265 câu (T168.11).
+
+## 08/11 — T168.11: benchmark báo cáo cuối khóa ở final-candidate-10, 265 câu, bỏ OUT_OF_SCOPE (hiện hành)
+
+- User quyết định bỏ 20 câu OUT_OF_SCOPE khỏi benchmark cuối. **Bộ hiện hành:** `D:/KLTN/benchmark-final-sealed/build/final-candidate-10`
+  (`status: LOCKED`; dataset sha256 `8899aa72…a774`, manifest `cf2c5c9a…5043`, qc `52a9beb0…8806`): 265 câu = 245 có căn cứ + 20 thiếu căn cứ; 265 dòng trùng byte bản 9; `complete: true`. Mọi nhắc tới
+  `final-candidate-9`/285 câu ở các mục dưới là lịch sử.
+- Hệ thống vẫn giữ nhánh `GENERAL_LLM`, nhưng benchmark cuối không đo: số ngoài phạm vi 20/20 trên v2.3 chỉ là số phát triển;
+  `RefusalJudge` không dùng trên benchmark cuối. So với v2.3 phải loại cả CLARIFICATION và OUT_OF_SCOPE. Chưa đóng băng, chưa chạy.
+
+## 09/11 — T164-F: tối ưu hành vi xong, đo lại toàn hệ thống đạt — chờ user ghi nhận đóng băng
+
+- User 08/11: tắt hỏi lại (nhóm CLARIFICATION không chấm), chốt phạm vi ở router (`ADAPTIVE_SCOPE_GUARD=CORPUS_V1`), từ
+  chối khi quy chế không quy định (`ADAPTIVE_NOT_REGULATED=ABSTAIN_V1`); cả ba trong profile nghiên cứu (ADR-0119 bổ sung).
+- `FULL_SYSTEM_V2` (300 câu v2.3, router thật, 905 Qwen / 243 judge): hành vi được chấm 32/40 (ngoài phạm vi 20/20, thiếu
+  căn cứ 12/20; trước 28/40, 0 câu hỏng); 245 câu có căn cứ Overall 0,917 (trước 0,916), 0 câu bị từ chối nhầm;
+  End-to-End 285 câu 0,901 (trước 0,885). 3.069 test PASS. Chưa commit, chưa đóng băng, chưa chạy benchmark cuối.
+- User 09/11 đổi cách chấm hành vi: ngoài phạm vi = đi đúng nhánh; thiếu căn cứ = LLM judge xét ý nghĩa tổng quát
+  (`edu_law_eval.behavior_judge`); số theo kiểu phản hồi thành số phụ. Chấm lại không gọi Qwen: **35/40** (ngoài phạm vi 20/20,
+  thiếu căn cứ 15/20; lượt 07/11 là 32/40); End-to-End **0,911**. Câu từ chối nay do server mở đầu bằng kết luận "Chưa đủ căn cứ…".
+  Benchmark cuối hiện hành: `final-candidate-9`, 285 câu.
+
+## 08/11 — T164-F: cấu hình cuối (ADR-0119), app = cấu hình nghiên cứu, tổng duyệt toàn hệ thống v2.3 — chờ user quyết đóng băng
+
+- Code (chưa commit): self-consistency chỉ Hierarchical (`ADAPTIVE_SELF_CONSISTENCY_ROUTES`); Verifier chấp nhận "=" với
+  kết quả làm tròn có quy tắc nguồn (bench-288); `RESEARCH_PROFILE_ENVIRONMENT` là mặc định của app (= r3 + `DEEP_24KB`,
+  có test), DEEP mọi câu (`ADAPTIVE_REASONING_MODE`); profile ADR-0113 giữ cho T163; file html Tree–Graph–Link dời sang
+  `output/views/`. 3.047 test PASS, ruff/mypy sạch; runtime thật của app dựng được.
+- Tổng duyệt `FULL_SYSTEM` (router thật, 300 câu, 443 Qwen / 242 judge): 245 câu có căn cứ Overall 0,916 (strict 0,890;
+  Hybrid 0,944, Hier 0,893); router đúng nhánh 0,763; câu hành vi 32/55 (ngoài phạm vi 19/20, hỏi lại 4/15, thiếu căn cứ
+  9/20). Chi tiết `tasks/todo.md` T164-F. Chưa đóng băng, chưa chạy benchmark cuối.
+
+## 08/11 — T168.10: benchmark báo cáo cuối khóa ở final-candidate-9, 285 câu, bỏ CLARIFICATION (hiện hành)
+
+- User tắt module hỏi lại (T164-F) và quyết định xóa hẳn 15 câu CLARIFICATION khỏi benchmark cuối. **Bộ hiện hành:**
+  `D:/KLTN/benchmark-final-sealed/build/final-candidate-9` (`status: LOCKED`, khóa 08/11; dataset sha256 `f98abc86…cdcd`, manifest `017d6bb4…7e02`, qc `943a7f97…769a`): 285 câu = 245 có căn cứ +
+  20 ngoài phạm vi + 20 thiếu căn cứ; 285 dòng trùng byte bản 8; `complete: true`. ADR-0118 mục 3 sửa thành 285 câu;
+  builder `FINAL_TARGETS` bỏ CLARIFICATION (test mới). Khi so với v2.3, loại nhóm CLARIFICATION khỏi v2.3.
+- Mục 07/11 dưới (bản 8, 300 câu) là lịch sử.
+
+## 07/11 — T168.9: benchmark báo cáo cuối khóa lại ở final-candidate-8 — SUPERSEDED 08/11
+
+- **Bộ hiện hành:** `D:/KLTN/benchmark-final-sealed/build/final-candidate-8`, cam kết
+  `data/benchmarks/final-benchmark-v1.commitment.json` (`status: LOCKED`, khóa 07/11; dataset sha256 `2fb4652a…f359`, manifest `e037b0a6…d5c7`, qc `94976ef0…baacbf`). 300 câu, đúng phân bố v2.3,
+  0 chặn/schema, 225/245 câu có căn cứ chứa node chưa dùng; văn bản 3079 98 / 5115 54 / 3626 62 / liên văn bản 31.
+- Rà sau bản 6: phản biện của một người làm luật (REJECT 504, 778, 800) → bản 7 (audit7-fixes: 5 ACCEPT, 2 FIX) → bản 8
+  (audit8-fixes: 4 ACCEPT). Cam kết lưu hash 57 hồ sơ duyệt; bản 6, 5, 3 ở `supersedes`. Giới hạn truy vết: quyết định
+  gốc của người làm luật do user chuyển lại trong phiên, không có file gốc trong hồ sơ.
+- Chưa chạy hệ thống nào trên bộ này. Bước kế (ngoài T168): user ghi nhận đóng băng hệ thống (T164-R) → chạy Adaptive +
+  hai baseline một lần; dataset chép vào repo phải trùng `datasetSha256`. Các đoạn dưới là lịch sử.
+
+## 07/11 — T168.9 (lịch sử): mở khóa final-candidate-6; final-candidate-8 chờ duyệt
+
+- Duyệt bản 7 (`review/audit7-fixes/`): 5 ACCEPT, 2 FIX — 504 phải nêu tên khối 2–4 nên L1→L2; 560 bắt buộc đọc dẫn chiếu 6.3.b/c nên R5→R2 (trait R5). Để giữ phân bố, thay 723 (L2 2010, mọi node đã dùng) bằng L1 2014 (khoản 1 Điều 38) và 743 (R2 2010, cùng khuôn 705) bằng R5 2014 (khoản 2, 3 Điều 43, khoản 8 Điều 44) → `build/final-candidate-8` (dataset `2fb4652a…f359`): 0 chặn/schema, đúng phân bố, 225/245 có node chưa dùng, văn bản 3079 98 / 5115 54 / 3626 62 / liên văn bản 31. Gói `review/audit8-fixes/` (4 câu) chờ user duyệt.
+
+- User mở khóa sau phản biện của một người làm luật trên 100 câu bản 6: REJECT 504, 778, 800 (đối chiếu Tree: 800 đúng — đáp án lủng củng; 504 đúng một phần — 'khối 2, 3, 4' để trơn, nhưng quy chế không liệt kê môn cụ thể; 778 không đúng chỗ — không có phép tính GPA). Rà 297 câu còn lại theo cùng dạng → thêm 556, 560 (chú giải mục b, c khoản 3 Điều 6, thêm evidence 6.3.b/c), 637 (diễn giải điểm a, b, c khoản 3 Điều 36), 780 (câu liệt kê đợt xét). Cam kết `SUPERSEDED_PENDING_RELOCK` (kiểm đọc lại); **không dùng bản 6 để chấm**.
+- `build/final-candidate-7` (dataset sha256 `50d2a7b7…148b`): 7 câu đổi, 293 trùng bản 6, không đổi nhãn; 0 chặn/schema, đúng
+  phân bố, 224/245 có node chưa dùng. Gói `review/audit7-fixes/` (7 câu) chờ user duyệt. Mục 04/11 dưới đây là lịch sử.
+
+## 06/11 — T167-B: baseline HybridRAG-only, Qwen thinking, cùng ngân sách 24 KB — 299/300 câu v2.3
+
+- Retrieval native (dense + BM25 + RRF) độ sâu 40, cắt bằng `cap_context_bytes` của Adaptive; prompt/kiểm citation gốc;
+  lọc đuôi thinking lọt `THINKING_TAIL_V1` (hậu xử lý thêm cho baseline, user chốt). Dừng `ANSWER_CAP` ở 299/300.
+- 244 câu có căn cứ ghép với r3 `DEEP_24KB` route gold: **Overall 0,687 vs 0,911**, strict 0,639 vs 0,881 (68/9, p<0,001);
+  Hier 0,586 vs 0,882, Hybrid 0,815 vs 0,948; R3 0,402/0,782, R4 0,611/0,954, R5 0,392/0,843.
+- 37 câu baseline NO_ANSWER (21 TRUNCATED, 8 thiếu citation, 8 quá dài); bỏ chúng ra vẫn 0,810 vs 0,924. Recall 24 KB
+  0,947 vs 0,974. Số v2.3 chỉ định hướng; chi tiết tasks/todo T167-B.
+
+## 06/11 — T164-R-O3: kiểm tính cần thiết của gold (bỏ gold khỏi context) — 177/241 câu, dừng ở trần
+
+- Gợi ý mentor, user chốt 06/11: A2 = context `DEEP_24KB` r3 trừ mọi unit phủ gold. 700 Qwen / 145 judge, dừng an toàn
+  `BATCH_CAP` ở 177/241 câu (~4 Qwen/câu do Verifier/repair).
+- Trên 160 câu A0 đúng: bỏ gold thì 98,1% không còn đúng hoàn toàn (kết luận sai 70,6%, từ chối/bị chặn 18,1%, kết luận
+  đúng nhưng citation sai 9,4%); 3 câu (1,9%) vẫn đúng cả 3 tiêu chí: 2 căn cứ thay thế chưa khai báo, 1 judge dễ dãi.
+- Cùng O2 (chỉ gold: Overall 0,938): gold v2.3 vừa đủ vừa cần. Gói rà `tmp/t164/r3-answers/no-gold-review.md`; chờ user
+  quyết chạy nốt 64 câu và có sửa `supportOptions` hay không.
+
+## 06/11 — T164-R-O2: context oracle r3/24 KB — lọc phần thừa retrieval không tăng chất lượng vượt mức nhiễu
+
+- User chốt 05/11: **Overall = trung bình citation/reasoning/conclusion** là chỉ số câu trả lời chính (strict và từng
+  tiêu chí là phụ); `_metrics` đã có khóa `overall` cho các harness T163/T164/T167.
+- Đo trên v2.3, route gold, retrieval r3 phát lại, bước trả lời `DEEP_24KB`, 235 câu ghép sạch (1.045 Qwen / 475 judge):
+  Overall A0 (24 KB) 0,929 · A0′ (xáo đuôi, nhiễu nền) 0,922 · **A1 (chỉ unit chứa gold) 0,938**. A1 vs A0 +0,85 điểm %,
+  strict 10/6 (p=0,45). Xáo đuôi lật 11,9% câu, bỏ 93% context lật 6,8%; 8/10 câu A1 sửa được cũng được A0′ sửa.
+- Đọc: phần thừa không gây hại đáng kể với Qwen 4B ở 24 KB; lỗi còn lại chủ yếu là bất ổn theo thứ tự trình bày và giới
+  hạn suy luận (A1 vẫn sai 8,5%). Đề xuất không thêm reranker/lọc và ADR báo P/R/F1 hai tầng — **chờ user duyệt**.
+- FINDING chưa sửa: Verifier số học chặn nhầm bench-288 (làm tròn 3,258 → 3,26). Chi tiết: `tasks/todo.md` T164-R-O2.
+
+## 04/11 — T168.8: benchmark báo cáo cuối khóa ở final-candidate-6 (hiện hành; user chốt 05/11)
+
+- **Bộ hiện hành:** `D:/KLTN/benchmark-final-sealed/build/final-candidate-6`, cam kết
+  `data/benchmarks/final-benchmark-v1.commitment.json` (`status: LOCKED`, khóa 04/11; dataset sha256 `7baa06be…a94d`, manifest `f9a5bffb…e0b7`, qc `55e1fa4f…709e`). 300 câu, đúng phân bố v2.3,
+  0 chặn/schema, 224/245 câu có căn cứ chứa node chưa dùng; văn bản 3079 100 / 5115 52 / 3626 62 / liên văn bản 31 (ngoại
+  lệ đã chấp nhận, ghi trong báo cáo).
+- Rà: user duyệt 6 câu sửa (`review/audit5-fixes/`, 6 ACCEPT) và rà lại toàn bộ 300 câu bản 6 (`review/full-audit-v6/`):
+  300 ACCEPT, 0 FIX; 17 góp ý tùy chọn không bắt buộc sửa. Cam kết lưu hash 43 hồ sơ duyệt; bản 5 và bản 3 ở `supersedes`.
+- Đính chính: sau lượt rà v5, trường `status` của cam kết vẫn ghi nhầm `LOCKED` cho bản 5 (lỗi script ghi file), dù tài liệu
+  ghi `SUPERSEDED_PENDING_RELOCK`; đã sửa khi khóa bản 6.
+- Chưa chạy hệ thống nào trên bộ này. Bước kế (ngoài T168): user ghi nhận đóng băng hệ thống (T164-R) → chạy Adaptive +
+  hai baseline một lần; dataset chép vào repo phải trùng `datasetSha256`.
+- Các mục bản 5/bản 6 chờ duyệt dưới đây là lịch sử.
+
+## 04/11 — T168.8 (lịch sử): rà lại toàn bộ final-candidate-5 có 6 FIX; final-candidate-6 chờ duyệt
+
+- User rà lại đủ 300 câu bản 5 (`review/full-audit-v5/`): 294 ACCEPT, 6 FIX (531, 547, 695 thiếu câu dẫn nêu hậu quả/mức
+  kỷ luật; 562 trích thiếu chủ thể; 659 claim bỏ điều kiện "chưa bị buộc thôi học"; 772 đáp án coi còn hạn là được rút).
+  Cam kết chuyển lại `SUPERSEDED_PENDING_RELOCK`; **không dùng bản 5 để chấm**. Bản sửa `build/final-candidate-6` (dataset
+  sha256 `7baa06be…a94d`): áp đúng `proposed-fixes.json`, 294 dòng trùng bản 5, 0 chặn/schema, đúng phân bố, 224/245 có node
+  chưa dùng, phân bố văn bản không đổi. Gói `review/audit5-fixes/` (6 câu) chờ user duyệt. Mục bản 5 dưới đây là lịch sử.
+
+## 04/11 — T168.7: benchmark báo cáo cuối khóa lại ở final-candidate-5 (thay final-candidate-3) — SUPERSEDED cùng ngày
+
+- **Bộ khóa lúc đó (nay bị thay):** `D:/KLTN/benchmark-final-sealed/build/final-candidate-5`, cam kết
+  `data/benchmarks/final-benchmark-v1.commitment.json` (`status: LOCKED`, khóa 04/11; dataset sha256 `c188f59c…c044`,
+  manifest `850da7c0…e851`, qc `11bdfe91…a9be`). 300 câu, đúng phân bố v2.3, 0 chặn/schema, 224/245 câu có căn cứ chứa
+  node chưa dùng; văn bản 3079 100 / 5115 52 / 3626 62 / liên văn bản 31 (ngoại lệ đã chấp nhận, ghi trong báo cáo).
+- Rà sau bản 3: user rà toàn bộ 300 câu (239 ACCEPT / 61 FIX) → bản 4, duyệt lại 61 câu (56 ACCEPT / 5 FIX) → bản 5, duyệt
+  lại 5 câu (5 ACCEPT). Cam kết lưu hash 29 hồ sơ duyệt và hash bản bị thay thế (`supersedes`).
+- Chưa chạy hệ thống nào trên bộ này. Bước kế (ngoài T168): user ghi nhận đóng băng hệ thống (T164-R) → chạy Adaptive +
+  hai baseline một lần; dataset chép vào repo phải trùng `datasetSha256`.
+- Hai đoạn dưới (bản 4 chờ duyệt) là lịch sử của lượt trước.
+
+- Lượt duyệt `review/audit3-fixes/` trên bản 4: 56 ACCEPT, 5 FIX (553, 659, 701, 706, 718 thiếu câu dẫn chứng minh hậu
+  quả/thời điểm; 718 thêm cạnh cùng Điều). Đã sửa giữ nhãn → `build/final-candidate-5` (dataset sha256 `c188f59c…c044`),
+  0 chặn/schema, đúng phân bố, 295 dòng trùng bản 4. Gói `review/audit4-fixes/` (5 câu) được user ACCEPT đủ 5 câu.
+
+- Rà toàn bộ v3 của user (`review/full-audit-v3/`): 239 ACCEPT, 61 FIX, 0 DROP → `final-candidate-3` và cam kết dưới đây
+  **không dùng để chấm**. Bản sửa `build/final-candidate-4` (dataset sha256 `dd3fc916…4143`): 51 câu sửa, 10 câu thay cùng
+  mã, đúng phân bố, 0 chặn/schema, 224/245 có node chưa dùng; văn bản 3079 100 / 5115 52 / 3626 62 / liên văn bản 31.
+  Gói `review/audit3-fixes/` chờ user duyệt; cam kết sẽ ghi lại khi không còn FIX. Mục 03/11 dưới đây là lịch sử.
+
+## 03/11 — T168: benchmark báo cáo cuối 300 câu mới đã khóa, niêm phong ngoài repo (ADR-0118) — SUPERSEDED 04/11
+
+- Nội dung ở `D:/KLTN/benchmark-final-sealed/` (bản `build/final-candidate-3`); repo chỉ giữ code dựng/QC
+  (`edu_law_eval.benchmark_final`) và cam kết `data/benchmarks/final-benchmark-v1.commitment.json`
+  (dataset sha256 `5cb04730…f879`, manifest `70e0f6c8…2f8c`).
+- 300 câu, đúng phân bố v2.3: OOS 20, CLAR 15, INSUFF 20, L1 62, L2 46, R1 31, R2 23, R3 29, R4 36, R5 18; 0 lỗi
+  chặn/schema; 224/245 câu có căn cứ chứa node chưa từng dùng ở mọi bộ lịch sử.
+- Rà: QC tự động; 3 agent ngữ cảnh mới rà đủ 300 câu (phát hiện đã đối chiếu Tree, đã sửa); user duyệt mẫu 60 câu (seed
+  20261103) và hai lượt duyệt lại các câu sửa/thay, cuối cùng không còn FIX/PENDING.
+- Ngoại lệ user chấp nhận: phân bố văn bản lệch về Quy chế 2010 (3079: 105 / 5115: 48 / 3626: 61 / liên văn bản: 31) —
+  phải ghi trong báo cáo và báo kết quả theo văn bản; nới N2 có kiểm soát (ADR-0118 mục 5).
+- Chưa chạy hệ thống nào trên bộ này. Chỉ chạy Adaptive + hai baseline sau khi user ghi nhận đóng băng hệ thống
+  (self-consistency, profile, ADR, commit theo T164-R); phiên soạn/rà không được dùng để tinh chỉnh.
+
+## 02/11 — T167-Q: baseline HybridRAG-only trả lời bằng Qwen 3.5-4B thinking (chỉ sửa cấu hình, chưa đo)
+
+User chốt: LLM trả lời của baseline là Qwen 3.5-4B thinking, temperature 0, như bước trả lời Adaptive; DeepSeek chỉ làm
+judge, dùng chung `AnswerJudge` + `judge_provider`. Harness `t167_hybrid_baseline` gọi đúng client DEEP của Adaptive
+(budget thinking 1024, max 16384) với prompt gốc baseline; checkout `D:/base_line_KLTN/hybrid_RAG` đổi generator/README/
+SPEC/.env.example tương ứng (bản cũ ở `hybrid_RAG/tmp/pre-qwen-20261102/`). Chưa có số baseline Qwen; theo user không chạy
+lại 300 câu. Số T167 30/10 bên dưới dùng generator DeepSeek — **lịch sử, không dùng so sánh**.
+LightRAG (`D:/LightRAG`): config mới `configs/edu_law_baseline_legal_qwen_thinking_v1.json` (legal-v1, chỉ đổi vai QUERY
+sang Qwen thinking), chưa chạy; số LightRAG 0,367 hiện có là thinking tắt. User 03/11: dựng graph/tree vẫn dùng
+DeepSeek (index LightRAG đã seal được dùng lại). Khung judge của LightRAG là bản sao trùng byte
+với judge repo này.
+
+## 31/10 — T164-R: r3 PROMOTE; bước trả lời chốt 24 KB, bỏ khối Graph v3; đang đo câu trả lời trên r3
+
+- Cấu hình Hierarchical chính thức = `R3_HIERARCHICAL` (`t164_q4_answers --retrieval r3`): năm release
+  `*-curated-r3-20261030` (sửa Link NN2: +38 alias số/ký hiệu, +20 khái niệm, gỡ 129 alias sai phạm vi) trên profile r2.
+  Truy hồi 137 câu gold Hierarchical (393 Qwen): allFound 24 KB 0,927 → 0,949, 36 KB 0,956 → 0,971; R5 24 KB 0,778 → 0,944.
+  Quay về: `--retrieval r2`.
+- Bước trả lời chốt: `ADAPTIVE_ANSWER_CONTEXT_BYTES=24000` + `ADAPTIVE_BOOKRAG_ANSWER_PROFILE=LEGACY` +
+  `ADAPTIVE_RELATION_MAP=OFF` (arm `DEEP_24KB`; trên r2: 0,853 → 0,873 / 245 câu).
+- Verifier số học: lỗi định dạng phép tính không còn chặn câu trả lời (MISMATCH vẫn chặn).
+- Câu trả lời trên r3 (245 câu, route theo gold): `DEEP_24KB` 0,882 (r2: 0,873); prompt gọn `DEEP_24KB_4B` 0,886
+  (14/13, p=1,0, trong mức nhiễu) → chưa đổi prompt mặc định. R5 0,722, R3 0,724, R2 0,783 còn yếu.
+- Self-consistency (`ADAPTIVE_SELF_CONSISTENCY=USC_K3_V1`, pilot 137 câu gold Hierarchical, 02/11): 0,839 → 0,869
+  (8/4, p=0,39); R3 0,724 → 0,897 (5/0). Chi phí bước trả lời ≈2,3×. Chờ user quyết phạm vi bật.
+
+## 30/10 — T167: baseline HybridRAG-only native, benchmark v2.3 (300 câu, 1 lượt) — LỊCH SỬ: generator DeepSeek, thay bởi T167-Q 02/11
+
+Checkout `D:/base_line_KLTN/hybrid_RAG` chạy nguyên bản (dense + BM25 + RRF top-5, prompt gốc, DeepSeek `deepseek-flash`
+thinking off), chấm bằng judge ghim hiện hành và recall ADR-0117 (`edu_law_eval.t167_hybrid_baseline`).
+
+| Nhóm | n | Strict | Retrieval top-5 Recall/allFound |
+|---|---:|---:|---:|
+| 245 câu có căn cứ | 245 | 0,661 | 0,802 / 0,665 |
+| gold Hybrid | 108 | 0,833 | 0,906 / 0,880 |
+| gold Hierarchical | 137 | 0,526 | 0,720 / 0,496 |
+| Hành vi (clarify/thiếu căn cứ/ngoài phạm vi) | 55 | behaviorMatched 0/55 | — |
+
+So với T164-R (cùng judge, answer model khác): route theo gold 0,853; chỉ Hybrid 0,824. R5 baseline 0,167.
+0 lỗi provider, 0 câu tự từ chối. Report `tmp/t167/hybrid-baseline-v2.3/report.json`; chi tiết tasks/todo T167.
+
+## 30/10 — T164-R NN2 nhóm L: r3 candidate đã phát hành, OFF; L5/chất lượng còn mở
+
+User ủy quyền quét L1–L5 trên corpus, phát hành năm `*-curated-r3-20261030` mới, không kích hoạt.
+LRG 919 concepts/2031 rules; GT-Link 493 links/246 nodes; 38 alias số thêm, 129 alias sai gỡ ở root/overlay.
+5 public loader/full validators/compiler replay và real runtime offline đổi đúng 5 release paths PASS,
+0 provider/network/query. Rag_engine 2368 tests PASS; basetemp đã dọn, JUnit/log giữ trong report.
+Audit assistant theo ủy quyền: 40 action, seed 20261030, đọc 52 trang canonical; không phải independent precision.
+Giữ 29 alias + 16 subject coreference NEEDS_REVIEW, 10 U01–U10 L5 chỉ đề xuất; Graph v3 giữ nguyên payload
+r2 (11 pending edges cách ly), 27 SAME giữ nguyên. Không đo recall/answer/live, không đóng T164-R/commit/promote.
+Consumer harness/app và 22 input files/385 code files giữ nguyên so snapshot của vòng L; thay đổi NN1 có sẵn giữ lại.
+Bàn giao/path/hash/mẫu số/giới hạn/tái lập: `data/reports/t163-legal-rule-graph-v3/link-quality-L-20261030/handoff.md`.
+Schema L5 cần quyết định riêng: `l5-schema-proposal.md` cùng thư mục; có mục annotation-first, không mặc định
+cả 10 đều cần code. Profile hiện hành vẫn r2 theo các mục dưới; r3 chỉ là candidate activationAuthorized=false.
+
+## 30/10 — T164-R: bảng 2×2 câu trả lời (r2, v2.3, 245 câu, 1 lượt)
+
+| Câu gold | n | Hierarchical | Hybrid | Chỉ H / chỉ Y đúng | sign p |
+|---|---:|---:|---:|---:|---:|
+| Hierarchical | 137 | 0,788 | 0,737 | 21 / 14 | 0,31 |
+| Hybrid | 108 | 0,926 | 0,935 | 2 / 3 | 1,0 |
+
+Toàn 245: chỉ Hierarchical 0,849, chỉ Hybrid 0,824, route theo gold 0,853, chọn nhánh tốt hơn theo câu 0,918. Ở câu gold
+Hybrid, Hybrid đủ căn cứ nhiều hơn (0,972 vs 0,944; 3 câu chỉ Hybrid đủ và chỉ Hybrid đúng) và rẻ hơn (2,5 vs 5,5 Qwen/câu).
+Chưa có khác biệt có ý nghĩa thống kê. P0–P2 (`DEEP_COVERAGE`): 0,853 → 0,853, P1/P2 giữ OFF. Nhiễu thứ tự
+(`DEEP_SHUFFLE`, chỉ xáo sau 5 đơn vị đầu): 19% câu gold Hierarchical và 3,7% câu gold Hybrid lật; trần chọn bản tốt
+hơn giữa hai lượt cùng nhánh bằng đúng trần chọn khác nhánh (0,891 / 0,954) → bù nhau giữa nhánh phần lớn là nhiễu.
+Chi tiết tasks/todo T164-R.
+
 ## 29/10 — T166: thí nghiệm graph chia vùng theo quy chế — kết quả âm, đã gỡ code
 
 Cờ `ADAPTIVE_GRAPH_PARTITION` (`OFF` mặc định / `SCORE_V1` / `SCORE_QUOTA_V1`, cần `GRAPH_NATIVE_V1`) chấm độ đặc hiệu

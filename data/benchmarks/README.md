@@ -1,5 +1,15 @@
 # Bộ đánh giá hiện hành
 
+## capability-v1 — BENCHMARK CUỐI, KHÓA 13/11/2026 (300 câu, ADR-0121, F26)
+
+- Nội dung câu nằm ngoài repo: `D:/KLTN/benchmark-capability-v1/authored/capability-v1-300.json`, sha256
+  `2202fbec15c9bccfcad6e4d04d7d0ce7aac3c4737ff03a7b7c9d3d514e6189f0`. Repo chỉ giữ cam kết
+  [capability-v1.commitment.json](capability-v1.commitment.json): hash, số câu theo năng lực/trục ẨN–LỘ, 34 cặp, hash các file
+  nguồn. Bản `LOCK.json` cùng nội dung nằm cạnh bộ câu; các file `authored/` đặt read-only.
+- Chưa chép nội dung câu vào repo trước khi user ghi nhận đóng băng hệ thống. Chạy Adaptive và 4 baseline đúng một lần.
+- v2.3 bên dưới là bộ phát triển; `final-benchmark-v1.commitment.json` (`final-candidate-10`) đã bị bỏ ngày 13/11 và chỉ còn
+  là lịch sử.
+
 ## Benchmark v2.3 — HIỆN HÀNH từ 28/10/2026 (300 câu, v2.2 sửa câu chữ 54 câu)
 
 [edu-law-benchmark-v2.3.json](edu-law-benchmark-v2.3.json) (sha `db9883593e5e…`, [manifest](edu-law-benchmark-v2.3.manifest.json),
@@ -173,3 +183,8 @@ Hồ sơ QC tạm T88–T95 đã chuyển nguyên byte vào
 `output/archives/workspace-artifact-history-20261006/curation/`.
 Tra [manifest T96](../../docs/operations/workspace-cleanup-20261006.manifest.json)
 để ánh xạ đường dẫn cũ; các JSON lịch sử giữ nguyên byte.
+
+## Phạm vi đo của v2.3 (09/11/2026, ADR-0119)
+
+`edu-law-benchmark-v2.3.json` giữ nguyên 300 câu vì receipt lưu hash của file. Harness chỉ đo 265 câu: bỏ CLARIFICATION (15) và
+OUT_OF_SCOPE (20) theo `caseType`.

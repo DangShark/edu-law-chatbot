@@ -1,6 +1,29 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
-## 23/10/2026 — T163 phân vai nhánh rõ ràng (ADR-0114), DESIGN ACCEPTED, chưa triển khai (HIỆN HÀNH)
+## 09/11/2026 — Router đọc câu hỏi + retrieval (ADR-0120), ACCEPTED và đã promote (HIỆN HÀNH cho router)
+
+Theo [ADR-0120](../decisions/0120-retrieval-reading-router-v10-1.md), thay phần router của ADR-0119; mọi phần khác của cấu hình
+cuối bên dưới giữ nguyên:
+
+- **Luồng:** câu hỏi → retrieval Hybrid (BM25 + dense + RRF, không gọi LLM) → router → một nhánh → trả lời. Không trả lời thử trước.
+- **Router `V10_1`** (`RESEARCH_PROFILE_ENVIRONMENT`): một lượt Qwen có thinking đọc câu hỏi và nguyên văn top 8 Điều, trả
+  `outOfScope`, `neededArticles`, `needsCalculation`, `reasoningType`. Code quyết nhánh: ngoài phạm vi → `GENERAL_LLM` (qua scope
+  guard); kiểu R1–R5, cần tính, hoặc LLM nêu từ hai Điều → `HIERARCHICAL_RAG`; còn lại `HYBRID_RAG`.
+- **Trường hợp xấu nhất về Hybrid:** output lỗi, lỗi provider, retrieval rỗng. Cạnh đồ thị giữa các Điều chỉ ghi trace.
+- **Quay về:** `ADAPTIVE_ROUTER_PROFILE=V7`. Cấu hình đã đo với router V7 giữ tên `RESEARCH_PROFILE_V7_ENVIRONMENT`.
+
+## 07/11/2026 — Cấu hình nghiên cứu cuối và chỉ số báo cáo (ADR-0119), ACCEPTED (HIỆN HÀNH trừ router)
+
+Theo [ADR-0119](../decisions/0119-final-research-configuration-and-metrics.md), bổ sung ADR-0114/0115 bên dưới:
+
+- **Cấu hình cuối**: router ~~V7~~ (nay V10.1, xem mục 09/11 ở trên); Hierarchical `GRAPH_NATIVE_V1` trên release r3 với Qwen
+  chọn tập căn cứ; Hybrid `FAMILY_V1`; context trả lời 24 KB, không khối Graph v3; thinking DEEP mọi câu có căn cứ;
+  self-consistency 3 bản nháp chỉ ở nhánh Hierarchical; Verifier số học chặn tính sai, chấp nhận làm tròn có quy tắc nguồn.
+- **App phục vụ dùng đúng cấu hình đã đo**; profile ADR-0113 chỉ còn cho harness T163.
+- **Chỉ số:** câu trả lời báo Overall (trung bình citation/reasoning/conclusion) là chính, strict và từng tiêu chí phụ;
+  retrieval báo Macro Recall@k và allFound, không báo precision/F1, không reranker/lọc (bằng chứng O2/O3 trong ADR-0119).
+
+## 23/10/2026 — T163 phân vai nhánh rõ ràng (ADR-0114), DESIGN ACCEPTED (hiện hành cho kiến trúc nhánh; cấu hình cuối ở ADR-0119)
 
 Theo [ADR-0114](../decisions/0114-branch-separation-hierarchical-tree-graph-link.md):
 
@@ -1318,8 +1341,8 @@ thiếu evidence phải abstain vẫn được kiểm qua test T35/T38/T49, khô
 | Nhóm | Metric chính | Phụ/chẩn đoán | Task scorer |
 |---|---|---|---|
 | Tầng 2 — semantic | Route Macro-F1; Slot micro-F1 | Route Accuracy/confusion/support; Slot Exact Match; Clarification P/R/F1 | T50B |
-| Tầng 2 — retrieval | Macro Recall@k (recall node gold từng câu, trung bình theo câu) và allFound tại top-5, top-10, 6 KB, 12 KB, 36 KB, khớp theo ID hoặc node cha có text đầy đủ (ADR-0117) | document coverage; median/p95 latency. Không báo precision/F1 (ADR-0117); Recall@5 theo requirement group/Context Precision@5 của T50A là lịch sử | T50A → T164 |
-| Tầng 3 — answer | Citation Accuracy; Reasoning Accuracy; Conclusion Accuracy | Strict Answer Success = AND của ba score; error type | T50C |
+| Tầng 2 — retrieval | Macro Recall@k (recall node gold từng câu, trung bình theo câu) và allFound tại top-5, top-10, 6 KB, 12 KB, 36 KB, khớp theo ID hoặc node cha có text đầy đủ (ADR-0117) | document coverage; median/p95 latency. Không báo precision/F1 (ADR-0117, ADR-0119 — lý do O2/O3); Recall@5 theo requirement group/Context Precision@5 của T50A là lịch sử | T50A → T164 |
+| Tầng 3 — answer | **Overall** = trung bình Citation/Reasoning/Conclusion Accuracy (ADR-0119, chỉ số chính) | Strict Answer Success = AND của ba score; từng score; error type | T50C → T164 |
 | Tầng 3 — verifier | Verifier F1 (positive = answer có lỗi) | Precision/Recall; False Accept/Reject Rate; independently judged Repair Success Rate | T50D |
 
 Chi tiết công thức/edge case ở framework mục 4/5/9/10; các thay đổi sau protocol

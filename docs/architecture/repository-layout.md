@@ -1,5 +1,23 @@
 # Quy chuẩn tổ chức repository
 
+## F26 — bộ chấm chung capability-v1 (13/11/2026, ADR-0121)
+
+Không thêm package. Gói con `eval_harness/src/edu_law_eval/capability/`:
+- `dataset.py`: nạp bộ khóa, kiểm sha256 với `data/benchmarks/capability-v1.commitment.json`, suy gold F08/F10, cặp ẨN/LỘ.
+- `run_contract.py`: contract đầu ra `capability-run-v1` cho năm hệ thống.
+- `evidence_coverage.py`: recall căn cứ trong ngữ cảnh cuối, theo văn bản, đúng quy chế.
+- `legal_location.py`, `citations.py`: vị trí pháp lý và parser trích dẫn dùng chung.
+- `tree_index.py`: đổi trích dẫn thành node, tìm node mà mỗi đơn vị ngữ cảnh chứa.
+- `answer_scoring.py`: điểm từng câu bằng `AnswerJudge` (profile `REQUIRED_CLAIMS_V1`, thêm vào `answer_judge.py`), riêng
+  T9 bằng `MeaningJudge`.
+- `judge_journal.py`: journal, trần call, phát lại.
+- `report.py`: tổng hợp theo năng lực và so ghép cặp.
+- `pipeline.py`: điều phối chấm và ghi file.
+- `cli.py`: CLI mỏng `python -m edu_law_eval.capability.cli`.
+
+Test ở `packages/eval_harness/tests/test_capability_*.py` (fixture `capability_fixture.py` dùng văn bản node thật của cây,
+không chứa nội dung bộ câu). [Spec](../specs/capability-v1-scoring-spec.md).
+
 ## T166 — thí nghiệm graph chia vùng theo quy chế: đã gỡ (29/10/2026)
 
 Kết quả âm (`tasks/plan.md` T166), user yêu cầu gỡ: không còn module `graph_partition.py`, cờ
@@ -29,7 +47,7 @@ Không thêm package. Module mới `rag_engine/retrieval/bookrag/graph_walk.py` 
 profile `GRAPH_V3_WALK`). Đổi trong module sẵn có: `bookrag/structure.py` (`insert_units`, `covered_nodes`,
 `fill_versions` dùng chung), `bookrag/relations.py` (`mark_added`), `rule_graph/graph_v3.py`
 (`GraphIndex.ordered_anchors`), `rule_graph/graph_v3_release.py` (`tree_sha256`), `workflow/answer_augmentation.py`
-(`build_graph_v3_map`, profile `GRAPH_V3_MAP_*`), `workflow/routing.py` (router `V7`, `TAXONOMY_ROUTES`),
+(`build_graph_v3_map`, profile `GRAPH_V3_MAP_*`), `workflow/routing.py` (router `V7`, từ 09/11 profile phục vụ dùng `V10_1` theo ADR-0120; `TAXONOMY_ROUTES`),
 `workflow/contracts.py` (`ReasoningType`, `RouteDecision.reasoning_type`), `workflow/runtime.py`/`engine.py` (nối
 profile). Chẩn đoán offline `eval_harness/t163_walk_offline.py`; receipt dưới `tmp/t163/walk/`.
 
@@ -667,7 +685,8 @@ hệ thống tương lai nằm trong Specification; không tạo trước các t
 Evaluation native-baseline boundary nằm trong `packages/eval_harness`:
 `baseline_inventory.py` sở hữu read-only artifact/source audit;
 `native_baselines.py` sở hữu CLI-serial public runtime loading với injected
-encoder (từ 16/10: chỉ HybridRAG/GraphRAG; thư viện `standard_rag` dùng chung là bản
+encoder (từ 16/10: chỉ HybridRAG/GraphRAG; từ 10/11 user bỏ GraphRAG, `B3_GRAPH` chỉ còn để tái lập
+lịch sử; thư viện `standard_rag` dùng chung là bản
 tái tạo trong checkout ngoài `D:\base_line_KLTN\hybrid_RAG`, không nằm trong repo). Không copy retriever hoặc import evaluation ngược vào web/runtime.
 `canonical_chunk_bridge.py` sở hữu metadata/visible-fragment bridge bảo toàn native
 text và metric unit; `common_baseline_workflow.py` nối context-preparer vào workflow
@@ -748,7 +767,7 @@ repo, cache model query-time local được loại khỏi cấu hình hiện hà
 ADR-0026, không suy ra gold từ kiểm thử fake-provider.
 
 T45–T49 thêm `packages/query_api/src/edu_law_api/` giữ HTTP contract và test;
-`apps/api/main.py` chỉ nối runtime. `apps/web/` là Next.js demo với typed client,
+`apps/api/main.py` chỉ nối runtime. `apps/web/` là Next.js demo (cấu trúc UI: `apps/web/README.md`) với typed client,
 UI và Playwright E2E. Frontend không chứa credential và chỉ gọi API cùng origin
 qua loopback rewrite. Xem [API contract](../specs/adaptive-workflow-api-v1.md).
 
@@ -809,7 +828,8 @@ edu-law-chatbot/
 ├── references/
 │   └── papers/                     # bài báo tham khảo local, PDF không track Git
 ├── output/
-│   └── archives/                   # processed/report lịch sử + ZIP, local/ignored
+│   ├── archives/                   # processed/report lịch sử + ZIP, local/ignored
+│   └── views/                      # trang xem sinh cục bộ (Tree–Graph–Link), local/ignored
 ├── tasks/                          # plan và backlog
 ├── apps/
 │   ├── api/                        # ASGI entrypoint mỏng

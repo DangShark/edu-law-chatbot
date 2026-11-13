@@ -1,6 +1,6 @@
 # ADR-0113: Cấu hình tốt nhất làm mặc định của app; dừng T161 Rule-Chain (T162)
 
-Trạng thái: ACCEPTED (user 23/10/2026: "back về phiên bản tốt nhất … V4 + Plan-and-Solve + thinking DEEP", chọn
+Trạng thái: ACCEPTED, phần "mặc định của app" bị thay bởi [ADR-0119](0119-final-research-configuration-and-metrics.md) ngày 07/11/2026 (profile giữ tên `ADR_0113_PROFILE_ENVIRONMENT` cho harness T163). Gốc: ACCEPTED (user 23/10/2026: "back về phiên bản tốt nhất … V4 + Plan-and-Solve + thinking DEEP", chọn
 "đổi mặc định code"). Thay mục "chưa promote" ở [system-overview §6](../architecture/system-overview.md#6-cấu-hình-mặc-định-runtime-và-cấu-hình-tốt-nhất).
 Dừng hướng chuỗi suy luận của [ADR-0112](0112-legal-rule-graph-v2-rule-chain.md) (user 23/10: "bỏ hướng làm chuỗi
 suy luận này"); hướng khóa luận tiếp theo chờ user nêu lại. Task: T162 trong [todo](../../tasks/todo.md).
