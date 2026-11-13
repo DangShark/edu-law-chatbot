@@ -12,11 +12,14 @@ import importlib
 import math
 import sys
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
+
+from edu_law_rag.providers.chat import ProviderResponseError
+from edu_law_rag.workflow.article_merge import cap_context_bytes
 
 from edu_law_eval.baseline_inventory import DOCUMENT_IDS, ENCODER_CONTRACT, BaselinePaths
 
@@ -132,6 +135,58 @@ def _native_imports(paths: BaselinePaths) -> Iterator[None]:
                     del sys.modules[name]
 
 
+_EMBEDDER_ATTRIBUTES = (
+    "model_name",
+    "revision",
+    "dimension",
+    "query_prefix",
+    "passage_prefix",
+    "max_sequence_length",
+)
+
+
+def _check_embedder(embedder: Any) -> None:
+    if (
+        embedder is None
+        or not callable(getattr(embedder, "encode_query", None))
+        or any(
+            getattr(embedder, name, None) != value
+            for name, value in zip(_EMBEDDER_ATTRIBUTES, ENCODER_CONTRACT.values(), strict=True)
+        )
+    ):
+        raise ValueError("An injected pinned embedder is required; model download is forbidden")
+
+
+def _native_log(repository_root: Path, log_path: Path) -> Path:
+    log = log_path.resolve()
+    temp_root = (repository_root.resolve() / "tmp").resolve()
+    if not log.is_relative_to(temp_root) or log == temp_root:
+        raise ValueError("Native logger configuration must stay under repository tmp")
+    return log
+
+
+def _hybrid_settings(paths: BaselinePaths, log: Path, **options: Any) -> Any:
+    """Native HybridRAG settings on the pinned shared index; call inside ``_native_imports``.
+    ``options`` are extra baseline settings (the T167-C answer profile and budget)."""
+    dense_config = importlib.import_module("standard_rag.config")
+    hybrid_config = importlib.import_module("hybrid_rag.config")
+    dense_settings = dense_config.Settings(
+        project_root=paths.hybrid_repo,
+        corpus_dir=paths.corpus_dir,
+        corpus_files=tuple(doc + ".md" for doc in DOCUMENT_IDS),
+        index_dir=paths.dense_index,
+        log_path=log,
+        **ENCODER_CONTRACT,
+    )
+    return hybrid_config.Settings(
+        project_root=paths.hybrid_repo,
+        standard=dense_settings,
+        bm25_index_dir=paths.bm25_index,
+        log_path=log,
+        **options,
+    )
+
+
 @contextmanager
 def open_native_retrievers(
     paths: BaselinePaths,
@@ -148,47 +203,13 @@ def open_native_retrievers(
     metadata; no fallback downloads or environment/provider discovery occur.
     GraphRAG does not use the encoder. Logs are never written by this interface.
     """
-    attributes = (
-        "model_name",
-        "revision",
-        "dimension",
-        "query_prefix",
-        "passage_prefix",
-        "max_sequence_length",
-    )
-    if (
-        embedder is None
-        or not callable(getattr(embedder, "encode_query", None))
-        or any(
-            getattr(embedder, name, None) != value
-            for name, value in zip(attributes, ENCODER_CONTRACT.values(), strict=True)
-        )
-    ):
-        raise ValueError("An injected pinned embedder is required; model download is forbidden")
-    log = log_path.resolve()
-    temp_root = (repository_root.resolve() / "tmp").resolve()
-    if not log.is_relative_to(temp_root) or log == temp_root:
-        raise ValueError("Native logger configuration must stay under repository tmp")
+    _check_embedder(embedder)
+    log = _native_log(repository_root, log_path)
     with _native_imports(paths):
-        dense_config = importlib.import_module("standard_rag.config")
-        hybrid_config = importlib.import_module("hybrid_rag.config")
         graph_config = importlib.import_module("kg_rag.config")
         hybrid_runtime = importlib.import_module("hybrid_rag.runtime")
         graph_runtime = importlib.import_module("kg_rag.runtime")
-        dense_settings = dense_config.Settings(
-            project_root=paths.hybrid_repo,
-            corpus_dir=paths.corpus_dir,
-            corpus_files=tuple(doc + ".md" for doc in DOCUMENT_IDS),
-            index_dir=paths.dense_index,
-            log_path=log,
-            **ENCODER_CONTRACT,
-        )
-        hybrid_settings = hybrid_config.Settings(
-            project_root=paths.hybrid_repo,
-            standard=dense_settings,
-            bm25_index_dir=paths.bm25_index,
-            log_path=log,
-        )
+        hybrid_settings = _hybrid_settings(paths, log)
         graph_settings = graph_config.Settings(
             project_root=paths.graph_repo,
             corpus_dir=paths.corpus_dir,
@@ -214,3 +235,149 @@ def open_native_retrievers(
             yield suite
         finally:
             suite.close()
+
+
+class NativePromptGenerator:
+    """The baseline's own prompt (``build_messages``) sent through the caller's text completion,
+    so the answer LLM is the one the comparison pins rather than the checkout's client."""
+
+    def __init__(self, build_messages: Callable[[str, Any], list[dict[str, str]]],
+                 complete_text: Callable[[list[dict[str, str]]], str],
+                 postprocess: Callable[[str], str] | None = None) -> None:
+        self._build_messages, self._complete_text = build_messages, complete_text
+        self._postprocess = postprocess
+        self.last_raw: str | None = None
+
+    def generate(self, question: str, evidences: list[Any]) -> str:
+        # As the native generator: stripped content, empty output is an error. ``postprocess``
+        # runs before the native citation check sees the text (T167-B thinking leak).
+        self.last_raw = None
+        self.last_raw = self._complete_text(self._build_messages(question, evidences))
+        content = self.last_raw.strip()
+        if self._postprocess is not None:
+            content = self._postprocess(content).strip()
+        if not content:
+            raise RuntimeError("Answer generation returned empty content")
+        return content
+
+
+class BudgetedRetriever:
+    """The native retriever at ``depth`` candidates, cut to ``budget`` bytes by the Adaptive
+    rule (``cap_context_bytes``: order kept, a unit that no longer fits is skipped), so the
+    baseline answers from the same context budget as Adaptive (T167-B, user 06/11)."""
+
+    def __init__(self, inner: Any, *, depth: int, budget: int) -> None:
+        if depth < 1 or budget < 1:
+            raise ValueError("Candidate depth and context budget must be positive")
+        self.inner, self.depth, self.budget = inner, depth, budget
+
+    def retrieve_with_trace(self, question: str, top_k: int) -> Any:
+        # ``top_k`` from ``answer`` is the native default; the budget decides the size here.
+        trace = self.inner.retrieve_with_trace(question, self.depth)
+        return replace(trace, evidences=self.cap(trace.evidences))
+
+    def retrieve(self, question: str, top_k: int) -> list[Any]:
+        return list(self.retrieve_with_trace(question, top_k).evidences)
+
+    def cap(self, evidences: list[Any]) -> list[Any]:
+        return list(cap_context_bytes(cast(Any, evidences), self.budget))
+
+
+@contextmanager
+def open_native_hybrid_pipeline(
+    paths: BaselinePaths,
+    *,
+    embedder: Any,
+    repository_root: Path,
+    log_path: Path,
+    complete_text: Callable[[list[dict[str, str]]], str],
+    wrap_generator: Callable[[Any], Any] = lambda generator: generator,
+    context_bytes: int | None = None,
+    candidate_depth: int = 40,
+    postprocess: Callable[[str], str] | None = None,
+) -> Iterator[Any]:
+    """The native HybridRAG pipeline answering through ``complete_text`` (T167).
+
+    ``answer`` runs unchanged: native top-k retrieval, the native prompt and its fail-closed
+    ``[E<n>]`` citation check. Only the LLM call is the caller's, so every compared system
+    answers with the same pinned model (T167-Q, user 02/11). ``wrap_generator`` lets the
+    caller meter calls. ``context_bytes`` replaces the native top-k by a byte budget
+    (``BudgetedRetriever``); ``postprocess`` cleans the model text before the citation check.
+    The native query log is written under repository tmp.
+    """
+    _check_embedder(embedder)
+    log = _native_log(repository_root, log_path)
+    with _native_imports(paths):
+        hybrid_runtime = importlib.import_module("hybrid_rag.runtime")
+        generator_module = importlib.import_module("standard_rag.generator")
+        generator = wrap_generator(
+            NativePromptGenerator(generator_module.build_messages, complete_text, postprocess))
+        pipeline = hybrid_runtime.load_pipeline(
+            _hybrid_settings(paths, log), embedder=embedder, generator=generator)
+        if context_bytes is not None:
+            pipeline.retriever = BudgetedRetriever(
+                pipeline.retriever, depth=candidate_depth, budget=context_bytes)
+        yield pipeline
+
+
+# The Adaptive client's retryable output codes; the baseline asks again for these (T167-C).
+_RETRYABLE_OUTPUT_CODES = frozenset({"TRUNCATED", "INCOMPLETE", "EMPTY_CONTENT", "INVALID_JSON"})
+
+
+@dataclass(frozen=True)
+class GroundedHybrid:
+    """The baseline pipeline in its ``GROUNDED_V1`` answer profile, with the baseline's own
+    context rule so a harness can check the answer context against the uncut ranking."""
+
+    pipeline: Any
+    pack: Callable[[list[Any], int], list[Any]]
+    context_bytes: int
+    candidate_depth: int
+
+    def ranking(self, question: str) -> list[Any]:
+        return list(self.pipeline.retriever.retrieve_with_trace(
+            question, self.candidate_depth).evidences)
+
+    def expected_context(self, ranking: list[Any]) -> list[Any]:
+        return list(self.pack(ranking, self.context_bytes))
+
+
+@contextmanager
+def open_grounded_hybrid_pipeline(
+    paths: BaselinePaths,
+    *,
+    embedder: Any,
+    repository_root: Path,
+    log_path: Path,
+    complete_json: Callable[[list[dict[str, str]], dict[str, Any]], str],
+    context_bytes: int = 24000,
+    candidate_depth: int = 40,
+) -> Iterator[GroundedHybrid]:
+    """T167-C (user 10/11): the baseline's own ``GROUNDED_V1`` answer stage
+    (``hybrid_rag.grounded``) answering through the caller's JSON-schema completion.
+
+    A ``ProviderResponseError`` with a retryable output code becomes the baseline's
+    ``LLMOutputError``, so the baseline asks again exactly as with its own client; any other
+    error propagates. Retrieval, packing, checks, Verifier and repair are the checkout's code.
+    """
+    _check_embedder(embedder)
+    log = _native_log(repository_root, log_path)
+    with _native_imports(paths):
+        hybrid_runtime = importlib.import_module("hybrid_rag.runtime")
+        grounded = importlib.import_module("hybrid_rag.grounded")
+
+        def complete(messages: Any, schema: Any) -> str:
+            try:
+                return complete_json([dict(m) for m in messages], dict(schema))
+            except ProviderResponseError as exc:
+                if exc.code.value in _RETRYABLE_OUTPUT_CODES:
+                    raise grounded.LLMOutputError(exc.code.value) from exc
+                raise
+
+        settings = _hybrid_settings(paths, log, answer_profile="GROUNDED_V1",
+                                    answer_context_bytes=context_bytes,
+                                    answer_candidate_depth=candidate_depth)
+        pipeline = hybrid_runtime.load_pipeline(
+            settings, embedder=embedder, answerer=grounded.GroundedAnswerer(complete))
+        yield GroundedHybrid(pipeline, grounded.pack_balanced_context, context_bytes,
+                             candidate_depth)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 
 from edu_law_rag.providers.chat import ChatMessage
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
@@ -17,6 +18,7 @@ from edu_law_rag.workflow.question_scope import (
     analyze_question,
     extract_question_facets,
 )
+from edu_law_rag.workflow.router_evidence import RouterArticle
 from edu_law_rag.workflow.routing import RoutingAgent as CurrentRoutingAgent
 from pydantic import ValidationError
 
@@ -62,7 +64,9 @@ class RoutingAgent(CurrentRoutingAgent):
         self._provider = provider
         self._min_confidence = min_confidence
 
-    async def route(self, question: str, context: QuestionContext) -> RouteDecision:
+    async def route(self, question: str, context: QuestionContext,
+                    *, evidence: Sequence[RouterArticle] = ()) -> RouteDecision:
+        # The legacy router reads the question alone; ``evidence`` only keeps the shared signature.
         analysis = analyze_question(question, context)
         if analysis.regulatory_lookup and analysis.scope is DocumentScope.MULTI:
             return RouteDecision(

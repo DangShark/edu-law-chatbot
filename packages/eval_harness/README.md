@@ -1,5 +1,32 @@
 # Evaluation Harness
 
+## F26 — bộ chấm chung capability-v1 (13/11/2026, ADR-0121)
+
+`edu_law_eval.capability` chấm Adaptive và bốn baseline bằng một cách, trên bộ capability-v1 đã khóa (ngoài repo).
+- Hệ thống chỉ xuất thư mục run `capability-run-v1` (`run-manifest.json` + `records.jsonl`).
+- Chỉ số chính là judge ADR-0119 (citation, reasoning, conclusion 0/1; Overall = trung bình), profile `REQUIRED_CLAIMS_V1`
+  (prompt LEGACY cộng danh sách claim REQUIRED).
+- T9 chấm bằng `MeaningJudge`: câu trả lời mang nghĩa không đủ căn cứ thì 1, ngược lại 0.
+- Trích dẫn được tách từ văn bản người dùng thấy bằng một parser chung cho mọi hệ thống.
+- Chỉ số phụ: recall căn cứ bắt buộc trong ngữ cảnh cuối, router (chỉ Adaptive).
+
+Chi tiết và giới hạn: [spec](../../docs/specs/capability-v1-scoring-spec.md).
+
+- Kiểm run, 0 call: `uv run --offline python -m edu_law_eval.capability.cli validate --dataset <bộ khóa> --run <dir> ...`
+- Chấm: `... score --dataset <bộ khóa> --run <dir> ... --output <dir> [--live --judge-cap N]`. Không có `--live` thì chỉ
+  phát lại journal.
+- Chạy Adaptive/arm ép nhánh: `uv run --offline python -m edu_law_eval.capability.cli run-adaptive --system ADAPTIVE
+  --dataset <bộ khóa> --output <dir> --live --qwen-cap N` (thêm `FORCED_HYBRID`, `FORCED_HIERARCHICAL`); dừng nếu môi
+  trường đổi khóa của `RESEARCH_PROFILE_ENVIRONMENT`.
+- Verification: `uv run --offline pytest packages/eval_harness/tests/test_capability_adaptive_adapter.py
+  packages/eval_harness/tests/test_capability_dataset.py
+  packages/eval_harness/tests/test_capability_coverage.py packages/eval_harness/tests/test_capability_citations.py
+  packages/eval_harness/tests/test_capability_pipeline.py packages/eval_harness/tests/test_capability_judge_journal.py
+  packages/eval_harness/tests/test_answer_judge.py packages/eval_harness/tests/test_paired_statistics.py -q
+  -p no:cacheprovider --basetemp=tmp/pytest-capability`;
+  `uv run ruff check packages/eval_harness/src/edu_law_eval/capability`;
+  `uv run mypy packages/eval_harness/src/edu_law_eval/capability`.
+
 ## Đã gỡ 28/10/2026 (T165, user chốt)
 
 Luận văn chỉ dùng kết quả T140 trở đi; baseline BookRAG chính thức T158 bị bỏ; Modal/Colab bỏ hẳn. Đã gỡ 60 module
@@ -50,7 +77,26 @@ Verification: `uv run --locked --offline --no-sync pytest packages/eval_harness/
   packages/eval_harness/tests/test_t164_rank_diagnosis.py packages/eval_harness/tests/test_context_oracle.py
   packages/eval_harness/tests/test_t164_q4_answers.py packages/eval_harness/tests/test_t163_native_offline.py`.
 
-## Benchmark v2.3 — HIỆN HÀNH (28/10/2026)
+## T168 — benchmark báo cáo cuối, niêm phong ngoài repo (03/11/2026, ADR-0118, 0 LLM)
+
+Module `edu_law_eval.benchmark_final`: đọc file soạn `benchmark-final-authoring-v1` trong thư mục niêm phong, mở rộng thành
+dòng schema v2, kiểm quote/trang theo Tree, taxonomy, phép tính R4 (evaluator AST, không `eval`), tính mới N1–N4 so với
+mọi bộ lịch sử, phân bố, câu chữ; ghi `build/<tên>/{dataset,manifest,qc-report}.json` (không ghi đè). Thư mục niêm phong
+phải nằm ngoài repo; test chỉ dùng fixture tổng hợp.
+
+```powershell
+uv run --offline edu-law-eval benchmark-final-build --sealed-dir D:/KLTN/benchmark-final-sealed --output-name <bản mới>
+uv run --offline edu-law-eval benchmark-final-review --sealed-dir D:/KLTN/benchmark-final-sealed --build <bản> --output-name <gói> --size 60 --seed 20261103
+```
+
+Trạng thái 08/11: bộ khóa hiện hành là `build/final-candidate-10` — 265 câu, không còn CLARIFICATION và OUT_OF_SCOPE (cam kết
+`data/benchmarks/final-benchmark-v1.commitment.json`, `status: LOCKED`, dataset sha256 `8899aa72…a774`); `FINAL_TARGETS`
+bỏ hai nhóm này (ADR-0118 mục 3 sửa 08/11). Các bản khóa trước (`final-candidate-9`, `-8`, `-6`, `-5`, `-3`) chỉ còn trong
+`supersedes` của cam kết. Chỉ chạy hệ thống trên bộ đã khóa lại, sau khi user ghi nhận đóng băng
+hệ thống; dataset chép vào repo phải trùng `datasetSha256` của cam kết hiện hành.
+Kiểm: `uv run pytest packages/eval_harness/tests/test_benchmark_final.py -q`.
+
+## Benchmark v2.3 — BỘ PHÁT TRIỂN (28/10/2026; số báo cáo cuối lấy từ T168)
 
 v2.3 = v2.2 + `v2-authoring/corrections-v2.3.json` (54 câu sửa câu chữ), dựng bằng `benchmark-v2-correct --dataset
 v2.2 --split v2.2-split`; `t163_native_offline` đọc v2.3.
@@ -704,6 +750,34 @@ web không đổi. T110C cần duyệt native unit và top_k100 adaptation trư�
 ```powershell
 uv run --locked --offline edu-law-eval baseline-comparison --help
 uv run --locked --offline pytest packages/eval_harness/tests packages/query_api/tests -q -p no:cacheprovider
+```
+
+## T167 — HybridRAG-only native end to end (benchmark v2.3)
+
+`native_baselines.open_native_hybrid_pipeline` nạp pipeline HybridRAG gốc (`answer(top_k=5)`, prompt
+`build_messages` và kiểm `[E<n>]` không đổi); lời gọi LLM là `complete_text` của caller. Từ 02/11 (T167-Q,
+user chốt) `t167_hybrid_baseline` truyền chính client DEEP của Adaptive (Qwen 3.5-4B thinking, budget 1024,
+temperature 0); DeepSeek chỉ là judge chung. Chấm recall ADR-0117 qua `CanonicalChunkBridge`; cap
+answer/judge bằng ledger, resume theo caseId; freeze ghi manifest answer LLM. Output mặc định
+`tmp/t167/hybrid-baseline-qwen-v2.3/` (bản DeepSeek 30/10 ở `hybrid-baseline-v2.3/` là lịch sử).
+
+```powershell
+uv run python -m edu_law_eval.t167_hybrid_baseline run --confirm-live-api
+uv run python -m edu_law_eval.t167_hybrid_baseline report
+```
+
+**T167-C (user 10/11) — `--answer-profile grounded`.** Checkout baseline có bước trả lời `GROUNDED_V1`
+(`hybrid_rag/grounded/`: 40 ứng viên RRF → 24 KB xoay vòng theo quy chế, JSON claims có status, kiểm phép tính,
+LLM Verifier, hỏi lại khi output hỏng, sửa ≤2 vòng, từ chối). `native_baselines.open_grounded_hybrid_pipeline`
+nạp đúng code đó; lời gọi LLM là `complete_json` + schema của client DEEP Adaptive (`qwen_json`), lỗi output
+`TRUNCATED/INCOMPLETE/EMPTY_CONTENT/INVALID_JSON` được chuyển thành `LLMOutputError` để baseline tự hỏi lại.
+`LedgerCompletion` đếm mọi call và chỉ nhận câu mới khi trần còn ≥12 call (trường hợp xấu nhất một câu). Câu
+`CLARIFICATION`/`OUT_OF_SCOPE` không chạy ở mode này. Từ chối là `ABSTENTION` với lý do ở `reason`. Freeze ghi
+profile và hash cả package `grounded/`. Output `tmp/t167/hybrid-baseline-grounded-24kb-v2.3/`.
+
+```powershell
+uv run python -m edu_law_eval.t167_hybrid_baseline run --answer-profile grounded --answer-cap 800 --judge-cap 300 --confirm-live-api
+uv run python -m edu_law_eval.t167_hybrid_baseline report --answer-profile grounded
 ```
 
 ## T115A — native baseline interface (read-only)

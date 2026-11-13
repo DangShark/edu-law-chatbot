@@ -11,6 +11,10 @@ causes, paired with DEEP on the same cases:
 
 GOLD_FIRST close to GOLD_ONLY points at position; GOLD_FIRST close to DEEP while GOLD_ONLY wins
 points at distractors; a case failing both is a model or gold limit to read by hand.
+
+T164-R-O3 (mentor's check, user 06/11): ``NO_GOLD`` is the complement of ``GOLD_ONLY`` — every
+unit covering a gold node is removed (whole unit, not a text span), the rest keeps its order.
+GOLD_ONLY tests that the gold suffices, NO_GOLD that it is needed.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from edu_law_eval.retrieval_recall import saved_unit
 class OracleContext(StrEnum):
     GOLD_ONLY = "GOLD_ONLY"
     GOLD_FIRST = "GOLD_FIRST"
+    NO_GOLD = "NO_GOLD"
 
 
 def _covers(item: Evidence, gold: set[str]) -> bool:
@@ -37,9 +42,12 @@ def present(evidence: Sequence[Evidence], gold: Iterable[str],
             policy: OracleContext) -> tuple[Evidence, ...]:
     wanted = set(gold)
     first = [item for item in evidence if _covers(item, wanted)]
+    rest = [item for item in evidence if not _covers(item, wanted)]
     if policy is OracleContext.GOLD_ONLY:
         return tuple(first)
-    return (*first, *(item for item in evidence if not _covers(item, wanted)))
+    if policy is OracleContext.NO_GOLD:
+        return tuple(rest)
+    return (*first, *rest)
 
 
 class Presentation:
@@ -68,8 +76,38 @@ def gold_complete(cases: Iterable[Mapping[str, Any]],
         row = deep_rows.get(str(case["caseId"]))
         if case["reasoning"].get("expectedRoute") != "HIERARCHICAL_RAG" or row is None:
             continue
-        shown = {n for item in row.get("finalContext") or () for n in saved_unit(item).covered}
-        if {e["nodeId"] for e in case["evidence"]} <= shown:
+        found, total = gold_shown(case, row)
+        if found == total:
+            chosen.append(case)
+    return chosen
+
+
+def gold_shown(case: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[int, int]:
+    """(gold nodes covered by the row's final context, gold nodes of the case), ADR-0117."""
+    gold = {e["nodeId"] for e in case["evidence"]}
+    shown = {n for item in row.get("finalContext") or () for n in saved_unit(item).covered}
+    return len(gold & shown), len(gold)
+
+
+def gold_present(cases: Iterable[Mapping[str, Any]],
+                 base_rows: Mapping[str, Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """T164-R-O2 (user 05/11): cases of either branch whose base-arm final context covers at
+    least one gold node. A case with none would leave the oracle an empty context, so it is
+    left out and reported apart; a partly covered case stays and is grouped by completeness."""
+    return [case for case in cases
+            if (row := base_rows.get(str(case["caseId"]))) is not None
+            and gold_shown(case, row)[0] > 0]
+
+
+def gold_and_rest(cases: Iterable[Mapping[str, Any]],
+                  base_rows: Mapping[str, Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """T164-R-O3: the ``gold_present`` cases whose base context also holds a unit covering no
+    gold node, so removing the gold never leaves an empty context."""
+    chosen: list[Mapping[str, Any]] = []
+    for case in gold_present(cases, base_rows):
+        gold = {e["nodeId"] for e in case["evidence"]}
+        units = base_rows[str(case["caseId"])].get("finalContext") or ()
+        if any(not (saved_unit(item).covered & gold) for item in units):
             chosen.append(case)
     return chosen
 

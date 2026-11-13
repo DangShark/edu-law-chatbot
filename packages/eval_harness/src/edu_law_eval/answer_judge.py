@@ -157,6 +157,20 @@ class JudgeInstructionProfile(StrEnum):
     LEGACY = "LEGACY"
     EXPLICIT_FRAMEWORK_V2 = "EXPLICIT_FRAMEWORK_V2"
     ANSWER_WITNESS_V3 = "ANSWER_WITNESS_V3"
+    # capability-v1 (ADR-0121, user 13/11/2026): LEGACY rubric unchanged, plus the F09
+    # REQUIRED claims so that optional reference content does not lower Conclusion.
+    REQUIRED_CLAIMS_V1 = "REQUIRED_CLAIMS_V1"
+
+
+_SYSTEM_REQUIRED_CLAIMS_V1 = _SYSTEM + (
+    " requiredClaims lists, by meaning, the points a correct answer must state for the parts "
+    "the question asks; the list was fixed before grading. Conclusion=1 when the answer states "
+    "every requiredClaim in meaning, contradicts none of them, and matches the applicable rule. "
+    "Content that appears in the reference answer but not in requiredClaims is optional: its "
+    "absence lowers no score. The answer need not repeat Article/Clause/Point numbers written "
+    "inside a claim unless the question asks for the location; citation support is graded "
+    "under Citation."
+)
 
 
 _SYSTEM_V2 = _SYSTEM + (
@@ -215,6 +229,7 @@ def judge_prompt_sha256(
         JudgeInstructionProfile.LEGACY: _SYSTEM,
         JudgeInstructionProfile.EXPLICIT_FRAMEWORK_V2: _SYSTEM_V2,
         JudgeInstructionProfile.ANSWER_WITNESS_V3: _SYSTEM_V3,
+        JudgeInstructionProfile.REQUIRED_CLAIMS_V1: _SYSTEM_REQUIRED_CLAIMS_V1,
     }[chosen]
     return hashlib.sha256(system.encode("utf-8")).hexdigest()
 
@@ -243,6 +258,7 @@ class AnswerJudge:
             JudgeInstructionProfile.LEGACY: _SYSTEM,
             JudgeInstructionProfile.EXPLICIT_FRAMEWORK_V2: _SYSTEM_V2,
             JudgeInstructionProfile.ANSWER_WITNESS_V3: _SYSTEM_V3,
+            JudgeInstructionProfile.REQUIRED_CLAIMS_V1: _SYSTEM_REQUIRED_CLAIMS_V1,
         }[self._instruction_profile]
         self._required_claims = dict(required_claims or {})
         if (
@@ -273,9 +289,10 @@ class AnswerJudge:
                 status=JudgeStatus.EVALUATION_FAILED,
                 error_type="MISSING_GOLD",
             )
-        if self._instruction_profile is JudgeInstructionProfile.ANSWER_WITNESS_V3 and (
-            not self._required_claims.get(item.case_id)
-        ):
+        if self._instruction_profile in (
+            JudgeInstructionProfile.ANSWER_WITNESS_V3,
+            JudgeInstructionProfile.REQUIRED_CLAIMS_V1,
+        ) and not self._required_claims.get(item.case_id):
             return JudgeResult(
                 case_id=item.case_id,
                 stage=item.stage,
@@ -393,6 +410,16 @@ class AnswerJudge:
                         "answerSpans": answer_span_catalog(item.answer or ""),
                     }
                     if self._instruction_profile is JudgeInstructionProfile.ANSWER_WITNESS_V3
+                    else {}
+                ),
+                **(
+                    {
+                        "requiredClaims": [
+                            claim.model_dump(by_alias=True)
+                            for claim in self._required_claims[item.case_id]
+                        ],
+                    }
+                    if self._instruction_profile is JudgeInstructionProfile.REQUIRED_CLAIMS_V1
                     else {}
                 ),
             },

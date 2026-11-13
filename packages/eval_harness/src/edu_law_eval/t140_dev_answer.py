@@ -111,6 +111,14 @@ def _strict(row: Mapping[str, Any]) -> int:
     return int(all(v == 1 for v in values))
 
 
+def _overall(row: Mapping[str, Any]) -> float:
+    """Overall answer score (user 05/11/2026): the mean of the three 0/1 judge axes; a missing
+    or failed judgment scores 0 on every axis, the same convention as ``_strict``."""
+    score = row.get("judgeScore") or {}
+    return sum(float(score.get(k) or 0)
+               for k in ("citationScore", "reasoningScore", "conclusionScore")) / 3
+
+
 def summarize(rows: Sequence[Mapping[str, Any]], n: int) -> dict[str, Any]:
     """Strict/answer scores over grounded rows; behavior match over behavior rows."""
     keys = ("citationScore", "reasoningScore", "conclusionScore")

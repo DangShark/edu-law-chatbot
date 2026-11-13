@@ -45,3 +45,43 @@ def test_only_gold_hierarchical_cases_complete_in_the_deep_context_are_kept() ->
              case("partial", "HIERARCHICAL_RAG", "A1.k1.a", "A2"),
              case("hybrid", "HYBRID_RAG", "A1.k1"), case("noRow", "HIERARCHICAL_RAG", "A1.k1")]
     assert [c["caseId"] for c in gold_complete(cases, rows)] == ["in"]
+
+
+def test_gold_present_keeps_both_branches_with_some_gold_and_counts_coverage() -> None:
+    from edu_law_eval.context_oracle import gold_present, gold_shown
+
+    def case(case_id: str, route: str, *gold: str) -> dict[str, object]:
+        return {"caseId": case_id, "reasoning": {"expectedRoute": route},
+                "evidence": [{"nodeId": g} for g in gold]}
+
+    unit = {"nodeId": "A1.k1", "coveredNodeIds": ["A1.k1.a"], "text": "t"}
+    rows = {c: {"finalContext": [unit]} for c in ("hier", "partial", "hybrid")}
+    rows["none"] = {"finalContext": [{"nodeId": "B", "coveredNodeIds": ["B"], "text": "t"}]}
+    cases = [case("hier", "HIERARCHICAL_RAG", "A1.k1.a"),
+             case("partial", "HIERARCHICAL_RAG", "A1.k1.a", "A2"),
+             case("hybrid", "HYBRID_RAG", "A1.k1"), case("none", "HYBRID_RAG", "A1.k1"),
+             case("noRow", "HYBRID_RAG", "A1.k1")]
+    assert [c["caseId"] for c in gold_present(cases, rows)] == ["hier", "partial", "hybrid"]
+    assert gold_shown(cases[1], rows["partial"]) == (1, 2)
+    assert gold_shown(cases[3], rows["none"]) == (0, 1)
+
+
+def test_no_gold_is_the_complement_of_gold_only_and_needs_a_non_gold_unit() -> None:
+    from edu_law_eval.context_oracle import gold_and_rest
+
+    units = (evidence("x"), evidence("A1.k1", "A1.k1.a"), evidence("y"), evidence("A2"))
+    gold = {"A1.k1.a", "A2"}
+    assert [e.node_id for e in present(units, gold, OracleContext.NO_GOLD)] == ["x", "y"]
+    only = present(units, gold, OracleContext.GOLD_ONLY)
+    rest = present(units, gold, OracleContext.NO_GOLD)
+    assert sorted(e.node_id for e in (*only, *rest)) == sorted(e.node_id for e in units)
+
+    def case(case_id: str, *gold_ids: str) -> dict[str, object]:
+        return {"caseId": case_id, "reasoning": {"expectedRoute": "HYBRID_RAG"},
+                "evidence": [{"nodeId": g} for g in gold_ids]}
+
+    rows = {"mixed": {"finalContext": [{"nodeId": "G", "text": "t"}, {"nodeId": "B", "text": "t"}]},
+            "allGold": {"finalContext": [{"nodeId": "G", "text": "t"}]},
+            "noGold": {"finalContext": [{"nodeId": "B", "text": "t"}]}}
+    chosen = gold_and_rest([case("mixed", "G"), case("allGold", "G"), case("noGold", "G")], rows)
+    assert [c["caseId"] for c in chosen] == ["mixed"]

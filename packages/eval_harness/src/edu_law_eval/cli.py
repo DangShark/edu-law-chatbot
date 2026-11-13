@@ -71,6 +71,22 @@ def _parser() -> argparse.ArgumentParser:
                            default=Path("data/benchmarks/v2-authoring/subset-v2.2.json"))
     v2_subset.add_argument("--output", type=Path, required=True)
     v2_subset.add_argument("--split-output", type=Path, required=True)
+    final_build = commands.add_parser(
+        "benchmark-final-build", help="Dựng + QC benchmark báo cáo cuối niêm phong (ADR-0118).")
+    final_build.add_argument("--sealed-dir", type=Path, required=True)
+    final_build.add_argument("--output-name", required=True)
+    final_build.add_argument(
+        "--tree", type=Path, default=Path("data/processed/clean-tree-v1-2.json"))
+    final_build.add_argument(
+        "--schema", type=Path, default=Path("data/benchmarks/edu-law-benchmark-v2.schema.json"))
+    final_build.add_argument("--history", type=Path, nargs="*")
+    final_review = commands.add_parser(
+        "benchmark-final-review", help="Gói duyệt mẫu có seed cho benchmark cuối (ADR-0118).")
+    final_review.add_argument("--sealed-dir", type=Path, required=True)
+    final_review.add_argument("--build", required=True)
+    final_review.add_argument("--output-name", required=True)
+    final_review.add_argument("--size", type=int, default=60)
+    final_review.add_argument("--seed", type=int, default=20261103)
     v2_split = commands.add_parser("benchmark-v2-split", help="Stratified dev/held-out split.")
     v2_split.add_argument("--dataset", type=Path, required=True)
     v2_split.add_argument("--output", type=Path, required=True)
@@ -219,6 +235,12 @@ def main() -> None:
     _configure_utf8_streams()
     args = _parser().parse_args()
     repository_root = Path.cwd()
+    if args.command.startswith("benchmark-final-"):
+        from edu_law_eval.benchmark_final import run_benchmark_final_command
+
+        print(run_benchmark_final_command(
+            args.command, vars(args), repository_root=repository_root))
+        return
     if args.command.startswith("benchmark-v2-"):
         from edu_law_eval.benchmark_v2 import run_benchmark_v2_command
 

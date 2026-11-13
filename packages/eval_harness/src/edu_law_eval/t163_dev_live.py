@@ -42,7 +42,7 @@ from edu_law_rag.providers.query_factory import (
 from edu_law_rag.workflow.answer_augmentation import PLAN_SOLVE_TYPES
 from edu_law_rag.workflow.contracts import ReasoningType, Route
 from edu_law_rag.workflow.routing import TAXONOMY_ROUTES
-from edu_law_rag.workflow.runtime import BEST_PROFILE_ENVIRONMENT, build_workflow_runtime
+from edu_law_rag.workflow.runtime import ADR_0113_PROFILE_ENVIRONMENT, build_workflow_runtime
 
 from edu_law_eval.answer_judge import AnswerJudge
 from edu_law_eval.development_quality_check import run_candidate_answer_case
@@ -53,7 +53,7 @@ from edu_law_eval.diagnostic_budget import (
     wrap_diagnostic_providers,
 )
 from edu_law_eval.judge_provider import judge_config_manifest, make_deepseek_judge_settings
-from edu_law_eval.t140_dev_answer import _strict
+from edu_law_eval.t140_dev_answer import _overall, _strict
 from edu_law_eval.t145_adaptive_dev import preflight
 from edu_law_eval.t150_rule_graph_dev import verifier_fail
 from edu_law_eval.t151_thinking_dev import provider_error
@@ -63,7 +63,7 @@ from edu_law_eval.t163_walk_offline import GRAPH_V3, RULE_GRAPH
 
 OUTPUT = Path("tmp/t163/d")
 COMMON_ENV = {
-    **BEST_PROFILE_ENVIRONMENT,
+    **ADR_0113_PROFILE_ENVIRONMENT,  # T164-F: the profile its receipts were measured on
     "ADAPTIVE_ROUTER_PROFILE": "V7",
     "ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK",
     "ADAPTIVE_RULE_GRAPH_BUNDLE": RULE_GRAPH.as_posix(),
@@ -357,6 +357,9 @@ def _metrics(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     return {
         "n": len(rows), "grounded": len(grounded),
+        # User 05/11: Overall (mean of the three axes) is the main answer metric; strict and
+        # each axis are reported beside it.
+        "overall": mean([_overall(r) for r in grounded]),
         "strict": mean([_strict(r) for r in grounded]),
         **{key: mean([score(r, key) for r in grounded])
            for key in ("citationScore", "reasoningScore", "conclusionScore")},
