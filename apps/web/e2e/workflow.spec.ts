@@ -34,6 +34,10 @@ async function submit(page: Page, documentId?: string) {
   await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
 }
 
+async function openDetails(page: Page) {
+  await page.getByText("Chi tiết xử lý").click();
+}
+
 test("token total is distinct from the largest per-call context", async ({ page }) => {
   await fakeAnswer(page, { ...grounded, trace: {
     ...trace, providerTotalTokens: 110000, providerMaxPromptTokens: 22000,
@@ -42,6 +46,7 @@ test("token total is distinct from the largest per-call context", async ({ page 
     ],
   } });
   await submit(page);
+  await openDetails(page);
   await expect(page.getByText("Tổng token (mọi lượt)", { exact: true })).toBeVisible();
   await expect(page.getByText("110000", { exact: true })).toBeVisible();
   await expect(page.getByText("Prompt lớn nhất/lượt", { exact: true })).toBeVisible();
@@ -58,16 +63,17 @@ test("01 Standard answer and citation source", async ({ page }) => {
   });
   await submit(page);
   await expect(page.getByText("Điều kiện X theo quy chế.")).toBeVisible();
-  await page.getByRole("button", { name: /\[E1\].*3626\/2022/ }).click();
+  await page.getByRole("button", { name: /Điều 5.*3626\/2022/ }).click();
   await expect(page.getByText("Nội dung Điều 5 trong nguồn.")).toBeVisible();
-  await expect(page.getByText("PDF canonical · trang 5")).toBeVisible();
+  await expect(page.getByText("Bản PDF gốc · trang 5")).toBeVisible();
   await page.screenshot({ path: "test-results/standard-demo.png", fullPage: true });
 });
 
 test("02 Hierarchical answer shows route", async ({ page }) => {
   await fakeAnswer(page, { ...grounded, route: "HIERARCHICAL_RAG", trace: { ...trace, routeDecision: { route: "HIERARCHICAL_RAG", confidence: 0.8, reason: "MULTI_PROVISION", retrievalStrategy: "BOTH" } } });
   await submit(page);
-  await expect(page.getByText("ĐÃ KIỂM TRA NGUỒN · HIERARCHICAL")).toBeVisible();
+  await expect(page.getByText("Đã kiểm tra nguồn · Hierarchical")).toBeVisible();
+  await openDetails(page);
   await expect(page.getByText("MULTI_PROVISION")).toBeVisible();
   await expect(page.getByText("BOTH", { exact: true })).toBeVisible();
 });
@@ -75,7 +81,7 @@ test("02 Hierarchical answer shows route", async ({ page }) => {
 test("03 Outside-domain question is declined and has no citation", async ({ page }) => {
   await fakeAnswer(page, { type: "GENERAL_ANSWER", requestId: "fake-3", answerMode: "GENERAL_KNOWLEDGE", route: "GENERAL_LLM", answer: "Xin lỗi, câu hỏi này nằm ngoài phạm vi hỗ trợ của chatbot.", notice: "Không sử dụng cơ sở tri thức quy chế ĐHQGHN.", citations: [], trace: {} });
   await submit(page);
-  await expect(page.getByText("NGOÀI PHẠM VI HỖ TRỢ", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ngoài phạm vi hỗ trợ", { exact: true })).toBeVisible();
   await expect(page.getByText("Xin lỗi, câu hỏi này nằm ngoài phạm vi hỗ trợ của chatbot.")).toBeVisible();
   await expect(page.getByText("Không sử dụng cơ sở tri thức quy chế ĐHQGHN.")).toBeVisible();
   await expect(page.locator(".citation-card")).toHaveCount(0);
@@ -122,6 +128,7 @@ test("08 Invalid answer with no source is rejected", async ({ page }) => {
 
 test("09 Keyboard focus and context fields", async ({ page }) => {
   await fakeAnswer(page, grounded);
+  const posted = page.waitForRequest("**/api/v1/answer-streams");
   await page.goto("/");
   await page.getByLabel("Quy chế (nếu biết)").selectOption("vnu_qd_3626_2022");
   await page.getByLabel("Năm tuyển sinh (nếu biết)").fill("2022");
@@ -131,18 +138,22 @@ test("09 Keyboard focus and context fields", async ({ page }) => {
   await expect(submitButton).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Điều kiện X theo quy chế.")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => {
-    const input = document.querySelector("textarea");
-    return input?.value;
-  })).toBe("Điều kiện X là gì?");
+  expect((await posted).postDataJSON()).toEqual({
+    question: "Điều kiện X là gì?",
+    context: { documentId: "vnu_qd_3626_2022", admissionYear: 2022 },
+  });
+  await expect(page.locator(".question")).toContainText("Điều kiện X là gì?");
+  await expect(page.locator(".question")).toContainText("Quy chế 2022 · Năm tuyển sinh 2022");
+  await expect(page.getByLabel("CÂU HỎI CỦA BẠN")).toHaveValue("");
 });
 
 test("10 Full-stack API and workflow use only a scripted fake provider", async ({ page }) => {
   // The fixture only has 2022 evidence; give the real workflow the same scope.
   await submit(page, "vnu_qd_3626_2022");
   await expect(page.getByText("Điều kiện X trong quy chế.")).toBeVisible();
-  await page.getByRole("button", { name: /\[E1\].*3626\/2022/ }).click();
-  await expect(page.getByText("PDF canonical · trang 5")).toBeVisible();
+  await page.getByRole("button", { name: /3626\/2022/ }).click();
+  await expect(page.getByText("Bản PDF gốc · trang 5")).toBeVisible();
+  await openDetails(page);
   await expect(page.getByText("PASS", { exact: true })).toBeVisible();
 });
 
@@ -159,8 +170,8 @@ test("11 Source panel keeps the latest selected citation", async ({ page }) => {
     }) });
   });
   await submit(page);
-  await page.getByRole("button", { name: /\[E1\].*3626\/2022/ }).click();
-  await page.getByRole("button", { name: /\[E2\].*5115\/2014/ }).click();
+  await page.getByRole("button", { name: /3626\/2022/ }).click();
+  await page.getByRole("button", { name: /5115\/2014/ }).click();
   await expect(page.getByText("Nguồn thứ hai.")).toBeVisible();
   await page.waitForTimeout(700);
   await expect(page.getByText("Nguồn thứ hai.")).toBeVisible();
@@ -176,4 +187,94 @@ test("12 Mobile layout stays readable without horizontal overflow", async ({ pag
   );
   expect(overflow).toBe(false);
   await page.screenshot({ path: "test-results/mobile-demo.png", fullPage: true });
+});
+
+test("13 Inline marker opens its own source and is numbered by first appearance", async ({ page }) => {
+  const second = { ...citation, evidenceId: "E7", nodeId: "node-7", hierarchyPath: ["Điều 9"], canonicalPage: 9 };
+  await fakeAnswer(page, { ...grounded, answer: "Ý đầu. [E7]\n\nÝ sau. [E1]", citations: [citation, second] });
+  await page.route("**/api/v1/sources/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      ...second, documentTitle: "Quy chế", excerpt: "Nội dung Điều 9.",
+      canonicalPageStart: 9, canonicalPageEnd: 9, coveredNodeIds: [],
+    }) });
+  });
+  await submit(page);
+  await expect(page.locator(".answer-text")).not.toContainText("[E");
+  await expect(page.locator(".citation-card").first()).toContainText("Điều 9");
+  await page.getByRole("button", { name: "Mở căn cứ số 1" }).click();
+  await expect(page.getByText("Nội dung Điều 9.")).toBeVisible();
+});
+
+test("14 Failed verification is never labelled as checked", async ({ page }) => {
+  await fakeAnswer(page, { ...grounded, trace: { ...trace, firstVerification: "FAIL", finalVerification: "FAIL", finalIssues: ["UNSUPPORTED_CLAIM_1"], repairAttempted: true } });
+  await submit(page);
+  await expect(page.getByText("Chưa kiểm chứng được · Hybrid")).toBeVisible();
+  await expect(page.getByText("Bộ kiểm chứng chưa xác nhận được câu trả lời này")).toBeVisible();
+  await expect(page.getByText("Đã kiểm tra nguồn")).toHaveCount(0);
+  await openDetails(page);
+  await expect(page.getByText("UNSUPPORTED_CLAIM_1")).toBeVisible();
+});
+
+test("15 Earlier turns stay on screen and a failed question can be retried with its context", async ({ page }) => {
+  const bodies: unknown[] = [];
+  let attempt = 0;
+  await page.route("**/api/v1/answer-streams", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    attempt += 1;
+    if (attempt === 2) await route.fulfill({ status: 503, body: "unavailable" });
+    else await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse(grounded) });
+  });
+  await submit(page);
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(1);
+  await page.getByLabel("Năm tuyển sinh (nếu biết)").fill("2022");
+  await page.getByLabel("CÂU HỎI CỦA BẠN").fill("Câu thứ hai?");
+  await page.getByLabel("CÂU HỎI CỦA BẠN").press("Enter");
+  await expect(page.locator("main p[role='alert']")).toContainText("503");
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(1);
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(2);
+  expect(bodies[2]).toEqual({ question: "Câu thứ hai?", context: { admissionYear: 2022 } });
+  await page.getByRole("button", { name: "Câu hỏi mới" }).click();
+  await expect(page.locator(".turn")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bạn muốn hỏi gì về quy chế đào tạo?" })).toBeVisible();
+});
+
+test("16 Waiting shows a real clock and can be stopped", async ({ page }) => {
+  await page.route("**/api/v1/answer-streams", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse(grounded) }).catch(() => undefined);
+  });
+  await submit(page);
+  await expect(page.getByRole("timer")).toHaveText("0:00");
+  await expect(page.getByRole("timer")).toHaveText("0:01");
+  await page.getByRole("button", { name: "Dừng" }).click();
+  await expect(page.getByText("Đã dừng câu hỏi này.")).toBeVisible();
+  await page.getByRole("button", { name: "Sửa câu hỏi" }).click();
+  await expect(page.getByLabel("CÂU HỎI CỦA BẠN")).toHaveValue("Điều kiện X là gì?");
+  await expect(page.getByRole("button", { name: "Gửi câu hỏi" })).toBeEnabled();
+});
+
+test("17 Source panel closes with Escape and returns focus; on mobile it is a sheet", async ({ page }) => {
+  await fakeAnswer(page, grounded);
+  await page.route("**/api/v1/sources/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      ...citation, documentTitle: "Quy chế", excerpt: "Nội dung nguồn.",
+      canonicalPageStart: 5, canonicalPageEnd: 6, coveredNodeIds: [],
+    }) });
+  });
+  await submit(page);
+  const card = page.locator(".citation-card");
+  await card.click();
+  await expect(page.getByText("Bản PDF gốc · trang 5–6")).toBeVisible();
+  await expect(card).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Nội dung nguồn.")).toHaveCount(0);
+  await expect(card).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await card.click();
+  await expect(page.getByText("Nội dung nguồn.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+  await page.getByRole("button", { name: "Đóng", exact: true }).click();
+  await expect(page.getByText("Nội dung nguồn.")).toHaveCount(0);
 });

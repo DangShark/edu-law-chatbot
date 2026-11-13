@@ -1,11 +1,25 @@
 import type { Metadata } from "next";
+import { Be_Vietnam_Pro, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
+const sans = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const serif = Source_Serif_4({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Edu-Law | Adaptive workflow demo",
-  description: "Bản demo hỏi đáp quy chế đào tạo ĐHQGHN có kiểm chứng nguồn.",
+  title: "Hỏi đáp Quy chế đào tạo | Bản demo nghiên cứu",
+  description: "Bản demo hỏi đáp quy chế đào tạo ĐHQGHN có trích dẫn và kiểm chứng nguồn.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="vi"><body>{children}</body></html>;
+  return <html lang="vi" className={`${sans.variable} ${serif.variable}`}><body>{children}</body></html>;
 }

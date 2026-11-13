@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { documentDisplayName } from "./document-labels";
+import { citationProvision, documentDisplayName } from "./document-labels";
+
+describe("citationProvision", () => {
+  it("starts at the article and keeps deeper levels", () => {
+    expect(
+      citationProvision(
+        ["3626/QĐ-ĐHQGHN", "Quy chế đính kèm", "Chương III", "Điều 17", "Khoản 2", "Điểm a"],
+        "3626/QĐ-ĐHQGHN",
+      ),
+    ).toBe("Điều 17, Khoản 2, Điểm a");
+  });
+
+  it("keeps a path that has no article", () => {
+    expect(citationProvision(["3626/QĐ-ĐHQGHN", "Quy chế đính kèm", "Chương III"], "3626/QĐ-ĐHQGHN")).toBe("Chương III");
+  });
+
+  it("falls back to the document number when the path is only the document", () => {
+    expect(citationProvision(["3626/QĐ-ĐHQGHN"], "3626/QĐ-ĐHQGHN")).toBe("3626/QĐ-ĐHQGHN");
+  });
+});
 
 describe("documentDisplayName", () => {
   it("adds the trusted year to a locked decision number", () => {
