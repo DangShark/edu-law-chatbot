@@ -1,10 +1,10 @@
 # ADR-0109: BookRAG theo paper trên BookIndex v3 (Tree + Legal Rule Graph v1 + GT-Link) (T157)
 
 Trạng thái: ACCEPTED hướng (user chốt ngày 20/10/2026); triển khai offline, OFF mặc định tới gate. Mọi lượt chạy live
-(Qwen/judge) cần user duyệt envelope riêng. Kế thừa [ADR-0102](0102-adaptive-routing-and-graph-augmented-generation.md),
-[ADR-0104](0104-legal-rule-graph-v1.md), [ADR-0105](0105-deep-thinking-end-to-end-dev.md),
-[ADR-0107](0107-bookrag-structured-retrieval.md), [ADR-0108](0108-benchmark-expansion-315-360.md).
-Task plan: [T157](../../tasks/t157-bookindex-v3-plan.md). Tổng quan hệ thống: [system-overview](../architecture/system-overview.md).
+(Qwen/judge) cần user duyệt envelope riêng. Kế thừa ADR-0102,
+[ADR-0104](0104-legal-rule-graph-v1.md), ADR-0105,
+ADR-0107, ADR-0108.
+Task plan: T157. Tổng quan hệ thống: [system-overview](../architecture/system-overview.md).
 
 ## Bối cảnh
 
@@ -100,11 +100,11 @@ phát huy tác dụng ở cả retrieval và trả lời. Đo được trong rep
 Skyline trên PPR LRG làm giảm top 5 (gold-300 dev, ép BookRAG: R@5 0,919 → 0,852, MRR 0,904 → 0,684); Selector mềm
 không đổi kết quả; bỏ text R@5 0,51. Thêm fusion `TEXT_FIRST_POOL` (ghi luật chọn trước khi đo): top 5 bằng mốc nhưng
 FCR −0,0083 > dung sai 0,006, stress R@5 không tăng → không chọn fusion nào; profile giữ OFF. Planner v3, Select_by_Section
-và Map/Reduce chưa đo (cần call live). [Báo cáo E0](../operations/t157-bookindex-e0-20261020.md).
+và Map/Reduce chưa đo (cần call live). Báo cáo E0.
 
 ## Kết quả live dev 20/10/2026 (user duyệt "đo live tiếp")
 
 Gate R trượt (BookIndex v3 gold-300 R@5 0,950 → 0,838 vì 17/155 lỗi planner v3 có thinking; trên câu không lỗi top 5
 bằng mốc, stress R@5 0,691 → 0,787, STRUCTURE 0,28 → 0,70). Gate A (theo luật: `MAP_REDUCE_V1` trên retrieval
 PAPER_V1) trượt: strict nhóm mục tiêu 0,847 → 0,856 (< +0,03), hành vi 6 → 5. Giữ OFF; không chạy held-out.
-751 Qwen / 122 judge. [Báo cáo live](../operations/t157-bookindex-live-20261020.md).
+751 Qwen / 122 judge. Báo cáo live.

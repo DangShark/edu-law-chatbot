@@ -82,5 +82,5 @@ scorer, model hoặc embedding; không dùng ID câu hỏi/gold trong runtime.
   [Hồ sơ](../../../base_line_KLTN/hybrid_RAG/standard_rag/RECONSTRUCTION.md) ngoài repo;
   receipt trong repo `tmp/t140/native-restore-v1/receipt.json`.
 
-[Plan T140](../../tasks/t140-adaptive-remediation-plan.md) ·
-[Phân tích T138](../operations/retrieval100-20261016.md)
+Plan T140 ·
+Phân tích T138

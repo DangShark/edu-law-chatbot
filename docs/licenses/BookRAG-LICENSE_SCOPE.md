@@ -25,8 +25,8 @@ BookRAG prompt code. Its applicable SPDX expression is:
 `MIT AND (Apache-2.0 OR AGPL-3.0-only)`
 
 The LightRAG copyright and MIT permission notice are preserved in the source
-file, [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md), and
-[`LICENSES/LightRAG-MIT.txt`](./LICENSES/LightRAG-MIT.txt).
+file, `THIRD_PARTY_NOTICES.md`, and
+`LICENSES/LightRAG-MIT.txt`.
 
 ## Default complete BookRAG system
 
@@ -57,14 +57,14 @@ these materials are granted by the BookRAG software licenses.
 
 ## License texts
 
-- GNU AGPL v3.0: [`LICENSE`](./LICENSE)
-- Apache License 2.0: [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt)
+- GNU AGPL v3.0: `LICENSE`
+- Apache License 2.0: `LICENSES/Apache-2.0.txt`
 - GNU AGPL v3.0 file-level copy:
-  [`LICENSES/AGPL-3.0-only.txt`](./LICENSES/AGPL-3.0-only.txt)
+  `LICENSES/AGPL-3.0-only.txt`
 - LightRAG MIT notice:
-  [`LICENSES/LightRAG-MIT.txt`](./LICENSES/LightRAG-MIT.txt)
+  `LICENSES/LightRAG-MIT.txt`
 
 ## Third-party components
 
 Third-party software and adapted code remain subject to their respective
-licenses. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+licenses. See `THIRD_PARTY_NOTICES.md`.

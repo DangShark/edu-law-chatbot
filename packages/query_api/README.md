@@ -9,7 +9,7 @@ The production factory remains LEGACY; this extension does not enable T130C.
 
 T109B dùng entrypoint opt-in riêng `apps.api.development_smoke:app`, runtime
 injection/journal chung cho HTTP và SSE; không đổi entrypoint thường. Chỉ local,
-single process/no reload và output mới; xem [receipt/runbook](../../docs/operations/provider-workflow-web-smoke-20261011.md).
+single process/no reload và output mới; xem receipt/runbook.
 Test preflight: `uv run --locked --offline pytest packages/query_api/tests/test_development_smoke_entrypoint.py -q -p no:cacheprovider`.
 
 ## Trace failure diagnostics — T112
@@ -17,7 +17,7 @@ Test preflight: `uv run --locked --offline pytest packages/query_api/tests/test_
 HTTP/SSE chỉ thêm metadata an toàn trong `trace.failures`/`outputAttempts` và
 `providerCalls[].finishReason`; ERROR/status code không đổi. Private context
 snapshots, raw error và unverified drafts không serialize vào API hoặc SSE.
-[Contract/receipt](../../docs/operations/workflow-failure-diagnostics-20261010.md).
+Contract/receipt.
 
 ```powershell
 uv run --locked --offline pytest packages/query_api/tests/test_app_failure_diagnostics.py -q -p no:cacheprovider
@@ -37,7 +37,7 @@ Runtime query-time hiện hành dùng EmpirioLabs `qwen3-5-4b` cho router/planne
 generation/verification/repair theo ADR-0063; DeepSeek API chỉ dùng cho offline
 data/judge, không phải fallback. Điền `EMPIRIOLABS_API_KEY` trong `.env` riêng và
 chọn `WORKFLOW_LLM_PROVIDER=EMPIRIOLABS`; xem
-[runbook hiện hành](../../docs/operations/empiriolabs-query-time.md).
+runbook hiện hành.
 Runtime kiểm Hybrid index và bundle BookRAG/AITeamVN/citation Tree đã khóa.
 Trace giữ nhánh ban đầu và lý do escalation nếu Hybrid thiếu coverage.
 Config sai/artifact thiếu cho health503; live smoke tách riêng, không coi startup

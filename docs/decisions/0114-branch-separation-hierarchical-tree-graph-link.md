@@ -1,7 +1,7 @@
 # ADR-0114: Phân vai nhánh rõ ràng — Hierarchical RAG duyệt Tree + Graph + Link; benchmark v2 theo kiểu suy luận (T163)
 
-Trạng thái: ACCEPTED (user 23/10/2026). Thay hướng "chờ user nêu lại" của [ADR-0113](0113-best-profile-deployment-default.md)
-mục 3 và trọng tâm "nhận biết phiên bản" của [ADR-0111](0111-version-aware-adaptive-bookrag.md): phiên bản trở thành một
+Trạng thái: ACCEPTED (user 23/10/2026). Thay hướng "chờ user nêu lại" của ADR-0113
+mục 3 và trọng tâm "nhận biết phiên bản" của ADR-0111: phiên bản trở thành một
 nhóm câu (R1) trong hướng mới, không còn là luận điểm duy nhất. ADR-0113 mục 1–2 (app dùng cấu hình tốt nhất, factory
 LEGACY) giữ hiệu lực tới khi nhánh mới đạt gate. Task: T163 trong `tasks/todo.md`.
 

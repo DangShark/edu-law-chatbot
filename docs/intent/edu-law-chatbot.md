@@ -12,7 +12,7 @@ Mục 20/10 bên dưới là lịch sử: nhận biết phiên bản trở thàn
 
 ## (lịch sử) 20/10/2026 — trọng tâm luận điểm: nhận biết phiên bản
 
-Theo [ADR-0111](../decisions/0111-version-aware-adaptive-bookrag.md), user chốt: tên đề tài giữ nguyên; câu hỏi nghiên
+Theo ADR-0111, user chốt: tên đề tài giữ nguyên; câu hỏi nghiên
 cứu chính là *vì sao RAG có cấu trúc (BookRAG) thất bại trên quy chế nhiều phiên bản và cần thành phần nào để đúng*.
 Hệ thống là Version-Aware Adaptive RAG (router + Hybrid + V-BookRAG + Clarification + `GENERAL_LLM`). Đóng góp của graph
 thực thể được báo cáo trung thực theo số đo, kể cả khi không đáng kể; graph giữ vai ràng buộc cấu trúc (mặt nạ phiên bản,
@@ -40,7 +40,7 @@ theo ADR0097. Nhánh QLoRA/Base–SFT lịch sử không là dependency bàn gia
 Mục tiêu nghiên cứu vẫn là cải thiện retrieval và điểm judge so với baseline
 trên cùng Qwen4B; không thay bằng mục tiêu chỉ nhanh/rẻ hơn hoặc hứa ưu thế chưa đo.
 Giữ Adaptive = LLM router + Hybrid + Hierarchy/BookRAG và corpus/embedding hiện có.
-[Kế hoạch 40 ngày](../../tasks/plan.md#ke-hoach-40-ngay) ưu tiên phần này nếu các
+Kế hoạch 40 ngày ưu tiên phần này nếu các
 mốc/phạm vi cũ bên dưới mâu thuẫn; không ghi lại kết quả lịch sử thành kết quả mới.
 <!-- PLAN-20261010-END -->
 
@@ -50,7 +50,7 @@ Dừng vì chi phí; Qwen và reranker đều stopped/tasks0, container inventor
 Giữ source/Secrets/Volumes, không tự chọn provider thay thế. Query-time Qwen
 remote hiện không khả dụng. Deploy và billable launchers mặc định bị khóa;
 chỉ bật lại có chủ ý bằng EDU_LAW_MODAL_ENABLED=1 sau yêu cầu mới của user.
-[Receipt / cách dùng lại](../operations/modal-pause-20261008.md).
+Receipt / cách dùng lại.
 
 
 ## Trạng thái
@@ -97,21 +97,21 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
 - **Đánh giá retrieval (04/10/2026):** điểm chính đo toàn Adaptive qua router
   thật; từng câu chạy nhánh Hybrid hoặc BookRAG được chọn rồi chấm selected
   context cuối. Điểm ép riêng một retriever chỉ dùng ablation, không thay điểm
-  hệ thống. [Protocol T83](../../tasks/router-aware-retrieval-evaluation-plan.md).
+  hệ thống. Protocol T83.
 
 - **Sửa query/context (04/10/2026, ADR-0052):** trả tra cứu điểm theo ba quy chế
   khi không chọn bản; dùng schema theo role, sửa output verifier tại verifier,
   literal context đổi điểm có fallback bảo toàn nguồn; excerpt từng citation
   giữ nguyên sau khi thử nghiệm span cho thấy dẫn sai nguồn.
   Usage từng call tách khỏi tổng workflow; đánh giá pilot là diagnostic, chưa
-  chứng minh thắng baseline. [Plan T82](../../tasks/query-evidence-efficiency-plan.md).
+  chứng minh thắng baseline. Plan T82.
 
 - **Modal serving (03/10/2026, ADR-0051):** triển khai host L4 online FP8 W8A8,
   BF16 residual/KV, total native context 262144. Login/Secret/Billing/deploy,
   readiness và provider smoke đã đạt. Capacity/latency/workflow xem
-  [báo cáo live](../operations/modal-qwen-verification.md); không suy legal quality
+  báo cáo live; không suy legal quality
   từ smoke. ACD là hướng decoding tương lai, không thay nhánh QLoRA 2B/4B.
-  [Kế hoạch](../../tasks/modal-qwen-plan.md), [vận hành](../operations/modal-qwen.md).
+  Kế hoạch, vận hành.
 - **LLM query-time (03/10/2026, ADR-0050; precision theo ADR-0051):** giữ `Qwen/Qwen3.5-4B` remote cho
   clarification/router/planner/generator/verifier/repair. Đã ngừng và gỡ host
   Colab/ngrok theo yêu cầu; đã chuyển sang endpoint Modal theo ADR-0051.
@@ -120,7 +120,7 @@ Một hệ thống chỉ trả danh sách tài liệu, hoặc chỉ để LLM tr
   Greedy/non-thinking mặc định; deep thinking opt-in. DeepSeek vẫn dành cho
   xây dữ liệu/extraction/review và judge offline. Không đổi Adaptive/corpus/index/
   embedding/QLoRA; mock tests không chứng minh chất lượng model hay fit GPU.
-  [Contract client](../specs/remote-llm-inference-v1.md) độc lập nền tảng; profile
+  Contract client độc lập nền tảng; profile
   L4/chunk/ngrok và live gates cũ chỉ còn lịch sử ADR-0045–0049.
 
 - **Phạm vi đánh giá (07/09/2026, ADR-0021):** chỉ Tầng 2 — hiểu câu hỏi/retrieval

@@ -23,7 +23,6 @@ coverage.xml
 *.log
 .ipynb_checkpoints/
 tmp/
-.Codex/
 scratch/
 *.pem
 *.key
@@ -67,3 +66,9 @@ build/
 # Local only, not published
 /tasks/
 /references/papers/
+/AGENTS.md
+/CLAUDE.md
+/apps/web/AGENTS.md
+/apps/web/CLAUDE.md
+.claude/
+.Codex/

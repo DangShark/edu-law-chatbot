@@ -1,7 +1,7 @@
 # ADR-0101: BookRAG dùng graph như prior có giới hạn và liên kết phiên bản (T144)
 
 Trạng thái: ACCEPTED (user chọn hướng (a) ngày 17/10/2026); profile mới OFF tới khi đạt gate.
-Bổ sung [ADR-0100](0100-graph-v2-structured-upgrade.md) (giữ Graph v2 làm dữ liệu).
+Bổ sung ADR-0100 (giữ Graph v2 làm dữ liệu).
 
 ## Bối cảnh
 
@@ -56,4 +56,4 @@ User quyết định:
   cần user quyết định.
 - Quay về: profile `SKYLINE_LEGACY` là hành vi hiện tại.
 
-[Task plan T144](../../tasks/t144-bookrag-graph-ranking-plan.md)
+Task plan T144

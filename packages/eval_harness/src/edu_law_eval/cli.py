@@ -5,12 +5,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from edu_law_eval.benchmark_paths import (
-    BENCHMARK_V2_1,
-    BENCHMARK_V2_1_SPLIT,
-    GOLD_360_V1,
-    RULE_CHAIN_V1,
-)
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.development_quality_check import (
     DEFAULT_SAMPLE_SEED,
     rejudge_development_answers,
@@ -35,62 +30,6 @@ def _configure_utf8_streams() -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="edu-law-eval")
     commands = parser.add_subparsers(dest="command", required=True)
-    v2_build = commands.add_parser("benchmark-v2-build", help="Build benchmark v2 (ADR-0114).")
-    v2_build.add_argument("--sources", type=Path, nargs="+", default=[
-        Path(GOLD_360_V1),
-        Path(RULE_CHAIN_V1)])
-    v2_build.add_argument("--relabel", type=Path,
-                          default=Path("data/benchmarks/v2-authoring/relabel-v1.json"))
-    v2_build.add_argument("--new-cases", type=Path,
-                          default=Path("data/benchmarks/v2-authoring/new-cases-v1.json"))
-    v2_build.add_argument("--revisions", type=Path,
-                          default=Path("data/benchmarks/v2-authoring/revisions-v1.json"))
-    v2_build.add_argument("--tree", type=Path, default=Path("data/processed/clean-tree-v1-1.json"))
-    v2_build.add_argument("--output", type=Path, required=True)
-    v2_build.add_argument("--seed", type=int, default=20261023)
-    v2_review = commands.add_parser("benchmark-v2-review", help="Write the human review packet.")
-    v2_review.add_argument("--dataset", type=Path, required=True)
-    v2_review.add_argument("--output-dir", type=Path, required=True)
-    v2_review.add_argument("--seed", type=int, default=20261023)
-    v2_correct = commands.add_parser(
-        "benchmark-v2-correct", help="Apply audited case corrections to the locked v2 (v2.1).")
-    v2_correct.add_argument("--dataset", type=Path,
-                            default=Path("data/benchmarks/edu-law-benchmark-v2.json"))
-    v2_correct.add_argument("--corrections", type=Path, required=True)
-    v2_correct.add_argument("--tree", type=Path,
-                            default=Path("data/processed/clean-tree-v1-2.json"))
-    v2_correct.add_argument("--split", type=Path,
-                            default=Path("data/benchmarks/edu-law-benchmark-v2-split-v1.json"))
-    v2_correct.add_argument("--output", type=Path, required=True)
-    v2_correct.add_argument("--split-output", type=Path, required=True)
-    v2_subset = commands.add_parser(
-        "benchmark-v2-subset", help="Score-blind 300-case subset of v2.1 (v2.2).")
-    v2_subset.add_argument("--dataset", type=Path, default=Path(BENCHMARK_V2_1))
-    v2_subset.add_argument("--split", type=Path, default=Path(BENCHMARK_V2_1_SPLIT))
-    v2_subset.add_argument("--selection", type=Path,
-                           default=Path("data/benchmarks/v2-authoring/subset-v2.2.json"))
-    v2_subset.add_argument("--output", type=Path, required=True)
-    v2_subset.add_argument("--split-output", type=Path, required=True)
-    final_build = commands.add_parser(
-        "benchmark-final-build", help="Dựng + QC benchmark báo cáo cuối niêm phong (ADR-0118).")
-    final_build.add_argument("--sealed-dir", type=Path, required=True)
-    final_build.add_argument("--output-name", required=True)
-    final_build.add_argument(
-        "--tree", type=Path, default=Path("data/processed/clean-tree-v1-2.json"))
-    final_build.add_argument(
-        "--schema", type=Path, default=Path("data/benchmarks/edu-law-benchmark-v2.schema.json"))
-    final_build.add_argument("--history", type=Path, nargs="*")
-    final_review = commands.add_parser(
-        "benchmark-final-review", help="Gói duyệt mẫu có seed cho benchmark cuối (ADR-0118).")
-    final_review.add_argument("--sealed-dir", type=Path, required=True)
-    final_review.add_argument("--build", required=True)
-    final_review.add_argument("--output-name", required=True)
-    final_review.add_argument("--size", type=int, default=60)
-    final_review.add_argument("--seed", type=int, default=20261103)
-    v2_split = commands.add_parser("benchmark-v2-split", help="Stratified dev/held-out split.")
-    v2_split.add_argument("--dataset", type=Path, required=True)
-    v2_split.add_argument("--output", type=Path, required=True)
-    v2_split.add_argument("--seed", type=int, default=20261023)
     classifier = commands.add_parser(
         "cross-encoder-saved", help="Paired Vietnamese scorer ablation."
     )
@@ -235,17 +174,6 @@ def main() -> None:
     _configure_utf8_streams()
     args = _parser().parse_args()
     repository_root = Path.cwd()
-    if args.command.startswith("benchmark-final-"):
-        from edu_law_eval.benchmark_final import run_benchmark_final_command
-
-        print(run_benchmark_final_command(
-            args.command, vars(args), repository_root=repository_root))
-        return
-    if args.command.startswith("benchmark-v2-"):
-        from edu_law_eval.benchmark_v2 import run_benchmark_v2_command
-
-        print(run_benchmark_v2_command(args.command, vars(args), repository_root=repository_root))
-        return
     if args.command == "baseline-comparison":
         if not args.confirm_live_api or not args.protocol_reviewed:
             raise SystemExit("Cần --confirm-live-api và review T110C (--protocol-reviewed).")

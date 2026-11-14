@@ -1,11 +1,11 @@
 # ADR-0104: Xây lại graph và mapping thành Legal Rule Graph v1 (Graph v3), phục vụ suy luận đáp án (T150)
 
 Trạng thái: ACCEPTED (user duyệt hướng ngày 18/10/2026); chưa triển khai. Đây là "cách 2 — xây lại
-graph" mà [ADR-0100](0100-graph-v2-structured-upgrade.md) để dành. Kế thừa
-[ADR-0101](0101-bookrag-graph-usage-and-ranking.md), [ADR-0102](0102-adaptive-routing-and-graph-augmented-generation.md),
-[ADR-0103](0103-heldout-promotion-and-behavior-task.md). Schema:
+graph" mà ADR-0100 để dành. Kế thừa
+[ADR-0101](0101-bookrag-graph-usage-and-ranking.md), ADR-0102,
+ADR-0103. Schema:
 [legal-rule-graph-v1-schema](../specs/legal-rule-graph-v1-schema.md). Task plan:
-[T150](../../tasks/t150-legal-rule-graph-plan.md).
+T150.
 
 Tên: trong trao đổi gọi là **Graph v3**. Tên chính thức là **Legal Rule Graph v1 (LRG v1)**, release
 `legal-rule-graph-v1-*`, vì "Graph v3/v4" đã được dùng cho các vòng sửa cũ (INDEX-024, INDEX-030).
@@ -136,6 +136,6 @@ cách bỏ `_window_events` trong `calls.py`.
 
 Release `legal-rule-graph-v1-20261018` đạt audit lần 2 (rule 0,975; mapping 0,975; dẫn chiếu 0,985) sau khi audit lần 1
 trượt và pipeline được sửa (không hạ ngưỡng). Đo dev T150I: `RULE_GRAPH_V1` 0,779 vs mốc 0,792; nhóm mục tiêu 0,781 = 0,781;
-Gate A trượt → theo quyết định 8 giữ OFF, không chạy held-out. [Báo cáo](../operations/t150-legal-rule-graph-20261018.md).
+Gate A trượt → theo quyết định 8 giữ OFF, không chạy held-out. Báo cáo.
 
 T150K (user chọn 18/10) `RULE_CHECK_V1` = Plan-and-Solve + phép so ngưỡng tất định từ rule card + kiểm mâu thuẫn sau sinh vào vòng repair (chỉ BookRAG). Đo dev cặp `tmp/t150/dev-v2`: PLAN_SOLVE_V1 chạy lại 0,805 (khớp 76/77 câu với baseline T150I) vs RULE_CHECK_V1 0,792; nhóm mục tiêu 0,795 → 0,781; thắng 7/thua 8; DIRECT 4/4 = 4/4; verifier FAIL 4 → 5 → Gate A trượt, giữ OFF, không chạy held-out. Không thay đổi gate, scorer hay benchmark.
