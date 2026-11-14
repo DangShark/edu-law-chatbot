@@ -6,6 +6,11 @@ and naming the regulation by year or by decision number (3079/5115/3626). A cita
 a regulation takes the last regulation named before it; if none was named and the case uses
 one regulation, it takes that one; otherwise it stays unresolved and may match any regulation
 of the case.
+
+User decision 14/11/2026 (F31.3): a provision named only to say it does not apply ("Điều 45 về
+xếp loại học lực không áp dụng ở đây", "không áp dụng Điều 45") is marked ``negated``. The scorer
+does not hold it to the "in the retrieved context" check, but it must still exist in the tree.
+The phrases are fixed here, written from the wording, not tuned on any benchmark answer.
 """
 
 from __future__ import annotations
@@ -40,6 +45,10 @@ _JOINER = re.compile(
     r"^[ \t,:()\[\]\-–—]*(?:(?:của|thuộc|tại|theo|trong|và)[ \t,:()\[\]\-–—]*)*$",
     re.IGNORECASE)
 _SPLIT = re.compile(r"\s*(?:,|và|hoặc)\s*", re.IGNORECASE)
+# F31.3: the provision itself is declared not applicable, within the same clause.
+_NOT_APPLICABLE = r"không\s+(?:được\s+)?(?:áp\s+dụng|thuộc\s+phạm\s+vi|liên\s+quan)"
+_NEGATED_AFTER = re.compile(rf"^[^.,;:\n]{{0,60}}?{_NOT_APPLICABLE}", re.IGNORECASE)
+_NEGATED_BEFORE = re.compile(rf"{_NOT_APPLICABLE}[^.,;:\n]{{0,30}}$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -172,12 +181,23 @@ def _bind_point_first(body: list[_Token]) -> list[tuple[int, int | None, str | N
     return result
 
 
+def _negated(text: str, chain: list[_Token], tokens: list[_Token]) -> bool:
+    """The chain is followed or preceded, in the same clause, by "không (được) áp dụng",
+    "không thuộc phạm vi" or "không liên quan", with no other citation in between."""
+    later = [t.start for t in tokens if t.start >= chain[-1].end]
+    after = text[chain[-1].end:later[0] if later else len(text)]
+    earlier = [t.end for t in tokens if t.end <= chain[0].start]
+    before = text[earlier[-1] if earlier else 0:chain[0].start]
+    return bool(_NEGATED_AFTER.match(after) or _NEGATED_BEFORE.search(before))
+
+
 @dataclass(frozen=True)
 class ParsedCitation:
     location: LegalLocation | None  # None document_id when unresolved
     article: int
     clause: int | None
     point: str | None
+    negated: bool = False  # F31.3: named only to say it does not apply
 
     def candidates(self, case_documents: Iterable[str]) -> list[LegalLocation]:
         if self.location is not None:
@@ -190,6 +210,7 @@ def parse_citations(text: str, case_documents: tuple[str, ...]) -> tuple[ParsedC
     found: dict[tuple[str | None, int, int | None, str | None], ParsedCitation] = {}
     last_document: str | None = None
     for chain in _chains(text, tokens):
+        negated = _negated(text, chain, tokens)
         for documents, segment in _segments(chain):
             if documents:
                 document: str | None = documents[-1]
@@ -203,8 +224,10 @@ def parse_citations(text: str, case_documents: tuple[str, ...]) -> tuple[ParsedC
             for article, clause, point in _bind(segment):
                 location = (LegalLocation(document, article, clause, point)
                             if document is not None else None)
-                found.setdefault((document, article, clause, point),
-                                 ParsedCitation(location, article, clause, point))
+                key = (document, article, clause, point)
+                if key not in found or (found[key].negated and not negated):
+                    # Cited for real anywhere in the answer: it is a citation.
+                    found[key] = ParsedCitation(location, article, clause, point, negated)
     return tuple(found.values())
 
 

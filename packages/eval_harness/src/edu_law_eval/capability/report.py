@@ -4,7 +4,7 @@ Overall (mean of citation, reasoning, conclusion) is the main number; strict and
 criterion are secondary; retrieval recall and router accuracy are reported beside them.
 Paired comparisons put Adaptive against each baseline on the same cases: a cluster bootstrap
 (a HIDDEN/EXPOSED pair moves together) with the frozen settings of ``paired_statistics`` and a
-Bonferroni family equal to the number of baselines, plus McNemar's exact test on strict.
+95% interval. User decision 14/11/2026 (F31.3): no Bonferroni correction and no McNemar test.
 Per-capability comparisons are exploratory.
 """
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from math import comb, sqrt
+from math import sqrt
 from typing import Any
 
 from edu_law_eval.capability.dataset import CAPABILITIES
@@ -32,14 +32,6 @@ def wilson(k: int, n: int, z: float = 1.959963984540054) -> list[float] | None:
     centre = (p + z * z / (2 * n)) / denominator
     half = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
     return [max(0.0, centre - half), min(1.0, centre + half)]
-
-
-def mcnemar_exact(left_only: int, right_only: int) -> float | None:
-    n = left_only + right_only
-    if n == 0:
-        return None
-    tail: float = sum(comb(n, i) for i in range(min(left_only, right_only) + 1)) / 2 ** n
-    return min(1.0, 2 * tail)
 
 
 def _mean(values: Iterable[float | None]) -> float | None:
@@ -131,18 +123,6 @@ def _paired(rows: Sequence[Row], left: str, right: str, metric: Callable[[Row], 
     return paired_method_comparison(values, left, right, primary_contrasts=contrasts)
 
 
-def _mcnemar(rows: Sequence[Row], left: str, right: str) -> dict[str, Any]:
-    by: dict[str, dict[str, Any]] = defaultdict(dict)
-    for r in rows:
-        by[r["caseId"]][r["system"]] = r["strict"]
-    pairs = [(v[left], v[right]) for v in by.values()
-             if v.get(left) is not None and v.get(right) is not None]
-    left_only = sum(1 for a, b in pairs if a and not b)
-    right_only = sum(1 for a, b in pairs if b and not a)
-    return {"n": len(pairs), "leftOnly": left_only, "rightOnly": right_only,
-            "pExact": mcnemar_exact(left_only, right_only)}
-
-
 def _capability_delta(rows: Sequence[Row], left: str, right: str,
                       capability: str) -> float | None:
     def mean(system: str) -> float | None:
@@ -156,11 +136,10 @@ def comparisons(rows: Sequence[Row], left: str = SystemId.ADAPTIVE.value) -> dic
     systems = sorted({r["system"] for r in rows} - {left})
     if not any(r["system"] == left for r in rows) or not systems:
         return {}
-    contrasts = len(systems)
+    contrasts = 1  # F31.3: plain 95% intervals, no family correction
     grounded = [r for r in rows if r["capability"] != "T9"]
     return {right: {
         "overall": _paired(rows, left, right, lambda r: r["overall"], contrasts),
-        "strictMcNemar": _mcnemar(rows, left, right),
         "evidenceRecallFinal": _paired(grounded, left, right,
                                        lambda r: r["evidence"]["FINAL"]["recall"], contrasts),
         "overallDeltaByCapabilityExploratory": {
@@ -219,14 +198,11 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                     [c for c in CAPABILITIES if c != "T9"])
     if report["comparisons"]:
         lines += ["", "## Adaptive so với từng baseline (Overall)", "",
-                  "| Baseline | Δ | CI95 | CI hiệu chỉnh | McNemar p (strict) |",
-                  "|---|---|---|---|---|"]
+                  "| Baseline | Δ | CI95 |",
+                  "|---|---|---|"]
         for name, comparison in report["comparisons"].items():
             overall = comparison["overall"]
             ci = overall["ci95"] or [None, None]
-            adjusted = overall["ciAdjusted"] or [None, None]
             lines.append(
-                f"| {name} | {_fmt(overall['delta'])} | [{_fmt(ci[0])}, {_fmt(ci[1])}] | "
-                f"[{_fmt(adjusted[0])}, {_fmt(adjusted[1])}] | "
-                f"{_fmt(comparison['strictMcNemar']['pExact'])} |")
+                f"| {name} | {_fmt(overall['delta'])} | [{_fmt(ci[0])}, {_fmt(ci[1])}] |")
     return "\n".join(lines) + "\n"

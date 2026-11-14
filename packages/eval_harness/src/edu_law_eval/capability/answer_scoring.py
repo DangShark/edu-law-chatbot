@@ -107,6 +107,10 @@ def _citations(gold: GoldCase, record: RunRecord, tree: TreeIndex, sources: Sour
             continue
         node_id = next((n for n in candidates if n in covered),
                        next((n for n in candidates if tree.exists(n)), candidates[0]))
+        if parsed.negated and tree.exists(node_id):
+            # F31.3 (user 14/11): named only to say it does not apply; a real provision is not
+            # held to the in-context check. A provision that does not exist still counts.
+            continue
         if node_id in node_ids:
             continue
         node_ids.append(node_id)

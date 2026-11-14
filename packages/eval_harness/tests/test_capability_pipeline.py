@@ -157,13 +157,17 @@ def test_report_and_outputs(tmp_path, shared):
     comparison = result.report["comparisons"]["LIGHTRAG"]
     assert comparison["overall"]["status"] == "COMPLETE"
     assert comparison["overall"]["primaryContrasts"] == 1
+    # F31.3 (user 14/11): no McNemar and no Bonferroni family, whatever the number of baselines.
+    assert "strictMcNemar" not in comparison
     write_outputs(tmp_path / "out", bench, runs, result, judge_manifest={"provider": "FAKE"},
                   tree_sha256="t", judge_calls=provider.calls)
     report = json.loads((tmp_path / "out/report.json").read_text(encoding="utf-8"))
     assert report["meta"]["complete"] is True
     assert report["meta"]["judge"]["answerProfile"] == "REQUIRED_CLAIMS_V1"
     assert report["meta"]["judge"]["answerPromptSha256"] == LOCKED_PROMPT_SHA256
-    assert "| T7 |" in (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    markdown = (tmp_path / "out/report.md").read_text(encoding="utf-8")
+    assert "| T7 |" in markdown
+    assert "McNemar" not in markdown and "hiệu chỉnh" not in markdown
 
 
 def test_replay_costs_nothing_and_matches(tmp_path, shared):
@@ -251,3 +255,24 @@ def test_cli_validate_and_offline_score(tmp_path, capsys):
     assert main(scoring) == 2  # nothing judged yet: incomplete, exit code says so
     with pytest.raises(SystemExit):
         main([*scoring, "--live"])
+
+
+def test_a_real_provision_named_as_not_applicable_is_not_a_citation(tmp_path, shared):
+    """F31.3 (user 14/11): "Điều 30 khoản 1 không áp dụng" outside the context passes the
+    in-context check; a made-up provision named that way still counts and still fails it."""
+    bench = load_bank(tmp_path)
+    scorer = scorer_for(bench, FakeJudge(), shared)
+    texts = {
+        "real": "ý-chính. Quy chế 2014, Điều 20, khoản 1, điểm a. Lưu ý Quy chế 2014, Điều 30, "
+                "khoản 1 không áp dụng ở đây.",
+        "made-up": "ý-chính. Quy chế 2014, Điều 20, khoản 1, điểm a. Lưu ý Quy chế 2014, Điều 99 "
+                   "không áp dụng ở đây.",
+    }
+    cited = {}
+    for name, text in texts.items():
+        record = load_run(write_run(tmp_path / name, bench, "RAPTOR", {
+            "cap-001": answer(text, source(N_A))}), bench).by_case()["cap-001"]
+        item, cited[name] = scorer.judge_input(bench.by_id()["cap-001"], record)
+    assert cited["real"] == [N_A]
+    assert cited["made-up"][0] == N_A and len(cited["made-up"]) == 2
+    assert "article_99" in cited["made-up"][1]

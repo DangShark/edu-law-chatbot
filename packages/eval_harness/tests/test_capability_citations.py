@@ -80,3 +80,27 @@ def test_case_documents_use_nearest_provisions_only_in_t9(tmp_path):
 def test_node_ids_spell_point_dd():
     node = "node:vnu_qd_3626_2022:attached_regulation:article_5:clause_2:point_dd"
     assert location_of_node(node) == LegalLocation(D22, 5, 2, "đ")
+
+
+def negated(text, documents=(D22,)):
+    return {(c.article, c.clause): c.negated for c in parse_citations(text, documents)}
+
+
+def test_a_provision_named_only_to_say_it_does_not_apply_is_negated():
+    """F31.3 (user 14/11): such a mention is not held to the in-context check."""
+    assert negated("Một tín chỉ bằng 15 giờ tín chỉ (Điều 4 khoản 2). Lưu ý Điều 45 về xếp loại "
+                   "học lực không áp dụng ở đây.") == {(4, 2): False, (45, None): True}
+    assert negated("Trường hợp này không áp dụng Điều 45.") == {(45, None): True}
+    assert negated("Điều 45 không được áp dụng; Điều 44 khoản 1 quy định cảnh báo.") == {
+        (45, None): True, (44, 1): False}
+    assert negated("Điều 12 không thuộc phạm vi câu hỏi.") == {(12, None): True}
+
+
+def test_a_negation_about_the_student_is_not_a_negated_citation():
+    # The provision is the basis; "không thuộc diện" speaks about the student, after a comma.
+    assert negated("Theo Điều 44, em không thuộc diện buộc thôi học.") == {(44, None): False}
+    assert negated("Theo Điều 44, quy định này không áp dụng cho học kỳ phụ.") == {
+        (44, None): False}
+    # Cited for real once anywhere in the answer: it stays a citation.
+    assert negated("Điều 45 quy định xếp loại. Ở trường hợp khác Điều 45 không áp dụng.") == {
+        (45, None): False}
