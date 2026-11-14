@@ -253,7 +253,8 @@ User chốt 13/11/2026:
 ## 11. Giới hạn đã biết
 
 - Bỏ F11: đáp án mẫu có thể chưa đủ ở T7/T8/T9, và hệ thống tìm ra mục mà đáp án mẫu bỏ sót vẫn bị chấm sai.
-- Luật citation cũ rất chặt: một trích dẫn ngoài ngữ cảnh làm citation = 0, kể cả khi chỉ nhắc để loại trừ.
+- Luật citation chặt: một trích dẫn ngoài ngữ cảnh làm citation = 0. Từ F31.3, Điều có thật được nêu kèm cụm "không áp
+  dụng" (mục 4) được miễn kiểm ngữ cảnh; cách nói loại trừ khác vẫn bị tính.
 - Parser trích dẫn có thể đọc sai cách viết hiếm; khoản/điểm không có thật dưới một Điều có thật được lùi về cấp cha.
 - 7 quote (6 câu: cap-036, 139, 226, 241, 258, 266) cũng xuất hiện nguyên văn ở chỗ khác trong cùng quy chế, nên khớp văn bản
   không gắn được đúng node.

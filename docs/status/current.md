@@ -22,7 +22,7 @@
 
 ## Bước kế
 
-1. Đóng băng: tag phiên bản + manifest hash của vùng code chạy thật.
+1. ~~Đóng băng~~: xong 14/11/2026, tag `freeze-20261114`, [manifest](../operations/freeze-20261114.md).
 2. Chạy năm hệ thống đúng một lần trên bộ khóa, chấm bằng bộ chấm chung.
 3. Ghi kết quả vào khóa luận.
 
