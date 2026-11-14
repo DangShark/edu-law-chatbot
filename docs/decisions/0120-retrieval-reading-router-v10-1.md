@@ -1,6 +1,8 @@
 # ADR-0120: Router đọc câu hỏi + retrieval trước khi chọn nhánh (V10.1)
 
-Trạng thái: ACCEPTED và ĐÃ PROMOTE (user 09/11/2026, sau khi xem số đo bên dưới). `RESEARCH_PROFILE_ENVIRONMENT` dùng router V10.1;
+Trạng thái: ACCEPTED và ĐÃ PROMOTE (user 09/11/2026, sau khi xem số đo bên dưới). **Profile phục vụ đã được
+[ADR-0123](0123-router-v10-1a-no-article-rule.md) thay bằng `V10_1A` ngày 14/11/2026** (V10.1 + một luật code); phần
+dưới đây là hồ sơ của V10.1. `RESEARCH_PROFILE_ENVIRONMENT` dùng router V10.1;
 cấu hình router V7 giữ tên `RESEARCH_PROFILE_V7_ENVIRONMENT`. ADR này thay phần router của mục 1 và mục 6 của ADR-0119. Không đổi
 kiến trúc Adaptive, hai nhánh, corpus, gold, judge, benchmark niêm phong. Task: F21 trong `tasks/todo.md`.
 

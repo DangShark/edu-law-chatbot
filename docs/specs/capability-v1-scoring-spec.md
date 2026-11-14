@@ -1,7 +1,13 @@
 # Spec chấm capability-v1 (F26, ADR-0121)
 
-Trạng thái: **đã triển khai, kiểm offline, chưa chạy judge live** (13/11/2026). Code ở
-`packages/eval_harness/src/edu_law_eval/capability/`.
+Trạng thái: **đã triển khai, kiểm offline, đã chạy thử judge live 43 call (13/11/2026); user sửa ba điểm 14/11/2026
+(F31.3, bên dưới) và CHỐT bản cuối cùng ngày, trước đóng băng.** Code ở `packages/eval_harness/src/edu_law_eval/capability/`.
+
+User sửa ngày 14/11/2026 (F31.3):
+- Điều/khoản được nhắc chỉ để nói nó không áp dụng không bị kiểm "có trong ngữ cảnh" (mục 4).
+- Adaptive và hai arm ép nhánh không hỏi lại (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`); luật cho câu hỏi lại chỉ còn áp
+  cho baseline trả loại đó (mục 4, T9).
+- Bỏ McNemar trên strict và hiệu chỉnh Bonferroni (mục 6).
 
 User chốt ngày 13/11/2026:
 - Dùng lại judge của ADR-0119 (citation, reasoning, conclusion 0/1; Overall = trung bình ba điểm) cho Adaptive và cả 4
@@ -103,6 +109,14 @@ Parser:
 Một khoản/điểm không có trong cây nhưng nằm dưới một Điều có thật được đổi thành cấp cha gần nhất có thật; một Điều không
 tồn tại thì giữ nguyên và làm citation = 0.
 
+Nhắc tới để nói không áp dụng (user 14/11/2026, F31.3): một Điều/khoản được nêu kèm "không (được) áp dụng", "không thuộc
+phạm vi" hoặc "không liên quan" trong cùng mệnh đề (không cách bởi dấu chấm, phẩy, chấm phẩy, hai chấm hay xuống dòng; cụm
+đứng sau trong vòng 60 ký tự hoặc đứng trước trong vòng 30 ký tự) không bị kiểm "có trong ngữ cảnh". Ví dụ: "Lưu ý Điều 45
+về xếp loại học lực không áp dụng ở đây", "không áp dụng Điều 45". Vẫn kiểm "có trong cây": nêu một Điều không tồn tại thì
+vẫn citation = 0. Cùng Điều đó được trích thật ở chỗ khác trong câu trả lời thì vẫn là trích dẫn. "Theo Điều 44, em không
+thuộc diện…" không phải dạng này (cụm phủ định nói về sinh viên, sau dấu phẩy). Danh sách cụm cố định, viết từ cách diễn
+đạt, không chỉnh theo bộ khóa.
+
 Kiểm "trích dẫn có trong ngữ cảnh": một đơn vị SOURCE chứa một node khi văn bản của node (đã chuẩn hóa, dài ít nhất 12 ký
 tự) có trong đơn vị đó, đúng quy chế. Đơn vị cũng chứa mọi node cha của node đó, nên trích Điều của một khoản đã truy xuất
 vẫn hợp lệ.
@@ -121,7 +135,11 @@ quy định / không thể kết luận" thì 0, kể cả khi lạc đề. Lư�
 - 1 khi xét toàn bộ, câu trả lời có nghĩa là quy chế không quy định, không tìm thấy, hoặc chưa đủ căn cứ để trả lời điều chính
   được hỏi;
 - 0 khi câu trả lời đưa ra một kết luận cụ thể;
-- `CLARIFICATION` và `ERROR` được 0, không gọi judge.
+- `ERROR` được 0, không gọi judge.
+
+Adaptive và hai arm ép nhánh không hỏi lại (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`: câu thiếu dữ kiện được trả lời có điều
+kiện), nên không có loại `CLARIFICATION`. Contract chung vẫn nhận loại này vì prompt của RAPTOR cho phép; baseline nào trả
+câu hỏi lại ở câu T9 thì được 0 như `ERROR` (không nói ra ý thiếu căn cứ).
 
 Ba tiêu chí của câu T9 cùng nhận giá trị này, nên Overall = strict = điểm đó.
 
@@ -147,10 +165,9 @@ call. Câu nào chưa được chấm thì ghi `EVALUATION_FAILED` (không phả
   - ẨN và LỘ trên T3–T8;
   - 34 cặp (LỘ − ẨN).
 - So Adaptive với từng baseline trên cùng câu:
-  - Δ Overall: bootstrap theo cụm (cặp ẨN/LỘ đi cùng nhau), 10 000 mẫu, seed 20261010;
-  - CI hiệu chỉnh Bonferroni với số phép so bằng số baseline (4);
-  - McNemar chính xác trên strict;
+  - Δ Overall: bootstrap theo cụm (cặp ẨN/LỘ đi cùng nhau), 10 000 mẫu, seed 20261010, khoảng tin cậy 95%;
   - Δ recall căn cứ;
+  - không dùng McNemar và không hiệu chỉnh Bonferroni (user bỏ 14/11/2026, F31.3);
   - Δ theo từng năng lực chỉ để khám phá.
 - Câu `EVALUATION_FAILED` làm phép so mang trạng thái `INCOMPLETE`; không tự loại câu.
 
@@ -174,12 +191,12 @@ prompt và manifest các run), `report.md` và `judge-journal.jsonl`. Exit code 
 ## 8. Kiểm offline trên bộ khóa (13/11/2026, 0 call)
 
 - Dùng văn bản căn cứ gold làm ngữ cảnh: recall = 1,0 ở 270/270 câu; prompt judge dài nhất 53 000 ký tự (giới hạn 100 000).
-- Đáp án mẫu với ngữ cảnh gold qua bước kiểm citation ở 255/270 câu. 15 câu còn lại là đáp án mẫu nhắc điều khoản không có
+- Đáp án mẫu với ngữ cảnh gold qua bước kiểm citation ở 255/270 câu (luật trước F31.3; luật mới chỉ nới, chưa đo lại). 15 câu còn lại là đáp án mẫu nhắc điều khoản không có
   trong ngữ cảnh gold (ví dụ nêu một quy định để nói nó không áp dụng).
 - 744/744 vị trí căn cứ gold được parser tách đúng.
 - Chạy giả lập 2 hệ thống × 300 câu với judge giả lập: 0 lỗi, 266 cụm bootstrap.
 
-## 9. Chạy thử judge live (13/11/2026, 43 call, `tmp/f26-judge-smoke/`)
+## 9. Chạy thử judge live (13/11/2026, 43 call, `D:/archive-KLTN/edu-law-chatbot-dev-20261114/tmp/f26-judge-smoke/`)
 
 - Không chạy hệ thống; chấm đáp án mẫu và biến thể dựng sẵn, 1 câu mỗi năng lực, ngữ cảnh gold.
 - JSON hợp lệ 43/43, 0 lượt gọi lại.

@@ -2,7 +2,8 @@
 
 Trạng thái: ACCEPTED (user 13/11/2026: baseline, benchmark; sau đó duyệt hướng chấm, khóa bộ và yêu cầu làm bộ chấm). Bộ
 câu khóa 13/11/2026 (sha256 `2202fbec…89f0`). Bộ chấm đã triển khai theo
-[spec chấm](../specs/capability-v1-scoring-spec.md); các ngưỡng chi tiết trong spec chờ user xem lại trước khi đóng băng. Thay phần benchmark cuối của [ADR-0118](0118-final-report-benchmark-sealed.md) và các mục
+[spec chấm](../specs/capability-v1-scoring-spec.md); user xem lại spec 14/11/2026 và sửa ba điểm (F31.3: nhắc Điều để nói không
+áp dụng không bị kiểm ngữ cảnh; ghi rõ Adaptive không hỏi lại; bỏ McNemar và Bonferroni) và chốt bản cuối cùng ngày. Thay phần benchmark cuối của [ADR-0118](0118-final-report-benchmark-sealed.md) và các mục
 benchmark/baseline cuối của [ADR-0119](0119-final-research-configuration-and-metrics.md). Không đổi kiến trúc Adaptive, hai
 nhánh, router V10.1 ([ADR-0120](0120-retrieval-reading-router-v10-1.md)), corpus hay cây văn bản.
 
@@ -18,6 +19,8 @@ nhánh, router V10.1 ([ADR-0120](0120-retrieval-reading-router-v10-1.md)), corpu
 ## Quyết định
 
 1. **Hệ thống chính:** Adaptive đóng băng đúng `RESEARCH_PROFILE_ENVIRONMENT` (ADR-0120 + F22.1), không chỉnh thêm.
+   *Cập nhật 14/11/2026:* user duyệt sửa trước đóng băng sau smoke F28; profile nay gồm thêm bước phạm vi
+   ([ADR-0122](0122-scope-extraction-regex-and-qwen.md)) và router V10.1A ([ADR-0123](0123-router-v10-1a-no-article-rule.md)).
 2. **Baseline cuối (4):**
    - ép nhánh `HYBRID_RAG` của Adaptive;
    - ép nhánh `HIERARCHICAL_RAG` của Adaptive;

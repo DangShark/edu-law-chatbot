@@ -1,12 +1,25 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
-## 09/11/2026 — Router đọc câu hỏi + retrieval (ADR-0120), ACCEPTED và đã promote (HIỆN HÀNH cho router)
+## 14/11/2026 — Phạm vi văn bản (ADR-0122) và router V10.1A (ADR-0123), ACCEPTED (HIỆN HÀNH)
+
+Bổ sung mục 09/11 bên dưới; mọi phần khác giữ nguyên:
+
+- **Phạm vi văn bản** ([ADR-0122](../decisions/0122-scope-extraction-regex-and-qwen.md)): trước router, regex và một lượt Qwen
+  planner (không thinking, prompt `FULL_V1`) luôn cùng chạy (`ADAPTIVE_SCOPE_EXTRACTION=QWEN_ALWAYS_V2`). Qwen chỉ trích nhắc
+  đến quy chế, năm nhập học, năm đang học kèm đoạn trích; code kiểm đoạn trích rồi ánh xạ sang quy chế (F22.1). Qwen lỗi
+  thì giữ kết quả regex.
+- **Router `V10_1A`** ([ADR-0123](../decisions/0123-router-v10-1a-no-article-rule.md)): prompt, schema và client của V10.1;
+  thêm luật code: câu trong phạm vi mà router không nêu Điều nào thì đi `HIERARCHICAL_RAG` (Hybrid đã bỏ sót căn cứ).
+  Quay về: `ADAPTIVE_ROUTER_PROFILE=V10_1`. V10.2/V10.2B (đọc thêm tiêu đề Điều hạng 9–30) là thí nghiệm, nằm
+  trong tag `dev-history-20261114`.
+
+## 09/11/2026 — Router đọc câu hỏi + retrieval (ADR-0120), ACCEPTED và đã promote (router: thay bởi V10.1A ở mục 14/11)
 
 Theo [ADR-0120](../decisions/0120-retrieval-reading-router-v10-1.md), thay phần router của ADR-0119; mọi phần khác của cấu hình
 cuối bên dưới giữ nguyên:
 
 - **Luồng:** câu hỏi → retrieval Hybrid (BM25 + dense + RRF, không gọi LLM) → router → một nhánh → trả lời. Không trả lời thử trước.
-- **Router `V10_1`** (`RESEARCH_PROFILE_ENVIRONMENT`): một lượt Qwen có thinking đọc câu hỏi và nguyên văn top 8 Điều, trả
+- **Router `V10_1`** (phục vụ 09/11–14/11, nay là nền của `V10_1A`): một lượt Qwen có thinking đọc câu hỏi và nguyên văn top 8 Điều, trả
   `outOfScope`, `neededArticles`, `needsCalculation`, `reasoningType`. Code quyết nhánh: ngoài phạm vi → `GENERAL_LLM` (qua scope
   guard); kiểu R1–R5, cần tính, hoặc LLM nêu từ hai Điều → `HIERARCHICAL_RAG`; còn lại `HYBRID_RAG`.
 - **Trường hợp xấu nhất về Hybrid:** output lỗi, lỗi provider, retrieval rỗng. Cạnh đồ thị giữa các Điều chỉ ghi trace.
@@ -16,7 +29,7 @@ cuối bên dưới giữ nguyên:
 
 Theo [ADR-0119](../decisions/0119-final-research-configuration-and-metrics.md), bổ sung ADR-0114/0115 bên dưới:
 
-- **Cấu hình cuối**: router ~~V7~~ (nay V10.1, xem mục 09/11 ở trên); Hierarchical `GRAPH_NATIVE_V1` trên release r3 với Qwen
+- **Cấu hình cuối**: router ~~V7~~ (nay V10.1A, xem mục 14/11 ở trên); Hierarchical `GRAPH_NATIVE_V1` trên release r3 với Qwen
   chọn tập căn cứ; Hybrid `FAMILY_V1`; context trả lời 24 KB, không khối Graph v3; thinking DEEP mọi câu có căn cứ;
   self-consistency 3 bản nháp chỉ ở nhánh Hierarchical; Verifier số học chặn tính sai, chấp nhận làm tròn có quy tắc nguồn.
 - **App phục vụ dùng đúng cấu hình đã đo**; profile ADR-0113 chỉ còn cho harness T163.
@@ -44,15 +57,15 @@ Các mục bên dưới là thiết kế/thí nghiệm trước 23/10; chỉ cò
 
 Theo [ADR-0112](../decisions/0112-legal-rule-graph-v2-rule-chain.md): nhánh HIERARCHICAL_RAG có profile `RULE_CHAIN_V1`
 (OFF) — text tìm đơn vị neo; graph LRG v2 **không cộng điểm xếp hạng** mà dựng chuỗi quy tắc có hướng (L3), nối khái niệm
-(L2), đối ứng phiên bản hai trục (L4: cấu trúc S × hiệu lực N, theo [T161A](../operations/t161-version-taxonomy-20261022.md));
+(L2), đối ứng phiên bản hai trục (L4: cấu trúc S × hiệu lực N, theo T161A);
 tree đưa nguyên văn từng đơn vị trên chuỗi. LRG v1 giữ nguyên cho profile cũ. Cổng G0 (chất lượng graph, 0 LLM) bắt buộc
 trước mọi call live.
 
 ## 20–21/10/2026 — T159 Version-Aware Adaptive RAG / V-BookRAG (ADR-0111): ĐÃ ĐO, mọi profile OFF
 
-21/10: VER-001…005 đã triển khai và đo (E1–E4); không profile nào đạt gate dev nên đều giữ OFF. Kết luận: [tổng hợp T159](../operations/t159-summary-version-aware-20261021.md).
+21/10: VER-001…005 đã triển khai và đo (E1–E4); không profile nào đạt gate dev nên đều giữ OFF. Kết luận: tổng hợp T159.
 
-Theo [ADR-0111](../decisions/0111-version-aware-adaptive-bookrag.md), trọng tâm nghiên cứu là nhận biết phiên bản trên
+Theo ADR-0111, trọng tâm nghiên cứu là nhận biết phiên bản trên
 3 quy chế (2010/2014/2022). Nhánh `HIERARCHICAL_RAG` được gọi là V-BookRAG trên `B_V = (T_V, G, M, E_diff)`: cây theo
 quy chế, LRG v1 với khái niệm dùng chung, GT-Link, `CORRESPONDS_TO` có `changeType`. Hợp đồng mới (đều OFF mặc định):
 
@@ -94,7 +107,7 @@ embedding, Hybrid, router V4 không đổi. LRG chỉ dùng ở nhánh HIERARCHI
 
 ## 17/10/2026 — T145 router chọn bằng thực nghiệm, sinh đáp án có graph (ADR-0102)
 
-Theo [ADR0102](../decisions/0102-adaptive-routing-and-graph-augmented-generation.md): BookRAG dùng
+Theo ADR0102: BookRAG dùng
 `GRAPH_PRIOR_V1` graph-pool; router V3 hoặc V4 (ý tưởng gốc: tra cứu → Hybrid, xuyên văn bản/suy
 luận/tính toán → BookRAG) chọn theo đo đầu-cuối trên dev; nhánh BookRAG có profile sinh đáp án mới
 (OFF tới gate): khối bản đồ căn cứ dựng tất định từ Graph v2 + mapping (chỉ quan hệ trong context,
@@ -112,7 +125,7 @@ Profile mới OFF tới gate dev ADR-0100; Hybrid, Tree, Graph v2 không đổi.
 
 ## 17/10/2026 — T143 Graph v2 nâng cấp có cấu trúc (ADR-0100)
 
-Theo [ADR0100](../decisions/0100-graph-v2-structured-upgrade.md), graph được nâng cấp
+Theo ADR0100, graph được nâng cấp
 bằng relation `CORRESPONDS_TO` (INDEX-034) nối cùng quy định/khái niệm giữa các quy chế
 2010/2014/2022. Ứng viên do rule tất định đề xuất, chỉ vào graph khi có quyết định rà
 nguồn; phần này thay thế INDEX-003/INDEX-011/INDEX-021/INDEX-033 **chỉ đối với
@@ -133,15 +146,15 @@ training hoặc ACD đã được quyết định này thay thế; không là y�
 
 ## 15/10 — T130C approved experimental implementation
 
-User duyệt [ADR0093](../decisions/0093-answer-led-common-workflow-proposal.md)
-và [contract](t130b-answer-led-common-workflow-v1.md), gồm missingFacts và envelope
+User duyệt ADR0093
+và contract, gồm missingFacts và envelope
 A→B. Code/profile đang kiểm thử; default LEGACY và T128/router/Hybrid/Hierarchy
 giữ nguyên. Không promotion/quality claim. Mục chờ concrete approval bên dưới
 là checkpoint thiết kế đã được quyết định này thay thế.
 
 ## 15/10/2026 — T130B/T131C design complete, proposed profile chưa triển khai
 
-[Contract ANSWER_LED_V1](t130b-answer-led-common-workflow-v1.md) và ADR0093
+Contract ANSWER_LED_V1 và ADR0093
 PROPOSED chốt candidate cho một thử nghiệm common answer workflow. Thay đổi
 gate và public clarification extension còn chờ user duyệt concrete contract;
 runtime vẫn LEGACY/Hybrid+Hierarchy+router/T128/pinnedAITeamVN. Không tự suy
@@ -152,7 +165,7 @@ T130C controls, T132qualification/contribution và finalquality cònOPEN.
 
 User chốt T128full-reviewed cùng Tree/citation hiện có và pinnedAITeamVN, duyệt
 đợt chẩn đoán. Đã kiểm60workflow/120stages,45same-family rank cases exactparity
-vớiT129 và120judgeinputs/27savedphysicalresponses. [Report](../operations/t130-t132a-diagnostic-20261015.md)
+vớiT129 và120judgeinputs/27savedphysicalresponses. Report
 ghi shared answerability/verifier failures, stage rank degradation và judge
 omission dù reference đầy đủ. Không đổi kiến trúc/contract/gates/quality bar.
 Đề xuất answer-led common workflow còn chờ T130B concrete contract/ADR/approval;
@@ -164,7 +177,7 @@ Default data vẫn T128 dưới đây. Pilot12×5 đã đo60workflows/412Qwen v�
 stages/27DeepSeek: Adaptive old/new Strict5/12, nativeHybrid5/12, chưa có quality
 gain. Không đổi model/prompt/gates/scorer hoặc promote failed profiles.
 Trusted typed bundle override chỉ cho factory evaluation, không env/HTTP switch.
-[Report](../operations/t129-graph-impact-20261015.md) và next plan T130–T132
+Report và next plan T130–T132
 ghi rõ mọi contract simplification mới chỉ PROPOSED; cần ADR/spec/approval riêng,
 không coi đây là quyền bỏ verifier, đổi quality bar hoặc mở budget mới.
 
@@ -176,7 +189,7 @@ edges và ownership/mapping; sửa 38 node, retire 6, reject thêm 179 edges, re
 Serving còn 3.661 node/2.540 semantic edges. Tree/citation/mapping giữ nguyên;
 28 label rows re-embedded bằng pinned local AITeamVN, các vectors khác nguyên.
 Parent T127/original giữ nguyên. Full ledger/receipt và source ambiguities:
-[report](../operations/t128-full-graph-review-20261015.md).
+report.
 
 Không đổi router + Hybrid + Hierarchy, public citation, prompts/guards, corpus,
 gold/scorer hoặc OFF profiles. Review AI không là legal certification hay quality
@@ -203,8 +216,8 @@ Trạng thái pending ở mục dưới là lịch sử trước approval, khôn
 
 ## Lịch sử14/10 — T121B source-reference profile PROPOSED, trước approval
 
-[Contract B1](t121b-source-reference-profile-v1.md)/
-[ADR0090](../decisions/0090-source-reference-clarification-experiment.md) đề xuất
+Contract B1/
+ADR0090 đề xuất
 một thay đổi catalog+wire cho clarification; common baseline cũng dùng, không
 thêm knowledge/rule annotations hoặc retrieval branches. Server materialize
 reference rồi chạy domain/source checks. Chỉ đề xuất private server quote-size/
@@ -215,7 +228,7 @@ B2/B3 chưa bắt đầu; mục tiêu retrieval+judge và các gate hiện hành
 
 ## 14/10/2026 — T113F hoãn; mục tiêu đầu-cuối điều khiển T121B
 
-Theo [rà bằng chứng](../operations/adaptive-objective-alignment-20261014.md),
+Theo rà bằng chứng,
 không tiếp tục đề xuất ruleengine T113F làm critical path. Thiết kế chưa triển
 khai, status DEFERRED_NOT_SELECTED_FOR_PRIMARY_OBJECTIVE; không đổi kiến trúc
 hoặc scope pháp lý hiện hành. T121B tiếp audit[x] → chọn một can thiệp tổng quát/
@@ -227,8 +240,8 @@ T113E hoặc thay kết quả T121A. Runtime/defaults trong lần cập nhật n
 
 ## T113F trước rà mục tiêu — lịch sử, không còn là bước tiếp theo
 
-[T113F contract](t113f-typed-rule-execution-v1.md) và
-[ADR0089 PROPOSED](../decisions/0089-typed-rule-execution-profile.md) đề xuất typed
+T113F contract và
+ADR0089 PROPOSED đề xuất typed
 predicate execution ở answer stage, không thay hai retrieval branches/router.
 Đây là source-annotated/corpus-specific adaptation có phạm vi hẹp; Qwen fact/intent
 binding vẫn có thể sai. Chưa triển khai hoặc promote, chưa duyệt private schema/
@@ -239,11 +252,11 @@ Runtime và T113E outcome bên dưới không thay đổi; không suy batch mớ
 
 T113D COMPLETE_VERIFIED_OFFLINE và T121A1–A4 COMPLETE_DIAGNOSTIC:200rows/
 360stages, không có bằng chứng Adaptive vượt baseline sau điều chỉnh contrasts.
-[Báo cáo](../operations/t121a-branch-contribution-20261014.md). User duyệt tiếp tục
-hướng T113E; [contract v1](t113e-question-bound-answerability-v1.md) và
-[ADR0088 ACCEPTED](../decisions/0088-question-bound-answerability-profile.md)
+Báo cáo. User duyệt tiếp tục
+hướng T113E; contract v1 và
+ADR0088 ACCEPTED
 đã thực hiện theo envelope được duyệt:27slots/136Qwen/0judge, dừng nguồn phát
-hiện criticalfalsePASS,21NOT_RUN không resume. [Disposition](../operations/t113e-question-bound-20261014.md).
+hiện criticalfalsePASS,21NOT_RUN không resume. Disposition.
 Implementation/technicalverification đạt, qualityFAIL; không promote. R1/researchprofilesOFF,
 giữ Hybrid+Hierarchy+router, nguồn/index/gold/scorer và quality gates.
 Các trạng thái “T121A đang triển khai/chưa live” hoặc “T113E chờ live” là checkpoint trước đó,
@@ -251,7 +264,7 @@ Các trạng thái “T121A đang triển khai/chưa live” hoặc “T113E ch�
 
 ## 14/10/2026 — Củng cố thống nhất trước contribution ablation
 
-[ADR0086](../decisions/0086-consolidation-before-branch-ablation.md) xác nhận giữ
+ADR0086 xác nhận giữ
 Hybrid + Hierarchy/BookRAG + LLM router, tạm dừng mở rộng tính năng. Thứ tự hiện
 hành: T113D shared source/ID/error contracts và technical/reproducibility gate →
 T121A nativeHybrid/internalHybrid/forcedHierarchy/actualRouter paired measurement
@@ -259,26 +272,26 @@ T121A nativeHybrid/internalHybrid/forcedHierarchy/actualRouter paired measuremen
 baselineGraph, không giả định hoàn tất backlog sẽ bảo đảm thắng baseline.
 
 T113D consolidation đã COMPLETE_VERIFIED_OFFLINE14/10; T121A harness đang triển
-khai, new live chưa chạy. [Receipt](../operations/t113d-consolidation-20261014.md).
+khai, new live chưa chạy. Receipt.
 Giữ Qwen4B EmpirioLabs/
 officialDeepSeek judge/temp0, AITeamVN/corpus/gold/index; T109/T116quality OPEN,
 T118–T120/reviewer hypotheses chờ report. Không chạy code mới dưới freezeT117;
 new protocol/sample/caps/stops/statistics/review cần chốt trước inference.
-[Plan](../../tasks/plan.md#milestone-consolidation),
-[task acceptance](../../tasks/adaptive-consolidation-ablation-plan.md).
+Plan,
+task acceptance.
 
 ## 13/10/2026 — diagnostic v6 gate/freeze được duyệt
 
 ADR0085 chốt disposition C2: shared answer contractv3, không đổi Adaptive hoặc
 runtime legal guards; handled role-output/semantic mistakes được giữ làm outcomes
 trong phép đo chẩn đoán. Smoke cần parity/hạ tầng/lineage/web và grounded draft
-mỗi method. [Protocol v6](../evaluation/empiriolabs-development-protocol-v6.md)
+mỗi method. Protocol v6
 pin same sample/scorer/budgets/review; v5 FAIL giữ nguyên. Freeze/offline tests
 không mở batch200 hoặc đóng T109/T116 quality; cần live gate receipt mới.
 
 ## 13/10/2026 — shared answer contract v3 được duyệt triển khai
 
-Theo ADR0083 và [contract v3](shared-answer-contract-v3.md): runtime tính document
+Theo ADR0083 và contract v3: runtime tính document
 claim indices từ validcitations độc lập R1; source-bound readiness release cho
 personalpending chưabiết, conditionalconstraint giữ qua generation/repair/verifier.
 Commonbaseline parity, không model/data/retrieval/publicHTTP union changes.
@@ -287,16 +300,16 @@ future measurements cần profile/freeze mới, không reset failedsmoke.
 
 ## 13/10/2026 — replan sau R1, chưa đổi runtime hoặc gate live
 
-User yêu cầu rà task/điểm nghẽn và cập nhật kế hoạch. [Plan hiện hành](../../tasks/plan.md)
+User yêu cầu rà task/điểm nghẽn và cập nhật kế hoạch. Plan hiện hành
 tách audit offline, sửa common guard, technical readiness và đề xuất diagnostic
 protocolv5. T109/T116 R1 dừng theo ADR0080, profilesOFF; v5 là thay đổi dependency
 phải review trước live, không thay frozen v4. Giữ kiến trúc hai nhánh/provider/
 corpus và quyền user-approved300 của ADR0079; không tái rà dataset trong replan.
-[Bằng chứng/mapping backlog](../operations/adaptive-bottleneck-review-20261013.md).
+Bằng chứng/mapping backlog.
 
 ## 13/10/2026 — user-confirmed approval và khóa development benchmark
 
-[ADR-0079](../decisions/0079-user-confirmed-benchmark-approval-and-development-lock.md):
+ADR-0079:
 user xác nhận toàn bộ300 đã duyệt và không cần rà lại; T111 đóng theo phạm vi
 phê duyệt nội dung + exact-source lock. Approval sidecar riêng, source/status/
 schema/Tree/corpus/QC snapshot giữ nguyên. DEVELOPMENT_REUSED/heldOutfalse,
@@ -304,7 +317,7 @@ independent final NOT_CERTIFIED; không tự mở T109/T116/T115/T117 quality ga
 
 ## 13/10/2026 — versioned judge instruction, hai calibration batches có điều kiện
 
-[ADR-0078](../decisions/0078-versioned-explicit-framework-judge-calibration.md):
+ADR-0078:
 T116D `EXPLICIT_FRAMEWORK_V2` opt-in, legacydefault/hash/rubric giữ. User duyệt
 same32inputs rồifresh32/8families khác chỉ nếu batch1PASS, cap128attempts cảhai.
 Hai label/source sets freeze trước outputs, sameFA0/FR≤2/0errors. Không case
@@ -312,7 +325,7 @@ hardcode/relabel/sweep; không tựpromote comparisonjudge/final/human gold.
 
 ## 12/10/2026 — T116 delegated AI review theo quyền user
 
-[ADR-0077](../decisions/0077-user-delegated-ai-judge-calibration-review.md) chỉ cho
+ADR-0077 chỉ cho
 T116 development: AI source/reference/axes review với provenance riêng,
 không HUMAN_REVIEWED. Default human readiness giữ, AI cần authorization/hash
 và explicit opt-in. Giữ pilot32/8families/16+16, rubric/model/temperature0 và
@@ -321,7 +334,7 @@ T116 hiện tại; không mở final hoặc suy human gold/superiority từ AI c
 
 ## 12/10/2026 — ưu tiên nền đánh giá và timebox T109
 
-[ADR-0076](../decisions/0076-prioritize-evaluation-foundations-and-timebox-t109.md)
+ADR-0076
 ưu tiên protocol consolidation, offline judge-calibration preparation, QC/reviewer
 và outline luận; T109 OPEN/defaultOFF, không thay gates. T116 dùng DeepSeek
 official/temperature0, nhãn source/reference/axes do người rà chốt trước live;
@@ -330,7 +343,7 @@ budget/statistics hoặc live judge từ approval đổi thứ tự task.
 
 ## 12/10/2026 — T109 integrated completion attempt
 
-[ADR-0075](../decisions/0075-t109-integrated-entailment-and-output-correction.md)
+ADR-0075
 giữ premise schema/quality gates, sửa prompt kiểm chính kết luận đích và shared
 correction với allowlisted field/constraint diagnostics. Không thêm call/model;
 giữ two attempts, defaultOFF, ownership và semantic checks. Một frozen batch
@@ -340,7 +353,7 @@ nếu không đạt phải báo rõ limitation, không âm thầm giảm accepta
 
 ## 12/10/2026 — premise grammar tương thích, server acceptance giữ đủ
 
-[ADR-0074](../decisions/0074-premise-generation-grammar-and-server-acceptance.md)
+ADR-0074
 được user duyệt sau schema HTTP400. Development premise request dùng grammar
 subset, không contains/uniqueItems; full RULE/FACT/unique/status/check/code
 acceptance vẫn ở server. Prompt phân biệt hai schemas; giữ strict attempts,
@@ -349,15 +362,15 @@ G4; không suy legal correctness từ grammar/schema PASS.
 
 ## 12/10/2026 — premise-bound review đã được duyệt, development only
 
-[ADR-0073](../decisions/0073-premise-bound-local-review-development.md) và
-[contract](t109g3b-premise-bound-review-v1.md) thử indexed RULE/FACT anchors
+ADR-0073 và
+contract thử indexed RULE/FACT anchors
 với compact premise/check output. DefaultsOFF, không thay historical profiles;
 one-call/claim và two-attempt cap, local/holistic gates giữ. Source binding không
 chứng minh legal semantics. Offline/live gates phải kiểm trước G4/promotion.
 
 ## 11/10/2026 — source-first reasoned local review, development only
 
-[ADR-0072](../decisions/0072-source-first-reasoned-local-verification.md) bổ sung
+ADR-0072 bổ sung
 Python opt-in đọc cited sources trước claim, schema source-first và lý do cho
 local flags FAIL. Yêu cầu isolated/server-owned review; giữ toàn bộ verdict,
 source isolation, attempt bounds và holistic audit. Không coi paraphrase/reason
@@ -368,7 +381,7 @@ mặc định; source-audited positive/negative controls phải đạt trước 
 
 ## 11/10/2026 — holistic audit sau local FAIL, development only
 
-[ADR-0071](../decisions/0071-audit-full-context-after-local-verification-failure.md)
+ADR-0071
 giữ audit toàn context trong isolated verifier sau local output hợp schema dù
 verdict FAIL. Local FAIL không được audit PASS cứu; source warnings là private
 phản biện không tin cậy cho repair, không legal proof. Giữ schema/attempt bounds,
@@ -377,7 +390,7 @@ diagnostic phải được source review trước full workflow/promotion.
 
 ## 11/10/2026 — nominated-source backfill, development only
 
-[ADR-0070](../decisions/0070-backfill-source-nominations-with-unused-budget.md)
+ADR-0070
 cho phép tận dụng phần tổng byte budget còn dư để giữ thêm whole sources đã
 được bounded scan đề cử. Không thêm ngoài nominees, không tăng budget/calls hay
 sửa text/provenance/native ranks. Smallest-whole-first là packing heuristic,
@@ -386,26 +399,26 @@ mặc định không đổi. Full answer/source audit vẫn phải đạt trư�
 
 ## 11/10/2026 — bounded DEEP thinking diagnostic đã được duyệt
 
-[ADR-0069](../decisions/0069-bounded-deep-thinking-diagnostic.md) cho phép thử
+ADR-0069 cho phép thử
 thinking budget1024 chỉ DEEP qua opt-in Python. Default web và comparison
 non-thinking giữ nguyên; decision/FAST/planner và judge không đổi. Paired saved
 inputs phải giữ context/prompt/schema, source review sau chạy; không coi flag
 thinking hoặc schema PASS là legal correctness/readiness.
 Diagnostic đã đo nhưng negative/error gates chưa đạt; giữ default OFF.
-[Receipt và phạm vi](../operations/t109-bounded-thinking-20261011.md).
+Receipt và phạm vi.
 
 ## 11/10/2026 — T109 bounded scanning / isolated review, development only
 
-[ADR-0068](../decisions/0068-bounded-source-scanning-and-isolated-rule-review.md)
+ADR-0068
 cho phép scan nhỏ, bảo toàn nominees vừa quota, review riêng từng claim và
 private repair feedback. Pending clarification được review trước answer focus,
 bao gồm hoãn Hybrid answer packing; answer budget không đổi. Native baseline
 retrieval giữ riêng, shared answer contract phải parity. Default OFF; live
-controls chưa đạt nên T109/C1 vẫn mở. [Receipt và blockers](../operations/t109-source-review-20261011.md).
+controls chưa đạt nên T109/C1 vẫn mở. Receipt và blockers.
 
 ## 11/10/2026 — T109 server-owned source witnesses, development only
 
-[ADR-0067](../decisions/0067-server-owned-source-witnesses-development.md) thay
+ADR-0067 thay
 việc model chép định danh/quote bằng source indices caller-owned trong profile
 development. Ownership, byte budget, bounded attempts và semantic gates giữ nguyên.
 Parser inline calculation chỉ cho phép phương trình hữu hạn được kiểm exact,
@@ -413,14 +426,14 @@ không coi format lỗi là số học sai. Chưa promote web.
 
 ## 11/10/2026 — T109 source selection / rule review development
 
-[ADR-0066](../decisions/0066-source-selection-and-rule-review-development.md)
+ADR-0066
 cho phép thử source selection trên candidate pool và quote-bound verifier, default
 tắt. Giữ nguyên source text/metadata, byte budget, hai nhánh và quality gates.
 Không promote hoặc coi quote nguyên văn là chứng minh kết luận đúng trước live controls.
 
 ## 11/10/2026 — T109C3 server-owned coverage, development only
 
-[ADR-0065](../decisions/0065-server-owned-document-coverage-development.md)
+ADR-0065
 định nghĩa opt-in generation contract không yêu cầu LLM đánh số claimIndices.
 LLM vẫn khai báo status/missingInformation cho đủ requested documents; server
 derive links từ citation canonical đã validated, từ chối contradictory status,
@@ -431,13 +444,13 @@ source selection và rule/fact/source review trước promotion/T116/T117.
 
 ## 11/10/2026 — Common comparison heading presentation
 
-Theo [ADR-0064](../decisions/0064-common-canonical-heading-presentation.md), user
+Theo ADR-0064, user
 duyệt biểu diễn heading canonical chung cả4methods, giữ scorer/cases/native
 retrieval/index. Policy post-selection chỉ thêm source heading fragment, count
 vào36000bytes và giữ raw context; không thêm legal body. Callback opt-in chỉ ở
 COMMON_WORKFLOW comparison, production web không đổi. Snapshotv3 mới/policyhash
 giữ v1/v2/history; header approval không là full protocol/live/gold approval.
-[Receipt](../operations/common-heading-presentation-20261011.md).
+Receipt.
 
 <!-- PLAN-20261010-START -->
 ## 10/10/2026 — Điều chỉnh phạm vi/provider, chưa thay runtime
@@ -450,7 +463,7 @@ sử đang hoãn, không được dùng để chặn bàn giao phần RAG đã c
 
 Không thay corpus, encoder, index hoặc Tree/Graph/Mapping trong migration.
 Runtime hai nhánh vẫn giữ; phần anchor-guided Hierarchy/router trong
-[kế hoạch](../../tasks/plan.md#ke-hoach-40-ngay) là nghiên cứu có điều kiện, chưa
+kế hoạch là nghiên cứu có điều kiện, chưa
 được promote. Không tái dùng semantic coverage gate T103 đã FAIL hoặc hạ gate.
 
 Provider adapter phải phân biệt capability thật với contract host Modal;
@@ -467,7 +480,7 @@ Dừng vì chi phí; Qwen và reranker đều stopped/tasks0, container inventor
 Giữ source/Secrets/Volumes, không tự chọn provider thay thế. Query-time Qwen
 remote hiện không khả dụng. Deploy và billable launchers mặc định bị khóa;
 chỉ bật lại có chủ ý bằng EDU_LAW_MODAL_ENABLED=1 sau yêu cầu mới của user.
-[Receipt / cách dùng lại](../operations/modal-pause-20261008.md).
+Receipt / cách dùng lại.
 
 
 ## Independent coverage verification — ADR-0062 / T103
@@ -478,19 +491,19 @@ eval, not human reviewed/gold. Không labels/reference answers trong prompts.
 Gate falseSUPPORTED0/24 + sensitivity>=22/24 + zero provider/schema failures
 trước deterministic<=5-unit selector và bounded gap retrieval. FAIL skip các
 bước sau; defaultFUSED/supportDISABLED/router/corpus/QLoRA/ACD giữ nguyên.
-[Plan](../../tasks/verified-coverage-plan.md),
-[decision](../decisions/0062-independent-coverage-verification.md).
+Plan,
+decision.
 
 08/10 outcome:48controls/0errors, falseSUPPORTED6/24 và truecomplete22/24;
 gateFAIL, selector/gap/answer/fresh SKIPPED_BY_VERIFIER_GATE. Chưa nối online
-verifier, defaults không đổi. [Results](../operations/verified-coverage-20261008.md).
+verifier, defaults không đổi. Results.
 
 ## Serving compact JSON — ADR-0061
 
 Pinned vLLM0.30.0 dùng xgrammar disable_any_whitespace=true cho structured
 JSON; giữ strings/schema/EOS/output budgets và strict incomplete-output rejection.
 Không sửa prompt/gold để chữa whitespace loop. T102 v3 freeze dùng policy này;
-support default DISABLED. [Decision](../decisions/0061-compact-structured-decoding.md).
+support default DISABLED. Decision.
 
 ## Span-reference experiment — ADR-0060 / T102
 
@@ -499,12 +512,12 @@ code derive anchors/quotes nguyên văn và kiểm ownership. Spans annotate ful
 text, không thay evidence/citation/scoring units. Reuse strict AND-group guard;
 refs chỉ provenance, chưa semantic sufficiency. T101 mode/artifacts giữ nguyên.
 Saved paired và fresh actualrouter đo reliability/coverage với đủ mẫu số.
-[Plan](../../tasks/span-support-plan.md).
+Plan.
 
 T102 COMPLETE08/10: saved/fresh audits PASS; fresh Adaptive91,19%@5(n87),
 Hybrid95,40%; same-trace+1,53pp nhưng CI đi qua0/support chưa đủ. Không promote,
 support defaultDISABLED; serving fix ADR-0061 giữ.
-[Results](../operations/span-support-20261007.md).
+Results.
 
 ## Requirement support development — ADR-0059 / T101
 
@@ -516,7 +529,7 @@ Planner invalid schema/anchor trả retrievalERROR; saved-context ablation giữ
 context cũ để tách riêng order effect, không đại diện runtime success. Visible quotes
 không chứng minh semantic sufficiency. Chưa thêm gap retrieval trước validation.
 Giữ router/Hybrid/Book/index/gold/scorer/citation verifier/ACD/QLoRA.
-[Plan](../../tasks/requirement-support-plan.md).
+Plan.
 
 ## Facet-aware family selection development — ADR-0058 / T100
 
@@ -524,11 +537,11 @@ FUSED default; opt-in FACET_COVERAGE chọn nguyên families còn fit36KB theo
 marginal coverage proxy từ per-subquery ranks hiện có. Một facet/thiếu trace
 fallbackFUSED; không thêm model/rerank, không đổi units/gold/router. Proxy không
 phải legal sufficiency. Exact canonical baseline replay và paired gates phải
-đạt trước fresh/promotion. [Plan](../../tasks/facet-evidence-selection-plan.md).
+đạt trước fresh/promotion. Plan.
 
 07/10: T100 saved experiment NEGATIVE_SAVED, Adaptive/Book @5 giảm2,87điểm%;
 full/evidence sets giữ nguyên. Không promote, FUSED default; fresh/gap skipped
-theo gate. [Report](../operations/facet-evidence-selection-20261007.md).
+theo gate. Report.
 
 ## Vietnamese cross-encoder development 07/10/2026 — ADR-0057 / T99
 
@@ -537,12 +550,12 @@ cho cả Hybrid/BookRAG; DEFAULT DISABLED, T98 off. Question + intact evidence o
 không gold; long passages score toàn windows rồi MAX về unit, không truncate
 generator text. Giữ router/clarification/provenance/index/QLoRA/ACD. Saved ablation
 và fresh gate phải đạt trước thay selection/budget. Chưa ngụ ý triển khai hoàn tất
-hoặc thắng baseline. [ADR](../decisions/0057-vietnamese-cross-encoder-reranking.md),
-[acceptance](../../tasks/vietnamese-reranker-improvement-plan.md).
+hoặc thắng baseline. ADR,
+acceptance.
 
 07/10: implementation và saved A hoàn tất; Adaptive/Book @5 giảm, zero failures/
 full coverage loss. Fresh/answer/budget SKIPPED_BY_GATE, classifier DEFAULT
-DISABLED. [Kết quả và nguyên nhân](../operations/vietnamese-reranker-20261007.md).
+DISABLED. Kết quả và nguyên nhân.
 
 ## Rerank development 06/10/2026 — ADR-0056 / T98
 
@@ -553,12 +566,12 @@ budget hoặc router. Loại proof ID/quote/facet lỗi; gộp annotations hợp
 không nhân đôi hoặc cộng relevance. Schema/provider lỗi hoặc không còn proof hợp
 lệ giữ thứ tự cũ với fallback rõ. Role RERANK Qwen riêng, output budget 2048.
 Saved paired ablation trước, mới đo qua router nếu có lợi; bộ đã xem là development.
-[Contract/acceptance](../decisions/0056-question-grounded-evidence-reranking.md).
+Contract/acceptance.
 
 07/10: T98 đã hoàn tất A/B; fresh B giảm @5, không promote. Rerank tiếp tục
 DEFAULT DISABLED; không thay router hoặc units để làm đẹp điểm. Đây là kết quả
 development âm, chưa có answer/held-out validation.
-[Report](../operations/evidence-reranking-20261006.md).
+Report.
 
 ## Judge consistency 05/10/2026 — ADR-0055 / T86E
 
@@ -568,8 +581,8 @@ canonical citation metadata; cùng input nhận cùng kết quả, giữ case/st
 Không selective rejudge/best-of, không gọi lại workflow hoặc thay raw scores.
 Artifact/lineage/evaluator hash riêng; no-answer zero, failures INCOMPLETE và đủ
 mẫu số. Dedupe không thay human review hoặc chứng minh semantic correctness.
-[ADR-0055](../decisions/0055-consistent-judge-inputs.md),
-[T86E](../../tasks/evidence-grounded-clarification-evaluation-plan.md).
+ADR-0055,
+T86E.
 
 ## Clarification có căn cứ 05/10/2026 — ADR-0054 / T86
 
@@ -578,8 +591,8 @@ với requirement gắn slot và quote evidence thực, không thể trả theo 
 Không có evidence thì abstain. BookRAG chọn trên toàn merged union đã bounded
 theo subqueries trong text budget hiện hành. Router-only diagnostic báo riêng.
 Full-answer fixed branches giữ domain/clarification/verifier và không escalation.
-[ADR-0054](../decisions/0054-evidence-grounded-clarification-and-budgeted-union.md),
-[plan T86](../../tasks/evidence-grounded-clarification-evaluation-plan.md).
+ADR-0054,
+plan T86.
 
 ## Cải tiến căn cứ 04/10/2026 — ADR-0053 / T84
 
@@ -593,8 +606,8 @@ thực sự thiếu. Kiểm tra local/retry trước verifier, giữ sections v�
 response; không coi document coverage là chứng minh đúng pháp lý.
 Output viết sections trước coverage để tránh dự đoán indices của claims chưa
 có; giới hạn schema theo số question parts, kiểm indices unique/bounds local.
-[ADR-0053](../decisions/0053-evidence-first-adaptive-retrieval.md),
-[acceptance/trạng thái T84](../../tasks/evidence-first-adaptive-improvement-plan.md).
+ADR-0053,
+acceptance/trạng thái T84.
 Cấu trúc đích này chưa ngụ ý implementation hoàn tất hoặc thắng baseline.
 
 ## Làm rõ đánh giá retrieval 04/10/2026 — toàn Adaptive qua router
@@ -606,7 +619,7 @@ Không ép nhánh theo nhãn, ghép bằng chứng hai nhánh hoặc lấy kết
 Grounded bị route sai không được bỏ khỏi mẫu; behavior không-grounded báo riêng.
 Group Recall@5/MRR@5/finalContextRecall là scorer chung, không chỉ định kiến trúc.
 Thí nghiệm ép Hybrid/BookRAG chỉ là ablation riêng, không thay điểm Adaptive.
-[Protocol và trạng thái](../../tasks/router-aware-retrieval-evaluation-plan.md).
+Protocol và trạng thái.
 
 ## Cập nhật 04/10/2026 — ADR-0052 / T82
 
@@ -619,16 +632,16 @@ không bật reranker hoặc thay cấu trúc Adaptive. Selected text giữ nguy
 generator/verifier đều nhận nguyên excerpt của citation; thử nghiệm dedup
 bằng span đã rút lại do C+ bị dẫn sai nguồn. Schema ràng buộc cặp evidenceId–nodeId theo input.
 Tổng usage và prompt/total token lớn nhất mỗi call được báo riêng, không bao gồm
-output reserve chưa dùng. [ADR-0052](../decisions/0052-query-schema-and-literal-context.md),
-[plan/verification](../../tasks/query-evidence-efficiency-plan.md).
+output reserve chưa dùng. ADR-0052,
+plan/verification.
 
 ## Cập nhật 03/10/2026 — ADR-0051 / T81
 
-Host Modal L4 đã deploy, readiness/provider smoke đạt theo [plan T81](../../tasks/modal-qwen-plan.md).
+Host Modal L4 đã deploy, readiness/provider smoke đạt theo plan T81.
 Serving chọn online FP8 per-tensor W8A8, BF16 residual/KV, Qwen3.5-4B cùng revision
 đã khóa và total native context 262144. Supersede mục tiêu serving BF16 của T80;
 không đổi retrieval/corpus/embedding/GENERAL_LLM refusal/citation hoặc QLoRA 2B/4B.
-Capacity/latency/workflow live ghi ở [báo cáo](../operations/modal-qwen-verification.md);
+Capacity/latency/workflow live ghi ở báo cáo;
 quality và workflow-wide deadline vẫn cần acceptance riêng.
 Host có auth, strict JSON/stop, full-template budget, busy/deadline/disconnect và
 dedup trong một container. ASGI deadline 300s sau endpoint 120s/140s timeout;
@@ -636,7 +649,7 @@ Modal HTTP 303 sau 150s chỉ được client theo để GET kết quả cùng o
 tối đa bốn lookup trong thời gian còn lại của call, không gửi lại generation.
 Không cắt context để
 né giới hạn. ACD là decoding experiment tương lai, không thay QLoRA hay baseline.
-Xem [ADR-0051](../decisions/0051-modal-qwen-l4-fp8.md), [runbook](../operations/modal-qwen.md).
+Xem ADR-0051, runbook.
 
 ## Cập nhật 03/10/2026 — ADR-0050 / T80
 
@@ -647,8 +660,8 @@ Modal là nền tảng dự kiến, chưa triển khai hoặc kiểm chứng tro
 BF16/native context 262144 vẫn là mục tiêu; cần đo active GPU budget/VRAM/latency,
 không suy full-context fit từ trần model hoặc mock tests. Giữ JSON/truncation/
 context/service error và citation gates; không fallback thương mại.
-[Contract client remote](remote-llm-inference-v1.md) ghi giao thức hiện có;
-[ADR-0050](../decisions/0050-retire-colab-host-before-modal.md) supersede phần
+Contract client remote ghi giao thức hiện có;
+ADR-0050 supersede phần
 hosting/vận hành ADR-0045–0049. Lịch sử triển khai ở `docs/archive/colab/`;
 các live gates nền tảng cũ bị hủy, quality/latency/deadline cho host mới vẫn mở.
 Các đoạn query-time DeepSeek/FPT bên dưới là lịch sử, không đổi policy hiện hành.
@@ -659,7 +672,7 @@ Router phân biệt tra cứu độc lập với phụ thuộc giữa căn cứ 
 theo số văn bản/tình huống cá nhân hoặc phép tính đơn giản. Requested documents
 trong question được bảo toàn qua cohort/context và các lượt phân tích lại.
 Năm cohort/nhập học không được thêm vào danh sách năm quy chế. Fallback online
-là Hierarchy-only, không BOTH. Xem [ADR-0044](../decisions/0044-router-phu-thuoc-can-cu-va-requested-scope.md).
+là Hierarchy-only, không BOTH. Xem ADR-0044.
 
 ## Cập nhật 02/10/2026 — ADR-0043 / T78
 
@@ -674,7 +687,7 @@ single-retriever bên dưới; status/todo ghi tình trạng triển khai thực
 
 ## Cập nhật đã chốt 01/10/2026 — ADR-0042
 
-Theo [ADR-0042](../decisions/0042-bookrag-retrieval-va-aiteamvn-2048.md), grounded
+Theo ADR-0042, grounded
 runtime dùng một BookRAG-style retriever với AITeamVN 2.048; Hybrid/v4.2/BOTH
 được chuyển sang evaluation offline. Clarification, document/cohort scope,
 GENERAL_LLM, Citation Verifier và QLoRA không đổi trách nhiệm. Các đoạn mô tả
@@ -691,7 +704,7 @@ Context tối đa 36.000 byte UTF-8 sau family selection; 2.048 là giới hạn
 embedding từng text. Không cắt tiếp còn 4/12 evidence mỗi document hoặc gọi
 retrieval lại khi repair answer. Review status source giữ nguyên; authorization
 activate bundle ghi riêng. Code/artifact/verification hiện hành nằm trong
-[plan tích hợp](../../tasks/edu-law-bookrag-integration-plan.md).
+plan tích hợp.
 
 ## Kiểm soát tài liệu
 
@@ -1600,4 +1613,4 @@ gold; giữ câu hỏi và context rỗng như T86. Raw responses/audit lưu đ�
 deferred judging chưa có điểm; saved judge độc lập consistent-input ADR0055
 sau khi dừng GPU. 45 grounded chấm axes/strict và retrieval2.2;5non-grounded
 N/A các metric đó, behavior riêng trên50. Candidates development chưa duyệt
-người, không là held-out hoặc legal accuracy. [T104 plan](../../tasks/full-answer-stratified50-plan.md).
+người, không là held-out hoặc legal accuracy. T104 plan.
