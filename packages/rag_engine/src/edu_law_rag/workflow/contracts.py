@@ -179,6 +179,18 @@ class WorkflowFailureTrace(ContractModel):
     status_code: int | None = Field(default=None, ge=100, le=599)
 
 
+class ScopeExtractionTrace(ContractModel):
+    """F28.2: what the scope-extraction step did; absent when the step is OFF."""
+
+    status: Literal["NOT_NEEDED", "EXTRACTED", "FALLBACK"]
+    cues: tuple[str, ...] = ()
+    named_document_ids: tuple[str, ...] = ()
+    admission_years: tuple[int, ...] = ()
+    rejected_count: int = Field(default=0, ge=0)
+    rejections: tuple[str, ...] = ()
+    fallback_cause: str | None = None
+
+
 class WorkflowTrace(ContractModel):
     initial_route: Route | None = None
     retrieval_escalation_reason: str | None = None
@@ -186,6 +198,9 @@ class WorkflowTrace(ContractModel):
     missing_slots: tuple[ContextSlot, ...] = ()
     normalized_context: QuestionContext = Field(default_factory=QuestionContext)
     route_decision: RouteDecision | None = None
+    # F28.2: left out of dumps while the step is OFF, so that trace keeps its earlier shape.
+    scope_extraction: ScopeExtractionTrace | None = Field(
+        default=None, exclude_if=lambda value: value is None)
     evidence_count: int = Field(default=0, ge=0)
     evidence_ids: tuple[str, ...] = ()
     candidate_evidence_count: int = Field(default=0, ge=0)

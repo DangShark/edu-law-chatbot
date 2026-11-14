@@ -17,6 +17,7 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.question_scope import (
     DOCUMENTS,
     QuestionAnalysis,
+    ScopeExtraction,
     analyze_question,
     requested_documents,
 )
@@ -55,8 +56,9 @@ def bind_subquery(query: str, documents: tuple[str, ...]) -> tuple[str, ...]:
 
 def resolve_version_plan(
     question: str, context: QuestionContext, subqueries: Iterable[str] = (),
+    scope: ScopeExtraction | None = None,
 ) -> VersionPlan:
-    analysis = analyze_question(question, context)
+    analysis = analyze_question(question, context, scope)
     documents = analysis.document_ids
     whole_corpus = documents == DOCUMENTS and bool(_ALL_REGULATIONS.search(question))
     if not (analysis.applicability_resolved or whole_corpus):

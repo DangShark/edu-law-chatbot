@@ -15,6 +15,7 @@ from edu_law_rag.workflow.contracts import (
 )
 from edu_law_rag.workflow.question_scope import (
     DocumentScope,
+    ScopeExtraction,
     analyze_question,
     extract_question_facets,
 )
@@ -65,9 +66,10 @@ class RoutingAgent(CurrentRoutingAgent):
         self._min_confidence = min_confidence
 
     async def route(self, question: str, context: QuestionContext,
-                    *, evidence: Sequence[RouterArticle] = ()) -> RouteDecision:
+                    *, evidence: Sequence[RouterArticle] = (),
+                    scope: ScopeExtraction | None = None) -> RouteDecision:
         # The legacy router reads the question alone; ``evidence`` only keeps the shared signature.
-        analysis = analyze_question(question, context)
+        analysis = analyze_question(question, context, scope)
         if analysis.regulatory_lookup and analysis.scope is DocumentScope.MULTI:
             return RouteDecision(
                 route=Route.HIERARCHICAL_RAG,

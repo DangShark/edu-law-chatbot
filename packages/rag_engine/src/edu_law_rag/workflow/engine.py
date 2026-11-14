@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from typing import Any, Literal, cast
+from typing import Any, Literal, TypedDict, cast
 
 from edu_law_rag.providers.chat import (
     ProviderContextLimitError,
@@ -79,6 +79,7 @@ from edu_law_rag.workflow.contracts import (
     Route,
     RouteDecision,
     RouteReason,
+    ScopeExtractionTrace,
     VerificationStatus,
     WorkflowFailureTrace,
     WorkflowResponse,
@@ -117,7 +118,11 @@ from edu_law_rag.workflow.plan_axes import (
     planner_needed,
 )
 from edu_law_rag.workflow.question_bound import validate_profile
-from edu_law_rag.workflow.question_scope import analyze_question, extract_question_facets
+from edu_law_rag.workflow.question_scope import (
+    ScopeExtraction,
+    analyze_question,
+    extract_question_facets,
+)
 from edu_law_rag.workflow.route_escalation import (
     ESCALATED,
     KEPT_HYBRID,
@@ -139,6 +144,7 @@ from edu_law_rag.workflow.routing import (
     RoutingAgent,
 )
 from edu_law_rag.workflow.rule_context import build_rule_context
+from edu_law_rag.workflow.scope_extraction import ScopeExtractor
 from edu_law_rag.workflow.scope_guard import ScopeGuardProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_references import SourceReferenceReceipt
@@ -199,6 +205,31 @@ def weak_anchor(diagnostics: Mapping[str, Any]) -> bool:
     return bool(isinstance(book, Mapping) and (book.get("anchor") or {}).get("weak"))
 
 
+class _ScopeKwargs(TypedDict, total=False):
+    scope: ScopeExtraction
+
+
+class _RouterInput(TypedDict, total=False):
+    evidence: tuple[RouterArticle, ...]
+
+
+def _scoped(scope: ScopeExtraction | None) -> _ScopeKwargs:
+    """F28.2: ``scope=`` only when an extraction exists, so the OFF path makes the same calls
+    as before (collaborators and test doubles with the older signature keep working)."""
+    return _ScopeKwargs() if scope is None else _ScopeKwargs(scope=scope)
+
+
+def _scope_trace(scope: ScopeExtraction | None) -> ScopeExtractionTrace | None:
+    if scope is None:
+        return None
+    return ScopeExtractionTrace(
+        status=scope.status.value, cues=scope.cues, named_document_ids=scope.named_documents,
+        admission_years=scope.admission_years, rejected_count=scope.rejected,
+        rejections=scope.rejections,
+        fallback_cause=scope.fallback_cause,
+    )
+
+
 class AdaptiveWorkflow:
     def __init__(
         self,
@@ -257,7 +288,11 @@ class AdaptiveWorkflow:
         default_reasoning_mode: ReasoningMode | None = None,
         clarification_response: bool = True,
         not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
+        scope_extractor: ScopeExtractor | None = None,
     ) -> None:
+        # F28.2 (user 13/11, OFF unless given): one extraction call when the scope regexes leave
+        # a cue unused; its result is shared by every scope analysis of the request.
+        self._scope_extractor = scope_extractor
         # T164-F P2 (user 08/11): ABSTAIN_V1 — when every part of the draft is declared
         # unsupported the system abstains with the model's explanation, without a repair.
         self._not_regulated = NotRegulatedProfile(not_regulated)
@@ -603,6 +638,9 @@ class AdaptiveWorkflow:
         routed = False  # ADR-0111 E4 plan hints follow a real router decision only
         unified_plan: dict[str, list[str]] | None = None
         try:
+            stage = "scope_extraction"
+            scope = await self._scope(question)
+            stage = "analysis"
             if bookrag_only or hybrid_only:
                 route = RouteDecision(
                     route=Route.HYBRID_RAG if hybrid_only else Route.HIERARCHICAL_RAG,
@@ -613,25 +651,28 @@ class AdaptiveWorkflow:
                         if hybrid_only
                         else RetrievalStrategy.HIERARCHICAL_ONLY
                     ),
-                    normalized_context=analyze_question(question, context).context,
+                    normalized_context=analyze_question(question, context, scope).context,
                 )
             elif decided_route is not None:
                 route = decided_route  # the second tier: V7 has already decided (F21.3)
             else:
-                active_context = analyze_question(question, context).context
+                active_context = analyze_question(question, context, scope).context
                 if not router_only:
                     stage = "clarification"
                     with measure_stage("clarification"):
-                        pending = await self._clarification.evaluate(question, context)
+                        pending = await self._clarification.evaluate(
+                            question, context, **_scoped(scope))
                     active_context = pending.normalized_context
                 stage = "routing"
                 with measure_stage("routing"):
-                    router_input = await self._router_input(question, active_context)
+                    router_input = await self._router_input(
+                        question, active_context, **_scoped(scope))
                     if self._plan_profile is PlanProfile.UNIFIED_V1:
                         route, unified_plan = await self._routing.route_with_plan(
-                            question, active_context, **router_input)
+                            question, active_context, **_scoped(scope), **router_input)
                     else:
-                        route = await self._routing.route(question, active_context, **router_input)
+                        route = await self._routing.route(
+                            question, active_context, **_scoped(scope), **router_input)
                 routed = retrieval_route is None
                 if retrieval_route is not None and route.route is not Route.GENERAL_LLM:
                     # Change only the branch: preserve the same semantic reason,
@@ -650,13 +691,14 @@ class AdaptiveWorkflow:
                 normalized_context=route.normalized_context,
                 route_decision=route,
                 initial_route=route.route,
+                scope_extraction=_scope_trace(scope),
             )
             if route.route is Route.GENERAL_LLM:
                 stage = "general"
                 return WorkflowRun(await self._general.answer(question, request_id, trace))
             active_context = route.normalized_context
-            analysis = analyze_question(question, active_context)
-            version = resolve_version_plan(question, active_context)
+            analysis = analyze_question(question, active_context, scope)
+            version = resolve_version_plan(question, active_context, **_scoped(scope))
             # ADR-0111 EDIFF_PAIRS_V1 pairs versions only for a comparison, never for a question
             # whose regulation is merely unresolved (its scope is also all three regulations).
             compare_documents = version.documents if version.mode is VersionMode.COMPARE else ()
@@ -793,7 +835,7 @@ class AdaptiveWorkflow:
                 try:
                     with measure_stage("clarification_grounding"):
                         resolved = await self._clarification.resolve(
-                            question, active_context, evidence, pending,
+                            question, active_context, evidence, pending, **_scoped(scope),
                             **clarification_options,
                         )
                 finally:
@@ -1464,23 +1506,33 @@ class AdaptiveWorkflow:
     async def route_decision(self, question: str, context: QuestionContext) -> RouteDecision:
         """Evaluation boundary: the production router alone, without clarification or retrieval
         on the chosen branch. The normal chatbot run never calls this."""
-        active_context = analyze_question(question, context).context
-        router_input = await self._router_input(question, active_context)
-        return await self._routing.route(question, active_context, **router_input)
+        scope = await self._scope(question)
+        active_context = analyze_question(question, context, scope).context
+        router_input = await self._router_input(question, active_context, **_scoped(scope))
+        return await self._routing.route(question, active_context, **_scoped(scope),
+                                         **router_input)
+
+    async def _scope(self, question: str) -> ScopeExtraction | None:
+        """F28.2: the request's one scope extraction; None keeps the regex-only scope."""
+        if self._scope_extractor is None:
+            return None
+        with measure_stage("scope_extraction"):
+            return await self._scope_extractor.extract(question)
 
     async def _router_input(
-        self, question: str, context: QuestionContext,
-    ) -> dict[str, tuple[RouterArticle, ...]]:
+        self, question: str, context: QuestionContext, scope: ScopeExtraction | None = None,
+    ) -> _RouterInput:
         """Router V9 reads what the Hybrid branch would answer from; other routers read nothing."""
         if not self._router_reads_evidence:
-            return {}
-        return {"evidence": await self.router_articles(question, context)}
+            return _RouterInput()
+        return _RouterInput(
+            evidence=await self.router_articles(question, context, **_scoped(scope)))
 
     async def router_articles(
-        self, question: str, context: QuestionContext,
+        self, question: str, context: QuestionContext, scope: ScopeExtraction | None = None,
     ) -> tuple[RouterArticle, ...]:
         """What a retrieval-reading router is shown. No LLM call: Hybrid retrieval is local."""
-        analysis = analyze_question(question, context)
+        analysis = analyze_question(question, context, scope)
         request = RetrievalRequest(
             question=question,
             document_ids=retrieval_documents(analysis, self._version_ablation),

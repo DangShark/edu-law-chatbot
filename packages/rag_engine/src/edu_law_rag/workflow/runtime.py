@@ -112,7 +112,16 @@ from edu_law_rag.workflow.plan_axes import PlanProfile
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.route_escalation import RouteEscalationProfile
 from edu_law_rag.workflow.router_evidence import ArticleLinks
-from edu_law_rag.workflow.routing import CONTEXT_PROFILES, TAXONOMY_PROFILES, RouterProfile
+from edu_law_rag.workflow.routing import (
+    CONTEXT_PROFILES,
+    TAXONOMY_PROFILES,
+    THINKING_PROFILES,
+    RouterProfile,
+)
+from edu_law_rag.workflow.scope_extraction import (
+    ScopeExtractionProfile,
+    ScopeExtractor,
+)
 from edu_law_rag.workflow.scope_guard import ScopeGuardProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_selection import SourceSelector
@@ -188,10 +197,20 @@ RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
 # profile of arm FULL_V10_1: the ADR-0119 configuration with router V10.1 reading the retrieval.
 RESEARCH_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     **RESEARCH_PROFILE_V7_ENVIRONMENT,
-    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V10_1.value,
+    # ADR-0123 (user 14/11): V10.1 + "no Article named → Hierarchical"; V10_1 is one variable away.
+    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V10_1A.value,
+    # F28.3b (user 14/11): regex and Qwen (planner, FULL_V1) always both decide the scope.
+    "ADAPTIVE_SCOPE_EXTRACTION": ScopeExtractionProfile.QWEN_ALWAYS_V2.value,
 }
-# The served app's default (ADR-0119, ADR-0120); the name is kept for its callers.
+# The served app's default (ADR-0119, ADR-0120, ADR-0122, ADR-0123); the name is kept.
 BEST_PROFILE_ENVIRONMENT = RESEARCH_PROFILE_ENVIRONMENT
+
+def _scope_extractor(profile: ScopeExtractionProfile, providers: Any) -> ScopeExtractor | None:
+    """ADR-0122: the scope extraction step on the planner role (no thinking); OFF keeps regex."""
+    if profile is ScopeExtractionProfile.QWEN_ALWAYS_V2:
+        return ScopeExtractor(AsyncChatAdapter(providers.planner))
+    return None
+
 
 # T164-F: ``ADAPTIVE_REASONING_MODE`` — AUTO lets each question choose FAST/DEEP; DEEP answers
 # every grounded question in thinking mode, as the research harness forced it.
@@ -465,6 +484,11 @@ def build_workflow_runtime(
         not_regulated = NotRegulatedProfile(environment.get("ADAPTIVE_NOT_REGULATED", "OFF"))
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_NOT_REGULATED") from None
+    try:  # F28.2
+        scope_extraction = ScopeExtractionProfile(
+            environment.get("ADAPTIVE_SCOPE_EXTRACTION", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_SCOPE_EXTRACTION") from None
     graph_walk = environment.get("ADAPTIVE_GRAPH_WALK", "V1")
     if graph_walk not in ("V1", "REVERSE_V1", "ANCHORS_V1", "ANCHORS_COMPACT_V1",
                           "ANCHORS_COMPACT_V2"):
@@ -700,6 +724,7 @@ def build_workflow_runtime(
             scope_guard=scope_guard,
             route_escalation=route_escalation,
             not_regulated=not_regulated,
+            scope_extraction=scope_extraction,
             version_scope=selected_version_scope,
             version_pairs=selected_pairs,
             plan_profile=selected_plan,
@@ -740,6 +765,12 @@ def load_graph_v3_release(root: Path, release: str | None) -> GraphV3Release:
         return load_release(path)
     except (OSError, ValueError, KeyError) as exc:
         raise ProviderSettingsError(f"Graph v3 release is invalid: {exc}") from exc
+
+
+def _router_provider(router_profile: RouterProfile, providers: Any) -> AsyncChatAdapter | None:
+    """ADR-0120: V10.1 was designed on the thinking client; V10 stays as measured. F29: the
+    V10.2 variants derive from V10.1 and must run on the same client to be compared with it."""
+    return AsyncChatAdapter(providers.deep) if router_profile in THINKING_PROFILES else None
 
 
 def _router_links(router_profile: RouterProfile, rule_graph: RuleGraph | None,
@@ -821,6 +852,7 @@ def _build_runtime(
     scope_guard: ScopeGuardProfile = ScopeGuardProfile.OFF,
     route_escalation: RouteEscalationProfile = RouteEscalationProfile.OFF,
     not_regulated: NotRegulatedProfile = NotRegulatedProfile.OFF,
+    scope_extraction: ScopeExtractionProfile = ScopeExtractionProfile.OFF,
     version_scope: VersionScopeProfile = VersionScopeProfile.QUESTION,
     version_pairs: VersionPairsProfile = VersionPairsProfile.OFF,
     plan_profile: PlanProfile = PlanProfile.PLANNER_V1,
@@ -994,9 +1026,7 @@ def _build_runtime(
             router_profile=router_profile,
             router_l2_route=router_l2_route,
             article_links=_router_links(router_profile, rule_graph, graph_v3),
-            # ADR-0120: V10.1 was designed on the thinking arm; V10 stays as measured.
-            router_provider=(AsyncChatAdapter(providers.deep)
-                             if router_profile is RouterProfile.V10_1 else None),
+            router_provider=_router_provider(router_profile, providers),
             answer_profile=grounded_answer_profile,
             article_merge_bytes=merge.max_article_bytes if merge else None,
             article_merge_head=merge.head_units if merge else None,
@@ -1029,6 +1059,8 @@ def _build_runtime(
             scope_guard=scope_guard,
             route_escalation=route_escalation,
             not_regulated=not_regulated,
+            # F28.2: the planner role answers without thinking, like the other extractors.
+            scope_extractor=_scope_extractor(scope_extraction, providers),
             version_pairs=(
                 _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
                 if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1 else None

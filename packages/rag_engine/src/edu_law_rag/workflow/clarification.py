@@ -23,7 +23,7 @@ from edu_law_rag.workflow.question_bound import (
     question_bound_fields,
     validate_profile,
 )
-from edu_law_rag.workflow.question_scope import analyze_question
+from edu_law_rag.workflow.question_scope import ScopeExtraction, analyze_question
 from edu_law_rag.workflow.source_presentation import serialize_source_payload
 from edu_law_rag.workflow.structured import complete_structured
 
@@ -176,6 +176,7 @@ class ClarificationAgent:
         question_parts: tuple[QuestionPart, ...] = (),
         required_document_ids: tuple[str, ...] = (),
         reference_catalogs: list[SourceReferenceReceipt] | None = None,
+        scope: ScopeExtraction | None = None,
     ) -> ClarificationDecision:
         """Confirm a pending gate using the actual selected evidence, never gold labels."""
         from edu_law_rag.workflow.clarification_grounding import (
@@ -188,7 +189,8 @@ class ClarificationAgent:
         if not pending.required or not evidence:
             return pending
         if self._profile is ClarificationProfile.APPLICABILITY_V1:
-            return await self._resolve_applicability(question, context, evidence, pending)
+            return await self._resolve_applicability(question, context, evidence, pending,
+                                                     scope=scope)
         slot_attributes = {
             ContextSlot.SUBJECT: "subject", ContextSlot.PROGRAM: "program",
             ContextSlot.DOCUMENT: "document_id", ContextSlot.COHORT: "cohort_code",
@@ -230,7 +232,7 @@ class ClarificationAgent:
 
         payload: dict[str, object] = {
             "question": question, "context": context.model_dump(by_alias=True),
-            "documentScope": analyze_question(question, context).document_ids,
+            "documentScope": analyze_question(question, context, scope).document_ids,
             "pending": pending.model_dump(by_alias=True),
             **question_bound_fields(
                 self._question_bound_answerability, question=question,
@@ -293,7 +295,7 @@ class ClarificationAgent:
 
     async def _resolve_applicability(
         self, question: str, context: QuestionContext, evidence: tuple[Evidence, ...],
-        pending: ClarificationDecision,
+        pending: ClarificationDecision, *, scope: ScopeExtraction | None = None,
     ) -> ClarificationDecision:
         from edu_law_rag.workflow.clarification_grounding import (
             APPLICABILITY_SYSTEM,
@@ -309,7 +311,7 @@ class ClarificationAgent:
 
         payload = {
             "question": question, "context": context.model_dump(by_alias=True),
-            "documentScope": analyze_question(question, context).document_ids,
+            "documentScope": analyze_question(question, context, scope).document_ids,
             "pendingMissingSlots": list(pending.missing_slots),
             "evidence": [
                 {"evidenceId": f"E{index}", "nodeId": item.node_id,
@@ -342,8 +344,10 @@ class ClarificationAgent:
             return ApplicabilityClarificationDecision.released_after_output_failure(context)
         return decision.model_copy(update={"normalized_context": context})
 
-    async def evaluate(self, question: str, context: QuestionContext) -> ClarificationDecision:
-        analysis = analyze_question(question, context)
+    async def evaluate(
+        self, question: str, context: QuestionContext, *, scope: ScopeExtraction | None = None,
+    ) -> ClarificationDecision:
+        analysis = analyze_question(question, context, scope)
         if (self._profile is ClarificationProfile.APPLICABILITY_V1
                 and analysis.applicability_resolved):
             # The governing regulation is known; remaining facts are answered as

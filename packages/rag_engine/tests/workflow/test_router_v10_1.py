@@ -177,7 +177,9 @@ def test_the_profile_sets_and_the_measured_prompts_stay_as_they_were() -> None:
 
 
 def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
-    """ADR-0120 (user 09/11): only the router moved; the way back is one variable."""
+    """ADR-0120 (user 09/11): only the router moved; the way back is one variable. ADR-0122 (user
+    14/11) adds exactly one more key, the scope step, which V7 does not set (regex only). ADR-0123
+    (user 14/11) serves V10.1A: V10.1's prompt with one code rule; V10.1 stays one variable away."""
     from edu_law_rag.workflow.runtime import (
         BEST_PROFILE_ENVIRONMENT,
         RESEARCH_PROFILE_ENVIRONMENT,
@@ -187,12 +189,16 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
     )
 
     assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
-    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V10_1"
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A"
     assert RESEARCH_PROFILE_V7_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V7"
     assert {k for k, v in RESEARCH_PROFILE_ENVIRONMENT.items()
-            if RESEARCH_PROFILE_V7_ENVIRONMENT[k] != v} == {"ADAPTIVE_ROUTER_PROFILE"}
-    assert set(RESEARCH_PROFILE_ENVIRONMENT) == set(RESEARCH_PROFILE_V7_ENVIRONMENT)
-    assert deployment_environment({})["ADAPTIVE_ROUTER_PROFILE"] == "V10_1"
+            if RESEARCH_PROFILE_V7_ENVIRONMENT.get(k) != v} == {
+                "ADAPTIVE_ROUTER_PROFILE", "ADAPTIVE_SCOPE_EXTRACTION"}
+    assert set(RESEARCH_PROFILE_ENVIRONMENT) - set(RESEARCH_PROFILE_V7_ENVIRONMENT) == {
+        "ADAPTIVE_SCOPE_EXTRACTION"}
+    assert set(RESEARCH_PROFILE_V7_ENVIRONMENT) <= set(RESEARCH_PROFILE_ENVIRONMENT)
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_SCOPE_EXTRACTION"] == "QWEN_ALWAYS_V2"
+    assert deployment_environment({})["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A"
     assert deployment_environment({"ADAPTIVE_ROUTER_PROFILE": "V7"})[
         "ADAPTIVE_ROUTER_PROFILE"] == "V7"
     assert profile_overrides({"ADAPTIVE_ROUTER_PROFILE": "V7"}) == ("ADAPTIVE_ROUTER_PROFILE",)
@@ -258,3 +264,62 @@ def test_the_runtime_refuses_v10_1_without_the_graph_releases() -> None:
 
     with pytest.raises(ProviderSettingsError, match="V10/V10.1"):
         _router_links(RouterProfile.V10_1, None, None)
+
+
+# --- ADR-0123 router V10.1A: V10.1 + "no Article named (in scope) → Hierarchical" -------------
+
+
+def route_a(content: str | Exception) -> RouteDecision:
+    agent = RoutingAgent(FakeJsonChatProvider(model="r", responses=(content,)),
+                         profile=RouterProfile.V10_1A, article_links=LINKS)
+    return asyncio.run(agent.route("Học phí là bao nhiêu?", QuestionContext(), evidence=ARTICLES))
+
+
+def test_v10_1a_is_v10_1_with_the_same_prompt_and_client() -> None:
+    from edu_law_rag.workflow.routing import FOCUSED_PROFILES, THINKING_PROFILES
+
+    assert router_prompt_sha256(RouterProfile.V10_1A) == router_prompt_sha256(RouterProfile.V10_1)
+    assert RouterProfile.V10_1A in FOCUSED_PROFILES & THINKING_PROFILES & CONTEXT_PROFILES
+    # The F29 experiments (V10.2/V10.2B) live in the tag dev-history-20261114.
+    assert {"V10_2", "V10_2B"}.isdisjoint(profile.value for profile in RouterProfile)
+
+
+@pytest.mark.parametrize(("content", "v10_1", "v10_1a"), [
+    (output(needed=()), Route.HYBRID_RAG, Route.HIERARCHICAL_RAG),         # the one change
+    (output(), Route.HYBRID_RAG, Route.HYBRID_RAG),
+    (output(needed=("A1", "A2")), Route.HIERARCHICAL_RAG, Route.HIERARCHICAL_RAG),
+    (output(kind="R2_REFERENCE_EXCEPTION", needed=()), Route.HIERARCHICAL_RAG,
+     Route.HIERARCHICAL_RAG),
+    (output(out=True, needed=()), Route.GENERAL_LLM, Route.GENERAL_LLM),   # scope first
+])
+def test_v10_1a_differs_from_v10_1_only_when_no_article_is_named(
+        content: str, v10_1: Route, v10_1a: Route) -> None:
+    assert route(content).route is v10_1
+    decision = route_a(content)
+    assert decision.route is v10_1a
+    if v10_1 is not v10_1a:
+        assert decision.reason is RouteReason.STRUCTURAL_CONTEXT
+        assert decision.needed_article_count == 0
+
+
+def test_v10_1a_keeps_the_hybrid_fallback_on_router_failure() -> None:
+    decision = route_a(ProviderRequestError("down"))
+    assert decision.route is Route.HYBRID_RAG and decision.fallback_cause == "ROUTER_FAILED"
+
+
+def test_every_served_router_variant_runs_on_the_thinking_client() -> None:
+    """F29 bug F29.B: a V10.1 variant left out of THINKING_PROFILES silently ran on the
+    non-thinking ``decision`` client, so it was not measured like V10.1."""
+    from edu_law_rag.workflow.routing import THINKING_PROFILES
+    from edu_law_rag.workflow.runtime import RESEARCH_PROFILE_ENVIRONMENT, _router_provider
+
+    class Providers:
+        deep = FakeJsonChatProvider(model="deep", responses=())
+
+    assert {RouterProfile.V10_1, RouterProfile.V10_1A} == THINKING_PROFILES
+    served = RouterProfile(RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"])
+    assert served in THINKING_PROFILES
+    for profile in THINKING_PROFILES:
+        adapter = _router_provider(profile, Providers())
+        assert adapter is not None and adapter.model == "deep"
+    assert _router_provider(RouterProfile.V10, Providers()) is None

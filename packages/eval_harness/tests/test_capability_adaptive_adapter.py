@@ -160,7 +160,7 @@ def test_profile_overrides_stop_the_run():
     with pytest.raises(ValueError, match="overrides the research profile"):
         research_environment({"ADAPTIVE_ROUTER_PROFILE": "V7"})
     environment = research_environment({"EMPIRIOLABS_API_KEY": "k"})
-    assert environment["ADAPTIVE_ROUTER_PROFILE"] == "V10_1" and environment[
+    assert environment["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A" and environment[  # ADR-0123
         "EMPIRIOLABS_API_KEY"] == "k"
 
 
