@@ -32,6 +32,8 @@ Mở `http://127.0.0.1:3000`. Giao diện là một cột hỏi đáp trong phi�
   đánh số theo thứ tự xuất hiện. Marker không có citation giữ nguyên chữ, không tự
   gắn nguồn. Mã `evidenceId` gốc vẫn nằm trong phản hồi API.
 - Chỉ `finalVerification=PASS` mới ghi "Đã kiểm tra nguồn"; `FAIL` có cảnh báo.
+- Lỗi (`ERROR` của API, HTTP 503, mất kết nối) hiện bằng tiêu đề và gợi ý dễ hiểu (`lib/error-display.ts`); mã
+  lỗi/HTTP nằm trong "Chi tiết kỹ thuật". Hợp đồng API không đổi: `ERROR` vẫn là `ERROR`.
 
 `GENERAL_ANSWER` luôn có notice và không có citation. `ABSTENTION` không được biến
 thành câu trả lời pháp lý. `CLARIFICATION` vẫn hiển thị được dù cấu hình nghiên cứu

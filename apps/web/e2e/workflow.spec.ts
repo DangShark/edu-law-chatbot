@@ -108,16 +108,32 @@ test("05 Abstention does not invent sources", async ({ page }) => {
   await expect(page.locator(".citation-card")).toHaveCount(0);
 });
 
-test("06 Provider error is a distinct state", async ({ page }) => {
+test("06 Provider error is a distinct, friendly state with the code under technical details", async ({ page }) => {
   await fakeAnswer(page, { type: "ERROR", requestId: "fake-6", code: "PROVIDER_TIMEOUT", message: "Dịch vụ tạm lỗi.", trace: {} });
   await submit(page);
-  await expect(page.locator("main p[role='alert']")).toHaveText("Dịch vụ tạm lỗi.");
+  await expect(page.getByText("Hệ thống đang bận")).toBeVisible();
+  await expect(page.locator("main p[role='alert']")).toContainText("thử lại sau ít phút");
+  await expect(page.getByText("Mã lỗi: PROVIDER_TIMEOUT")).toBeHidden();
+  await page.getByText("Chi tiết kỹ thuật").click();
+  await expect(page.getByText("Mã lỗi: PROVIDER_TIMEOUT")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
 });
 
-test("07 Network error is visible", async ({ page }) => {
+test("06b An output error suggests naming the regulation or admission year", async ({ page }) => {
+  await fakeAnswer(page, { type: "ERROR", requestId: "fake-6b", code: "PROVIDER_OUTPUT_ERROR", message: "Dịch vụ trả lời tạm thời không khả dụng.", trace: {} });
+  await submit(page);
+  await expect(page.getByText("Chưa trả lời được câu hỏi này")).toBeVisible();
+  await expect(page.locator("main p[role='alert']")).toContainText("năm nhập học");
+  await expect(page.locator("main p[role='alert']")).not.toContainText("PROVIDER");
+});
+
+test("07 Network error is visible and explained", async ({ page }) => {
   await page.route("**/api/v1/answer-streams", async (route) => route.fulfill({ status: 503, body: "unavailable" }));
   await submit(page);
-  await expect(page.locator("main p[role='alert']")).toContainText("503");
+  await expect(page.getByText("Hệ thống đang khởi động")).toBeVisible();
+  await expect(page.locator("main p[role='alert']")).toContainText("thử lại sau vài phút");
+  await page.getByText("Chi tiết kỹ thuật").click();
+  await expect(page.getByText("HTTP 503")).toBeVisible();
 });
 
 test("08 Invalid answer with no source is rejected", async ({ page }) => {
@@ -229,7 +245,7 @@ test("15 Earlier turns stay on screen and a failed question can be retried with 
   await page.getByLabel("Năm tuyển sinh (nếu biết)").fill("2022");
   await page.getByLabel("CÂU HỎI CỦA BẠN").fill("Câu thứ hai?");
   await page.getByLabel("CÂU HỎI CỦA BẠN").press("Enter");
-  await expect(page.locator("main p[role='alert']")).toContainText("503");
+  await expect(page.getByText("Hệ thống đang khởi động")).toBeVisible();
   await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(1);
   await page.getByRole("button", { name: "Thử lại" }).click();
   await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(2);

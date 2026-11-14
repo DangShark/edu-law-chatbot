@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Citation, QuestionContext, streamAnswer } from "@/lib/client";
+import { failureDisplay } from "@/lib/error-display";
 import { Composer } from "./composer";
 import { SourcePanel } from "./source-panel";
 import { Turn, TurnView } from "./turn-view";
@@ -48,7 +49,7 @@ export function ChatDemo() {
       if (!request.signal.aborted) updateTurn(id, { phase: "DONE", response });
     } catch (cause) {
       if (!request.signal.aborted) {
-        updateTurn(id, { phase: "FAILED", error: cause instanceof Error ? cause.message : "Không thể xử lý yêu cầu." });
+        updateTurn(id, { phase: "FAILED", failure: failureDisplay(cause) });
       }
     }
   }

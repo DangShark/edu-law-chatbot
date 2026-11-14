@@ -80,6 +80,7 @@ h1, h2, h3, p { margin: 0; }
 .notice { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: var(--surface-sunken); font-size: 14px; color: var(--ink-soft); }
 .notice-warning { margin: 0 0 14px; background: var(--warn-soft); color: #5f3f00; }
 .error-code { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.error-detail { margin-top: 8px; }
 .turn-actions { margin-top: 10px; }
 .text-button { min-height: 36px; padding: 0 12px; margin-left: -12px; border: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 500; color: var(--accent); }
 .text-button:hover { background: var(--accent-soft); }

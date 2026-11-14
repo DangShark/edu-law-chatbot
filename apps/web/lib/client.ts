@@ -1,3 +1,5 @@
+import { ApiStatusError } from "./error-display";
+
 export type Citation = {
   evidenceId: string;
   nodeId: string;
@@ -183,7 +185,7 @@ export async function streamAnswer(
     body: JSON.stringify({ question, context }),
     signal,
   });
-  if (!response.ok || !response.body) throw new Error(`Không kết nối được API (${response.status}).`);
+  if (!response.ok || !response.body) throw new ApiStatusError(response.status);
   const reader = response.body.getReader();
   const decoder = new SseDecoder();
   const utf8 = new TextDecoder();

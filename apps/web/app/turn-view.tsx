@@ -4,6 +4,7 @@ import { Ref, useEffect, useState } from "react";
 import { numberCitations, parseAnswerParagraphs } from "@/lib/answer-text";
 import { Citation, QuestionContext, Trace, WorkflowResponse } from "@/lib/client";
 import { citationProvision, documentDisplayName, documentYear } from "@/lib/document-labels";
+import { ErrorDisplay, responseErrorDisplay } from "@/lib/error-display";
 import { TraceDetails } from "./trace-details";
 
 export type Turn = {
@@ -12,7 +13,7 @@ export type Turn = {
   context: QuestionContext;
   phase: "PENDING" | "DONE" | "FAILED" | "CANCELLED";
   response?: WorkflowResponse;
-  error?: string;
+  failure?: ErrorDisplay;
 };
 
 type TurnActions = {
@@ -111,6 +112,22 @@ function GroundedAnswer({ response, activeCitation, onOpenSource }: {
   );
 }
 
+function FailureNotice({ display, turn, actions }: { display: ErrorDisplay; turn: Turn; actions: TurnActions }) {
+  return (
+    <>
+      <p className="status status-error">{display.title}</p>
+      <p className="response-text" role="alert">{display.text}</p>
+      <div className="turn-actions">
+        <button type="button" className="text-button" disabled={actions.busy} onClick={() => actions.onRetry(turn)}>Thử lại</button>
+      </div>
+      <details className="trace error-detail">
+        <summary>Chi tiết kỹ thuật</summary>
+        <p className="error-code">{display.detail}</p>
+      </details>
+    </>
+  );
+}
+
 function ResponseBody({ turn, response, actions }: { turn: Turn; response: WorkflowResponse; actions: TurnActions }) {
   const editButton = <button type="button" className="text-button" onClick={() => actions.onEdit(turn)}>Sửa câu hỏi</button>;
   switch (response.type) {
@@ -142,16 +159,7 @@ function ResponseBody({ turn, response, actions }: { turn: Turn; response: Workf
         </>
       );
     case "ERROR":
-      return (
-        <>
-          <p className="status status-error">Hệ thống tạm lỗi</p>
-          <p className="response-text" role="alert">{response.message}</p>
-          <small className="error-code">Mã lỗi: {response.code}</small>
-          <div className="turn-actions">
-            <button type="button" className="text-button" disabled={actions.busy} onClick={() => actions.onRetry(turn)}>Thử lại</button>
-          </div>
-        </>
-      );
+      return <FailureNotice display={responseErrorDisplay(response.code)} turn={turn} actions={actions} />;
   }
 }
 
@@ -165,15 +173,7 @@ export function TurnView({ turn, turnRef, actions }: { turn: Turn; turnRef?: Ref
       </div>
       <div className="response">
         {turn.phase === "PENDING" && <Waiting />}
-        {turn.phase === "FAILED" && (
-          <>
-            <p className="status status-error">Không kết nối được</p>
-            <p className="response-text" role="alert">{turn.error}</p>
-            <div className="turn-actions">
-              <button type="button" className="text-button" disabled={actions.busy} onClick={() => actions.onRetry(turn)}>Thử lại</button>
-            </div>
-          </>
-        )}
+        {turn.phase === "FAILED" && turn.failure && <FailureNotice display={turn.failure} turn={turn} actions={actions} />}
         {turn.phase === "CANCELLED" && (
           <>
             <p className="response-text muted">Đã dừng câu hỏi này.</p>
