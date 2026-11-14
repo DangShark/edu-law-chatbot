@@ -29,7 +29,7 @@ khác/family vectors và Tree/citation/mapping/crosswalk nguyên. Shared atomic
 publisher kiểm release trước rename; parent/original bundles bất biến. Modern
 runtime/eval lấy pointer từ config; old hardcoded historical helpers không được
 dùng để freeze thí nghiệm mới. Chi tiết nguồn, source caveats, tests và receipts:
-[T128 report](../operations/t128-full-graph-review-20261015.md).
+T128 report.
 
 ## Hệ quả và giới hạn
 

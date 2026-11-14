@@ -40,6 +40,54 @@ class RouterArticle:
                 "text": self.text}
 
 
+@dataclass(frozen=True)
+class RouterHeading:
+    """F29 router V10.2: an Article of the Hybrid candidate pool beyond the whole-text ones,
+    shown by its heading only so the router can name it when the decisive rule is there."""
+
+    id: str
+    document_id: str
+    location: str
+    heading: str
+    node_key: str = ""
+
+    def payload(self) -> dict[str, Any]:
+        return {"id": self.id, "document_id": self.document_id, "location": self.location,
+                "heading": self.heading}
+
+
+# F29: the pool Articles ranked 9–30 (after the 8 whole Articles), one heading each.
+ROUTER_MORE_ARTICLES = 22
+ROUTER_HEADING_CHARS = 120
+
+
+def article_headings(
+    pool: Sequence[str], shown: Iterable[str], heading_of: Any, *,
+    limit: int = ROUTER_MORE_ARTICLES,
+) -> tuple[RouterHeading, ...]:
+    """The pool's Articles not already shown, best first, as headings ``B1``, ``B2``...
+
+    ``heading_of(article_key)`` returns ``(document_id, location, heading)`` or ``None`` for an
+    Article the source tree does not know; such Articles are skipped."""
+    seen = set(shown)
+    headings: list[RouterHeading] = []
+    for key in pool:
+        if len(headings) >= limit:
+            break
+        if key in seen:
+            continue
+        seen.add(key)
+        resolved = heading_of(key)
+        if resolved is None:
+            continue
+        document_id, location, heading = resolved
+        headings.append(RouterHeading(id=f"B{len(headings) + 1}", document_id=document_id,
+                                      location=location,
+                                      heading=" ".join(heading.split())[:ROUTER_HEADING_CHARS],
+                                      node_key=key))
+    return tuple(headings)
+
+
 class ArticleLinks:
     """Pairs of Articles a verified graph release joins, in either direction."""
 

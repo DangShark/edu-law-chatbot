@@ -5,12 +5,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from edu_law_eval.benchmark_paths import (
-    BENCHMARK_V2_1,
-    BENCHMARK_V2_1_SPLIT,
-    GOLD_360_V1,
-    RULE_CHAIN_V1,
-)
+from edu_law_eval.benchmark_paths import GOLD_360_V1
 from edu_law_eval.development_quality_check import (
     DEFAULT_SAMPLE_SEED,
     rejudge_development_answers,
@@ -35,62 +30,6 @@ def _configure_utf8_streams() -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="edu-law-eval")
     commands = parser.add_subparsers(dest="command", required=True)
-    v2_build = commands.add_parser("benchmark-v2-build", help="Build benchmark v2 (ADR-0114).")
-    v2_build.add_argument("--sources", type=Path, nargs="+", default=[
-        Path(GOLD_360_V1),
-        Path(RULE_CHAIN_V1)])
-    v2_build.add_argument("--relabel", type=Path,
-                          default=Path("data/benchmarks/v2-authoring/relabel-v1.json"))
-    v2_build.add_argument("--new-cases", type=Path,
-                          default=Path("data/benchmarks/v2-authoring/new-cases-v1.json"))
-    v2_build.add_argument("--revisions", type=Path,
-                          default=Path("data/benchmarks/v2-authoring/revisions-v1.json"))
-    v2_build.add_argument("--tree", type=Path, default=Path("data/processed/clean-tree-v1-1.json"))
-    v2_build.add_argument("--output", type=Path, required=True)
-    v2_build.add_argument("--seed", type=int, default=20261023)
-    v2_review = commands.add_parser("benchmark-v2-review", help="Write the human review packet.")
-    v2_review.add_argument("--dataset", type=Path, required=True)
-    v2_review.add_argument("--output-dir", type=Path, required=True)
-    v2_review.add_argument("--seed", type=int, default=20261023)
-    v2_correct = commands.add_parser(
-        "benchmark-v2-correct", help="Apply audited case corrections to the locked v2 (v2.1).")
-    v2_correct.add_argument("--dataset", type=Path,
-                            default=Path("data/benchmarks/edu-law-benchmark-v2.json"))
-    v2_correct.add_argument("--corrections", type=Path, required=True)
-    v2_correct.add_argument("--tree", type=Path,
-                            default=Path("data/processed/clean-tree-v1-2.json"))
-    v2_correct.add_argument("--split", type=Path,
-                            default=Path("data/benchmarks/edu-law-benchmark-v2-split-v1.json"))
-    v2_correct.add_argument("--output", type=Path, required=True)
-    v2_correct.add_argument("--split-output", type=Path, required=True)
-    v2_subset = commands.add_parser(
-        "benchmark-v2-subset", help="Score-blind 300-case subset of v2.1 (v2.2).")
-    v2_subset.add_argument("--dataset", type=Path, default=Path(BENCHMARK_V2_1))
-    v2_subset.add_argument("--split", type=Path, default=Path(BENCHMARK_V2_1_SPLIT))
-    v2_subset.add_argument("--selection", type=Path,
-                           default=Path("data/benchmarks/v2-authoring/subset-v2.2.json"))
-    v2_subset.add_argument("--output", type=Path, required=True)
-    v2_subset.add_argument("--split-output", type=Path, required=True)
-    final_build = commands.add_parser(
-        "benchmark-final-build", help="Dựng + QC benchmark báo cáo cuối niêm phong (ADR-0118).")
-    final_build.add_argument("--sealed-dir", type=Path, required=True)
-    final_build.add_argument("--output-name", required=True)
-    final_build.add_argument(
-        "--tree", type=Path, default=Path("data/processed/clean-tree-v1-2.json"))
-    final_build.add_argument(
-        "--schema", type=Path, default=Path("data/benchmarks/edu-law-benchmark-v2.schema.json"))
-    final_build.add_argument("--history", type=Path, nargs="*")
-    final_review = commands.add_parser(
-        "benchmark-final-review", help="Gói duyệt mẫu có seed cho benchmark cuối (ADR-0118).")
-    final_review.add_argument("--sealed-dir", type=Path, required=True)
-    final_review.add_argument("--build", required=True)
-    final_review.add_argument("--output-name", required=True)
-    final_review.add_argument("--size", type=int, default=60)
-    final_review.add_argument("--seed", type=int, default=20261103)
-    v2_split = commands.add_parser("benchmark-v2-split", help="Stratified dev/held-out split.")
-    v2_split.add_argument("--dataset", type=Path, required=True)
-    v2_split.add_argument("--output", type=Path, required=True)
-    v2_split.add_argument("--seed", type=int, default=20261023)
     classifier = commands.add_parser(
         "cross-encoder-saved", help="Paired Vietnamese scorer ablation."
     )
@@ -228,6 +167,39 @@ def _parser() -> argparse.ArgumentParser:
     )
     rejudge.add_argument("--env-file", type=Path, default=Path(".env"))
     rejudge.add_argument("--confirm-live-api", action="store_true")
+    scope = commands.add_parser(
+        "scope-probe", help="F28.2: đo riêng bước xác định phạm vi quy chế (regex vs + Qwen).")
+    scope.add_argument("--probe", type=Path,
+                       default=Path("data/benchmarks/scope-probe-v1.json"))
+    scope.add_argument("--development", type=Path, required=True,
+                       help="bộ v2.3 (tập phát triển), lấy từ tag dev-history-20261113")
+    scope.add_argument("--output-dir", type=Path, required=True)
+    scope.add_argument("--qwen-cap", type=int, required=True)
+    scope.add_argument("--prompt", choices=("HELPER_V1", "FULL_V1", "FULL_V2"),
+                       default="HELPER_V1")
+    scope.add_argument("--always", action="store_true",
+                       help="F28.3: gọi Qwen cho mọi câu, regex vẫn chạy và gộp")
+    scope.add_argument("--env-file", type=Path, default=Path(".env"))
+    scope.add_argument("--confirm-live-api", action="store_true")
+    qwen_only = commands.add_parser(
+        "scope-probe-qwen-only", help="F28.2i: thí nghiệm chỉ dùng Qwen xác định phạm vi.")
+    qwen_only.add_argument("--probe", type=Path, action="append", default=[])
+    qwen_only.add_argument("--role", choices=("planner", "deep"), default="planner")
+    qwen_only.add_argument("--prompt", choices=("HELPER_V1", "FULL_V1", "FULL_V2"),
+                           default="HELPER_V1")
+    qwen_only.add_argument("--development", type=Path)
+    qwen_only.add_argument("--output-dir", type=Path, required=True)
+    qwen_only.add_argument("--qwen-cap", type=int, required=True)
+    qwen_only.add_argument("--env-file", type=Path, default=Path(".env"))
+    qwen_only.add_argument("--confirm-live-api", action="store_true")
+    reach = commands.add_parser(
+        "router-reach",
+        help="F29: hạng của Điều gold trong danh sách router và tập ứng viên (0 call).")
+    reach.add_argument("--development", type=Path,
+                       help="bộ v2.3 (tập phát triển), lấy từ tag dev-history-20261113")
+    reach.add_argument("--rewrites", type=Path, action="append", default=[])
+    reach.add_argument("--output-dir", type=Path, required=True)
+    reach.add_argument("--env-file", type=Path, default=Path(".env"))
     return parser
 
 
@@ -235,16 +207,70 @@ def main() -> None:
     _configure_utf8_streams()
     args = _parser().parse_args()
     repository_root = Path.cwd()
-    if args.command.startswith("benchmark-final-"):
-        from edu_law_eval.benchmark_final import run_benchmark_final_command
+    if args.command == "router-reach":
+        import json
+        import os
 
-        print(run_benchmark_final_command(
-            args.command, vars(args), repository_root=repository_root))
+        from dotenv import load_dotenv
+
+        from edu_law_eval.router_reach import (
+            load_development_reach_cases,
+            load_rewrite_cases,
+            run_reach,
+        )
+
+        load_dotenv(dotenv_path=repository_root / args.env_file, override=False)  # never printed
+        sets = {path.stem: load_rewrite_cases(repository_root / path) for path in args.rewrites}
+        if args.development:
+            sets["development"] = load_development_reach_cases(args.development.resolve())
+        if not sets:
+            raise SystemExit("Cần --development hoặc --rewrites.")
+        reach_result = asyncio.run(run_reach(repository_root, sets,
+                                             repository_root / args.output_dir,
+                                             base_environment=dict(os.environ)))
+        print(json.dumps(reach_result, ensure_ascii=False))
         return
-    if args.command.startswith("benchmark-v2-"):
-        from edu_law_eval.benchmark_v2 import run_benchmark_v2_command
+    if args.command == "scope-probe-qwen-only":
+        if not args.confirm_live_api or args.qwen_cap <= 0:
+            raise SystemExit("Cần --confirm-live-api và --qwen-cap > 0.")
+        import json
+        import os
 
-        print(run_benchmark_v2_command(args.command, vars(args), repository_root=repository_root))
+        from dotenv import load_dotenv
+
+        from edu_law_eval.scope_probe import run_qwen_only_measurement
+
+        load_dotenv(dotenv_path=repository_root / args.env_file, override=False)  # never printed
+        qwen_only_result = asyncio.run(run_qwen_only_measurement(
+            [repository_root / path for path in args.probe], repository_root / args.output_dir,
+            qwen_cap=args.qwen_cap, base_environment=dict(os.environ),
+            development_path=args.development.resolve() if args.development else None,
+            role=args.role, prompt=args.prompt))
+        print(json.dumps({"qwenCalls": qwen_only_result["qwenCalls"], "reports": {
+            name: {"rawExact": item["qwenOnlyRaw"]["exact"],
+                   "checkedExact": item["qwenOnlyChecked"]["exact"],
+                   "regexPlusQwenExact": item["regexPlusQwen"]["exact"],
+                   "regexPlusQwenAlwaysExact": item["regexPlusQwenAlways"]["exact"],
+                   "regexExact": item["regex"]["exact"], "cases": item["regex"]["cases"]}
+            for name, item in qwen_only_result["reports"].items()}}, ensure_ascii=False))
+        return
+    if args.command == "scope-probe":
+        if not args.confirm_live_api or args.qwen_cap <= 0:
+            raise SystemExit("Cần --confirm-live-api và --qwen-cap > 0.")
+        import json
+        import os
+
+        from dotenv import load_dotenv
+
+        from edu_law_eval.scope_probe import run_scope_measurement
+
+        load_dotenv(dotenv_path=repository_root / args.env_file, override=False)  # never printed
+        scope_result = asyncio.run(run_scope_measurement(
+            repository_root, repository_root / args.probe, args.development.resolve(),
+            repository_root / args.output_dir, qwen_cap=args.qwen_cap,
+            base_environment=dict(os.environ), prompt=args.prompt, always=args.always))
+        print(json.dumps({"qwenCalls": scope_result["qwenCalls"],
+                          "gate": scope_result["gate"]}, ensure_ascii=False))
         return
     if args.command == "baseline-comparison":
         if not args.confirm_live_api or not args.protocol_reviewed:

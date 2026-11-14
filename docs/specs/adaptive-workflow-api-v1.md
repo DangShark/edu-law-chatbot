@@ -13,7 +13,7 @@ input/response hashes, field paths và outcome; `providerCalls[].finishReason`
 được lọc bằng allowlist. Field paths không chứa value hay key lạ từ output.
 Private `WorkflowRun.context_snapshots` chỉ phục vụ evaluation, không serialize
 vào HTTP/SSE và không log. Lỗi provider/schema vẫn ERROR, không thành ABSTENTION.
-[Contract diagnostics / giới hạn](../operations/workflow-failure-diagnostics-20261010.md).
+Contract diagnostics / giới hạn.
 
 Trạng thái: implementation contract của demo local, cập nhật 2026-09-25. Nguồn ưu tiên là
 Specification adaptive, ADR-0039, ADR-0037, ADR-0035, ADR-0033 và ADR-0026; tài liệu này không đổi kiến trúc hoặc tập

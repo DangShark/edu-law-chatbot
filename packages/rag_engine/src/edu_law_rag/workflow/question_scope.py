@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -65,6 +66,39 @@ class DocumentScope(StrEnum):
     MULTI = "MULTI"
 
 
+class ScopeExtractionStatus(StrEnum):
+    NOT_NEEDED = "NOT_NEEDED"  # every scope cue was consumed by the regexes: no call
+    EXTRACTED = "EXTRACTED"  # the model's validated mentions were merged
+    FALLBACK = "FALLBACK"  # the call or its output failed: the regex result stands
+
+
+@dataclass(frozen=True)
+class ScopeExtraction:
+    """F28.2: validated regulation mentions and admission years for one question.
+
+    Built once per request (``scope_extraction.ScopeExtractor``) and passed to every
+    :func:`analyze_question` of that request. Only code-validated values reach this object:
+    regulation IDs of the locked corpus and admission years quoted from the question. Passing
+    ``None`` instead keeps the measured regex behavior unchanged.
+    """
+
+    status: ScopeExtractionStatus
+    named_documents: tuple[str, ...] = ()
+    admission_years: tuple[int, ...] = ()
+    cues: tuple[str, ...] = ()
+    rejected: int = 0
+    fallback_cause: str | None = None
+    # Why each rejected mention was dropped (kind:value:reason), for diagnosis only.
+    rejections: tuple[str, ...] = ()
+    # F28.2j/F28.3: years the student was studying, quoted from the question. When nothing else
+    # fixes the scope and every such year falls in 2010–2013, the student is under 3079/2010.
+    study_years: tuple[int, ...] = ()
+
+    def __post_init__(self) -> None:
+        if any(document not in DOCUMENTS for document in self.named_documents):
+            raise ValueError("named_documents must be locked corpus documents")
+
+
 @dataclass(frozen=True)
 class QuestionAnalysis:
     scope: DocumentScope
@@ -75,6 +109,9 @@ class QuestionAnalysis:
     personal_eligibility: bool = False
     limited_condition: bool = False
     explicit_documents: bool = False
+    # F28.2: regulations fixed by two or more admission years (a cohort comparison). The
+    # normalized context holds one admission year only, so this keeps applicability resolved.
+    admission_documents: tuple[str, ...] = ()
 
     @property
     def applicability_resolved(self) -> bool:
@@ -83,7 +120,7 @@ class QuestionAnalysis:
         Regulations apply by cohort/admission year, so a named regulation, decision
         number, cohort or admission year fixes which rules decide the answer.
         """
-        return self.explicit_documents or any(
+        return self.explicit_documents or bool(self.admission_documents) or any(
             value is not None
             for value in (
                 self.context.document_id, self.context.cohort_code, self.context.admission_year,
@@ -101,7 +138,15 @@ def _document_for_admission(year: int) -> str | None:
     return None
 
 
-def _result(ids: tuple[str, ...], context: QuestionContext, question: str) -> QuestionAnalysis:
+def document_for_admission(year: int) -> str | None:
+    """F22.1: the regulation that governs a cohort admitted in ``year`` (None before 2010)."""
+    return _document_for_admission(year)
+
+
+def _result(
+    ids: tuple[str, ...], context: QuestionContext, question: str,
+    *, explicit: bool | None = None, admission_documents: tuple[str, ...] = (),
+) -> QuestionAnalysis:
     return QuestionAnalysis(
         scope=DocumentScope.SINGLE if len(ids) == 1 else DocumentScope.MULTI,
         document_ids=ids,
@@ -110,8 +155,14 @@ def _result(ids: tuple[str, ...], context: QuestionContext, question: str) -> Qu
         program_sensitive=bool(_PROGRAM_SENSITIVE.search(question)),
         personal_eligibility=bool(_PERSONAL_ELIGIBILITY.search(question)),
         limited_condition=bool(_LIMITED_CONDITION.search(question)),
-        explicit_documents=bool(requested_documents(question)),
+        explicit_documents=(bool(requested_documents(question)) if explicit is None
+                            else explicit),
+        admission_documents=admission_documents,
     )
+
+
+def _in_corpus_order(documents: set[str]) -> tuple[str, ...]:
+    return tuple(document for document in DOCUMENTS if document in documents)
 
 
 def requested_documents(question: str) -> tuple[str, ...]:
@@ -127,8 +178,16 @@ def requested_documents(question: str) -> tuple[str, ...]:
     return tuple(document for document in DOCUMENTS if document in requested)
 
 
-def analyze_question(question: str, context: QuestionContext) -> QuestionAnalysis:
-    """Keep requested retrieval scope separate from cohort/applicability context."""
+def analyze_question(
+    question: str, context: QuestionContext, scope: ScopeExtraction | None = None,
+) -> QuestionAnalysis:
+    """Keep requested retrieval scope separate from cohort/applicability context.
+
+    ``scope=None`` is the measured regex behavior. With a :class:`ScopeExtraction` (F28.2),
+    every admission year counts, not only the first, and the validated mentions are merged.
+    """
+    if scope is not None:
+        return _analyze_with_scope(question, context, scope)
     requested = requested_documents(question)
     if context.document_id:
         return _result(requested or (context.document_id,), context, question)
@@ -169,6 +228,115 @@ def analyze_question(question: str, context: QuestionContext) -> QuestionAnalysi
     return _result(DOCUMENTS, context, question)
 
 
+def _analyze_with_scope(
+    question: str, context: QuestionContext, scope: ScopeExtraction,
+) -> QuestionAnalysis:
+    """F28.2 rule order, same precedence as the regex path: caller context, then the admission
+    years of the question, then named regulations, then a lone 2010–2013 year, then all three.
+    A named regulation still decides over an admission year (AGENT-SCOPE-004)."""
+    requested = _in_corpus_order(set(requested_documents(question)) | set(scope.named_documents))
+    explicit = bool(requested)
+    if context.document_id:
+        return _result(requested or (context.document_id,), context, question, explicit=explicit)
+    if context.admission_year is not None:
+        document = _document_for_admission(context.admission_year)
+        if document:
+            normalized = context.model_copy(update={"document_id": document})
+            return _result(requested or (document,), normalized, question, explicit=explicit)
+    if context.cohort_code:
+        caller_cohort = _COHORT.search(context.cohort_code)
+        cohorts = [int(caller_cohort.group(1))] if caller_cohort else []
+    else:
+        cohorts = [int(year) for year in _COHORT.findall(question)]
+    admissions = [int(year) for year in _ADMISSION.findall(question)]
+    years = [
+        year for year in dict.fromkeys((*cohorts, *admissions, *scope.admission_years))
+        if _document_for_admission(year)
+    ]
+    applicable = _in_corpus_order({_document_for_admission(year) or "" for year in years})
+    if len(applicable) == 1:
+        year = years[0]
+        update: dict[str, object] = {"document_id": applicable[0]}
+        if year in cohorts:
+            update["cohort_code"] = f"QH{year}"
+        else:
+            update["admission_year"] = year
+        normalized = context.model_copy(update=update)
+        return _result(requested or applicable, normalized, question, explicit=explicit)
+    if applicable:
+        # Two or more cohorts governed by different regulations: compare those regulations.
+        return _result(requested or applicable, context, question, explicit=explicit,
+                       admission_documents=applicable)
+    if requested:
+        normalized = context.model_copy(
+            update={"document_id": requested[0] if len(requested) == 1 else None}
+        )
+        return _result(requested, normalized, question, explicit=explicit)
+    lone = tuple(int(year) for year in dict.fromkeys(_YEAR.findall(question)))
+    if len(lone) == 1 and 2010 <= lone[0] < 2014:
+        normalized = context.model_copy(
+            update={"period": str(lone[0]), "document_id": DOCUMENTS[0]}
+        )
+        return _result((DOCUMENTS[0],), normalized, question, explicit=explicit)
+    if scope.study_years and all(2010 <= year < 2014 for year in scope.study_years):
+        # A student studying only in 2010–2013 was admitted before 2014 (F22.1).
+        normalized = context.model_copy(
+            update={"period": str(scope.study_years[0]), "document_id": DOCUMENTS[0]}
+        )
+        return _result((DOCUMENTS[0],), normalized, question, explicit=explicit)
+    return _result(DOCUMENTS, context, question, explicit=explicit)
+
+
+# F28.2: cues the regexes above did not use. Matched on a lower-cased copy without diacritics,
+# because users also type "quy che 2022" or "nhap hoc nam 2020". Deliberately broad: a false
+# positive costs one short call, a miss keeps the regex result.
+_CUE_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+_CUE_DECISION_NUMBER = re.compile(r"(?<!\d)(?:3079|5115|3626)(?!\d)")
+# A word naming a regulation document (folded text).
+_REGULATION_WORD = r"\b(?:quy\s*che|qc\w*|quyet\s*dinh|qd|van\s*ban)\b"
+# A regulation word followed within four words by a qualifier that can single out a version.
+_CUE_QUALIFIED_REGULATION = re.compile(
+    _REGULATION_WORD + r"(?:\W+\w+){0,4}?\W+"
+    r"(?:moi\s*nhat|moi|hien\s*hanh|hien\s*nay|hieu\s*luc|gan\s*(?:day|nhat)|cu(?!\W+the\b)|"
+    r"truoc\s*(?:day|kia|do)|sau\s*nay|ban\s*hanh|sua\s*doi|thay\s*the|dau\s*tien)\b"
+)
+
+
+def fold_text(text: str) -> str:
+    """Lower-cased text without diacritics (đ → d), for matching unaccented input."""
+    decomposed = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def mentions_regulation(text: str) -> bool:
+    """The text names a regulation document ("quy chế", "QĐ", "văn bản"...), with or without
+    diacritics."""
+    return bool(re.search(_REGULATION_WORD, fold_text(text)))
+
+
+def unresolved_scope_cues(question: str) -> tuple[str, ...]:
+    """Scope cues left once the regexes consumed what they recognise; empty means no call.
+
+    A remaining year or decision number, two or more admission years, or a regulation word
+    with a qualifier ("quy chế mới nhất") asks the extraction step for help.
+    """
+    cues: list[str] = []
+    admissions = set(_ADMISSION.findall(question)) | set(_COHORT.findall(question))
+    if len(admissions) >= 2:
+        cues.append("MULTIPLE_ADMISSION_YEARS")
+    rest = question
+    for pattern in (_DECISION, _REGULATION, _COHORT, _ADMISSION):
+        rest = pattern.sub(" ", rest)
+    plain = fold_text(rest)
+    cues.extend(f"YEAR:{match}" for match in dict.fromkeys(_CUE_YEAR.findall(plain)))
+    cues.extend(
+        f"DECISION:{match}" for match in dict.fromkeys(_CUE_DECISION_NUMBER.findall(plain))
+    )
+    if _CUE_QUALIFIED_REGULATION.search(plain):
+        cues.append("QUALIFIED_REGULATION")
+    return tuple(cues)
+
+
 _FACET_REQUEST = re.compile(
     r"\b(?:gì|nào|không|bao nhiêu|thế nào|ra sao|có được|được phép|cần phải|"
     r"tính|xác định|so sánh|đối chiếu|giải thích|liệt kê|cho biết)\b",
@@ -206,7 +374,13 @@ __all__ = [
     "DOCUMENTS",
     "DocumentScope",
     "QuestionAnalysis",
+    "ScopeExtraction",
+    "ScopeExtractionStatus",
     "analyze_question",
+    "document_for_admission",
     "extract_question_facets",
+    "fold_text",
+    "mentions_regulation",
     "requested_documents",
+    "unresolved_scope_cues",
 ]

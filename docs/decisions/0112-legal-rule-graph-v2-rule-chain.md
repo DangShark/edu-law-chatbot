@@ -3,7 +3,7 @@
 Trạng thái: ACCEPTED (user chốt hướng 22/10/2026; **duyệt envelope mục 9 và bộ nhãn hai trục ngày 22/10**). Mọi
 profile mới OFF mặc định tới gate. Bộ câu chuỗi T161B phải được kiểm lại độ chính xác/logic trước khi dùng (user 22/10). Kế thừa
 [ADR-0104](0104-legal-rule-graph-v1.md) (LRG v1), [ADR-0109](0109-bookindex-v3-paper-bookrag.md),
-[ADR-0111](0111-version-aware-adaptive-bookrag.md). Task: T161 trong [todo](../../tasks/todo.md).
+ADR-0111. Task: T161 trong todo.
 
 ## Bối cảnh
 
@@ -17,7 +17,7 @@ profile mới OFF mặc định tới gate. Bộ câu chuỗi T161B phải đư�
      không có thẻ quy tắc.
    - Khái niệm phẳng: 793 khái niệm, không quan hệ cha-con; 475 cặp nhãn lồng nhau không được nối (ví dụ "học lại" và
      "đăng ký học lại" tách rời nên chuỗi "điểm F ⇒ học lại ⇒ hạ hạng" của 2022 Đ21.4.a → Đ47.7 bị đứt).
-   - Lớp phiên bản: xem [T161A](../operations/t161-version-taxonomy-20261022.md) — mức Điều UNCHANGED cho 37/42 cặp
+   - Lớp phiên bản: xem T161A — mức Điều UNCHANGED cho 37/42 cặp
      2014–2022 kể cả cặp đổi thực chất; 0 nhãn ADDED/REMOVED dù 86 + 21 Khoản không cặp; không có mức Điểm; nhãn nhị phân
      không tách "cùng nghĩa khác chữ" với "đổi ngắn nhưng thực chất".
 3. Lớp đã tốt và giữ: thẻ quy tắc phủ 98% Khoản, 97% Điểm, audit 0,975; phát hiện thay đổi lớn ở mức Khoản khớp T160.
@@ -34,7 +34,7 @@ profile mới OFF mặc định tới gate. Bộ câu chuỗi T161B phải đư�
 | L1 Rule cards | Giữ thẻ quy tắc v1; chỉ bù đơn vị còn thiếu thẻ khi một lớp mới cần | Không sửa thẻ đã audit |
 | **L2 Ontology khái niệm** | `SYNONYM` (cùng khái niệm, khác từ, gồm xuyên phiên bản), `BROADER/NARROWER` (loại–con), `RELATED_PROCESS` (ví dụ "đăng ký học lại" → "học lại"); bản đồ `TERM_EQUIVALENT` dùng chung với L4 | Có kiểu, có trích dẫn định nghĩa/ngữ cảnh khi có |
 | **L3 Chuỗi quy tắc** (trong cùng quy chế, có hướng) | `TRIGGERS` (hệ quả/nghĩa vụ của A thỏa điều kiện của B), `EXCEPTION_OF`, `REQUIRES` (A chỉ áp dụng khi B), `DEFINES` (A định nghĩa khái niệm B dùng), cùng `REFERS_TO` v1 | Mỗi cạnh có câu trích dẫn hai đầu chứng minh mắt nối |
-| **L4 Phiên bản** | Bộ nhãn hai trục của [T161A](../operations/t161-version-taxonomy-20261022.md): trục S (`SAME_SLOT`, `RENUMBERED`, `MOVED`, `SPLIT`, `MERGED`, `ADDED`, `REMOVED`, `DELEGATED`) × trục N (`IDENTICAL`, `REWORDED{lý do}`, `AMENDED{aspect, direction, trước/sau}`, `UNCERTAIN`) | Mức Khoản và Điểm; nhãn Điều tổng hợp tất định từ con |
+| **L4 Phiên bản** | Bộ nhãn hai trục của T161A: trục S (`SAME_SLOT`, `RENUMBERED`, `MOVED`, `SPLIT`, `MERGED`, `ADDED`, `REMOVED`, `DELEGATED`) × trục N (`IDENTICAL`, `REWORDED{lý do}`, `AMENDED{aspect, direction, trước/sau}`, `UNCERTAIN`) | Mức Khoản và Điểm; nhãn Điều tổng hợp tất định từ con |
 
 Mọi record mới đi qua quy trình của v1: ứng viên sinh tất định → DeepSeek điền cấu trúc → validator tất định (trích dẫn là
 chuỗi con của `normalizedText`, offset và số liệu khớp, ID tồn tại trong cây, nhãn thuộc enum) → record không qua bị loại,

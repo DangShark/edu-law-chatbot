@@ -18,6 +18,8 @@ nhánh, router V10.1 ([ADR-0120](0120-retrieval-reading-router-v10-1.md)), corpu
 ## Quyết định
 
 1. **Hệ thống chính:** Adaptive đóng băng đúng `RESEARCH_PROFILE_ENVIRONMENT` (ADR-0120 + F22.1), không chỉnh thêm.
+   *Cập nhật 14/11/2026:* user duyệt sửa trước đóng băng sau smoke F28; profile nay gồm thêm bước phạm vi
+   ([ADR-0122](0122-scope-extraction-regex-and-qwen.md)) và router V10.1A ([ADR-0123](0123-router-v10-1a-no-article-rule.md)).
 2. **Baseline cuối (4):**
    - ép nhánh `HYBRID_RAG` của Adaptive;
    - ép nhánh `HIERARCHICAL_RAG` của Adaptive;

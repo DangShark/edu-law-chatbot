@@ -63,7 +63,7 @@ Không dùng điểm, gold IDs hay đáp án test để routing/chọn context r
 
 - [EmpirioLabs model reference](https://docs.empiriolabs.ai/models/qwen3-5-4b),
   kiểm tra 10/10/2026; cần xác minh lại capability trước live smoke.
-- [T104](../operations/full-answer-stratified50-20261008.md),
-  [T103](../operations/verified-coverage-20261008.md).
-- [Kế hoạch 40 ngày](../../tasks/plan.md#ke-hoach-40-ngay),
-  [backlog T106–T126](../../tasks/todo.md#dot-40-ngay).
+- T104,
+  T103.
+- Kế hoạch 40 ngày,
+  backlog T106–T126.

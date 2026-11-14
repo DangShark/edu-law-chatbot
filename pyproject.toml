@@ -78,26 +78,10 @@ source = ["edu_law_data"]
 branch = true
 
 [tool.edu-law.verification]
-retrieval100-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_retrieval_benchmark.py -q -p no:cacheprovider --basetemp=tmp/t138-tests-new"
-retrieval100-lint = "uv run --locked --offline ruff check packages/eval_harness"
-retrieval100-types = "uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src"
-typed-clarification-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_typed_clarification.py packages/rag_engine/tests/workflow/test_typed_clarification_wiring.py packages/rag_engine/tests/workflow/test_source_reference_wiring.py -q -p no:cacheprovider --basetemp=tmp/t135-tests-new"
-typed-clarification-types = "uv run --locked --offline mypy --python-version 3.12 packages/data_pipeline/src packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
-graph-impact-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_runtime.py -q -p no:cacheprovider --basetemp=tmp/t129-tests-new"
-graph-impact-lint = "uv run --locked --offline ruff check packages"
-graph-impact-types = "uv run --locked --offline mypy packages/data_pipeline/src packages/rag_engine/src packages/eval_harness/src packages/query_api/src --python-version 3.12"
-answer-led-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_answer_led.py packages/rag_engine/tests/workflow/test_answer_led_review.py packages/rag_engine/tests/workflow/test_answer_led_wiring.py packages/eval_harness/tests/test_answer_led_common.py packages/query_api/tests/test_missing_facts.py -q -p no:cacheprovider --basetemp=tmp/t130c-tests-new"
-serving-data-audit-tests = "uv run --locked --offline pytest packages/rag_engine/tests/retrieval/test_bookrag_data_audit.py packages/rag_engine/tests/retrieval/test_bookrag_data_review.py -q -p no:cacheprovider --basetemp=tmp/t127-tests-new"
-source-reference-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_source_reference_models.py packages/rag_engine/tests/workflow/test_source_reference_catalog.py packages/rag_engine/tests/workflow/test_source_reference_resolution.py packages/rag_engine/tests/workflow/test_source_reference_audit.py packages/rag_engine/tests/workflow/test_source_reference_wiring.py -q -p no:cacheprovider"
-source-reference-lint = "uv run --locked --offline ruff check packages"
-source-reference-types = "uv run --locked --offline mypy --python-version 3.12 packages/rag_engine/src packages/eval_harness/src packages/query_api/src"
-question-bound-tests = "uv run --locked --offline pytest packages/rag_engine/tests/workflow/test_question_bound_catalog.py packages/rag_engine/tests/workflow/test_question_bound_prompts.py packages/rag_engine/tests/workflow/test_question_bound_own_resolver.py packages/eval_harness/tests/test_question_bound_wiring.py -q -p no:cacheprovider"
-question-bound-lint = "uv run --locked --offline ruff check packages"
-question-bound-types = "uv run --locked --offline mypy --python-version 3.12"
-diagnostic-v5-tests = "uv run --locked --offline pytest packages/eval_harness/tests/test_diagnostic_budget.py -q -p no:cacheprovider --basetemp=tmp/pytest-v5-new"
-diagnostic-v5-lint = "uv run --locked --offline ruff check packages/eval_harness packages/query_api"
-diagnostic-v5-types = "uv run --locked --offline mypy --python-version 3.12 packages/eval_harness/src packages/query_api/src"
-modal-result-tests = "uv run --locked --offline pytest packages/rag_engine/tests/providers/test_modal_continuation.py -q --basetemp=tmp/t81/continuation -p no:cacheprovider"
+tests = "uv run --locked --offline pytest -q -p no:cacheprovider --basetemp=tmp/pytest"
+lint = "uv run --locked --offline ruff check packages apps/api"
+types = "uv run --locked --offline mypy"
+web = "npm --prefix apps/web test"
 
 [tool.coverage.report]
 show_missing = true

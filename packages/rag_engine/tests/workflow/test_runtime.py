@@ -254,7 +254,7 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
 
     assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
     best = _captured_profiles(monkeypatch, deployment_environment({}))
-    assert best['router_profile'].value == 'V10_1'
+    assert best['router_profile'].value == 'V10_1A'  # ADR-0123
     assert best['bookrag_profile'].value == 'GRAPH_NATIVE_V1'
     assert best['bookrag_answer_profile'].value == 'LEGACY'
     assert best['grounded_answer_profile'].value == 'COMPACT_V2'
