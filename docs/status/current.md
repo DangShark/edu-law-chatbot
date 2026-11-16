@@ -1,5 +1,13 @@
 # Trạng thái hiện tại (16/11/2026)
 
+> **16/11/2026 — F40, baseline trên 100 câu test-v1 r5 (user yêu cầu):** tập con phân tầng 100 câu
+> (`D:/KLTN/test-v1-subset100/subset-100.json`, sha `dd30b8f9…`, đủ 15 tầng topology × operation, 15 cặp). Cùng bộ chấm,
+> ngữ cảnh 24 KB: **LightRAG Overall 0,577** (Macro 0,583), **RAPTOR 0,620** (Macro 0,604); Δ −0,043, CI95
+> [−0,145; +0,061]. RAPTOR: 44 câu chỉ lệch nhãn citation được đọc lại từ `rawAnswer` (user chọn; nếu tính = 0 thì
+> 0,383). LightRAG: sửa bug trần 24 KB không có hiệu lực (prompt ~73 KB, F40.5) rồi chạy lại; lượt ~73 KB (0,613) chỉ là
+> hồ sơ. Chưa chạy Adaptive và hai arm ép nhánh trên tập này; 100 câu còn lại chưa chạy. So sánh:
+> `D:/KLTN/test-v1-subset100/comparison-baselines.md`.
+
 > **16/11/2026 (cuối ngày) — USER CHỐT CẤU HÌNH ([ADR-0130](../decisions/0130-configuration-e-promoted.md)):** cấu hình E là
 > cấu hình chính thức: profile phục vụ bật F38.1 (`ADAPTIVE_RETRIEVAL_QUERY=APPLICABILITY_STRIPPED_V1`), F38.2
 > (`ADAPTIVE_HIER_TEXT_SEEDS=HYBRID_SEEDS_V1`), B4 (`ADAPTIVE_STRUCTURAL_PACKING=V1`); F38.5, calculator, conditional
