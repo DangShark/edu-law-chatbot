@@ -156,8 +156,17 @@ def code_revision(root: Path) -> str:
     return f"{head}{'+dirty' if dirty else ''}"
 
 
+def configuration(environment: Mapping[str, str]) -> dict[str, str]:
+    """F39.2: the keys that decide behaviour — the research profile's keys and every
+    ``ADAPTIVE_*`` flag — never endpoints, credentials or the rest of the shell."""
+    from edu_law_rag.workflow.runtime import RESEARCH_PROFILE_ENVIRONMENT
+
+    return {key: environment[key] for key in sorted(environment)
+            if key in RESEARCH_PROFILE_ENVIRONMENT or key.startswith("ADAPTIVE_")}
+
+
 def config_sha256(system: SystemId, environment: Mapping[str, str]) -> str:
-    payload = {"system": system.value, "profile": dict(sorted(environment.items())),
+    payload = {"system": system.value, "profile": configuration(environment),
                "forcedRoute": getattr(FORCED_RETRIEVAL_ROUTE.get(system), "value", None)}
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 

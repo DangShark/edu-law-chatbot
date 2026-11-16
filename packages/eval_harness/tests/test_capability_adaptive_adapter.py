@@ -172,3 +172,20 @@ def test_capped_client_counts_every_role_and_forwards(tmp_path):
     with pytest.raises(CallCapReached):
         client.complete_json([])
     assert counter.reached and counter.calls == 1
+
+
+def test_config_hash_ignores_the_shell_and_tracks_the_profile():
+    """F39.2 (bug F32.B/F34.2): the hash covered all of os.environ, so another shell (PATH, a
+    rotated key) refused a resume; it must cover the configuration only."""
+    from edu_law_eval.capability.adaptive_adapter import config_sha256
+    from edu_law_rag.workflow.runtime import RESEARCH_PROFILE_ENVIRONMENT
+
+    profile = dict(RESEARCH_PROFILE_ENVIRONMENT)
+    first = config_sha256(SystemId.ADAPTIVE, {**profile, "PATH": "/a", "QWEN_API_KEY": "k1"})
+    assert first == config_sha256(SystemId.ADAPTIVE, {**profile, "PATH": "/b",
+                                                      "QWEN_API_KEY": "k2", "TEMP": "x"})
+    assert first != config_sha256(SystemId.ADAPTIVE,
+                                  {**profile, "ADAPTIVE_CALCULATOR": "SERVER_V2"})
+    # A behaviour flag the profile does not pin still changes the configuration.
+    assert first != config_sha256(SystemId.ADAPTIVE, {**profile, "ADAPTIVE_RELATION_MAP_X": "ON"})
+    assert first != config_sha256(SystemId.FORCED_HYBRID, profile)
