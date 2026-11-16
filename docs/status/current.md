@@ -1,5 +1,11 @@
 # Trạng thái hiện tại (16/11/2026)
 
+> **16/11/2026 — F41, Adaptive trên cùng 100 câu test-v1 (user yêu cầu):** bản khóa `freeze-20261116` (cấu hình E,
+> graph r4b), 100/100 câu, 0 lỗi, 7,9 call Qwen/câu. Cùng bộ chấm: **Adaptive Overall 0,893** (Macro 0,886), recall căn
+> cứ 0,957, strict 0,860; hơn LightRAG +0,317 (CI95 [+0,232; +0,403]) và RAPTOR +0,273 ([+0,184; +0,362]). Điểm yếu:
+> so hai quy chế (A6/COMPARE 0,641) và giả định trái thực tế (COUNTERFACTUAL, n=5). Chưa chạy hai arm ép nhánh và 100
+> câu còn lại. So sánh: `D:/KLTN/test-v1-subset100/comparison-adaptive.md`.
+
 > **16/11/2026 — F40, baseline trên 100 câu test-v1 r5 (user yêu cầu):** tập con phân tầng 100 câu
 > (`D:/KLTN/test-v1-subset100/subset-100.json`, sha `dd30b8f9…`, đủ 15 tầng topology × operation, 15 cặp). Cùng bộ chấm,
 > ngữ cảnh 24 KB: **LightRAG Overall 0,577** (Macro 0,583), **RAPTOR 0,620** (Macro 0,604); Δ −0,043, CI95
