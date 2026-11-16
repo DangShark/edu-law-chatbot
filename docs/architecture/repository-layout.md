@@ -26,8 +26,8 @@ PDF → Markdown (VLM) → cây Chương/Điều/Khoản/Điểm, kiểm tra và
 
 | Thư mục | Trách nhiệm |
 |---|---|
-| `workflow/` | `engine.py` (AdaptiveWorkflow), `runtime.py` (dựng runtime, profile đóng băng), `routing.py` (router), `router_evidence.py` (danh sách Điều router đọc), `question_scope.py`, `scope_extraction.py`, `scope_guard.py`, `grounded.py`, `verification.py`, `arithmetic.py`, `answer_consistency.py`, trình bày nguồn |
-| `retrieval/` | `family_hybrid.py` (Hybrid), `bookrag/` (bundle, nhánh Hierarchical, graph anchors), `rule_graph/` (Legal Rule Graph, Graph v3, GT-Link), `standard/`, `tree_rebase.py` |
+| `workflow/` | `engine.py` (AdaptiveWorkflow), `runtime.py` (dựng runtime, profile đóng băng), `routing.py` (router), `router_evidence.py` (danh sách Điều router đọc), `question_scope.py`, `scope_extraction.py`, `scope_guard.py`, `grounded.py`, `verification.py`, `arithmetic.py`, `answer_consistency.py`, trình bày nguồn; ADR-0130: `retrieval_query.py` (F38.1, câu tìm kiếm bỏ cụm áp dụng), `structural_packing.py` (B4). Thử nghiệm đã đo, không promote (calculator, conditional fallback, F38.5, cặp cạnh DeepSeek) nằm ở tag `dev-history-20261116` |
+| `retrieval/` | `family_hybrid.py` (Hybrid), `bookrag/` (bundle, nhánh Hierarchical, graph anchors), `rule_graph/` (Legal Rule Graph, Graph v3, GT-Link; `graph_v3_extension.py` dựng release cạnh `CURATED`, CLI `rule-graph-v3-curated-publish`), `standard/`, `tree_rebase.py` |
 | `graph/` | Dựng graph: entity, relation, review, publication, quality |
 | `providers/` | Client LLM (`empiriolabs.py` cho Qwen, client remote, telemetry), kiểm cấu hình trước khi gọi mạng |
 | `reranking/` | Contract reranker; cross-encoder ở `retrieval/cross_encoder.py`, không bật trong profile đóng băng |
@@ -58,7 +58,7 @@ PDF → Markdown (VLM) → cây Chương/Điều/Khoản/Điểm, kiểm tra và
 | `docs/specs/` | Specification chính, spec bộ chấm capability-v1, contract API, schema Legal Rule Graph v1 |
 | `docs/architecture/` | Tổng quan hệ thống, file này |
 | `docs/status/current.md` | Trạng thái hiện tại; `r2-*-review.md` là hồ sơ mà `test_r2_lock` kiểm hash |
-| `docs/operations/` | Receipt dọn repo; `t164-icl-examples-approved-20261026.txt` (runtime đọc khi bật ICL) và `t160-article-pairs-20261022.csv` (CLI Graph v2 đọc) |
+| `docs/operations/` | Receipt dọn repo; manifest đóng băng (`freeze-20261114*` lịch sử, `freeze-20261116-graph.*` Tree–Graph–Link hiện hành); `t164-icl-examples-approved-20261026.txt` (runtime đọc khi bật ICL) và `t160-article-pairs-20261022.csv` (CLI Graph v2 đọc) |
 | `docs/licenses/` | Giấy phép Apache-2.0 của BookRAG và phạm vi áp dụng |
 
 ## Quy tắc

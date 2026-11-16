@@ -1,0 +1,69 @@
+{
+ "freezeId": "freeze-graph-tree-link-20261116",
+ "decision": "ADR-0129 (user 16/11/2026)",
+ "scope": "Tree + Graph v3 + Link (and the concept layers the Hierarchical branch reads) for every dev/test run from 16/11",
+ "releases": {
+  "tree (BookRAG bundle, bookrag-v1.yaml)": "data\\indexes\\bookrag-aiteamvn-2048-v1-full-reviewed-20261026",
+  "ADAPTIVE_GRAPH_V3_RELEASE": "data/indexes/legal-rule-graph-v3-curated-r4b-20261116",
+  "ADAPTIVE_RULE_GRAPH_BUNDLE": "data/indexes/legal-rule-graph-v1-curated-r3-20261030",
+  "ADAPTIVE_GT_LINK_REPAIR": "data/indexes/gt-link-repair-v3-curated-r3-20261030",
+  "ADAPTIVE_CONCEPT_ALIASES": "data/indexes/concept-aliases-v2-curated-r3-20261030",
+  "ADAPTIVE_CONCEPT_EQUIVALENCE": "data/indexes/concept-equivalence-v3-curated-r3-20261030"
+ },
+ "files": {
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/citation-tree.json": "76d8a9df8287138144b5f098daa163ccb5acb941bfe1e6e4bb92fe8e8a559a63",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/manifest.json": "4db69a4bb4202cd3cdada89cb2fe4159d123b5a90fcb8ded53add6e221cf374e",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/audit.json": "b78b44039e0c7c3a48f2f89d81996ab2717a5043bc7b4f6ee744ea33c0fd5fc8",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/crosswalk.json": "87b23f59a866dc65f369843034605eeb89c5b40799ddfac68b091337c198ad9c",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/full-review-notes.json": "c4ecc678a48bdf3a4774e40815dec416f555049abff8ca5f170ab5c3bb18ba9d",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/full-review.json": "596f693e1b0a808db02d7770f0acc936a0f82fd4cc5aeca807261bf33024e514",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/graph.json": "91e0d55329a9215b0da7c3fd7362f24bba20a001884291e192274ae9caa37f8a",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/mapping.json": "5591ae35fe6e28460e752cb487bd7dd21e716f74586277b69af4da83d97d19b7",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/review.json": "58c3f000c61e33e968dfa09fa80b0bb5658e5e4fe4ecd01eb17abc15d68f91dc",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/trees/vnu_qd_3079_2010/legal-records.json": "8d36c0e01ec6aabede1d44b800c456cc10393fcfbbdb4bb917162898fdb3e049",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/trees/vnu_qd_3079_2010/tree.json": "9c72c35b20f1d6debb9f15871a2885e4312337f936346c4ddab14fb9e161b9b7",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/trees/vnu_qd_3626_2022/legal-records.json": "0ce7264687b507819b57886cfbee777575fe478654edeee3b0cf20a888aed40b",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/trees/vnu_qd_3626_2022/tree.json": "b8442ab3571f51232693a55d99e23ac15b99fb1a56c2fd640811017f824a85f1",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/trees/vnu_qd_5115_2014/legal-records.json": "c76925d8ae3c957a95bb5f25ce4ee356d9061885dd49904e45c50c9a5dfbe6b4",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/trees/vnu_qd_5115_2014/tree.json": "35642ec5f8c654c8e559e48e2ddaf678eb10bdf32a683d3be8f59521ff304f9c",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/source/vector-review.json": "0f5f0ca8c7cc01cb97b1b58c9a71bdf9933162256ceeeaa4517e557a7b9521fc",
+  "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261026/vectors.npz": "0487fcc7e6d9eff339cd691603a55b681decdcbb255b6c22043c8f059372f4ed",
+  "data/indexes/legal-rule-graph-v3-curated-r4b-20261116/edges.jsonl": "3c7289a9819cad86574ae32b12101f46c12f7d9b8e0e78df1d8b6e0365610766",
+  "data/indexes/legal-rule-graph-v3-curated-r4b-20261116/manifest.json": "c7f936771bbbb55a80824d01438fdffb7d4e40ea1b4724fc4b0670c2276e3a79",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/alignments.json": "fe47594cb27cf9ffabec0d74746cac4ffb45cb4f1aa166ae4efbcc34144d6ebf",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/audit.json": "c272019446ca23866e5eed4cba1a35f5d6dfbb7e9050406be3169fe3ff5a0d96",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/concepts.json": "05f5f87fc02d9beabafb645fa44338fd341dbc68015ee0d04c41c5ad50e3a2ee",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/graph.json": "de64932389a8d9f5938d40edc8ba7800d017682434b2dff899ca93ed3db4bf0e",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/manifest.json": "784ce3dd328d0dfaafd25f138039caef30d4894d9e15299c6fb9e22095c50b10",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/references.json": "d53e3b66e3f1c3b126f013a8102183c629bce530ac75773fdc06565ca2ad298c",
+  "data/indexes/legal-rule-graph-v1-curated-r3-20261030/rules.jsonl": "8cd2d9d494c6f0810acfbeb73a2b6504dc96d2e25d85819f9720056fdcd14bd5",
+  "data/indexes/gt-link-repair-v3-curated-r3-20261030/links.json": "65e5e728e3e4ed8a72d0d63463679d97f8517eee4541d21386be9422336da5b3",
+  "data/indexes/gt-link-repair-v3-curated-r3-20261030/manifest.json": "33f463ae9ffae5d9b4bfdef7b91c8193c820c30deaacc88586b0707a02bfeaa1",
+  "data/indexes/concept-aliases-v2-curated-r3-20261030/aliases.json": "9549ae903cfc5eeffeb2d891b69636d584a731ece43e921aad6f98da94cd6d1b",
+  "data/indexes/concept-aliases-v2-curated-r3-20261030/manifest.json": "6038159f5456cb88d3354e41e06095e2853292c4775f623a95fb713d8da4deb0",
+  "data/indexes/concept-equivalence-v3-curated-r3-20261030/ambiguous.json": "7d6c1505b7f8fe6b5bccfd5fbfab26e4929d8603e0e650da05fcb5e4dc291bef",
+  "data/indexes/concept-equivalence-v3-curated-r3-20261030/equivalence.json": "7d9a657f0e93db6c73f3855c711aeeaa03905b35347cc950b19f97515aa93f52",
+  "data/indexes/concept-equivalence-v3-curated-r3-20261030/manifest.json": "8c50554e6403cbf2e2a380a0988e018e4348970001df7d659044ae8973afc02a"
+ },
+ "filesAggregateSha256": "695c503628834044524b7418ef6e833f4fecdbf84a68cd32b6106d6011f513db",
+ "graphV3": {
+  "edges": 1724,
+  "base": "legal-rule-graph-v3-curated-r3-20261030 (1,673)",
+  "curated": {
+   "r4a-20261115": 20,
+   "r4b-20261116": 31
+  },
+  "deepseekPairs": "not included (audit 0.717, user dropped 16/11)"
+ },
+ "curatedSources": {
+  "D:/KLTN/VNU_node_relations.md": "a7aaef378cfee236e8559701267960529d1f5d9d4a6d6c7fa1a9b72d5931d112",
+  "D:/KLTN/report_quan_he.md": "ad88f008272f15eeddb359a19813ccf03d0aadb5cb6032e8c1318a8c7cc91c25"
+ },
+ "curatedReceipts": {
+  "data/reports/f38-legal-rule-graph-pairs/curated/review-20261115.json": "57b17ae752c9d9d11ffc2c00d96e4a868b5a6badb663ea413185850733e85420",
+  "data/reports/f38-legal-rule-graph-pairs/curated/review-20261116.json": "414898fa127122df9ae8148124643d04cd49ff238a1b6c9df72a5e45900bbc3c",
+  "data/reports/f38-legal-rule-graph-pairs/curated/user-edges-20261115.jsonl": "1a3e296c7a82bcf8d29e945ea26906df34894a799aee262766e2b67685587d99",
+  "data/reports/f38-legal-rule-graph-pairs/curated/user-edges-20261116.jsonl": "9ec93e93017b91e3075fcf9dbf5d9c81eb378eb95c7b8ee80f7df54760b37f09"
+ },
+ "note": "release manifests stay immutable (r4b says CANDIDATE_NOT_SERVED at build time); serving is set by RESEARCH_PROFILE_ENVIRONMENT per ADR-0129"
+}

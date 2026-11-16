@@ -1,4 +1,97 @@
-# Trạng thái hiện tại (14/11/2026)
+# Trạng thái hiện tại (16/11/2026)
+
+> **16/11/2026 (cuối ngày) — USER CHỐT CẤU HÌNH ([ADR-0130](../decisions/0130-configuration-e-promoted.md)):** cấu hình E là
+> cấu hình chính thức: profile phục vụ bật F38.1 (`ADAPTIVE_RETRIEVAL_QUERY=APPLICABILITY_STRIPPED_V1`), F38.2
+> (`ADAPTIVE_HIER_TEXT_SEEDS=HYBRID_SEEDS_V1`), B4 (`ADAPTIVE_STRUCTURAL_PACKING=V1`); F38.5, calculator, conditional
+> fallback đã đo, không promote — code gỡ khỏi main, giữ ở tag cục bộ `dev-history-20261116`. Router V10.1A, model `qwen3-5-4b`, 24 KB, Graph v3 r4b không đổi; áp như nhau cho Adaptive, ép
+> Hybrid, ép Hierarchical. User chấp nhận trần bước sinh; giữ r4b và công bố 31 cạnh `report_quan_he.md` soạn từ chú
+> thích bộ dev (F38.10). Sửa kèm: `config_sha256` chỉ băm cấu hình (F39.2). test-v1 đã khóa r4
+> **r5** (user chốt 16/11: `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json` sha256
+> `b22e6d4e35ab42f74857abaefc3350bc3cf607f048be174f461f2f41144fcb88`; r1–r4 là lịch sử). Bước kế: dọn hệ thống → bộ chấm test-v1 (F34.4) → smoke 5 hệ thống →
+> commit/tag/manifest → user duyệt ngân sách lượt test-v1.
+
+> **15/11/2026 — F37/F38:** đã so ba hệ thống trên 100 câu dev (bỏ T7/T8: Adaptive 0,804, ép Hybrid 0,796, ép
+> Hierarchical 0,776; `D:/KLTN/capability-v1-subset100/score-hier/comparison-3way.md`). User duyệt F38.1–F38.5
+> ([ADR-0127](../decisions/0127-f38-retrieval-graph-and-condition-fixes.md)); code + test xong cho F38.1/F38.2/F38.5 và
+> bước trích cạnh graph F38.4 (chưa chạy live); F38.3 dùng B4 có sẵn. Mọi flag mới OFF; cấu hình phục vụ không đổi.
+> Chờ user duyệt ngân sách đo live và ngân sách DeepSeek cho F38.4.
+>
+> **15/11/2026 (sau) — user:** bỏ T7/T8 khỏi mọi phép đo ([ADR-0128](../decisions/0128-drop-t7-t8-from-evaluation.md));
+> F35.4 chấm 81 câu (96 câu đã chạy trừ T7/T8); duyệt F38.4 trích cạnh graph, trần 300 call DeepSeek (đang chạy,
+> `data/reports/f38-legal-rule-graph-pairs/`). Lượt đo A/B/D của F38 chưa duyệt. Graph ứng viên r4a
+> (`data/indexes/legal-rule-graph-v3-curated-r4a-20261115/`, r3 + 20 cạnh user đã kiểm) đã tạo, chưa phục vụ; r3 vẫn mặc định.
+>
+> **16/11/2026 — F38.4/F38.6:** cạnh DeepSeek (472 cạnh mới) audit 43/60 = 0,717 < 0,90 → KHÔNG publish r4; r4a chưa
+> phục vụ, r3 mặc định. Đo 50 câu: ép Hier + F38.1/F38.2/B4 (A, 2 lần) 0,873 TB, so Adaptive 14/11 +0,073 CI95
+> [+0,010; +0,143], ép Hier r2 +0,093, ngang Fallback F35.4 (−0,007). Gói Adaptive + F38.5 + calculator (B) 0,793, không hơn
+> Adaptive 14/11, kém Fallback −0,088 CI95 [−0,177; −0,014]; trên câu B đi Hier, B 0,741 so với A 0,821 dù đủ căn cứ →
+> F38.5/calculator chưa giúp bước sinh. Chưa promote; D (graph) chờ user chọn r4a hay bỏ.
+>
+> **16/11/2026 — F38.7 (lượt E):** Adaptive + F38.1/F38.2/B4, graph r4b, 50 câu: 0,860, recall căn cứ 0,978,
+> 8,1 Qwen/câu (rẻ nhất). So Adaptive 14/11 +0,060 CI95 [−0,033; +0,160], so A −0,013, so Fallback −0,020 — chưa có
+> khác biệt ý nghĩa. Chưa promote. Phân tích router (F38.8, offline): 6/7 điểm E mất nằm ở câu đã đủ căn cứ (bước
+> sinh), router không phải nguyên nhân chính; đề xuất giữ V10.1A.
+>
+> **16/11/2026 (sau) — graph ĐÓNG BĂNG:** user bỏ cạnh DeepSeek; Graph v3 phục vụ nay là **r4b**
+> (`data/indexes/legal-rule-graph-v3-curated-r4b-20261116/`) = r3 + 20 cạnh `VNU_node_relations.md` + 31 cạnh
+> `report_quan_he.md` = 1.724 cạnh ([ADR-0129](../decisions/0129-frozen-graph-v3-r4b.md)); Tree/LRG v1/GT-Link/aliases/
+> equivalence giữ r3. Bộ Tree–Graph–Link đóng băng cho dev/test: [freeze-20261116-graph](../operations/freeze-20261116-graph.md).
+> Router V10.1A nạp graph này chỉ để ghi trace, không dùng khi chọn nhánh. Các lượt trước 16/11 đo trên r3.
+
+> **15/11/2026 — user mở khóa:** hệ thống và benchmark capability-v1 KHÔNG còn đóng băng (mentor góp ý cần chỉnh
+> sửa). Tag/manifest `freeze-20261114` chỉ còn là hồ sơ lịch sử; các mục "đóng băng", "không tinh chỉnh thêm" và
+> "bước kế" bên dưới là trạng thái 14/11, đã bị thay. Kết quả đã đo trước khi sửa: Adaptive trên 300 câu Overall
+> 0.720 (Macro 0.682); so nhanh 100 câu phân tầng: Adaptive 0.700, ép Hybrid 0.700 (Δ 0.000, CI95 [−0.053, 0.054]).
+> Run ép Hybrid đầy đủ dừng ở 58/300; ép Hierarchical, LightRAG, RAPTOR chưa chạy trên capability-v1. Sau khi sửa,
+> số đo trên capability-v1 không còn là tập held-out.
+>
+> **15/11/2026 — user chốt (F34.1d):** capability-v1 là bộ **dev**; số cuối lấy từ bộ held-out mới `test-v1` (~200 câu,
+> taxonomy 4 trục, NEW_SOURCE ≥ 50%, bỏ loại phủ toàn cục), soạn theo `D:/KLTN/benchmark-test-v1/AUTHORING_GUIDE.md`,
+> chưa soạn. Conditional Fallback và sửa bước sinh đang chờ user chọn (xem F34 trong `tasks/plan.md`).
+>
+> **16/11/2026 — `test-v1` ĐÃ KHÓA r5 (bản hiện hành):** 200 câu, `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json`,
+> sha256 `b22e6d4e35ab42f74857abaefc3350bc3cf607f048be174f461f2f41144fcb88`. Đối soát lại đủ 200 câu: 200 ACCEPT / 0 FIX. NEW_SOURCE 121, OVERRIDE 11,
+> APPLY 72. Chưa chạy hệ thống nào. Trước khi chạy cần F34.4 (bộ chấm cho schema test-v1, áp `a0Scoring`, bỏ qua claim
+> OPTIONAL).
+>
+> **16/11/2026 (sau) — `test-v1` mở lại khóa r4 (ĐÃ XONG bằng khóa r5):** đối soát lại r4 cho 194 ACCEPT / 6 FIX
+> MINOR (chỉ khai báo `usesFacts`/`usesCalculations`); cả 200 đáp án đúng. Vòng 12 sửa 7 câu (thêm 193 cùng lỗi);
+> validator 0 FAIL. Chờ GPT kiểm 7 câu rồi khóa r5. r4 ở `history/lock-r4-20261116-superseded/`. Chưa chạy hệ thống nào.
+>
+> **16/11/2026 — `test-v1` ĐÃ KHÓA r4 (ĐÃ THAY, xem trên):** 200 câu, `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json`,
+> sha256 `4116e4e534faada9413a6ae5b8364338a39e24037508357b9fbe07e9f5f21f61`. Kiểm GPT 6.1 sol vòng 1–11 (không mù), lượt rà của user, lượt rà bản r2 và đối soát cuối r3.
+> NEW_SOURCE 121, OVERRIDE 11, APPLY 72. Chưa chạy hệ thống nào. Trước khi chạy cần F34.4 (bộ chấm cho schema test-v1,
+> áp `a0Scoring`, bỏ qua claim OPTIONAL).
+>
+> **16/11/2026 — `test-v1` mở lại khóa r3 (ĐÃ XONG bằng khóa r4):** đối soát cuối r3 cho 158 ACCEPT / 42 FIX.
+> Chưa hệ thống nào chạy trên r3. Bản r3 giữ ở `D:/KLTN/benchmark-test-v1/history/lock-r3-20261115-superseded/`.
+> Vòng 10 (`drafts/patch_round10.py`) sửa 43 câu; validator 0 FAIL, NEW_SOURCE 121, OVERRIDE 11, APPLY 72.
+> GPT vòng 10: 41 ACCEPT / 2 FIX MINOR. Vòng 11 sửa `usesFacts` ở 143/144/189. Chờ GPT kiểm 3 câu rồi khóa r4.
+>
+> **15/11/2026 — `test-v1` ĐÃ KHÓA r3 (ĐÃ THAY 16/11, xem trên):** 200 câu, `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json`,
+> sha256 `ea2d330426929f68389a8a9ee44a7dab22b5c3ac247358a6a17fa68deaa1b087`. Kiểm GPT 6.1 sol vòng 1–9 (không mù), lượt rà của user và lượt rà bản khóa r2. Chưa chạy hệ thống nào.
+> Trước khi chạy cần mở rộng bộ chấm `edu_law_eval.capability` cho schema test-v1 (áp quy ước chấm A0 `a0Scoring`, bỏ qua
+> claim OPTIONAL).
+>
+> **15/11/2026 (sau) — `test-v1` mở lại khóa r2 (vòng 7–9, ĐÃ XONG bằng khóa r3):** lượt rà bản khóa tìm lỗi quy ước độ mới A0 và
+> một số nhãn/claim; chưa chạy hệ thống nào. Bản r2 bên dưới đã bị thay, giữ ở
+> `D:/KLTN/benchmark-test-v1/history/lock-r2-20261115-superseded/`. Vòng 7 đã áp (200 câu, validator 0 FAIL,
+> NEW_SOURCE 121). GPT vòng 7: 10 ACCEPT / 3 FIX; vòng 8 sửa 3 FIX và các câu cùng lỗi (18 câu); GPT vòng 8: 16 ACCEPT /
+> 2 FIX; vòng 9 sửa 121/122 và 134; chờ GPT kiểm 3 câu rồi khóa r3.
+>
+> **15/11/2026 — `test-v1` khóa r2 (ĐÃ THAY):** 200 câu, `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json`,
+> sha256 `fd071671c0cb92e176c5255ca3700fe427e1db0bb2fa7e0185af47fc36b0134d`. Quy ước A4 cấp Điều/khoản do user xác nhận.
+> Kiểm 6 vòng GPT 6.1 sol (không mù) và một lượt rà của user. Chưa chạy hệ thống nào. Trước khi chạy cần mở rộng bộ chấm
+> `edu_law_eval.capability` cho schema test-v1.
+>
+> **15/11/2026 (sau) — `test-v1` MỞ LẠI KHÓA r1 (F34.3f, đã xong bằng khóa r2):** user rà trước khi chạy (15 câu, cân A4/A5). Bản khóa r1 bên dưới
+> đã bị thay, giữ làm lịch sử ở `D:/KLTN/benchmark-test-v1/history/lock-r1-20261115-superseded/`. Vòng 5 đã áp (200 câu,
+> validator 0 FAIL); chờ kiểm 15 câu mới/sửa rồi khóa r2. Chưa chạy hệ thống nào.
+>
+> **15/11/2026 — `test-v1` khóa r1 (F34.3, ĐÃ THAY):** 200 câu, `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json`, sha256
+> `2fb0db5f758545281b51b95bbe94efb7865620b09be635f6bef51f2cb8c6222f`. `LOCK.json` ghi số câu theo ô/trục/quy chế,
+> lịch sử 4 vòng kiểm (GPT 6.1 sol, không mù) và giới hạn đã biết. Chưa chạy hệ thống nào trên bộ này. Trước khi chạy
+> cần mở rộng bộ chấm `edu_law_eval.capability` cho schema test-v1.
 
 ## Hệ thống
 
@@ -22,7 +115,8 @@
 
 ## Bước kế
 
-1. ~~Đóng băng~~: xong 14/11/2026, tag `freeze-20261114`, [manifest](../operations/freeze-20261114.md).
+1. ~~Đóng băng~~: xong 14/11/2026, tag `freeze-20261114`, [manifest](../operations/freeze-20261114.md); LightRAG và
+   RAPTOR đóng băng tại máy (commit + tag cục bộ, không push), [biên nhận](../operations/freeze-20261114-baselines.md).
 2. Chạy năm hệ thống đúng một lần trên bộ khóa, chấm bằng bộ chấm chung.
 3. Ghi kết quả vào khóa luận.
 

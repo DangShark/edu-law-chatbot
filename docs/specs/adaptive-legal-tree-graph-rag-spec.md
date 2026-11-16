@@ -1,5 +1,47 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
+## 16/11/2026 — Cấu hình E chính thức (ADR-0130), HIỆN HÀNH
+
+Profile phục vụ = ADR-0123 + Graph v3 r4b + ba sửa 0 call của ADR-0127 trên mọi nhánh: câu tìm kiếm bỏ cụm áp dụng
+đã phân giải (F38.1, cả router digest), Hierarchical nhận 6 family đầu của Hybrid làm mồi graph walk (F38.2), đóng
+gói láng giềng của 3 Điều đầu trong trần 24 KB (B4). Kiểm điều kiện F38.5, máy tính server và conditional fallback
+đã đo, không promote; code gỡ khỏi main (tag `dev-history-20261116`). Router, model sinh, prompt sinh/kiểm không đổi. Các mục "flag OFF" của F38 bên dưới là lịch sử từ 16/11.
+
+## 16/11/2026 — Graph v3 r4b đóng băng (ADR-0129), HIỆN HÀNH
+
+Profile phục vụ đọc Graph v3 `legal-rule-graph-v3-curated-r4b-20261116` (r3 + 51 cạnh `CURATED` user soạn, đã review)
+thay r3; Tree, LRG v1, GT-Link, aliases, equivalence giữ r3. Bộ này đóng băng cho dev/test
+([freeze-20261116-graph](../operations/freeze-20261116-graph.md)). Cạnh DeepSeek F38.4 không dùng. Mọi chỗ "release r3"
+của Graph v3 trong các mục cũ bên dưới là lịch sử từ 16/11.
+
+## 15/11/2026 — F38 sau phân tích ba hệ thống (ADR-0127), flag OFF
+
+Bổ sung mục 15/11 bên dưới; cấu hình phục vụ **chưa đổi**. Đã cài, chưa đo live:
+
+- `ADAPTIVE_RETRIEVAL_QUERY=APPLICABILITY_STRIPPED_V1`: retriever của cả hai nhánh tìm bằng câu hỏi bỏ cụm khóa/năm
+  tuyển sinh và tên quy chế đã được phân tích phạm vi tiêu thụ; các bước khác giữ câu gốc.
+- `ADAPTIVE_HIER_TEXT_SEEDS=HYBRID_SEEDS_V1` (sửa một phần ADR-0115): Hierarchical nhận 6 family đầu của Hybrid làm mồi
+  cho xếp hạng và graph walk.
+- Câu dẫn Điều đi kèm Khoản: dùng B4 của ADR-0125 (`ADAPTIVE_STRUCTURAL_PACKING=V1`).
+- Graph: bước `rule-graph-v3-pairs` gán cạnh trên toàn văn cặp Điều có chung khái niệm cụ thể; release r4 sau review,
+  r3 giữ làm mặc định. Chưa chạy (chờ duyệt ngân sách DeepSeek).
+- `ADAPTIVE_CONDITION_CHECK=PROMPT_V1`: khối kiểm điều kiện trong prompt bộ sinh dùng chung.
+
+## 15/11/2026 — test-v1 (ADR-0124), Conditional Fallback (ADR-0125), máy tính phía server (ADR-0126)
+
+Bổ sung mục 14/11 bên dưới; cấu hình phục vụ **chưa đổi** (hai flag mới mặc định OFF tới khi đo trên dev đạt):
+
+- **Đánh giá** ([ADR-0124](../decisions/0124-heldout-test-v1-four-axis-taxonomy.md)): capability-v1 là bộ dev; số cuối từ
+  bộ held-out test-v1 (~200 câu, taxonomy bốn trục, bỏ loại phủ toàn cục, NEW_SOURCE ≥ 50%).
+- **Máy tính phía server** ([ADR-0126](../decisions/0126-server-side-calculator.md), `ADAPTIVE_CALCULATOR=OFF|SERVER_V1|SERVER_V2`;
+  V1 bị cắt token ở 32/49 câu dev, V2 chỉ yêu cầu biểu thức số + ngưỡng, chưa đo):
+  router báo cần tính → một lượt Qwen lập kế hoạch tính (đầu vào có trích dẫn, mục bị loại, biểu thức, phép so ngưỡng);
+  code kiểm trích dẫn và tính bằng phân số chính xác; kết quả hợp lệ vào payload bước sinh (`serverCalculations`).
+- **Conditional Fallback** ([ADR-0125](../decisions/0125-conditional-fallback.md), thiết kế): đóng gói láng giềng cấu trúc
+  vào cuối ngữ cảnh (24 KB) → kiểm đủ (1 lượt Qwen + phủ `neededArticles`) → bổ sung nhánh còn lại tối đa một lần →
+  verifier FAIL vì thiếu căn cứ có thể kích hoạt bước bổ sung. Đã cài sau flag `ADAPTIVE_STRUCTURAL_PACKING=V1`,
+  `ADAPTIVE_CONDITIONAL_FALLBACK=V1` (OFF; B5/B6/B8 chỉ cho Adaptive), chưa đo live.
+
 ## 14/11/2026 — Phạm vi văn bản (ADR-0122) và router V10.1A (ADR-0123), ACCEPTED (HIỆN HÀNH)
 
 Bổ sung mục 09/11 bên dưới; mọi phần khác giữ nguyên:
