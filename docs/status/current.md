@@ -7,8 +7,11 @@
 > Hybrid, ép Hierarchical. User chấp nhận trần bước sinh; giữ r4b và công bố 31 cạnh `report_quan_he.md` soạn từ chú
 > thích bộ dev (F38.10). Sửa kèm: `config_sha256` chỉ băm cấu hình (F39.2). test-v1 đã khóa r4
 > **r5** (user chốt 16/11: `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json` sha256
-> `b22e6d4e35ab42f74857abaefc3350bc3cf607f048be174f461f2f41144fcb88`; r1–r4 là lịch sử). Bước kế: dọn hệ thống → bộ chấm test-v1 (F34.4) → smoke 5 hệ thống →
-> commit/tag/manifest → user duyệt ngân sách lượt test-v1.
+> `b22e6d4e35ab42f74857abaefc3350bc3cf607f048be174f461f2f41144fcb88`; r1–r4 là lịch sử). Đã xong: dọn hệ thống, bộ
+> chấm test-v1 (F34.4), chạy lại 50 câu dev sau dọn (Overall 0,813 vs 0,860, recall 0,978 không đổi; user coi là không
+> đổi) và **đóng băng `freeze-20261116`** ([manifest](../operations/freeze-20261116.md), thay `freeze-20261114`). Bộ
+> chấm F40 (lọc câu, ghép lượt chạy lại) và baseline LightRAG/RAPTOR bổ sung vào vùng khóa khi F40 xong. Bước kế: user
+> duyệt ngân sách lượt test-v1.
 
 > **15/11/2026 — F37/F38:** đã so ba hệ thống trên 100 câu dev (bỏ T7/T8: Adaptive 0,804, ép Hybrid 0,796, ép
 > Hierarchical 0,776; `D:/KLTN/capability-v1-subset100/score-hier/comparison-3way.md`). User duyệt F38.1–F38.5

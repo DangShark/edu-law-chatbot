@@ -58,7 +58,7 @@ PDF → Markdown (VLM) → cây Chương/Điều/Khoản/Điểm, kiểm tra và
 | `docs/specs/` | Specification chính, spec bộ chấm capability-v1, contract API, schema Legal Rule Graph v1 |
 | `docs/architecture/` | Tổng quan hệ thống, file này |
 | `docs/status/current.md` | Trạng thái hiện tại; `r2-*-review.md` là hồ sơ mà `test_r2_lock` kiểm hash |
-| `docs/operations/` | Receipt dọn repo; manifest đóng băng (`freeze-20261114*` lịch sử, `freeze-20261116-graph.*` Tree–Graph–Link hiện hành); `t164-icl-examples-approved-20261026.txt` (runtime đọc khi bật ICL) và `t160-article-pairs-20261022.csv` (CLI Graph v2 đọc) |
+| `docs/operations/` | Receipt dọn repo; manifest đóng băng (`freeze-20261114*` lịch sử; hiện hành `freeze-20261116.*` hệ thống trước test-v1 và `freeze-20261116-graph.*` Tree–Graph–Link); `t164-icl-examples-approved-20261026.txt` (runtime đọc khi bật ICL) và `t160-article-pairs-20261022.csv` (CLI Graph v2 đọc) |
 | `docs/licenses/` | Giấy phép Apache-2.0 của BookRAG và phạm vi áp dụng |
 
 ## Quy tắc
