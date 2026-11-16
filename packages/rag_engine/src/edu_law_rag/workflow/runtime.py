@@ -5,6 +5,7 @@ import json
 from collections.abc import Mapping, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,7 @@ from edu_law_rag.retrieval.bookrag.concept_selection import ConceptSelector
 from edu_law_rag.retrieval.bookrag.encoder import load_encoder
 from edu_law_rag.retrieval.bookrag.evidence_set_selection import EvidenceSetSelector
 from edu_law_rag.retrieval.bookrag.graph_anchors import (
+    TEXT_SEEDS,
     ConceptIndex,
     GraphAnchorOperators,
     defines,
@@ -107,9 +109,13 @@ from edu_law_rag.workflow.clarification import ClarificationProfile
 from edu_law_rag.workflow.contracts import Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.evidence_selection import ReasoningMode
-from edu_law_rag.workflow.grounded import GroundedAnswerProfile, NotRegulatedProfile
+from edu_law_rag.workflow.grounded import (
+    GroundedAnswerProfile,
+    NotRegulatedProfile,
+)
 from edu_law_rag.workflow.plan_axes import PlanProfile
 from edu_law_rag.workflow.question_bound import validate_profile
+from edu_law_rag.workflow.retrieval_query import RetrievalQueryProfile
 from edu_law_rag.workflow.route_escalation import RouteEscalationProfile
 from edu_law_rag.workflow.router_evidence import ArticleLinks
 from edu_law_rag.workflow.routing import (
@@ -157,6 +163,9 @@ ADR_0113_PROFILE_ENVIRONMENT: Mapping[str, str] = {
 # self-consistency on the Hierarchical branch only. Kept under its own name for the arms and
 # harnesses measured on router V7; the eval harness asserts it equals its r3 + DEEP_24KB arm.
 _R3 = "data/indexes/{}-curated-r3-20261030"
+# ADR-0129 (user 16/11/2026): the frozen Graph v3 for every dev/test run from 16/11 — r3 plus the
+# 51 user-curated edges (VNU_node_relations.md, report_quan_he.md), one immutable release.
+GRAPH_V3_FROZEN = "data/indexes/legal-rule-graph-v3-curated-r4b-20261116"
 RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V7.value,
     "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
@@ -201,7 +210,18 @@ RESEARCH_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V10_1A.value,
     # F28.3b (user 14/11): regex and Qwen (planner, FULL_V1) always both decide the scope.
     "ADAPTIVE_SCOPE_EXTRACTION": ScopeExtractionProfile.QWEN_ALWAYS_V2.value,
+    # ADR-0129 (user 16/11): Graph v3 r4b, frozen; the V7 profile above keeps r3 for its arms.
+    "ADAPTIVE_GRAPH_V3_RELEASE": GRAPH_V3_FROZEN,
+    # ADR-0130 (user 16/11): configuration E — the three 0-call retrieval fixes of ADR-0127 on
+    # every branch. The measured steps not promoted (calculator, conditional fallback, condition
+    # check) left the code; they live on tag dev-history-20261116.
+    "ADAPTIVE_RETRIEVAL_QUERY": "APPLICABILITY_STRIPPED_V1",  # F38.1
+    "ADAPTIVE_HIER_TEXT_SEEDS": "HYBRID_SEEDS_V1",  # F38.2
+    "ADAPTIVE_STRUCTURAL_PACKING": "V1",  # F38.3 = ADR-0125 B4
 }
+# The flags ADR-0130 adds; the V7 profile does not set them (all OFF), so its arms are unchanged.
+CONFIGURATION_E_KEYS = frozenset({
+    "ADAPTIVE_RETRIEVAL_QUERY", "ADAPTIVE_HIER_TEXT_SEEDS", "ADAPTIVE_STRUCTURAL_PACKING"})
 # The served app's default (ADR-0119, ADR-0120, ADR-0122, ADR-0123); the name is kept.
 BEST_PROFILE_ENVIRONMENT = RESEARCH_PROFILE_ENVIRONMENT
 
@@ -489,6 +509,18 @@ def build_workflow_runtime(
             environment.get("ADAPTIVE_SCOPE_EXTRACTION", "OFF"))
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_SCOPE_EXTRACTION") from None
+    # ADR-0125 B4 (ADR-0130 serves it): structural packing of the first Articles' neighbours.
+    structural_packing = environment.get("ADAPTIVE_STRUCTURAL_PACKING", "OFF")
+    if structural_packing not in ("OFF", "V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_STRUCTURAL_PACKING")
+    # F38.2 (ADR-0130 serves it): Hybrid's first families seed the GRAPH_NATIVE_V1 plan.
+    hier_text_seeds = environment.get("ADAPTIVE_HIER_TEXT_SEEDS", "OFF")
+    if hier_text_seeds not in ("OFF", "HYBRID_SEEDS_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIER_TEXT_SEEDS")
+    try:  # F38.1 (ADR-0130 serves it)
+        retrieval_query = RetrievalQueryProfile(environment.get("ADAPTIVE_RETRIEVAL_QUERY", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_RETRIEVAL_QUERY") from None
     graph_walk = environment.get("ADAPTIVE_GRAPH_WALK", "V1")
     if graph_walk not in ("V1", "REVERSE_V1", "ANCHORS_V1", "ANCHORS_COMPACT_V1",
                           "ANCHORS_COMPACT_V2"):
@@ -725,6 +757,9 @@ def build_workflow_runtime(
             route_escalation=route_escalation,
             not_regulated=not_regulated,
             scope_extraction=scope_extraction,
+            structural_packing=structural_packing == "V1",
+            retrieval_query=retrieval_query,
+            hier_text_seeds=hier_text_seeds == "HYBRID_SEEDS_V1",
             version_scope=selected_version_scope,
             version_pairs=selected_pairs,
             plan_profile=selected_plan,
@@ -853,6 +888,9 @@ def _build_runtime(
     route_escalation: RouteEscalationProfile = RouteEscalationProfile.OFF,
     not_regulated: NotRegulatedProfile = NotRegulatedProfile.OFF,
     scope_extraction: ScopeExtractionProfile = ScopeExtractionProfile.OFF,
+    structural_packing: bool = False,
+    retrieval_query: RetrievalQueryProfile = RetrievalQueryProfile.OFF,
+    hier_text_seeds: bool = False,
     version_scope: VersionScopeProfile = VersionScopeProfile.QUESTION,
     version_pairs: VersionPairsProfile = VersionPairsProfile.OFF,
     plan_profile: PlanProfile = PlanProfile.PLANNER_V1,
@@ -988,6 +1026,20 @@ def _build_runtime(
                 candidate_limit=settings.candidate_limit, rank_constant=settings.rank_constant,
                 lock=encoder_lock,
             )
+        if hier_text_seeds:
+            # F38.2 (amends ADR-0115): the branch still reads no text ranking of its own; the
+            # Hybrid branch's first families are seeds, the graph and Tree decide the rest.
+            if (bookrag_profile is not BookRAGProfile.GRAPH_NATIVE_V1
+                    or not isinstance(retriever, BookRAGRetriever)):
+                raise ProviderSettingsError("ADAPTIVE_HIER_TEXT_SEEDS needs GRAPH_NATIVE_V1")
+            settings = FamilyHybridSettings.load(root)
+            seeder = (selected_hybrid if isinstance(selected_hybrid, FamilyHybridRetriever)
+                      else FamilyHybridRetriever(
+                          operators, sources, dense_weight=settings.dense_rrf_weight,
+                          lexical_weight=settings.lexical_rrf_weight,
+                          candidate_limit=settings.candidate_limit,
+                          rank_constant=settings.rank_constant, lock=encoder_lock))
+            retriever.text_seeder = partial(seeder.seed_families, limit=TEXT_SEEDS)
         merge = (ArticleMergeSettings.load(root)
                  if evidence_unit_profile is EvidenceUnitProfile.ARTICLE_MERGE_V1 else None)
         workflow = AdaptiveWorkflow(
@@ -1061,6 +1113,9 @@ def _build_runtime(
             not_regulated=not_regulated,
             # F28.2: the planner role answers without thinking, like the other extractors.
             scope_extractor=_scope_extractor(scope_extraction, providers),
+            # ADR-0125 B4: neighbours come from the clean Tree resolver.
+            structural_packing=sources if structural_packing else None,
+            retrieval_query=retrieval_query,
             version_pairs=(
                 _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
                 if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1 else None

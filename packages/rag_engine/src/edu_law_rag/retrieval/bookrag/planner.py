@@ -211,6 +211,9 @@ class BookIndexPlan(RetrievalPlan):
     facets: list[str] = Field(default_factory=list, max_length=2)
     facet_topic_only: bool = True
     facet_selection: str | None = None
+    # F38.2 (``ADAPTIVE_HIER_TEXT_SEEDS``): families the Hybrid branch ranks first (dense + BM25,
+    # no model call); they take anchor seats and start the graph walk like chosen Articles.
+    text_seeds: list[str] = Field(default_factory=list, max_length=12)
 
 
 # The key order BOOKINDEX_PROMPT shows. A strict json_schema grammar emits keys in schema order,

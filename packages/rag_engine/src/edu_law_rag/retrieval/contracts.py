@@ -46,6 +46,14 @@ class RetrievalRequest(ContractModel):
     # Router V7 reasoning type (ADR-0114); only the planner v3 fallback reads it. Not serialized,
     # so request payloads of other profiles stay as they were.
     reasoning_type: str | None = Field(default=None, exclude=True)
+    # F38.1 (``ADAPTIVE_RETRIEVAL_QUERY``): the question without applicability phrases already
+    # resolved into ``document_ids``/``admission_year``. Retrievers search with
+    # :attr:`search_query`; the workflow keeps ``question``. Not serialized, like reasoning_type.
+    search_text: str | None = Field(default=None, min_length=1, exclude=True)
+
+    @property
+    def search_query(self) -> str:
+        return self.search_text or self.question
 
     @model_validator(mode="after")
     def validate_document_ids(self) -> RetrievalRequest:

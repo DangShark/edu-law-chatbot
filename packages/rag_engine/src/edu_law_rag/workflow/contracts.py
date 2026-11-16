@@ -201,6 +201,10 @@ class WorkflowTrace(ContractModel):
     # F28.2: left out of dumps while the step is OFF, so that trace keeps its earlier shape.
     scope_extraction: ScopeExtractionTrace | None = Field(
         default=None, exclude_if=lambda value: value is None)
+    # ADR-0125 B4 (ADR-0130): the neighbours packing added and the units it trimmed; absent
+    # while packing is OFF, so that trace keeps its earlier shape.
+    structural_packing: dict[str, Any] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
     evidence_count: int = Field(default=0, ge=0)
     evidence_ids: tuple[str, ...] = ()
     candidate_evidence_count: int = Field(default=0, ge=0)

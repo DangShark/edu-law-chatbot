@@ -81,6 +81,10 @@ DEFINES_SEATS = 4
 # Seated at the head limit, a defining family fell past 36 KB once the subquery rankings were
 # merged (bench-291: 2022 Article 42.5); it takes this rank in every query ranking instead.
 DEFINES_AT = 5
+# F38.2: the Hybrid branch's first families follow the first SEEDS_AT families of the concept
+# ranking. On dev (F37) the anchors Hierarchical lost were Hybrid ranks 0-5 in 7 of 9 cases.
+TEXT_SEEDS = 6
+SEEDS_AT = 5
 # T164 P4: an enumeration by a rule property lists the families whose rules hold it, right
 # after the head; ``topicOnly`` keeps rules about one of the query's top specific concepts.
 FACET_TOPIC_CONCEPTS = 8
@@ -296,6 +300,7 @@ class GraphAnchorOperators(BookIndexOperators):
         self._weights: dict[str, dict[str, float]] = {}
         self._chosen: list[str] | None = None  # set per request when Qwen chose the concepts
         self._articles: list[str] = []  # set per request when Qwen chose Articles (1a)
+        self._text_seeds: list[str] = []  # F38.2, set per request from the Hybrid ranking
         self.anchored = False  # T163F A1 (``ADAPTIVE_GRAPH_NATIVE_PACK=ANCHORED_V1``)
         self.definitions: dict[str, tuple[str, ...]] = {}  # T164 P2, set when DEFINES is on
         self._facets: list[RuleFacet] = []  # T164 P4, set per request when Qwen chose facets
@@ -453,6 +458,12 @@ class GraphAnchorOperators(BookIndexOperators):
                 early = [f for f in defining if f in ranking[DEFINES_AT:]]
                 head = [f for f in ranking[:DEFINES_AT]]
                 ranking = [*head, *early, *(f for f in ranking[DEFINES_AT:] if f not in early)]
+            seeds = [f for f in self._text_seeds if f in allowed]
+            if seeds:
+                head = ranking[:SEEDS_AT]
+                early = [f for f in seeds if f not in head]
+                ranking = [*head, *early,
+                           *(f for f in ranking[SEEDS_AT:] if f not in early)][:cap]
             if self._facets:
                 listing = [f for f in self.facet_families(weights, scores, allowed)
                            if f not in ranking[:limit]][:cap - limit]
@@ -482,6 +493,8 @@ class GraphAnchorOperators(BookIndexOperators):
         self._facet_topic_only = bool(plan.get("facet_topic_only", True))
         articles = plan.get("articles") if plan.get("article_selection") == "CHOSEN" else None
         self._articles = [str(a) for a in articles or () if str(a) in self._article_families]
+        families = self.base.family_index.families
+        self._text_seeds = [str(f) for f in plan.get("text_seeds") or () if str(f) in families]
         if self.headings is not None:
             phrases = [question, *map(str, plan.get("subqueries", [])),
                        *map(str, plan.get("entities", []))]
@@ -505,9 +518,11 @@ class GraphAnchorOperators(BookIndexOperators):
             result["bookIndex"]["anchor"]["articleSelection"] = plan.get("article_selection")
         if self.headings is not None:
             result["bookIndex"]["anchor"]["headingArticles"] = list(self._heading_articles)
+        if self._text_seeds:
+            result["bookIndex"]["anchor"]["textSeeds"] = list(self._text_seeds)
         if plan.get("facet_selection") is not None:
             result["bookIndex"]["anchor"]["facets"] = [f.value for f in self._facets]
         self._weights, self._chosen, self._articles = {}, None, []
         self._facets, self._facet_topic_only = [], True
-        self._heading_articles = []
+        self._heading_articles, self._text_seeds = [], []
         return result

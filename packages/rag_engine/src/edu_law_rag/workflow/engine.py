@@ -119,9 +119,15 @@ from edu_law_rag.workflow.plan_axes import (
 )
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.question_scope import (
+    QuestionAnalysis,
     ScopeExtraction,
     analyze_question,
     extract_question_facets,
+)
+from edu_law_rag.workflow.retrieval_query import (
+    RetrievalQueryProfile,
+    retrieval_search_text,
+    strip_subqueries,
 )
 from edu_law_rag.workflow.route_escalation import (
     ESCALATED,
@@ -149,6 +155,7 @@ from edu_law_rag.workflow.scope_guard import ScopeGuardProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_references import SourceReferenceReceipt
 from edu_law_rag.workflow.source_selection import SourceSelector
+from edu_law_rag.workflow.structural_packing import PackingSources, pack_with_neighbours
 from edu_law_rag.workflow.verification import CitationVerifier, VerificationResult
 from edu_law_rag.workflow.version_plan import (
     VersionAblation,
@@ -289,7 +296,15 @@ class AdaptiveWorkflow:
         clarification_response: bool = True,
         not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
         scope_extractor: ScopeExtractor | None = None,
+        structural_packing: PackingSources | None = None,
+        retrieval_query: RetrievalQueryProfile | str = RetrievalQueryProfile.OFF,
     ) -> None:
+        # F38.1 (OFF unless given): retrievers search without the applicability phrases the
+        # scope analysis consumed; every other step keeps the question as written.
+        self._retrieval_query = RetrievalQueryProfile(retrieval_query)
+        # ADR-0125 B4 (OFF unless given; ADR-0130 serves it): structural neighbours of the first
+        # Articles are appended on every branch inside the answer budget.
+        self._structural_packing = structural_packing
         # F28.2 (user 13/11, OFF unless given): one extraction call when the scope regexes leave
         # a cue unused; its result is shared by every scope analysis of the request.
         self._scope_extractor = scope_extractor
@@ -704,12 +719,13 @@ class AdaptiveWorkflow:
             compare_documents = version.documents if version.mode is VersionMode.COMPARE else ()
             request = RetrievalRequest(
                 question=question,
+                search_text=retrieval_search_text(self._retrieval_query, question, analysis),
                 document_ids=retrieval_documents(analysis, self._version_ablation),
                 cohort_code=active_context.cohort_code,
                 admission_year=active_context.admission_year,
                 top_k=_RETRIEVAL_CANDIDATE_LIMIT,
                 planner_hint=(self._planner_hint(question, route.reason, version.mode,
-                                                 unified_plan) if routed else None),
+                                                 unified_plan, analysis) if routed else None),
                 reasoning_type=route.reasoning_type.value if route.reasoning_type else None,
             )
             facets = self._question_facets(question)
@@ -805,6 +821,15 @@ class AdaptiveWorkflow:
                                     "crossEncoderReranking": ranked.diagnostics},
                 })
                 evidence = selection.evidence
+            if self._structural_packing is not None and self._answer_context_bytes is not None:
+                packed = pack_with_neighbours(evidence, self._structural_packing,
+                                              self._answer_context_bytes)
+                trace = trace.model_copy(update={"structural_packing": {
+                    "added": list(packed.added), "trimmed": list(packed.trimmed)}})
+                if packed.added:
+                    evidence = packed.evidence
+                    selection = selection.model_copy(update={
+                        "evidence": evidence, "selected_count": len(evidence)})
             trace = trace.model_copy(
                 update={
                     "evidence_count": len(evidence),
@@ -1360,19 +1385,27 @@ class AdaptiveWorkflow:
     def _planner_hint(
         self, question: str, reason: RouteReason, mode: VersionMode,
         unified_plan: Mapping[str, Sequence[str]] | None,
+        analysis: QuestionAnalysis | None = None,
     ) -> PlannerHint | None:
-        """ADR-0111 E4: the router's decision replaces the planner's category (VER-005)."""
+        """ADR-0111 E4: the router's decision replaces the planner's category (VER-005).
+        F38.1: with ``analysis`` the given subqueries are stripped like the search text."""
         if self._plan_profile is PlanProfile.PLANNER_V1:
             return None
         category = derived_category(reason, mode)
+
+        def stripped(subqueries: Sequence[str]) -> tuple[str, ...]:
+            if analysis is None:
+                return tuple(subqueries)
+            return strip_subqueries(self._retrieval_query, tuple(subqueries), analysis)
+
         if unified_plan is not None:
             return PlannerHint(category=category,
-                               subqueries=tuple(unified_plan["subqueries"]),
+                               subqueries=stripped(unified_plan["subqueries"]),
                                entities=tuple(unified_plan["entities"]))
         if not planner_needed(reason, mode):
             plan = direct_plan(question)
             return PlannerHint(category=category,
-                               subqueries=tuple(plan["subqueries"]))
+                               subqueries=stripped(plan["subqueries"]))
         return PlannerHint(category=category)
 
     @staticmethod
@@ -1535,6 +1568,7 @@ class AdaptiveWorkflow:
         analysis = analyze_question(question, context, scope)
         request = RetrievalRequest(
             question=question,
+            search_text=retrieval_search_text(self._retrieval_query, question, analysis),
             document_ids=retrieval_documents(analysis, self._version_ablation),
             cohort_code=analysis.context.cohort_code,
             admission_year=analysis.context.admission_year,

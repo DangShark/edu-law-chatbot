@@ -62,8 +62,11 @@ class BookRAGRetriever:
         concept_selector: ConceptSelector | None = None,
         article_selector: ArticleSelector | None = None,
         attribute_selector: AttributeSelector | None = None,
+        text_seeder: Callable[[str, tuple[str, ...]], list[str]] | None = None,
     ) -> None:
         self.operators = operators
+        # F38.2 (OFF unless given): the Hybrid ranking's first families seed a BookIndex plan.
+        self.text_seeder = text_seeder
         # ADR-0109: BookIndex v3 ranks families; packing and evidence stay on ``operators``.
         self.bookindex = bookindex
         self.relations = relations
@@ -147,10 +150,10 @@ class BookRAGRetriever:
         hint = request.planner_hint
         if hint is None:
             return await (
-                self.planner.plan(request.question, request.document_ids,
+                self.planner.plan(request.search_query, request.document_ids,
                                   request.reasoning_type)
                 if isinstance(self.planner, BookIndexPlanner)
-                else self.planner.plan(request.question)
+                else self.planner.plan(request.search_query)
             )
         # ADR-0111 E4: the router already classified the question (DERIVED_V1/UNIFIED_V1).
         if type(self.planner) is not QueryPlanner:
@@ -158,7 +161,7 @@ class BookRAGRetriever:
         if hint.subqueries is not None:
             return RetrievalPlan(category=hint.category, subqueries=list(hint.subqueries),
                                  entities=list(hint.entities))
-        return await self.planner.decompose(request.question, hint.category)
+        return await self.planner.decompose(request.search_query, hint.category)
 
     async def retrieve_prepared(self, request: RetrievalRequest) -> PreparedRetrieval:
         with measure_stage("retrieval_planning"):
@@ -166,34 +169,39 @@ class BookRAGRetriever:
         if self.concept_selector is not None and isinstance(plan, BookIndexPlan):
             async with self._lock:  # candidates embed short phrases with the shared encoder
                 candidates = await asyncio.to_thread(
-                    self.concept_selector.candidates, request.question, plan.model_dump())
+                    self.concept_selector.candidates, request.search_query, plan.model_dump())
             with measure_stage("concept_selection"):
                 chosen, status = await self.concept_selector.select(
-                    request.question, plan.model_dump(), candidates)
+                    request.search_query, plan.model_dump(), candidates)
             plan = plan.model_copy(update={"concepts": chosen, "concept_selection": status.value})
         if self.article_selector is not None and isinstance(plan, BookIndexPlan):
             with measure_stage("article_selection"):
                 articles, article_status = await self.article_selector.select(
-                    request.question, plan.model_dump(), request.document_ids)
+                    request.search_query, plan.model_dump(), request.document_ids)
             plan = plan.model_copy(update={"articles": articles,
                                            "article_selection": article_status.value})
         if self.attribute_selector is not None and isinstance(plan, BookIndexPlan):
             with measure_stage("facet_selection"):
                 facets, topic_only, facet_status = await self.attribute_selector.select(
-                    request.question, plan.model_dump())
+                    request.search_query, plan.model_dump())
             plan = plan.model_copy(update={"facets": facets, "facet_topic_only": topic_only,
                                            "facet_selection": facet_status.value})
         # Serialize encoder/cache access across concurrent requests to bound RAM/VRAM.
         async with self._lock:
+            if self.text_seeder is not None and isinstance(plan, BookIndexPlan):
+                with measure_stage("text_seeds"):
+                    seeds = await asyncio.to_thread(
+                        self.text_seeder, request.search_query, request.document_ids)
+                plan = plan.model_copy(update={"text_seeds": seeds})
             with measure_stage("query_embedding"):
                 await asyncio.to_thread(
                     self.operators.embeddings.encode_queries,
-                    query_variants(request.question, plan.model_dump()),
+                    query_variants(request.search_query, plan.model_dump()),
                 )
             with measure_stage("graph_family_retrieval"):
                 result = await asyncio.to_thread(
                     (self.bookindex or self.operators).retrieve,
-                    request.question,
+                    request.search_query,
                     plan.model_dump(),
                     context_bytes=self.context_bytes,
                     document_ids=request.document_ids,
@@ -201,14 +209,14 @@ class BookRAGRetriever:
         evidence = self.evidence_for_result(result)
         if self.relations is not None:
             evidence, added = self.relations(
-                request.question, plan.model_dump(), evidence, request.document_ids)
+                request.search_query, plan.model_dump(), evidence, request.document_ids)
             result["bookIndexRelations"] = added
         if self.support_selector is not None:
             support_input_ids = [e.node_id for e in evidence]
             if not isinstance(plan, RequirementPlan):
                 raise ValueError("Support selector requires a requirements planner")
             supported = await self.support_selector.select(
-                request.question,
+                request.search_query,
                 plan,
                 evidence,
                 request.document_ids,
@@ -222,7 +230,7 @@ class BookRAGRetriever:
             }
         if self.reranker is not None and self.rerank_mode is not RerankMode.DISABLED:
             input_evidence_ids = [item.node_id for item in evidence]
-            reranked = await self.reranker.rerank(request.question, evidence)
+            reranked = await self.reranker.rerank(request.search_query, evidence)
             evidence = (
                 reranked.coverage_evidence
                 if self.rerank_mode is RerankMode.FACET_COVERAGE

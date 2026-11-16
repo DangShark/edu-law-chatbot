@@ -270,8 +270,12 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
     assert best['not_regulated'].value == 'ABSTAIN_V1'
     ranking = best['bookrag_ranking']
     assert ranking.profile is BookRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool
+    # ADR-0129 (user 16/11): Graph v3 is the frozen r4b; every other data release stays r3.
+    graph_v3 = RESEARCH_PROFILE_ENVIRONMENT['ADAPTIVE_GRAPH_V3_RELEASE']
+    assert graph_v3.endswith('-curated-r4b-20261116')
     assert all(value.endswith('-curated-r3-20261030') for key, value in
-               RESEARCH_PROFILE_ENVIRONMENT.items() if value.startswith('data/indexes/'))
+               RESEARCH_PROFILE_ENVIRONMENT.items()
+               if value.startswith('data/indexes/') and key != 'ADAPTIVE_GRAPH_V3_RELEASE')
     assert deployment_environment({'ADAPTIVE_ROUTER_PROFILE': 'LEGACY'})[
         'ADAPTIVE_ROUTER_PROFILE'] == 'LEGACY'
     assert set(deployment_environment({'OTHER': 'x'})) == {*RESEARCH_PROFILE_ENVIRONMENT, 'OTHER'}

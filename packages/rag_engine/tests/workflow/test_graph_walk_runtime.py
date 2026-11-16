@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -10,8 +11,11 @@ from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexAblation
 from edu_law_rag.retrieval.rule_graph.graph_v3_release import GraphV3Release
 from edu_law_rag.workflow.runtime import (
     ADR_0113_PROFILE_ENVIRONMENT,
+    GRAPH_V3_FROZEN,
     RESEARCH_PROFILE_ENVIRONMENT,
+    RESEARCH_PROFILE_V7_ENVIRONMENT,
     build_workflow_runtime,
+    load_bookrag_config,
     load_graph_v3_release,
 )
 
@@ -45,7 +49,24 @@ def test_the_served_default_moved_from_the_walk_off_profile_to_the_native_branch
     assert ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
     assert "ADAPTIVE_GRAPH_V3_RELEASE" not in ADR_0113_PROFILE_ENVIRONMENT
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_BOOKRAG_PROFILE"] == "GRAPH_NATIVE_V1"
-    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"].endswith("-r3-20261030")
+    # ADR-0129 (user 16/11): the served profile reads the frozen r4b; the V7 arms keep r3.
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"] == GRAPH_V3_FROZEN
+    assert GRAPH_V3_FROZEN.endswith("-r4b-20261116")
+    assert RESEARCH_PROFILE_V7_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"].endswith("-r3-20261030")
+
+
+def test_the_frozen_graph_is_r3_plus_the_curated_edges_on_the_served_tree() -> None:
+    """ADR-0129: r4b holds every r3 edge plus 51 CURATED ones, on the Tree the branch reads."""
+    from edu_law_rag.retrieval.rule_graph.graph_v3_release import load_release
+
+    root = Path(__file__).resolve().parents[4]
+    frozen = load_release(root / GRAPH_V3_FROZEN)
+    r3 = load_release(root / RESEARCH_PROFILE_V7_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"])
+    ids = {e.edge_id for e in frozen.edges}
+    assert {e.edge_id for e in r3.edges} <= ids
+    assert sum(e.method.value == "CURATED" for e in frozen.edges) == 51 == len(ids) - len(r3.edges)
+    tree = root / load_bookrag_config(root).bundle_path / "citation-tree.json"
+    assert frozen.tree_sha256 == hashlib.sha256(tree.read_bytes()).hexdigest()
 
 
 def test_release_names_the_tree_it_was_built_on() -> None:

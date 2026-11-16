@@ -208,6 +208,7 @@ def anchor_units(plan: Mapping[str, Any], evidence: Sequence[Evidence],
     chosen = {str(a) for a in plan.get("articles") or ()
               if plan.get("article_selection") == "CHOSEN"}
     chosen |= {str(s) for s in plan.get("sections") or ()}
+    chosen |= {str(s) for s in plan.get("text_seeds") or ()}  # F38.2: Hybrid's first families
 
     def inside(node_id: str) -> bool:
         current = tree.nodes.get(node_id)

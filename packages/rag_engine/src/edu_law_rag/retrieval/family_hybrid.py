@@ -104,7 +104,7 @@ class FamilyHybridRetriever:
             return await asyncio.to_thread(self._retrieve, request)
 
     def _retrieve(self, request: RetrievalRequest) -> tuple[Evidence, ...]:
-        fused, traces = self.rank(request.question, request.document_ids, request.top_k)
+        fused, traces = self.rank(request.search_query, request.document_ids, request.top_k)
         return self.evidence(fused, traces)
 
     def rank(
@@ -149,6 +149,13 @@ class FamilyHybridRetriever:
                                                 score=float(lexical_scores[hit.node_id])))
             traces[hit.node_id] = tuple(trace)
         return fused, traces
+
+    def seed_families(self, query: str, document_ids: Sequence[str],
+                      limit: int) -> list[str]:
+        """F38.2: the families this branch ranks first for ``query`` (no model call). The
+        caller holds the shared encoder lock."""
+        fused, _ = self.rank(query, document_ids, limit)
+        return [hit.node_id for hit in fused][:limit]
 
     def evidence(
         self, fused: Sequence[FusedHit], traces: dict[str, tuple[RetrievalTraceStep, ...]],
@@ -205,8 +212,8 @@ class MultiQueryHybridRetriever:
 
     async def retrieve(self, request: RetrievalRequest) -> tuple[Evidence, ...]:
         try:
-            plan = await self._planner.plan(request.question)
-            subqueries = [q for q in plan.subqueries if q != request.question]
+            plan = await self._planner.plan(request.search_query)
+            subqueries = [q for q in plan.subqueries if q != request.search_query]
         except (ProviderResponseError, ProviderRequestError):
             self.fallbacks += 1
             subqueries = []
@@ -216,7 +223,7 @@ class MultiQueryHybridRetriever:
     def _retrieve(
         self, request: RetrievalRequest, subqueries: Sequence[str],
     ) -> tuple[Evidence, ...]:
-        queries = list(dict.fromkeys([request.question, *subqueries]))
+        queries = list(dict.fromkeys([request.search_query, *subqueries]))
         rankings: dict[str, Sequence[str]] = {}
         weights: dict[str, float] = {}
         traces: dict[str, tuple[RetrievalTraceStep, ...]] = {}

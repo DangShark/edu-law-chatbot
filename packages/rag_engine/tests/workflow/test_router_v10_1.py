@@ -182,6 +182,7 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
     (user 14/11) serves V10.1A: V10.1's prompt with one code rule; V10.1 stays one variable away."""
     from edu_law_rag.workflow.runtime import (
         BEST_PROFILE_ENVIRONMENT,
+        CONFIGURATION_E_KEYS,
         RESEARCH_PROFILE_ENVIRONMENT,
         RESEARCH_PROFILE_V7_ENVIRONMENT,
         deployment_environment,
@@ -191,11 +192,14 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
     assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A"
     assert RESEARCH_PROFILE_V7_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V7"
+    # ADR-0129 (user 16/11): the frozen Graph v3 r4b; ADR-0130 (user 16/11): configuration E's
+    # six pinned flags, which V7 does not set. Nothing else moved.
     assert {k for k, v in RESEARCH_PROFILE_ENVIRONMENT.items()
             if RESEARCH_PROFILE_V7_ENVIRONMENT.get(k) != v} == {
-                "ADAPTIVE_ROUTER_PROFILE", "ADAPTIVE_SCOPE_EXTRACTION"}
+                "ADAPTIVE_ROUTER_PROFILE", "ADAPTIVE_SCOPE_EXTRACTION", "ADAPTIVE_GRAPH_V3_RELEASE",
+                *CONFIGURATION_E_KEYS}
     assert set(RESEARCH_PROFILE_ENVIRONMENT) - set(RESEARCH_PROFILE_V7_ENVIRONMENT) == {
-        "ADAPTIVE_SCOPE_EXTRACTION"}
+        "ADAPTIVE_SCOPE_EXTRACTION", *CONFIGURATION_E_KEYS}
     assert set(RESEARCH_PROFILE_V7_ENVIRONMENT) <= set(RESEARCH_PROFILE_ENVIRONMENT)
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_SCOPE_EXTRACTION"] == "QWEN_ALWAYS_V2"
     assert deployment_environment({})["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A"

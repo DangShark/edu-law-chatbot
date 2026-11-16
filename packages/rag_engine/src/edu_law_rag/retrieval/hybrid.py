@@ -44,8 +44,8 @@ class HybridRetriever:
 
     def _retrieve(self, request: RetrievalRequest) -> tuple[Evidence, ...]:
         document_scopes: tuple[str | None, ...] = request.document_ids or (None,)
-        dense_vector = list(self._dense_encoder.embed_query(request.question))
-        sparse_vector = self._sparse_encoder.embed_query(request.question)
+        dense_vector = list(self._dense_encoder.embed_query(request.search_query))
+        sparse_vector = self._sparse_encoder.embed_query(request.search_query)
         dense_groups = []
         lexical_groups = []
         for document_id in document_scopes:
