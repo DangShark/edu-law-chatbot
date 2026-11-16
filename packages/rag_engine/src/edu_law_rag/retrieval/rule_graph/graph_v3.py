@@ -44,6 +44,8 @@ class EdgeMethod(StrEnum):
     DETERMINISTIC = "DETERMINISTIC"
     IMPORTED_L4 = "IMPORTED_L4"
     MODEL = "MODEL"
+    # F38.4 (ADR-0127): written by a person and reviewed one by one; ``note`` names the source.
+    CURATED = "CURATED"
 
 
 class GraphEdge(ContractModel):

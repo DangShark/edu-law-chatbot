@@ -19,6 +19,7 @@ from edu_law_rag.retrieval.rule_graph import (
     concept_cards,
     concept_equivalence,
     graph_v3,
+    graph_v3_extension,
     graph_v3_links,
     graph_v3_release,
     graph_v3_verify,
@@ -60,6 +61,8 @@ GT_LINK_GENERIC_RAW = "gt-link-generic-raw.jsonl"
 GT_LINK_V1 = "gt-link-repair-v1-20261026"
 RULE_GRAPH_V1 = Path("data/indexes/legal-rule-graph-v1-20261026")
 LINKS_DIR = "links"
+# ADR-0129: r4a = r3 + 20 and r4b = r4a + 31 user-curated edges were published by this step (as
+# ``rule-graph-v3-pairs-publish --without-pairs`` on tag dev-history-20261116).
 LINKS_RAW = "links-raw.jsonl"
 STAGING = "staging-edges.jsonl"
 HELP = {
@@ -81,6 +84,7 @@ HELP = {
     "rule-graph-v3-equivalence-publish": "T164 P1: immutable concept-equivalence release (0 LLM)",
     "rule-graph-v3-equivalence-audit": "T164 P1: audit sheet of SAME pairs; precision (0 LLM)",
     "rule-graph-v3-equivalence-verify": "T164 P1: re-check v2 SAME pairs on all rules (live API)",
+    "rule-graph-v3-curated-publish": "ADR-0129: a release + CURATED edges as a new release (0 LLM)",
 }
 
 
@@ -89,6 +93,12 @@ def register_rule_graph_v3_commands(subcommands: Any) -> None:
         parser = subcommands.add_parser(name, help=text)
         parser.add_argument("--repository-root", type=Path, default=Path.cwd())
         parser.add_argument("--output-dir", type=Path, default=OUTPUT)
+        if name == "rule-graph-v3-curated-publish":
+            parser.add_argument("--base", type=Path, required=True,
+                                help="Graph v3 release the edges extend (under the repository)")
+            parser.add_argument("--curated", type=Path, required=True,
+                                help="JSONL of CURATED edges reviewed one by one")
+            parser.add_argument("--release", required=True, help="New name under data/indexes")
         if name in ("rule-graph-v3-links", "rule-graph-v3-verify"):
             parser.add_argument("--confirm-live-api", action="store_true")
             parser.add_argument("--cap", type=int, default=LINK_CAP,
@@ -181,6 +191,21 @@ def _units(args: argparse.Namespace, tree: TreeIndex) -> list[graph_v3_links.Lin
     if args.match:
         units = [u for u in units if args.match in u.unit_id]
     return units
+
+
+def _curated_publish(args: argparse.Namespace, root: Path, tree: TreeIndex) -> None:
+    base = graph_v3_release.load_release(root / args.base)
+    curated = [graph_v3.GraphEdge.model_validate(json.loads(line)) for line in
+               (root / args.curated).read_text("utf-8").splitlines() if line.strip()]
+    problems = [p for e in curated for p in graph_v3.validate_edge(e, tree)]
+    if problems:
+        raise SystemExit(f"invalid curated edges: {problems[:3]}")
+    manifest = graph_v3_extension.publish_extension(
+        base, root / args.base, (), None, root / "data/indexes" / args.release,
+        {"status": "CANDIDATE_NOT_SERVED", "decision": "ADR-0129",
+         "curatedSource": args.curated.as_posix()}, curated=curated)
+    print(json.dumps({k: manifest[k] for k in ("releaseId", "edges", "curated")},
+                     ensure_ascii=False))
 
 
 def _plan(tree: TreeIndex) -> None:
@@ -674,6 +699,8 @@ def dispatch_rule_graph_v3_command(args: argparse.Namespace, root: Path,
     tree = _tree(root)
     if args.command == "rule-graph-v3-plan":
         _plan(tree)
+    elif args.command == "rule-graph-v3-curated-publish":
+        _curated_publish(args, root, tree)
     elif args.command in ("rule-graph-v3-links", "rule-graph-v3-verify"):
         if not args.confirm_live_api:
             raise SystemExit("Live DeepSeek build steps require --confirm-live-api (ADR-0114)")
