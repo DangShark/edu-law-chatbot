@@ -143,6 +143,8 @@ class Benchmark:
     cases: tuple[GoldCase, ...]
     sha256: str
     taxonomy: Taxonomy = CAPABILITY_TAXONOMY
+    # sha256 of the subset file when only part of the bank is run and scored (``subset``).
+    subset_sha256: str | None = None
 
     def by_id(self) -> dict[str, GoldCase]:
         return {c.case_id: c for c in self.cases}

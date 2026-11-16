@@ -32,6 +32,7 @@ from edu_law_eval.capability.dataset import load_committed_benchmark
 from edu_law_eval.capability.judge_journal import JournalingProvider
 from edu_law_eval.capability.pipeline import ANSWER_JUDGE_PROFILE, score_runs, write_outputs
 from edu_law_eval.capability.run_contract import MAX_CONTEXT_BYTES, SystemId, load_run
+from edu_law_eval.capability.subset import load_subset, select_subset, subset_counts, write_subset
 from edu_law_eval.capability.tree_index import TreeIndex
 
 DEFAULT_COMMITMENT = Path("data/benchmarks/capability-v1.commitment.json")
@@ -46,6 +47,12 @@ def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--run", type=Path, action="append", required=True,
                         help="thư mục run (run-manifest.json + records.jsonl); "
                              "lặp cho mỗi hệ thống")
+    _case_ids(parser)
+
+
+def _case_ids(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--case-ids", type=Path,
+                        help="file subset (lệnh `subset`): chỉ chạy/chấm các câu trong đó")
 
 
 def _live_provider(root: Path) -> tuple[JsonChatProvider, Mapping[str, Any]]:
@@ -84,9 +91,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     arm.add_argument("--live", action="store_true")
     arm.add_argument("--qwen-cap", type=int, default=0,
                      help="trần số call Qwen của arm, tính cả các lượt đã ghi")
+    _case_ids(arm)
+    draw = commands.add_parser("subset", help="Chọn tất định một tập con phân tầng, 0 call.")
+    draw.add_argument("--dataset", type=Path, required=True)
+    draw.add_argument("--commitment", type=Path, default=DEFAULT_COMMITMENT)
+    draw.add_argument("--size", type=int, required=True)
+    draw.add_argument("--trials", type=int, default=2000)
+    draw.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
     benchmark = load_committed_benchmark(args.dataset, args.commitment)
+    if args.command == "subset":
+        subset = select_subset(benchmark, args.size, trials=args.trials)
+        digest = write_subset(args.output, subset)
+        chosen = load_subset(args.output, benchmark)
+        print(json.dumps({"output": str(args.output), "sha256": digest, "seed": subset.seed,
+                          "gap": subset.gap, "counts": subset_counts(chosen)},
+                         ensure_ascii=False))
+        return 0
+    if args.case_ids:
+        benchmark = load_subset(args.case_ids, benchmark)
     if args.command == "run-adaptive":
         if not args.live or args.qwen_cap <= 0:
             parser.error("run-adaptive cần --live và --qwen-cap > 0")

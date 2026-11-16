@@ -77,6 +77,8 @@ def write_outputs(output: Path, benchmark: Benchmark, runs: Sequence[SystemRun],
         "schemaVersion": "capability-score-v2",
         "dataset": benchmark.taxonomy.name,
         "datasetSha256": benchmark.sha256,
+        **({"caseSubset": {"sha256": benchmark.subset_sha256, "cases": len(benchmark.cases)}}
+           if benchmark.subset_sha256 else {}),
         "treeSha256": tree_sha256,
         "scorerSha256": scorer_sha256(),
         "judge": {**judge_manifest,

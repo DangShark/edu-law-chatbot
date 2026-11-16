@@ -118,11 +118,20 @@ class RunManifest(EvaluationModel):
     # None when the system's budget is not in bytes (LightRAG counts tokens); say it in the note.
     context_budget_bytes: int | None = Field(default=None, gt=0)
     context_budget_note: str | None = Field(default=None, max_length=300)
+    # F40: a run merged from a first run and infrastructure retry runs names them, in order,
+    # and the cases whose record comes from a retry. ``recovered_cases`` lists records rebuilt
+    # offline from the saved raw answer, under the policy in ``recovery_note``.
+    run_folders: tuple[str, ...] = ()
+    retried_cases: tuple[str, ...] = ()
+    recovered_cases: tuple[str, ...] = ()
+    recovery_note: str | None = Field(default=None, max_length=300)
 
     @model_validator(mode="after")
     def _budget(self) -> RunManifest:
         if self.context_budget_bytes is None and not self.context_budget_note:
             raise ValueError("a run without a byte budget must describe its budget")
+        if self.recovered_cases and not self.recovery_note:
+            raise ValueError("recovered records need the recovery policy (recoveryNote)")
         return self
 
 

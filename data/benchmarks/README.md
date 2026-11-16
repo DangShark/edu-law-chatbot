@@ -9,6 +9,10 @@
 - Chấm bằng cùng bộ chấm với capability-v1 (`--commitment data/benchmarks/test-v1.commitment.json`), mục 9 của
   [spec chấm](../../docs/specs/capability-v1-scoring-spec.md). Mỗi hệ thống chạy đúng một lần; không tinh chỉnh hệ thống
   theo test-v1; lỗi phát hiện sau ghi errata riêng.
+- Tập con (F40, 16/11): `python -m edu_law_eval.capability.cli subset --size N --output FILE` chọn tất định N câu phân
+  tầng theo topology × operation (cặp đi cùng nhau, 0 call, không ghi đè); `--case-ids FILE` cho `validate`, `score`,
+  `run-adaptive` chỉ chạy/chấm các câu đó, `report.json` ghi `caseSubset`. Tập 100 câu đang dùng nằm ngoài repo:
+  `D:/KLTN/test-v1-subset100/subset-100.json` (sha `dd30b8f9…`, seed 859).
 
 ## capability-v1 — benchmark cuối, khóa 13/11/2026 (300 câu, ADR-0121)
 

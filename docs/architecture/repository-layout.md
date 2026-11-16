@@ -37,7 +37,7 @@ PDF → Markdown (VLM) → cây Chương/Điều/Khoản/Điểm, kiểm tra và
 
 | Thành phần | Trách nhiệm |
 |---|---|
-| `capability/` | Bộ chấm chung capability-v1: dataset, run contract, trích dẫn, recall căn cứ, judge journal, báo cáo, adapter Adaptive (`cli run-adaptive`) |
+| `capability/` | Bộ chấm chung capability-v1: dataset, run contract, trích dẫn, recall căn cứ, judge journal, báo cáo, adapter Adaptive (`cli run-adaptive`), tập con phân tầng `subset.py` (`cli subset`, `--case-ids`) |
 | `answer_judge.py`, `behavior_judge.py`, `judge_provider.py` | Judge DeepSeek (citation/reasoning/conclusion; câu hành vi) |
 | `paired_statistics.py` | So cặp, bootstrap |
 | `retrieval_scoring.py`, `retrieval_benchmark.py` | Chấm retrieval theo node hoặc node cha (ADR-0117) |
