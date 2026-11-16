@@ -1,5 +1,15 @@
 # Bộ đánh giá
 
+## test-v1 — bộ held-out cho số cuối, khóa r5 16/11/2026 (200 câu, ADR-0124)
+
+- Nội dung câu nằm ngoài repo (`benchmark-test-v1/authored/test-v1-200.json`), sha256
+  `b22e6d4e35ab42f74857abaefc3350bc3cf607f048be174f461f2f41144fcb88` (user chốt 16/11; r1–r4 là lịch sử). Repo chỉ giữ
+  cam kết [test-v1.commitment.json](test-v1.commitment.json): hash, số câu theo topology, reach, operation, freshness,
+  31 cặp HIDDEN/LEXICAL.
+- Chấm bằng cùng bộ chấm với capability-v1 (`--commitment data/benchmarks/test-v1.commitment.json`), mục 9 của
+  [spec chấm](../../docs/specs/capability-v1-scoring-spec.md). Mỗi hệ thống chạy đúng một lần; không tinh chỉnh hệ thống
+  theo test-v1; lỗi phát hiện sau ghi errata riêng.
+
 ## capability-v1 — benchmark cuối, khóa 13/11/2026 (300 câu, ADR-0121)
 
 - Nội dung câu nằm ngoài repo (`benchmark-capability-v1/authored/capability-v1-300.json`), sha256

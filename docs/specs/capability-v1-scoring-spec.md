@@ -18,6 +18,8 @@ User chốt ngày 13/11/2026:
 
 Bản trước của spec này (judge chấm theo từng claim, chỉ số fullyCorrect, F11) đã bị thay.
 
+16/11/2026 (F34.4): cùng bộ chấm này chấm bộ held-out test-v1 r5, xem mục 9.
+
 ## 1. Phạm vi
 
 - Một bộ chấm cho năm hệ thống: Adaptive (`RESEARCH_PROFILE_ENVIRONMENT`), ép nhánh Hybrid, ép nhánh Hierarchical, LightRAG,
@@ -264,3 +266,20 @@ User chốt 13/11/2026:
 
 1. Hai quyết định của user ở mục 10.
 2. Dọn repo → đóng băng (tag + manifest) → chạy → chấm.
+
+## 9. test-v1 (held-out, ADR-0124, F34.4, 16/11/2026)
+
+- Bộ khóa r5 `D:/KLTN/benchmark-test-v1/authored/test-v1-200.json` (sha256 `b22e6d4e…cb88`); cam kết
+  `data/benchmarks/test-v1.commitment.json` (200 câu, 31 cặp, đếm theo topology/reach/operation/freshness). Bộ chấm chọn
+  loader theo `schemaVersion` của cam kết (`test-benchmark-commitment-v1`); code `capability/heldout.py`.
+- Judge, prompt, Overall/strict, cách trích citation, kiểm "có trong ngữ cảnh" và thống kê cặp giống hệt mục 3–6.
+- Gold đọc tường minh, không suy ra: căn cứ bắt buộc = `evidence[].scoring == REQUIRED`, chấp nhận = `ACCEPTABLE`
+  (thay F08/F10); claim gửi judge = `tier == REQUIRED` (bỏ OPTIONAL); `userFacts`, `calculations`, `relations` không
+  gửi cho hệ thống hay judge.
+- Nhóm chính = topology A0–A6. A0 (không có căn cứ) đóng vai T9: meaning judge với prompt T9. Ba câu A0 có
+  `authoringNotes.a0Scoring` (011, 016, 022: câu có/không trên danh sách đóng) dùng prompt `A0_CLOSED_LIST` = prompt T9
+  + một đoạn: "không, vì không thuộc các trường hợp quy chế nêu" cũng được 1; khẳng định "có/được" bằng quy định gần
+  được 0. sha256 prompt `df5e818d…7cde` ghi trong `report.json`.
+- Cặp = `pairId` (một HIDDEN, một LEXICAL cùng bộ căn cứ), cluster bootstrap như cặp ẨN/LỘ; hiệu số báo là LEXICAL −
+  HIDDEN. Bảng phụ: reach, operation, applicability, freshness (NEW_SOURCE so với VARIANT). Recall căn cứ bỏ A0.
+- test-v1 không có `expectedRoute` → không tính độ đúng router, chỉ báo phân bố nhánh.

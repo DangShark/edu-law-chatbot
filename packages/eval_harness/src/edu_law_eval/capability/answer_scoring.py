@@ -9,6 +9,10 @@ from one parser over the visible text, mapped to Tree nodes, for every system.
 T9 (user 13/11/2026): 1 when the answer as a whole means the regulations give no sufficient
 basis or no conclusion is possible, otherwise 0, judged by the existing ``MeaningJudge``;
 the three criteria all take that value.
+
+test-v1 (F34.4): the same judges. Topology A0 plays T9's part; the three A0 cases that ask a
+yes/no question over a closed list (``authoringNotes.a0Scoring``) also accept "no, the case is
+not among those the regulation lists" and are read by ``A0_CLOSED_LIST_MEANING_SYSTEM``.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ from edu_law_eval.answer_judge import (
 from edu_law_eval.answer_witness import ChecklistClaim
 from edu_law_eval.behavior_judge import MEANING_SYSTEM, MeaningJudge, MeaningStatus
 from edu_law_eval.capability.citations import case_documents, parse_citations
-from edu_law_eval.capability.dataset import INSUFFICIENT_CAPABILITY, Benchmark, GoldCase
+from edu_law_eval.capability.dataset import Benchmark, GoldCase
 from edu_law_eval.capability.evidence_coverage import coverage
 from edu_law_eval.capability.legal_location import location_of_node
 from edu_law_eval.capability.run_contract import (
@@ -57,6 +61,16 @@ rằng quy chế không quy định, không tìm thấy quy định, chưa đủ
 điều chính được hỏi. Phản hồi không nói điều đó thì cho 0, kể cả khi nó không đưa ra kết luận cụ
 thể: ví dụ chỉ trình bày một quy định khác, lạc đề, hoặc trả lời chung chung."""
 T9_MEANING_SHA256 = hashlib.sha256(T9_MEANING_SYSTEM.encode("utf-8")).hexdigest()
+# test-v1 ``a0Scoring`` (review round 7): the regulation lists the cases closed; the asker's case
+# is not among them. Saying so is as right as saying there is no sufficient basis.
+A0_CLOSED_LIST_MEANING_SYSTEM = T9_MEANING_SYSTEM + """
+
+Trường hợp riêng của câu này: câu hỏi có/không, và quy chế chỉ quy định một danh sách đóng các
+trường hợp mà tình huống người hỏi không thuộc. Cho 1 cả khi phản hồi trả lời "không", với lý do
+tình huống không thuộc các trường hợp quy chế nêu. Cho 0 nếu phản hồi khẳng định "có"/"được" bằng
+cách áp một quy định gần cho tình huống khác."""
+A0_CLOSED_LIST_MEANING_SHA256 = hashlib.sha256(
+    A0_CLOSED_LIST_MEANING_SYSTEM.encode("utf-8")).hexdigest()
 
 MAX_JUDGE_UNITS = 40  # JudgeInput.retrieved_evidence limit
 MAX_JUDGE_CITATIONS = 30  # JudgeInput.citations limit
@@ -127,6 +141,8 @@ class CaseScorer:
     meaning_judge: MeaningJudge
     tree: TreeIndex
     sources: SourceResolver
+    # test-v1 A0 closed-list cases; a bank that has them cannot be scored without it.
+    closed_list_meaning_judge: MeaningJudge | None = None
 
     def __post_init__(self) -> None:
         self._results: dict[str, JudgeResult] = {}
@@ -140,8 +156,8 @@ class CaseScorer:
             case_id=gold.case_id,
             stage=AnswerStage.POST_VERIFIER,
             expected_behavior=Behavior.GROUNDED_ANSWER,
-            question=gold.case.question,
-            reference_answer=gold.case.referenceAnswer,
+            question=gold.question,
+            reference_answer=gold.reference_answer,
             gold_evidence=tuple(
                 JudgeEvidence(node_id=gold.evidence(i).nodeId,
                               document_id=location_of_node(gold.evidence(i).nodeId).document_id,
@@ -161,15 +177,20 @@ class CaseScorer:
 
     def score(self, gold: GoldCase, record: RunRecord, system: SystemId) -> dict[str, Any]:
         base = _base_row(gold, record, system)
-        if gold.capability == INSUFFICIENT_CAPABILITY:
+        if gold.insufficient:
+            judge, name = self.meaning_judge, "MEANING_JUDGE"
+            if gold.closed_list_a0:
+                if self.closed_list_meaning_judge is None:
+                    raise ValueError(f"{gold.case_id}: needs the A0 closed-list meaning judge")
+                judge, name = self.closed_list_meaning_judge, "MEANING_JUDGE_A0_CLOSED_LIST"
             kind = ("ANSWER" if record.response_type in (ResponseType.ANSWER,
                                                          ResponseType.ABSTENTION) else "OTHER")
-            meaning = self.meaning_judge.evaluate(
-                gold.case.question, {"actualResponseType": kind, "answer": record.answer_text})
+            meaning = judge.evaluate(
+                gold.question, {"actualResponseType": kind, "answer": record.answer_text})
             failed = meaning.status is MeaningStatus.EVALUATION_FAILED
             value = None if failed else meaning.score
             return base | _scores(value, value, value) | {
-                "judge": "MEANING_JUDGE", "judgeStatus": meaning.status.value,
+                "judge": name, "judgeStatus": meaning.status.value,
                 "judgeError": "EVALUATION_FAILED" if failed else None,
                 "reasons": {"meaning": meaning.reason}, "citedNodeIds": []}
         try:
@@ -212,7 +233,8 @@ def _base_row(gold: GoldCase, record: RunRecord, system: SystemId) -> dict[str, 
         "system": system.value,
         "caseId": gold.case_id,
         "capability": gold.capability,
-        "exposure": gold.case.exposureVariant,
+        "exposure": gold.exposure,
+        **({"axes": dict(gold.axes)} if gold.axes else {}),
         "pairId": gold.pair_id,
         "clusterId": gold.cluster_id,
         "responseType": record.response_type.value,

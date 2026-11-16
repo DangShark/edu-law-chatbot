@@ -233,7 +233,7 @@ class AdaptiveRun:
         manifest_path = self.output / "run-manifest.json"
         manifest = RunManifest(
             schema_version=RUN_SCHEMA, system=self.system,
-            run_id=f"{self.system.value.lower()}-capability-v1",
+            run_id=f"{self.system.value.lower()}-{self.benchmark.taxonomy.name}",
             dataset_sha256=self.benchmark.sha256,
             created_at=datetime.now(UTC).isoformat(), code_revision=self.code_revision,
             config_sha256=config_sha256(self.system, self.environment),
@@ -278,7 +278,7 @@ class AdaptiveRun:
             run: Any = None
             try:
                 run = await workflow.run(
-                    gold.case.question, QuestionContext(),
+                    gold.question, QuestionContext(),
                     request_id=f"cap-{gold.case_id}-{uuid4().hex[:8]}",
                     **({"retrieval_route": forced} if forced is not None else {}))
             except CallCapReached:

@@ -23,6 +23,7 @@ from edu_law_eval.answer_judge import AnswerJudge
 from edu_law_eval.behavior_judge import MeaningJudge
 from edu_law_eval.capability.adaptive_adapter import ADAPTIVE_SYSTEMS, run_adaptive_arm
 from edu_law_eval.capability.answer_scoring import (
+    A0_CLOSED_LIST_MEANING_SYSTEM,
     T9_MEANING_SYSTEM,
     CaseScorer,
     required_claims,
@@ -39,7 +40,8 @@ DEFAULT_TREE = Path("data/processed/clean-tree-v1-2.json")
 
 def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dataset", type=Path, required=True,
-                        help="capability-v1-300.json (bản khóa, ngoài repo)")
+                        help="bản khóa ngoài repo: capability-v1-300.json hoặc "
+                             "test-v1-200.json (chọn qua --commitment)")
     parser.add_argument("--commitment", type=Path, default=DEFAULT_COMMITMENT)
     parser.add_argument("--run", type=Path, action="append", required=True,
                         help="thư mục run (run-manifest.json + records.jsonl); "
@@ -117,7 +119,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         answer_judge=AnswerJudge(provider, sources, instruction_profile=ANSWER_JUDGE_PROFILE,
                                  required_claims=required_claims(benchmark)),
         meaning_judge=MeaningJudge(provider, system=T9_MEANING_SYSTEM), tree=tree,
-        sources=sources)
+        sources=sources,
+        closed_list_meaning_judge=MeaningJudge(provider, system=A0_CLOSED_LIST_MEANING_SYSTEM))
     result = score_runs(benchmark, runs, scorer,
                         progress=lambda message: print(message, file=sys.stderr, flush=True))
     write_outputs(args.output, benchmark, runs, result, judge_manifest=manifest,

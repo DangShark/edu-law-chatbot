@@ -76,7 +76,7 @@ class ContextUnit(EvaluationModel):
 
 
 class RunRecord(EvaluationModel):
-    case_id: str = Field(pattern=r"^cap-\d{3}$")
+    case_id: str = Field(pattern=r"^(cap|test)-\d{3}$")  # capability-v1 or test-v1
     response_type: ResponseType
     answer_text: str | None = Field(default=None, max_length=40_000)
     citation_labels: tuple[str, ...] = Field(default=(), max_length=60)

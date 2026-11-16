@@ -232,8 +232,8 @@ def parse_citations(text: str, case_documents: tuple[str, ...]) -> tuple[ParsedC
 
 
 def case_documents(gold: GoldCase) -> tuple[str, ...]:
-    """Regulations a case uses: its evidence, or for T9 its nearest provisions."""
-    nodes = [e.nodeId for e in gold.case.evidence]
-    if gold.capability == "T9":
-        nodes += list(gold.case.nearest_node_ids)
+    """Regulations a case uses: its evidence, or for T9/A0 its nearest provisions."""
+    nodes = [e.nodeId for e in gold.evidence_items]
+    if gold.insufficient:
+        nodes += list(gold.nearest_node_ids)
     return tuple(sorted({location_of_node(n).document_id for n in nodes}))

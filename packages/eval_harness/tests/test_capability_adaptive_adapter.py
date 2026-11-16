@@ -107,7 +107,7 @@ def test_arm_writes_a_valid_run_with_question_only(tmp_path, system, route):
     workflow = FakeWorkflow(counter)
     receipt = asyncio.run(run.run(workflow))
     assert receipt["complete"] and receipt["qwenCalls"] == len(bench.cases)
-    assert [q for q, _ in workflow.calls] == [g.case.question for g in bench.cases]
+    assert [q for q, _ in workflow.calls] == [g.question for g in bench.cases]
     assert all(kw.get("retrieval_route") == route for _, kw in workflow.calls)
     loaded = load_run(tmp_path / "out", bench)
     assert loaded.manifest.system is system

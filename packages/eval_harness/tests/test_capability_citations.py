@@ -73,7 +73,7 @@ def test_case_documents_use_nearest_provisions_only_in_t9(tmp_path):
     bench = load_bank(tmp_path).by_id()
     assert case_documents(bench["cap-006"]) == (D10, D22)
     assert case_documents(bench["cap-005"]) == (D14,)
-    assert bench["cap-004"].case.nearest_node_ids  # T7 distractor parsed, not used for documents
+    assert bench["cap-004"].nearest_node_ids  # T7 distractor parsed, not used for documents
     assert case_documents(bench["cap-004"]) == (D14,)
 
 

@@ -1,4 +1,7 @@
-"""Aggregate capability-v1 case scores per capability (ADR-0119 metrics, ADR-0121 bank).
+"""Aggregate case scores per group of the bank's taxonomy (ADR-0119 metrics).
+
+capability-v1 groups by capability (ADR-0121); test-v1 by topology with breakdowns per axis
+(ADR-0124). The group with no sufficient basis (T9, A0) is left out of retrieval recall.
 
 Overall (mean of citation, reasoning, conclusion) is the main number; strict and each
 criterion are secondary; retrieval recall and router accuracy are reported beside them.
@@ -15,12 +18,11 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from math import sqrt
 from typing import Any
 
-from edu_law_eval.capability.dataset import CAPABILITIES
+from edu_law_eval.capability.dataset import CAPABILITY_TAXONOMY, Taxonomy
 from edu_law_eval.capability.run_contract import SystemId
 from edu_law_eval.paired_statistics import paired_method_comparison
 
 Row = Mapping[str, Any]
-EXPOSURE_CAPABILITIES = ("T3", "T4", "T5A", "T5B", "T5C", "T7", "T8")
 CRITERIA = ("citation", "reasoning", "conclusion")
 
 
@@ -46,8 +48,8 @@ def _rate(values: Iterable[bool | int | None]) -> dict[str, Any]:
             "ci95": wilson(k, len(known))}
 
 
-def summarize(rows: Sequence[Row]) -> dict[str, Any]:
-    grounded = [r for r in rows if r["capability"] != "T9"]
+def summarize(rows: Sequence[Row], taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> dict[str, Any]:
+    grounded = [r for r in rows if r["capability"] != taxonomy.insufficient_group]
     return {
         "n": len(rows),
         "judgeFailed": sum(1 for r in rows if r["judgeStatus"] == "EVALUATION_FAILED"),
@@ -65,17 +67,18 @@ def summarize(rows: Sequence[Row]) -> dict[str, Any]:
     }
 
 
-def _pairs(rows: Sequence[Row]) -> dict[str, Any]:
+def _pairs(rows: Sequence[Row], taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> dict[str, Any]:
+    hidden_name, exposed_name = taxonomy.pair_variants
     groups: dict[str, dict[str, Row]] = defaultdict(dict)
     for row in rows:
         if row["pairId"]:
             groups[row["pairId"]][row["exposure"]] = row
-    complete = [g for g in groups.values() if {"HIDDEN", "EXPOSED"} <= g.keys()]
+    complete = [g for g in groups.values() if {hidden_name, exposed_name} <= g.keys()]
 
     def delta(metric: Callable[[Row], float | None]) -> float | None:
         values = []
         for group in complete:
-            exposed, hidden = metric(group["EXPOSED"]), metric(group["HIDDEN"])
+            exposed, hidden = metric(group[exposed_name]), metric(group[hidden_name])
             if exposed is not None and hidden is not None:
                 values.append(exposed - hidden)
         return _mean(values)
@@ -85,12 +88,12 @@ def _pairs(rows: Sequence[Row]) -> dict[str, Any]:
             "evidenceRecallExposedMinusHidden": delta(lambda r: r["evidence"]["FINAL"]["recall"])}
 
 
-def _router(rows: Sequence[Row]) -> dict[str, Any]:
+def _router(rows: Sequence[Row], taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> dict[str, Any]:
     gold = [r for r in rows if r["expectedRoute"] is not None]
     return {
         "accuracy": _rate(r["routeCorrect"] for r in gold),
         "byCapability": {c: _rate(r["routeCorrect"] for r in gold if r["capability"] == c)["rate"]
-                         for c in CAPABILITIES if any(r["capability"] == c for r in gold)},
+                         for c in taxonomy.groups if any(r["capability"] == c for r in gold)},
         "confusion": dict(sorted(Counter(
             f"{r['expectedRoute']}->{r['route']}" for r in gold).items())),
         "routesWithoutGold": dict(sorted(Counter(
@@ -99,20 +102,29 @@ def _router(rows: Sequence[Row]) -> dict[str, Any]:
     }
 
 
-def system_report(rows: Sequence[Row]) -> dict[str, Any]:
-    by_capability = {c: summarize([r for r in rows if r["capability"] == c])
-                     for c in CAPABILITIES if any(r["capability"] == c for r in rows)}
-    exposure_rows = [r for r in rows if r["capability"] in EXPOSURE_CAPABILITIES]
+def _axis_values(rows: Sequence[Row], axis: str) -> list[str]:
+    return sorted({r["axes"][axis] for r in rows if "axes" in r})
+
+
+def system_report(rows: Sequence[Row], taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> dict[str, Any]:
+    by_capability = {c: summarize([r for r in rows if r["capability"] == c], taxonomy)
+                     for c in taxonomy.groups if any(r["capability"] == c for r in rows)}
+    exposure_rows = [r for r in rows if r["capability"] in taxonomy.exposure_groups]
     report = {
-        "overall": summarize(rows),
+        "overall": summarize(rows, taxonomy),
         "macroOverall": _mean(s["overall"] for s in by_capability.values()),
         "byCapability": by_capability,
-        "byExposure": {v: summarize([r for r in exposure_rows if r["exposure"] == v])
-                       for v in ("HIDDEN", "EXPOSED")},
-        "hiddenExposedPairs": _pairs(rows),
+        "byExposure": {v: summarize([r for r in exposure_rows if r["exposure"] == v], taxonomy)
+                       for v in taxonomy.exposure_values},
+        "hiddenExposedPairs": _pairs(rows, taxonomy),
     }
+    if taxonomy.axes:
+        report["byAxis"] = {
+            axis: {v: summarize([r for r in rows if r.get("axes", {}).get(axis) == v], taxonomy)
+                   for v in _axis_values(rows, axis)}
+            for axis in taxonomy.axes}
     if rows and rows[0]["system"] == SystemId.ADAPTIVE.value:
-        report["router"] = _router(rows)
+        report["router"] = _router(rows, taxonomy)
     return report
 
 
@@ -132,27 +144,29 @@ def _capability_delta(rows: Sequence[Row], left: str, right: str,
     return None if a is None or b is None else a - b
 
 
-def comparisons(rows: Sequence[Row], left: str = SystemId.ADAPTIVE.value) -> dict[str, Any]:
+def comparisons(rows: Sequence[Row], left: str = SystemId.ADAPTIVE.value,
+                taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> dict[str, Any]:
     systems = sorted({r["system"] for r in rows} - {left})
     if not any(r["system"] == left for r in rows) or not systems:
         return {}
     contrasts = 1  # F31.3: plain 95% intervals, no family correction
-    grounded = [r for r in rows if r["capability"] != "T9"]
+    grounded = [r for r in rows if r["capability"] != taxonomy.insufficient_group]
     return {right: {
         "overall": _paired(rows, left, right, lambda r: r["overall"], contrasts),
         "evidenceRecallFinal": _paired(grounded, left, right,
                                        lambda r: r["evidence"]["FINAL"]["recall"], contrasts),
         "overallDeltaByCapabilityExploratory": {
             c: _capability_delta(rows, left, right, c)
-            for c in CAPABILITIES if any(r["capability"] == c for r in rows)},
+            for c in taxonomy.groups if any(r["capability"] == c for r in rows)},
     } for right in systems}
 
 
-def build_report(rows: Sequence[Row]) -> dict[str, Any]:
+def build_report(rows: Sequence[Row], taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> dict[str, Any]:
     return {
-        "systems": {s: system_report([r for r in rows if r["system"] == s])
+        "taxonomy": taxonomy.name,
+        "systems": {s: system_report([r for r in rows if r["system"] == s], taxonomy)
                     for s in sorted({r["system"] for r in rows})},
-        "comparisons": comparisons(rows),
+        "comparisons": comparisons(rows, taxonomy=taxonomy),
     }
 
 
@@ -162,9 +176,9 @@ def _fmt(value: float | None) -> str:
 
 def _table(report: Mapping[str, Any], title: str,
            cell: Callable[[Mapping[str, Any]], float | None],
-           capabilities: Sequence[str] = CAPABILITIES) -> list[str]:
+           capabilities: Sequence[str], label: str) -> list[str]:
     systems = list(report["systems"])
-    lines = ["", f"## {title}", "", "| Năng lực | " + " | ".join(systems) + " |",
+    lines = ["", f"## {title}", "", f"| {label} | " + " | ".join(systems) + " |",
              "|---|" + "---|" * len(systems)]
     for capability in capabilities:
         cells = []
@@ -184,18 +198,37 @@ def _criterion(name: str) -> Callable[[Mapping[str, Any]], float | None]:
     return cell
 
 
-def render_markdown(report: Mapping[str, Any]) -> str:
-    lines = ["# capability-v1: kết quả chấm"]
-    lines += _table(report, "Overall theo năng lực", lambda s: s["overall"])
+def _axis_table(report: Mapping[str, Any], axis: str) -> list[str]:
+    systems = list(report["systems"])
+    values = sorted({v for s in systems
+                     for v in report["systems"][s].get("byAxis", {}).get(axis, {})})
+    lines = ["", f"## Overall theo {axis}", "", f"| {axis} | n | " + " | ".join(systems) + " |",
+             "|---|---|" + "---|" * len(systems)]
+    for value in values:
+        cells = [report["systems"][s]["byAxis"][axis].get(value) for s in systems]
+        n = next((c["n"] for c in cells if c), 0)
+        lines.append(f"| {value} | {n} | " + " | ".join(
+            _fmt(c["overall"]) if c else "–" for c in cells) + " |")
+    return lines
+
+
+def render_markdown(report: Mapping[str, Any], taxonomy: Taxonomy = CAPABILITY_TAXONOMY) -> str:
+    groups, label = taxonomy.groups, taxonomy.group_label
+    lines = [f"# {taxonomy.name}: kết quả chấm"]
+    lines += _table(report, f"Overall theo {label.lower()}", lambda s: s["overall"], groups, label)
     systems = list(report["systems"])
     lines.append("| Macro | " + " | ".join(
         _fmt(report["systems"][s]["macroOverall"]) for s in systems) + " |")
     for criterion in CRITERIA:
-        lines += _table(report, f"{criterion.capitalize()} theo năng lực", _criterion(criterion))
-    lines += _table(report, "Strict theo năng lực", lambda s: s["strict"]["rate"])
+        lines += _table(report, f"{criterion.capitalize()} theo {label.lower()}",
+                        _criterion(criterion), groups, label)
+    lines += _table(report, f"Strict theo {label.lower()}", lambda s: s["strict"]["rate"],
+                    groups, label)
     lines += _table(report, "Recall căn cứ bắt buộc trong ngữ cảnh cuối",
                     lambda s: s["evidence"]["FINAL"]["recall"],
-                    [c for c in CAPABILITIES if c != "T9"])
+                    [c for c in groups if c != taxonomy.insufficient_group], label)
+    for axis in taxonomy.axes:
+        lines += _axis_table(report, axis)
     if report["comparisons"]:
         lines += ["", "## Adaptive so với từng baseline (Overall)", "",
                   "| Baseline | Δ | CI95 |",

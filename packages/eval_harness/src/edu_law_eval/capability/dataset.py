@@ -1,14 +1,18 @@
-"""Load the locked capability-v1 bank and derive the scoring gold (F08, F09, F10)."""
+"""Load a locked bank and derive the scoring gold every system is held to.
+
+capability-v1 (dev): F08, F09, F10 below. test-v1 (held-out, ADR-0124): ``heldout``.
+Both end in the same ``GoldCase`` and ``Benchmark``, so one scorer serves both; the bank's
+``Taxonomy`` says how its cases are grouped and which group has no sufficient basis."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,6 +29,27 @@ class Route(StrEnum):
     HIERARCHICAL_RAG = "HIERARCHICAL_RAG"
 
 
+@dataclass(frozen=True)
+class Taxonomy:
+    """How a bank groups its cases for scoring and reporting."""
+
+    name: str
+    group_label: str
+    groups: tuple[str, ...]
+    insufficient_group: str  # answered by the meaning judge: "no sufficient basis"
+    exposure_values: tuple[str, ...]  # values of ``GoldCase.exposure`` summarized apart
+    exposure_groups: tuple[str, ...]  # groups whose cases enter the exposure summary
+    pair_variants: tuple[str, str]  # (hidden, exposed) inside one pair
+    axes: tuple[str, ...] = ()  # further breakdowns read from ``GoldCase.axes``
+
+
+CAPABILITY_TAXONOMY = Taxonomy(
+    name="capability-v1", group_label="Năng lực", groups=CAPABILITIES,
+    insufficient_group=INSUFFICIENT_CAPABILITY, exposure_values=("HIDDEN", "EXPOSED"),
+    exposure_groups=("T3", "T4", "T5A", "T5B", "T5C", "T7", "T8"),
+    pair_variants=("HIDDEN", "EXPOSED"))
+
+
 class _Authored(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
@@ -35,6 +60,8 @@ class Evidence(_Authored):
     nodeId: str = Field(min_length=1)
     legalLocation: str = Field(min_length=1)
     quote: str = Field(min_length=1)
+    # test-v1 writes REQUIRED/ACCEPTABLE explicitly; capability-v1 derives it (F08/F10).
+    scoring: Literal["REQUIRED", "ACCEPTABLE"] | None = None
 
 
 class SupportOption(_Authored):
@@ -79,42 +106,43 @@ class CapabilityCase(_Authored):
 
 @dataclass(frozen=True)
 class GoldCase:
-    """A case plus the gold every system is scored against."""
+    """A case reduced to what scoring reads, the same for every bank.
 
-    case: CapabilityCase
+    ``capability`` is the case's group in its bank's taxonomy (capability-v1: T1..T9; test-v1:
+    topology A0..A6). ``required_claims`` holds REQUIRED claims only: OPTIONAL ones are never
+    scored. Only ``question`` is ever shown to a system."""
+
+    case_id: str
+    capability: str
+    question: str
+    reference_answer: str
+    evidence_items: tuple[Evidence, ...]
     required_evidence_ids: tuple[str, ...]
     acceptable_evidence_ids: tuple[str, ...]
+    required_claims: tuple[Claim, ...]
     pair_id: str | None
-
-    @property
-    def case_id(self) -> str:
-        return self.case.caseId
-
-    @property
-    def capability(self) -> str:
-        return self.case.capability
-
-    @property
-    def expected_route(self) -> Route | None:
-        return self.case.reasoning.expectedRoute
+    exposure: str
+    insufficient: bool
+    expected_route: Route | None = None
+    nearest_node_ids: tuple[str, ...] = ()
+    axes: dict[str, str] = field(default_factory=dict)
+    # test-v1 A0 with ``authoringNotes.a0Scoring``: a yes/no question over a closed list.
+    closed_list_a0: bool = False
 
     @property
     def cluster_id(self) -> str:
-        """Bootstrap cluster: the two cases of a HIDDEN/EXPOSED pair resample together."""
-        return self.pair_id or self.case.caseId
+        """Bootstrap cluster: the two cases of a pair resample together."""
+        return self.pair_id or self.case_id
 
     def evidence(self, evidence_id: str) -> Evidence:
-        return next(e for e in self.case.evidence if e.evidenceId == evidence_id)
-
-    @property
-    def required_claims(self) -> tuple[Claim, ...]:
-        return tuple(c for c in self.case.requiredClaims if c.tier == "REQUIRED")
+        return next(e for e in self.evidence_items if e.evidenceId == evidence_id)
 
 
 @dataclass(frozen=True)
 class Benchmark:
     cases: tuple[GoldCase, ...]
     sha256: str
+    taxonomy: Taxonomy = CAPABILITY_TAXONOMY
 
     def by_id(self) -> dict[str, GoldCase]:
         return {c.case_id: c for c in self.cases}
@@ -172,11 +200,20 @@ def build_gold(cases: list[CapabilityCase], sha256: str) -> Benchmark:
         if case.capability != "T9" and not required:
             raise BenchmarkIntegrityError(f"{case.caseId}: no required evidence (F10)")
         gold.append(GoldCase(
-            case=case,
+            case_id=case.caseId,
+            capability=case.capability,
+            question=case.question,
+            reference_answer=case.referenceAnswer,
+            evidence_items=case.evidence,
             required_evidence_ids=required,
             acceptable_evidence_ids=tuple(
                 e.evidenceId for e in case.evidence if e.evidenceId not in required),
+            required_claims=tuple(c for c in case.requiredClaims if c.tier == "REQUIRED"),
             pair_id=pairs.get(case.caseId),
+            exposure=case.exposureVariant,
+            insufficient=case.capability == INSUFFICIENT_CAPABILITY,
+            expected_route=case.reasoning.expectedRoute,
+            nearest_node_ids=case.nearest_node_ids,
         ))
     return Benchmark(cases=tuple(gold), sha256=sha256)
 
@@ -210,14 +247,20 @@ class Commitment(BaseModel):
 
 
 def load_committed_benchmark(path: Path, commitment_path: Path) -> Benchmark:
-    """Load the bank and check it against the repo commitment (counts and 34 pairs too)."""
-    commitment = Commitment.model_validate_json(commitment_path.read_text(encoding="utf-8"))
+    """Load the bank and check it against the repo commitment; the commitment's schema says
+    which bank it is (capability-v1 dev or test-v1 held-out)."""
+    raw: dict[str, Any] = json.loads(commitment_path.read_text(encoding="utf-8"))
+    if raw.get("schemaVersion") == "test-benchmark-commitment-v1":
+        from edu_law_eval.capability.heldout import load_committed_heldout_benchmark
+
+        return load_committed_heldout_benchmark(path, commitment_path)
+    commitment = Commitment.model_validate(raw)
     bench = load_benchmark(path, expected_sha256=commitment.datasetSha256)
     if len(bench.cases) != commitment.rows:
         raise BenchmarkIntegrityError("row count differs from the commitment")
     if dict(Counter(c.capability for c in bench.cases)) != commitment.countsByCapability:
         raise BenchmarkIntegrityError("capability counts differ from the commitment")
-    if dict(Counter(c.case.exposureVariant for c in bench.cases)) != commitment.countsByExposure:
+    if dict(Counter(c.exposure for c in bench.cases)) != commitment.countsByExposure:
         raise BenchmarkIntegrityError("exposure counts differ from the commitment")
     return bench
 

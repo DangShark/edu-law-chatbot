@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from edu_law_eval.answer_judge import JudgeInstructionProfile, judge_prompt_sha256
-from edu_law_eval.capability.answer_scoring import T9_MEANING_SHA256, CaseScorer
+from edu_law_eval.capability.answer_scoring import (
+    A0_CLOSED_LIST_MEANING_SHA256,
+    T9_MEANING_SHA256,
+    CaseScorer,
+)
 from edu_law_eval.capability.dataset import Benchmark
 from edu_law_eval.capability.judge_journal import JudgeCapReached
 from edu_law_eval.capability.report import build_report, render_markdown
@@ -56,7 +60,8 @@ def score_runs(benchmark: Benchmark, runs: Sequence[SystemRun], scorer: CaseScor
             if progress and index % 25 == 0:
                 progress(f"{run.manifest.system.value}: {index}/{len(benchmark.cases)}")
     return ScoreResult(
-        rows=rows, report=build_report(rows) if not cap_reached else {}, cap_reached=cap_reached,
+        rows=rows, report=build_report(rows, benchmark.taxonomy) if not cap_reached else {},
+        cap_reached=cap_reached,
         judge_failed=sum(1 for r in rows if r["judgeStatus"] == "EVALUATION_FAILED"),
     )
 
@@ -70,13 +75,16 @@ def write_outputs(output: Path, benchmark: Benchmark, runs: Sequence[SystemRun],
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     meta = {
         "schemaVersion": "capability-score-v2",
+        "dataset": benchmark.taxonomy.name,
         "datasetSha256": benchmark.sha256,
         "treeSha256": tree_sha256,
         "scorerSha256": scorer_sha256(),
         "judge": {**judge_manifest,
                   "answerProfile": ANSWER_JUDGE_PROFILE.value,
                   "answerPromptSha256": judge_prompt_sha256(ANSWER_JUDGE_PROFILE),
-                  "t9MeaningPromptSha256": T9_MEANING_SHA256},
+                  "t9MeaningPromptSha256": T9_MEANING_SHA256,
+                  **({"a0ClosedListMeaningPromptSha256": A0_CLOSED_LIST_MEANING_SHA256}
+                     if any(c.closed_list_a0 for c in benchmark.cases) else {})},
         "judgeCallsInJournal": judge_calls,
         "capReached": result.cap_reached,
         "judgeFailed": result.judge_failed,
@@ -87,4 +95,5 @@ def write_outputs(output: Path, benchmark: Benchmark, runs: Sequence[SystemRun],
         json.dumps({"meta": meta, "report": result.report}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
     if result.report:
-        (output / "report.md").write_text(render_markdown(result.report), encoding="utf-8")
+        (output / "report.md").write_text(render_markdown(result.report, benchmark.taxonomy),
+                                          encoding="utf-8")
