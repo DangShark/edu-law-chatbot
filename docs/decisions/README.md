@@ -31,3 +31,10 @@ quyết định lịch sử.
 | [0121](0121-capability-benchmark-and-final-baselines.md) | Benchmark cuối capability-v1 và bốn baseline | Đánh giá |
 | [0122](0122-scope-extraction-regex-and-qwen.md) | Phạm vi văn bản: regex và Qwen luôn cùng chạy (`QWEN_ALWAYS_V2`) | Cấu hình đóng băng |
 | [0123](0123-router-v10-1a-no-article-rule.md) | Router V10.1A: không nêu Điều nào thì đi Hierarchical | Router (cấu hình đóng băng) |
+| [0124](0124-heldout-test-v1-four-axis-taxonomy.md) | Bộ held-out test-v1, taxonomy bốn trục; capability-v1 thành bộ dev | Đánh giá |
+| [0125](0125-conditional-fallback.md) | Adaptive + Conditional Fallback: B4 phục vụ (ADR-0130); B5/B6/B8 không promote, code ở tag `dev-history-20261116` | Kiến trúc trả lời |
+| [0126](0126-server-side-calculator.md) | Máy tính phía server cho câu cần tính: đã đo, không promote; code ở tag `dev-history-20261116` | Bước sinh |
+| [0127](0127-f38-retrieval-graph-and-condition-fixes.md) | F38: query bỏ cụm áp dụng, Hierarchical lấy mồi Hybrid (sửa 0115), cạnh graph đọc toàn văn, kiểm điều kiện khi sinh (flag OFF) | Truy xuất, graph, bước sinh |
+| [0128](0128-drop-t7-t8-from-evaluation.md) | Bỏ T7/T8 (liệt kê/đếm toàn cục) khỏi mọi phép đo từ 15/11 | Đánh giá |
+| [0129](0129-frozen-graph-v3-r4b.md) | Graph v3 r4b (r3 + 51 cạnh user) phục vụ và đóng băng cùng Tree/Link cho dev/test từ 16/11; bỏ cạnh DeepSeek | Graph, cấu hình phục vụ |
+| [0130](0130-configuration-e-promoted.md) | Cấu hình E (F38.1 + F38.2 + B4; F38.5/calculator/fallback ghim OFF) là cấu hình chính thức để đóng băng và chấm test-v1 | Cấu hình phục vụ |

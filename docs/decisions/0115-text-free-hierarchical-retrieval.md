@@ -5,6 +5,9 @@ Trạng thái: ACCEPTED (user 25/10/2026). Sửa [ADR-0114](0114-branch-separati
 benchmark v2, Graph v3, envelope, cổng G-graph) giữ hiệu lực. ADR-0113 (mặc định app) không đổi tới khi nhánh mới đạt gate.
 Task: T163F trong `tasks/todo.md`.
 
+> 15/11/2026: [ADR-0127](0127-f38-retrieval-graph-and-condition-fixes.md) F38.2 thêm tùy chọn (flag OFF) cho nhánh nhận
+> 6 family đầu của xếp hạng Hybrid làm mồi; khi flag OFF quyết định ở đây giữ nguyên.
+
 ## Bối cảnh
 
 - T163D dev: Hierarchical (GRAPH_V3_WALK, neo text + GT-Link + section) 0,814 > Hybrid 0,745, nhưng tìm neo vẫn là
