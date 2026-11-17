@@ -165,6 +165,35 @@ def _in_corpus_order(documents: set[str]) -> tuple[str, ...]:
     return tuple(document for document in DOCUMENTS if document in documents)
 
 
+# F44.5: a regulation named as a supposition or a point of comparison ("Nếu theo Quy chế 2022 thì
+# sao?", "giả sử áp QC 2014", "còn theo Quyết định 3626", "so với Quy chế 2010"), not as the one
+# regulation asked about.
+_REGULATION_NOUN = r"(?:quy\s*chế|qc|quyết\s*định|qđ)\b"
+_COUNTERFACTUAL_REGULATION = re.compile(
+    r"\b(?:nếu|giả\s*sử|giả\s*như|còn)\s+(?:như\s+)?"
+    r"(?:(?:áp\s*dụng|áp|theo|xét\s*theo|tính\s*theo|chiếu\s*theo|dùng|là|ở)\s+)?"
+    + _REGULATION_NOUN
+    + r"|\bso\s*với\s+" + _REGULATION_NOUN,
+    re.IGNORECASE,
+)
+
+
+def _retrieval_scope(
+    requested: tuple[str, ...], applicable: tuple[str, ...], question: str,
+) -> tuple[str, ...]:
+    """The regulations to retrieve from, given those the question names and those that govern
+    the student (cohort, admission year or caller context).
+
+    A plainly named regulation outranks the student's own (F22.1, AGENT-SCOPE-004). F44.5: a
+    counterfactual one ("Em khóa 2016 ...? Nếu theo Quy chế 2022 thì sao?") asks for the result
+    under both, so the governing regulation stays in scope beside the named one."""
+    if not requested:
+        return applicable
+    if applicable and _COUNTERFACTUAL_REGULATION.search(question):
+        return _in_corpus_order({*requested, *applicable})
+    return requested
+
+
 def requested_documents(question: str) -> tuple[str, ...]:
     """Regulations the text names by decision number or regulation year, in corpus order."""
     # Personal dates are applicability facts, not members of a regulation list.
@@ -190,12 +219,14 @@ def analyze_question(
         return _analyze_with_scope(question, context, scope)
     requested = requested_documents(question)
     if context.document_id:
-        return _result(requested or (context.document_id,), context, question)
+        scoped = _retrieval_scope(requested, (context.document_id,), question)
+        return _result(scoped, context, question)
     if context.admission_year is not None:
         document = _document_for_admission(context.admission_year)
         if document:
             normalized = context.model_copy(update={"document_id": document})
-            return _result(requested or (document,), normalized, question)
+            scoped = _retrieval_scope(requested, (document,), question)
+            return _result(scoped, normalized, question)
     cohort = _COHORT.search(context.cohort_code or question)
     if cohort:
         year = int(cohort.group(1))
@@ -204,7 +235,8 @@ def analyze_question(
             normalized = context.model_copy(
                 update={"cohort_code": f"QH{year}", "document_id": document}
             )
-            return _result(requested or (document,), normalized, question)
+            scoped = _retrieval_scope(requested, (document,), question)
+            return _result(scoped, normalized, question)
     admission = _ADMISSION.search(question)
     if admission:
         year = int(admission.group(1))
@@ -213,7 +245,8 @@ def analyze_question(
             normalized = context.model_copy(
                 update={"admission_year": year, "document_id": document}
             )
-            return _result(requested or (document,), normalized, question)
+            scoped = _retrieval_scope(requested, (document,), question)
+            return _result(scoped, normalized, question)
     if requested:
         normalized = context.model_copy(
             update={"document_id": requested[0] if len(requested) == 1 else None}
@@ -233,16 +266,19 @@ def _analyze_with_scope(
 ) -> QuestionAnalysis:
     """F28.2 rule order, same precedence as the regex path: caller context, then the admission
     years of the question, then named regulations, then a lone 2010–2013 year, then all three.
-    A named regulation still decides over an admission year (AGENT-SCOPE-004)."""
+    A named regulation still decides over an admission year (AGENT-SCOPE-004), except that a
+    counterfactual one keeps the student's regulation beside it (F44.5, ``_retrieval_scope``)."""
     requested = _in_corpus_order(set(requested_documents(question)) | set(scope.named_documents))
     explicit = bool(requested)
     if context.document_id:
-        return _result(requested or (context.document_id,), context, question, explicit=explicit)
+        scoped = _retrieval_scope(requested, (context.document_id,), question)
+        return _result(scoped, context, question, explicit=explicit)
     if context.admission_year is not None:
         document = _document_for_admission(context.admission_year)
         if document:
             normalized = context.model_copy(update={"document_id": document})
-            return _result(requested or (document,), normalized, question, explicit=explicit)
+            scoped = _retrieval_scope(requested, (document,), question)
+            return _result(scoped, normalized, question, explicit=explicit)
     if context.cohort_code:
         caller_cohort = _COHORT.search(context.cohort_code)
         cohorts = [int(caller_cohort.group(1))] if caller_cohort else []
@@ -262,10 +298,12 @@ def _analyze_with_scope(
         else:
             update["admission_year"] = year
         normalized = context.model_copy(update=update)
-        return _result(requested or applicable, normalized, question, explicit=explicit)
+        scoped = _retrieval_scope(requested, applicable, question)
+        return _result(scoped, normalized, question, explicit=explicit)
     if applicable:
         # Two or more cohorts governed by different regulations: compare those regulations.
-        return _result(requested or applicable, context, question, explicit=explicit,
+        scoped = _retrieval_scope(requested, applicable, question)
+        return _result(scoped, context, question, explicit=explicit,
                        admission_documents=applicable)
     if requested:
         normalized = context.model_copy(
