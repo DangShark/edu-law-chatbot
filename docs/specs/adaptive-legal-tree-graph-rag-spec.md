@@ -5,8 +5,8 @@
 Tiêu chí: chất lượng theo chi phí (ADR-0131). Hợp đồng nhánh: Hybrid xếp hạng phẳng trên family Khoản + gộp Điều ngắn;
 Hierarchical điều hướng (Tree, Graph, B4, mồi Hybrid). Profile phục vụ: router `V14_ENSEMBLE` (V11_BINARY ∪ V13_TOC,
 hai lượt Qwen song song), ngữ cảnh 6 KB cho Adaptive/ép Hybrid/ép Hierarchical (LightRAG/RAPTOR 24 KB), Graph v3 r4e,
-walk APPLY hai chiều (F46.2), B4 không cắt đơn vị graph (F46.3), self-consistency tắt. Thay router V10.1A, 24 KB, r4b
-và K3 của các mục bên dưới, nay là lịch sử. Phạm vi văn bản (ADR-0122 + F44.5), F38.1/F38.2, model sinh, judge không đổi.
+walk APPLY hai chiều (F46.2), B4 không cắt đơn vị graph (F46.3), self-consistency K3 chỉ ở Hierarchical (tắt ở
+`freeze-20261118`, bật lại 18/11, ADR-0132 mục 5). Thay router V10.1A, 24 KB và r4b của các mục bên dưới, nay là lịch sử. Phạm vi văn bản (ADR-0122 + F44.5), F38.1/F38.2, model sinh, judge không đổi.
 
 ## 16/11/2026 — Cấu hình E chính thức (ADR-0130), LỊCH SỬ (thay bởi ADR-0132 ở router, ngữ cảnh, graph, K3)
 

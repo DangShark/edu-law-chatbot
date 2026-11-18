@@ -229,9 +229,9 @@ RESEARCH_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     # follows LEADS_TO/PARAMETER_OF both ways; B4 never trims a unit the graph walk added.
     "ADAPTIVE_GRAPH_CHAIN_DIRECTION": "BOTH_V1",
     "ADAPTIVE_STRUCTURAL_PACKING_GRAPH": "KEEP_V1",
-    # ADR-0132 (user 18/11, F45.12): no self-consistency on the Hierarchical branch. Replaying
-    # the same 6 KB contexts: K3 off −0,010 [−0,063; +0,040] Overall, −2,1 call and −24 s a case.
-    "ADAPTIVE_SELF_CONSISTENCY": "OFF",
+    # ADR-0132 (user 18/11, evening): self-consistency K3 back on the Hierarchical branch, as in
+    # ADR-0119; it was OFF in freeze-20261118 (F45.12 replay: K3 off −0,010 [−0,063; +0,040]).
+    "ADAPTIVE_SELF_CONSISTENCY": "USC_K3_V1",
 }
 # The flags ADR-0130 adds; the V7 profile does not set them (all OFF), so its arms are unchanged.
 CONFIGURATION_E_KEYS = frozenset({

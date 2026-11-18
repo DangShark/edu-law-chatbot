@@ -1,9 +1,14 @@
 # Trạng thái hiện tại (18/11/2026)
 
-> **18/11/2026 — ĐÓNG BĂNG `freeze-20261118`** ([manifest](../operations/freeze-20261118.md)): profile ADR-0132, Graph v3
-> r4e, bộ test-v2 khóa (`a96bc53a…`). Từ tag này không sửa backend, profile, dữ liệu phục vụ hay prompt cho tới khi
-> chấm xong test-v2. Bước kế: chạy một lượt Adaptive, ép Hybrid, ép Hierarchical (6 KB) và LightRAG/RAPTOR (24 KB)
-> trên test-v2, chấm bằng bộ chấm hiện hành.
+> **18/11/2026 (tối) — K3 BẬT LẠI, ĐÓNG BĂNG MỚI `freeze-20261118-k3`** ([manifest](../operations/freeze-20261118-k3.md),
+> F48.2, user quyết): profile như `freeze-20261118`, chỉ khác `ADAPTIVE_SELF_CONSISTENCY=USC_K3_V1` (K3 có từ ADR-0119).
+> Lượt test-v2 100 câu với K3 tắt (F48.1, `freeze-20261118`): Adaptive 0,867 / 6,83 call, ép Hybrid 0,833 / 5,16, ép
+> Hier 0,847 / 10,29; Adaptive − Hybrid +0,033 CI95 [−0,022; +0,094], − Hier +0,020 [−0,032; +0,072]; 0 lỗi. Bước kế:
+> đo lại Adaptive + ép Hier với K3 trên cùng 100 câu (F48.3); hai cấu hình báo cáo như ablation K3.
+
+> **18/11/2026 — ĐÓNG BĂNG `freeze-20261118`** ([manifest](../operations/freeze-20261118.md)), LỊCH SỬ từ tối 18/11 (thay
+> bởi `freeze-20261118-k3`, chỉ khác K3): profile ADR-0132 với K3 tắt, Graph v3 r4e, bộ test-v2 khóa (`a96bc53a…`).
+> Lượt test-v2 100 câu của ba hệ thống đã chạy trên bản này (F48.1).
 
 > **18/11/2026 — test-v2 KHÓA r1 + baseline FINAL (F47, user duyệt):** `D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`
 > sha `a96bc53a…` (từ byte round-4 đã kiểm), commitment `data/benchmarks/test-v2.commitment.json`. LightRAG/RAPTOR: 100 câu
@@ -14,7 +19,7 @@
 
 > **18/11/2026 — PROFILE PHỤC VỤ ĐỔI ([ADR-0132](../decisions/0132-router-v14-ensemble-6kb-graph-r4e.md), user chốt):**
 > router `V14_ENSEMBLE` (V11_BINARY ∪ V13_TOC, 2 call song song), ngữ cảnh 6 KB, Graph v3 r4e, F46.2 `BOTH_V1` +
-> F46.3 `KEEP_V1`, K3 tắt (F45.12: −0,010 trong nhiễu, −2,1 call/câu ở Hier). Đo trước khi chốt (dev-100, mô phỏng từ arm ép 6 KB): V14 0,947 / 0,903 hai lần (TB 0,925),
+> F46.3 `KEEP_V1`, K3 tắt lúc chốt (F45.12: −0,010 trong nhiễu, −2,1 call/câu ở Hier; bật lại tối 18/11, xem đầu trang). Đo trước khi chốt (dev-100, mô phỏng từ arm ép 6 KB): V14 0,947 / 0,903 hai lần (TB 0,925),
 > ~7,0 call/câu, so với ép Hybrid 0,877 / 4,4 và ép Hier 0,897 / 11,4; capability-v1 bắt 33/47 câu Hybrid thiếu căn
 > cứ (V11 28–29). Số dev lạc quan (router chọn trên dev); F46.2/F46.3 chưa đo live. F46.1: user giữ r4e (cạnh r4a do
 > user tự soạn từ quy chế; trùng gold là trùng hợp), không tách báo cáo. Adaptive/ép Hybrid/ép Hier 6 KB, LightRAG/RAPTOR

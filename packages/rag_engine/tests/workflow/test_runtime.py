@@ -262,7 +262,7 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
     assert best['evidence_unit_profile'].value == 'ARTICLE_MERGE_V1'
     assert best['clarification_profile'].value == 'APPLICABILITY_V1'
     assert best['answer_context_bytes'] == 6000  # ADR-0132
-    assert best['consistency'].value == 'OFF'  # ADR-0132: K3 off (V7 profile keeps USC_K3_V1)
+    assert best['consistency'].value == 'USC_K3_V1'  # ADR-0132: K3 on (off in freeze-20261118)
     assert best['consistency_routes'] == (Route.HIERARCHICAL_RAG,)
     assert best['default_reasoning_mode'] is ReasoningMode.DEEP
     assert best['clarification_response'] is False

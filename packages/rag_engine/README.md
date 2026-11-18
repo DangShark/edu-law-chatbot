@@ -16,8 +16,8 @@ thống: [system-overview](../../docs/architecture/system-overview.md).
 - Hierarchical `GRAPH_NATIVE_V1` (`retrieval/bookrag/`, `retrieval/rule_graph/`): Graph v3 r4e, các release khác
   `*-curated-r3-20261030`, tập căn cứ `QWEN_V2`, mồi Hybrid (F38.2), B4 chỉ ở nhánh này và không cắt đơn vị graph
   (`workflow/structural_packing.py`, F46.3), walk APPLY hai chiều (F46.2).
-- Context trả lời 6 KB, thinking cho mọi câu có căn cứ (`ADAPTIVE_REASONING_MODE=DEEP`); self-consistency tắt
-  (`workflow/answer_consistency.py` còn cho profile V7).
+- Context trả lời 6 KB, thinking cho mọi câu có căn cứ (`ADAPTIVE_REASONING_MODE=DEEP`); self-consistency K3 chỉ
+  ở Hierarchical (`workflow/answer_consistency.py`, ADR-0132 mục 5).
 - Phạm vi văn bản `ADAPTIVE_SCOPE_EXTRACTION=QWEN_ALWAYS_V2`: regex + một lượt Qwen planner (`FULL_V1`) luôn cùng
   chạy, code kiểm đoạn trích (`workflow/scope_extraction.py`, ADR-0122).
 - Không hỏi lại (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`), scope guard `CORPUS_V1` (`workflow/scope_guard.py`), từ chối

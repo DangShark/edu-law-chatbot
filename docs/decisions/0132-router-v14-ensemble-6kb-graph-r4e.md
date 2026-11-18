@@ -3,7 +3,7 @@
 Trạng thái: ACCEPTED (user 18/11/2026). Sửa profile phục vụ của [ADR-0130](0130-configuration-e-promoted.md) và
 [ADR-0131](0131-cost-quality-criterion-and-branch-contract.md); thay router V10.1A của
 [ADR-0123](0123-router-v10-1a-no-article-rule.md) và Graph v3 r4b của [ADR-0129](0129-frozen-graph-v3-r4b.md).
-Không đổi corpus, model sinh `qwen3-5-4b`, judge ADR-0119, LightRAG/RAPTOR (24 KB). Tắt K3 trên Hierarchical (mục 5).
+Không đổi corpus, model sinh `qwen3-5-4b`, judge ADR-0119, LightRAG/RAPTOR (24 KB). K3 trên Hierarchical: tắt lúc đóng băng `freeze-20261118`, bật lại cùng ngày (mục 5).
 
 ## Bối cảnh
 
@@ -41,9 +41,12 @@ Không đổi corpus, model sinh `qwen3-5-4b`, judge ADR-0119, LightRAG/RAPTOR (
    `GRAPH_V3_FROZEN` (r4b) giữ làm release tái lập các lượt trước 18/11. Trường `status: CANDIDATE_NOT_SERVED` trong
    manifest r4e là lúc tạo release (bất biến, không sửa); quyết định phục vụ ghi ở ADR này.
 4. `ADAPTIVE_GRAPH_CHAIN_DIRECTION = BOTH_V1` (F46.2) và `ADAPTIVE_STRUCTURAL_PACKING_GRAPH = KEEP_V1` (F46.3).
-5. `ADAPTIVE_SELF_CONSISTENCY = OFF` (user 18/11; trước: `USC_K3_V1` trên Hierarchical, ADR-0119). Đo F45.12: ép
-   Hierarchical dev-100 6 KB, trả lời lại từ cùng ngữ cảnh đã lưu (`capability/context_replay.py`): K3 bật 0,890 /
-   6,35 call / 71 s, K3 tắt 0,880 / 4,25 call / 47 s; Δ −0,010 CI95 [−0,063; +0,040]. Profile V7 giữ K3.
+5. `ADAPTIVE_SELF_CONSISTENCY = USC_K3_V1` trên Hierarchical (ADR-0119), sửa ngày 18/11 tối (F48.2, user). Lúc chốt
+   ADR này user tắt K3 (`OFF`) theo đo F45.12: ép Hierarchical dev-100 6 KB, trả lời lại từ cùng ngữ cảnh đã lưu
+   (`capability/context_replay.py`): K3 bật 0,890 / 6,35 call / 71 s, K3 tắt 0,880 / 4,25 call / 47 s; Δ −0,010 CI95
+   [−0,063; +0,040]. Profile `OFF` được đóng băng ở `freeze-20261118` và chạy test-v2 100 câu (F48.1). Sau đó user bật
+   lại K3: K3 có trong hệ thống từ ADR-0119, không viết theo test. Hai cấu hình báo cáo như ablation K3 bật/tắt; số
+   test-v2 của cả hai giữ nguyên. Đóng băng mới: `freeze-20261118-k3`.
 
 ## Hệ quả và giới hạn
 
@@ -57,4 +60,4 @@ Không đổi corpus, model sinh `qwen3-5-4b`, judge ADR-0119, LightRAG/RAPTOR (
   nên không phụ thuộc graph; điểm nhánh Hierarchical có thể khác).
 - Chi phí router: 2 call song song mỗi câu, chờ ~22–25 s (call V13_TOC chậm hơn) so với ~10 s của V11.
 - Quay về: `ADAPTIVE_ROUTER_PROFILE=V10_1A`, `ADAPTIVE_ANSWER_CONTEXT_BYTES=24000`, `GRAPH_V3_FROZEN`, hai cờ F46 = OFF,
-  `ADAPTIVE_SELF_CONSISTENCY=USC_K3_V1`.
+  `ADAPTIVE_SELF_CONSISTENCY=OFF` để về bản `freeze-20261118`.

@@ -88,7 +88,8 @@ Nhánh này **không** chạy dense/BM25 trên văn bản quy chế; căn cứ �
    liên quan.
 5. **Đóng gói**: B4 thêm láng giềng cấu trúc của 3 Điều đầu (chỉ nhánh này, ADR-0131), không cắt đơn vị do graph
    walk thêm (F46.3).
-6. **Trả lời**: context 6 KB, thinking; không self-consistency (K3 tắt từ 18/11, ADR-0132).
+6. **Trả lời**: context 6 KB, thinking; self-consistency K3 (3 bản nháp + 1 lượt chọn) khi ngữ cảnh có hơn 6 đơn vị
+   (ADR-0119, ADR-0132 mục 5).
 
 Dữ liệu nhánh: Graph v3 `legal-rule-graph-v3-curated-r4e-20261118`; Legal Rule Graph v1, GT-Link repair v3, concept
 aliases v2, concept equivalence v3 giữ release `*-curated-r3-20261030` dưới `data/indexes/`, cùng một Tree.
@@ -125,7 +126,7 @@ aliases v2, concept equivalence v3 giữ release `*-curated-r3-20261030` dưới
 | `ADAPTIVE_ANSWER_PROFILE` / `ADAPTIVE_BOOKRAG_ANSWER_PROFILE` | `COMPACT_V2` / `LEGACY` |
 | `ADAPTIVE_ANSWER_CONTEXT_BYTES` | `6000` (ADR-0132; LightRAG/RAPTOR giữ 24 KB) |
 | `ADAPTIVE_REASONING_MODE` | `DEEP` |
-| `ADAPTIVE_SELF_CONSISTENCY` | `OFF` (ADR-0132; trước là `USC_K3_V1` ở Hierarchical) |
+| `ADAPTIVE_SELF_CONSISTENCY` | `USC_K3_V1` chỉ ở Hierarchical (ADR-0132 mục 5; `OFF` ở `freeze-20261118`) |
 | `ADAPTIVE_CLARIFICATION_RESPONSE` | `OFF` |
 | `ADAPTIVE_SCOPE_GUARD` / `ADAPTIVE_NOT_REGULATED` | `CORPUS_V1` / `ABSTAIN_V1` |
 | `ADAPTIVE_RELATION_MAP`, `ADAPTIVE_PLAN_SOLVE_GATE`, `ADAPTIVE_ICL_GATE` | `OFF` |
@@ -164,6 +165,6 @@ Chi tiết: [repository-layout.md](repository-layout.md).
 
 - Router bắt được khoảng 70% số câu mà gói Hybrid 6 KB thiếu căn cứ (capability-v1, 33/47) và tự dao động 8–13%
   số câu giữa hai lần chạy; F46.2/F46.3 vào phục vụ trước khi đo live (ADR-0132).
-- Nhánh Hierarchical tốn nhiều call nhất (khoảng 9 call/câu khi không K3).
+- Nhánh Hierarchical tốn nhiều call nhất (khoảng 10 call/câu khi không K3, thêm khoảng 2–4 call khi K3 chạy).
 - Judge là LLM; gold chưa có chuyên gia pháp lý duyệt toàn bộ.
 - Cây gắn đoạn cuối của một Khoản vào Điểm cuối cùng ở một số Điều (lỗi Tree đã biết, không sửa trước lượt chạy cuối).
