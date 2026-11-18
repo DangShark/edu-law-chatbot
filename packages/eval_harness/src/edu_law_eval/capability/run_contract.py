@@ -125,6 +125,8 @@ class RunManifest(EvaluationModel):
     retried_cases: tuple[str, ...] = ()
     recovered_cases: tuple[str, ...] = ()
     recovery_note: str | None = Field(default=None, max_length=300)
+    # F41: why parts with different config hashes were accepted as one run (``merge_runs``).
+    merge_note: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def _budget(self) -> RunManifest:

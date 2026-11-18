@@ -30,6 +30,7 @@ from edu_law_eval.capability.answer_scoring import (
 )
 from edu_law_eval.capability.dataset import load_committed_benchmark
 from edu_law_eval.capability.judge_journal import JournalingProvider
+from edu_law_eval.capability.merge import merge_runs
 from edu_law_eval.capability.pipeline import ANSWER_JUDGE_PROFILE, score_runs, write_outputs
 from edu_law_eval.capability.run_contract import MAX_CONTEXT_BYTES, SystemId, load_run
 from edu_law_eval.capability.subset import load_subset, select_subset, subset_counts, write_subset
@@ -92,6 +93,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     arm.add_argument("--qwen-cap", type=int, default=0,
                      help="trần số call Qwen của arm, tính cả các lượt đã ghi")
     _case_ids(arm)
+    join = commands.add_parser(
+        "merge-runs", help="Ghép các run cùng hệ thống (mỗi run một phần bộ đề) thành một, 0 call.")
+    _common(join)
+    join.add_argument("--output", type=Path, required=True)
+    join.add_argument("--accept-config-difference", metavar="REASON",
+                      help="ghép dù configSha256 các phần khác nhau; lý do ghi vào mergeNote")
     draw = commands.add_parser("subset", help="Chọn tất định một tập con phân tầng, 0 call.")
     draw.add_argument("--dataset", type=Path, required=True)
     draw.add_argument("--commitment", type=Path, default=DEFAULT_COMMITMENT)
@@ -111,6 +118,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.case_ids:
         benchmark = load_subset(args.case_ids, benchmark)
+    if args.command == "merge-runs":
+        print(json.dumps(merge_runs(args.run, benchmark, args.output,
+                                    accept_config_difference=args.accept_config_difference),
+                         ensure_ascii=False))
+        return 0
     if args.command == "run-adaptive":
         if not args.live or args.qwen_cap <= 0:
             parser.error("run-adaptive cần --live và --qwen-cap > 0")
