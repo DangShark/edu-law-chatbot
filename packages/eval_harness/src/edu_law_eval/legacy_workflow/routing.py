@@ -20,6 +20,7 @@ from edu_law_rag.workflow.question_scope import (
     extract_question_facets,
 )
 from edu_law_rag.workflow.router_evidence import RouterArticle
+from edu_law_rag.workflow.router_toc import OutlineEntry
 from edu_law_rag.workflow.routing import RoutingAgent as CurrentRoutingAgent
 from pydantic import ValidationError
 
@@ -67,8 +68,10 @@ class RoutingAgent(CurrentRoutingAgent):
 
     async def route(self, question: str, context: QuestionContext,
                     *, evidence: Sequence[RouterArticle] = (),
-                    scope: ScopeExtraction | None = None) -> RouteDecision:
-        # The legacy router reads the question alone; ``evidence`` only keeps the shared signature.
+                    scope: ScopeExtraction | None = None,
+                    outline: Sequence[OutlineEntry] = ()) -> RouteDecision:
+        # The legacy router reads the question alone; ``evidence`` and ``outline`` only keep the
+        # shared signature.
         analysis = analyze_question(question, context, scope)
         if analysis.regulatory_lookup and analysis.scope is DocumentScope.MULTI:
             return RouteDecision(

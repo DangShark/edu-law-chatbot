@@ -181,6 +181,7 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
     14/11) adds exactly one more key, the scope step, which V7 does not set (regex only). ADR-0123
     (user 14/11) serves V10.1A: V10.1's prompt with one code rule; V10.1 stays one variable away."""
     from edu_law_rag.workflow.runtime import (
+        ADR_0132_KEYS,
         BEST_PROFILE_ENVIRONMENT,
         CONFIGURATION_E_KEYS,
         RESEARCH_PROFILE_ENVIRONMENT,
@@ -190,19 +191,21 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
     )
 
     assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
-    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A"
+    # ADR-0132 (user 18/11): V14_ENSEMBLE serves; V10_1A stays one variable away.
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V14_ENSEMBLE"
     assert RESEARCH_PROFILE_V7_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"] == "V7"
     # ADR-0129 (user 16/11): the frozen Graph v3 r4b; ADR-0130 (user 16/11): configuration E's
     # six pinned flags, which V7 does not set. Nothing else moved.
     assert {k for k, v in RESEARCH_PROFILE_ENVIRONMENT.items()
             if RESEARCH_PROFILE_V7_ENVIRONMENT.get(k) != v} == {
                 "ADAPTIVE_ROUTER_PROFILE", "ADAPTIVE_SCOPE_EXTRACTION", "ADAPTIVE_GRAPH_V3_RELEASE",
-                *CONFIGURATION_E_KEYS}
+                "ADAPTIVE_ANSWER_CONTEXT_BYTES", "ADAPTIVE_SELF_CONSISTENCY", *CONFIGURATION_E_KEYS,
+                *ADR_0132_KEYS}
     assert set(RESEARCH_PROFILE_ENVIRONMENT) - set(RESEARCH_PROFILE_V7_ENVIRONMENT) == {
-        "ADAPTIVE_SCOPE_EXTRACTION", *CONFIGURATION_E_KEYS}
+        "ADAPTIVE_SCOPE_EXTRACTION", *CONFIGURATION_E_KEYS, *ADR_0132_KEYS}
     assert set(RESEARCH_PROFILE_V7_ENVIRONMENT) <= set(RESEARCH_PROFILE_ENVIRONMENT)
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_SCOPE_EXTRACTION"] == "QWEN_ALWAYS_V2"
-    assert deployment_environment({})["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A"
+    assert deployment_environment({})["ADAPTIVE_ROUTER_PROFILE"] == "V14_ENSEMBLE"
     assert deployment_environment({"ADAPTIVE_ROUTER_PROFILE": "V7"})[
         "ADAPTIVE_ROUTER_PROFILE"] == "V7"
     assert profile_overrides({"ADAPTIVE_ROUTER_PROFILE": "V7"}) == ("ADAPTIVE_ROUTER_PROFILE",)
@@ -320,7 +323,9 @@ def test_every_served_router_variant_runs_on_the_thinking_client() -> None:
     class Providers:
         deep = FakeJsonChatProvider(model="deep", responses=())
 
-    assert {RouterProfile.V10_1, RouterProfile.V10_1A} == THINKING_PROFILES
+    # ADR-0131: the V11_BINARY experiment reads the same pack on the same thinking client.
+    assert {RouterProfile.V10_1, RouterProfile.V10_1A, RouterProfile.V11_BINARY,
+            RouterProfile.V13_TOC, RouterProfile.V14_ENSEMBLE} == THINKING_PROFILES
     served = RouterProfile(RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_ROUTER_PROFILE"])
     assert served in THINKING_PROFILES
     for profile in THINKING_PROFILES:

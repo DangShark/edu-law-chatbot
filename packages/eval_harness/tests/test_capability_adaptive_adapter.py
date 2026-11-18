@@ -160,7 +160,7 @@ def test_profile_overrides_stop_the_run():
     with pytest.raises(ValueError, match="overrides the research profile"):
         research_environment({"ADAPTIVE_ROUTER_PROFILE": "V7"})
     environment = research_environment({"EMPIRIOLABS_API_KEY": "k"})
-    assert environment["ADAPTIVE_ROUTER_PROFILE"] == "V10_1A" and environment[  # ADR-0123
+    assert environment["ADAPTIVE_ROUTER_PROFILE"] == "V14_ENSEMBLE" and environment[  # ADR-0132
         "EMPIRIOLABS_API_KEY"] == "k"
 
 
@@ -189,3 +189,42 @@ def test_config_hash_ignores_the_shell_and_tracks_the_profile():
     # A behaviour flag the profile does not pin still changes the configuration.
     assert first != config_sha256(SystemId.ADAPTIVE, {**profile, "ADAPTIVE_RELATION_MAP_X": "ON"})
     assert first != config_sha256(SystemId.FORCED_HYBRID, profile)
+
+
+class SlowTracedWorkflow(FakeWorkflow):
+    """Cases overlap (each yields) and report their own calls in the response trace."""
+
+    def __init__(self, counter):
+        super().__init__(counter)
+        self.in_flight = self.peak = 0
+
+    async def run(self, question, context, **kwargs):
+        self.in_flight += 1
+        self.peak = max(self.peak, self.in_flight)
+        await asyncio.sleep(0.01)
+        run = await super().run(question, context, **kwargs)
+        self.in_flight -= 1
+        trace = run.response.trace.model_copy(update={"provider_call_count": 3})
+        return SimpleNamespace(response=run.response.model_copy(update={"trace": trace}),
+                               context_snapshots=run.context_snapshots)
+
+
+def test_parallel_cases_overlap_and_take_their_calls_from_the_trace(tmp_path):
+    bench = load_bank(tmp_path)
+    out = tmp_path / "out"
+    run, counter = arm(bench, SystemId.FORCED_HIERARCHICAL, out)
+    workflow = SlowTracedWorkflow(counter)
+    receipt = asyncio.run(run.run(workflow, parallel=3))
+    assert receipt["complete"] and workflow.peak > 1
+    records = load_run(out, bench).records
+    assert sorted(r.case_id for r in records) == sorted(g.case_id for g in bench.cases)
+    assert all(r.llm_calls == 3 for r in records)
+    with pytest.raises(ValueError, match="parallel"):
+        asyncio.run(run.run(workflow, parallel=0))
+
+
+def test_parallel_cases_stop_at_the_cap(tmp_path):
+    bench = load_bank(tmp_path)
+    run, counter = arm(bench, SystemId.ADAPTIVE, tmp_path / "out")
+    receipt = asyncio.run(run.run(FakeWorkflow(counter, cap_on="cap-002"), parallel=2))
+    assert receipt["stopReason"] == "QWEN_CAP" and not receipt["complete"]

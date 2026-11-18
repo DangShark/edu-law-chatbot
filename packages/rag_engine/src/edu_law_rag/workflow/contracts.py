@@ -205,6 +205,10 @@ class WorkflowTrace(ContractModel):
     # while packing is OFF, so that trace keeps its earlier shape.
     structural_packing: dict[str, Any] | None = Field(
         default=None, exclude_if=lambda value: value is None)
+    # ADR-0131 (F45.2): the Hierarchical plan the retriever validated (category, intent, subqueries,
+    # entities, F38.2 text seeds), for diagnosis only; absent on the Hybrid branch.
+    retrieval_plan: dict[str, Any] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
     evidence_count: int = Field(default=0, ge=0)
     evidence_ids: tuple[str, ...] = ()
     candidate_evidence_count: int = Field(default=0, ge=0)

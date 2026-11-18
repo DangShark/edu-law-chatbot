@@ -9,6 +9,7 @@ from edu_law_rag.workflow.structural_packing import (
     HEAD_KEPT,
     pack_with_neighbours,
     structural_neighbours,
+    walked_units,
 )
 
 DOC = "vnu_qd_5115_2014"
@@ -113,3 +114,47 @@ def test_nothing_to_add_returns_the_pack_unchanged() -> None:
     assert pack_with_neighbours(ranked, Sources(), 24000).evidence == ranked
     with pytest.raises(ValueError):
         pack_with_neighbours(ranked, Sources(), 0)
+
+
+# F46.3 (18/11): B4 never trims a unit the Graph v3 walk added (dev test-135, test-140).
+
+WALKED = f"{P}:article_42:clause_2:point_e"
+
+
+def _tail_pack() -> tuple[Evidence, ...]:
+    """Khoản 7 first, then 7 ranked units of 200+ bytes; the last one came by a graph edge."""
+    filler = tuple(unit(f"{P}:article_4{i}", f"Đơn vị {i}", size=200) for i in range(6))
+    return (unit(f"{P}:article_20:clause_7"), *filler, unit(WALKED, "e) Tham số", size=200))
+
+
+def test_a_walked_unit_is_not_trimmed_and_the_trim_takes_the_last_other_unit() -> None:
+    ranked = _tail_pack()
+    budget = sum(len(item.text.encode()) for item in ranked) + 60
+    plain = pack_with_neighbours(ranked, Sources(), budget)
+    assert plain.trimmed[0] == WALKED  # the A5 TARGET is the first unit B4 gives up
+
+    keep = walked_units({WALKED: "GRAPH_V3:REQUIRES:1"})
+    result = pack_with_neighbours(ranked, Sources(), budget, kept=keep)
+    assert WALKED in [item.node_id for item in result.evidence]
+    assert WALKED not in result.trimmed and result.trimmed[0] == f"{P}:article_45"
+    assert result.added and sum(len(item.text.encode()) for item in result.evidence) <= budget
+    assert result.evidence[:HEAD_KEPT] == ranked[:HEAD_KEPT]
+
+
+def test_neighbours_fit_only_the_room_the_protected_units_leave() -> None:
+    ranked = _tail_pack()
+    every = walked_units({item.node_id: "GRAPH_V3:LEADS_TO:1" for item in ranked})
+    budget = sum(len(item.text.encode()) for item in ranked) + 60
+    result = pack_with_neighbours(ranked, Sources(), budget, kept=every)
+    assert result.trimmed == () and result.evidence[:len(ranked)] == ranked
+    assert sum(len(item.text.encode()) for item in result.evidence) <= budget
+
+
+def test_walked_units_reads_graph_labels_and_covered_nodes_only() -> None:
+    keep = walked_units({WALKED: "GRAPH_V3:PARAMETER_OF:2",
+                         f"{P}:article_30": "SECTION_EXPAND"})
+    merged = unit(f"{P}:article_42", "Điều 42").model_copy(
+        update={"covered_node_ids": (f"{P}:article_42", WALKED)})
+    assert keep(unit(WALKED, "e)")) and keep(merged)
+    assert not keep(unit(f"{P}:article_30"))
+    assert not walked_units(None)(unit(WALKED, "e)"))

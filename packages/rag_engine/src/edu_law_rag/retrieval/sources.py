@@ -149,5 +149,16 @@ class SourceResolver:
         """Return the node's own canonical text, without article aggregation."""
         return self._own_nodes[node_id]
 
+    def subtree(self, node_id: str) -> tuple[str, ...]:
+        """The node and every Tree node below it, in Tree order."""
+        return tuple(n for n in self._own_nodes if n == node_id or n.startswith(f"{node_id}:"))
+
+    def articles(self, document_id: str) -> tuple[str, ...]:
+        """The regulation's own Articles (not the issuing decision's), in Tree order."""
+        return tuple(
+            node_id for node_id, meta in self._own_nodes.items()
+            if meta.document_id == document_id and ":attached_regulation:" in node_id
+            and self._article_of.get(node_id) == node_id)
+
 
 __all__ = ["CitationMetadata", "SourceResolver"]

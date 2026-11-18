@@ -1,4 +1,5 @@
-"""ADR-0125 B4 in the workflow (served by ADR-0130): structural packing on every branch."""
+"""ADR-0125 B4 in the workflow: every branch under ADR-0130 ("V1"), the Hierarchical branch
+only under ADR-0131 ("HIERARCHICAL_V1", served from 17/11)."""
 
 from __future__ import annotations
 
@@ -9,9 +10,10 @@ from pathlib import Path
 import pytest
 from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
+from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
 from edu_law_rag.retrieval.sources import CitationMetadata
-from edu_law_rag.workflow.contracts import QuestionContext
+from edu_law_rag.workflow.contracts import QuestionContext, Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.evidence_selection import ReasoningMode
 from edu_law_rag.workflow.grounded import GroundedAnswerProfile
@@ -77,12 +79,19 @@ ROUTE = '{"route":"HYBRID_RAG","confidence":0.9,"reason":"DIRECT_PROVISION"}'
 CLARIFY = '{"required":false,"missingSlots":[],"question":null}'
 
 
-def workflow(provider: FakeJsonChatProvider, packing: bool) -> AdaptiveWorkflow:
+HIER_ROUTE = '{"route":"HIERARCHICAL_RAG","confidence":0.9,"reason":"MULTI_PROVISION"}'
+HIERARCHICAL_ONLY = frozenset({Route.HIERARCHICAL_RAG})
+
+
+def workflow(provider: FakeJsonChatProvider, packing: bool,
+             routes: frozenset[Route] | None = None,
+             hierarchy: tuple[Evidence, ...] = HIERARCHY) -> AdaptiveWorkflow:
     return AdaptiveWorkflow(
-        provider=provider, retriever=Retriever(HIERARCHY), hybrid_retriever=Retriever(HYBRID),
+        provider=provider, retriever=Retriever(hierarchy), hybrid_retriever=Retriever(HYBRID),
         sources=Sources(), answer_profile=GroundedAnswerProfile.COMPACT_V2,
         answer_context_bytes=24000,
-        structural_packing=Sources() if packing else None)
+        structural_packing=Sources() if packing else None,
+        structural_packing_routes=routes)
 
 
 def answer_evidence(provider: FakeJsonChatProvider) -> list[str]:
@@ -118,7 +127,99 @@ def test_packing_off_keeps_the_ranked_units_and_the_trace_shape() -> None:
     assert "structuralPacking" not in trace.model_dump(by_alias=True)
 
 
-def test_the_flag_is_validated_and_served_as_adr_0130_sets_it(tmp_path: Path) -> None:
+def test_hierarchical_only_packing_leaves_a_hybrid_answer_flat() -> None:
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        CLARIFY, ROUTE, draft("Được."), SUPPORTED, SUPPORTED))
+    result = run(workflow(provider, packing=True, routes=HIERARCHICAL_ONLY))
+    assert result.response.type == "ANSWER"  # type: ignore[attr-defined]
+
+    assert answer_evidence(provider) == [HYBRID[0].node_id]
+    assert result.response.trace.structural_packing is None  # type: ignore[attr-defined]
+
+
+def test_hierarchical_only_packing_still_packs_the_hierarchical_branch() -> None:
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        CLARIFY, HIER_ROUTE, draft("Được."), SUPPORTED, SUPPORTED))
+    result = run(workflow(provider, packing=True, routes=HIERARCHICAL_ONLY, hierarchy=HYBRID))
+    assert result.response.type == "ANSWER"  # type: ignore[attr-defined]
+    assert result.response.route is Route.HIERARCHICAL_RAG  # type: ignore[attr-defined]
+
+    assert answer_evidence(provider) == [HYBRID[0].node_id, LEAD]
+    trace = result.response.trace  # type: ignore[attr-defined]
+    assert trace.structural_packing == {"added": [LEAD], "trimmed": []}
+
+
+def test_the_flag_is_validated_and_served_as_adr_0131_sets_it(tmp_path: Path) -> None:
     with pytest.raises(ProviderSettingsError, match="Invalid ADAPTIVE_STRUCTURAL_PACKING"):
         build_workflow_runtime(tmp_path, {"ADAPTIVE_STRUCTURAL_PACKING": "ON"})
-    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_STRUCTURAL_PACKING"] == "V1"
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_STRUCTURAL_PACKING"] == "HIERARCHICAL_V1"
+
+
+def test_the_validated_plan_reaches_the_trace_and_hybrid_keeps_its_shape() -> None:
+    from edu_law_rag.workflow.contracts import WorkflowTrace
+    from edu_law_rag.workflow.engine import _with_retrieval_plan
+
+    plain = WorkflowTrace()
+    assert _with_retrieval_plan(plain, {}) is plain
+    assert "retrievalPlan" not in plain.model_dump(by_alias=True)
+    planned = _with_retrieval_plan(plain, {"validatedPlan": {
+        "category": "MULTI_HOP", "intent": "APPLY", "subqueries": ["q"], "entities": [],
+        "text_seeds": ["f1"], "articles": ["ignored"]}})
+    assert planned.retrieval_plan == {"category": "MULTI_HOP", "intent": "APPLY",
+                                      "subqueries": ["q"], "entities": [], "text_seeds": ["f1"]}
+
+
+# F46.3 (18/11): with ADAPTIVE_STRUCTURAL_PACKING_GRAPH=KEEP_V1 B4 never trims a walked unit.
+
+WALKED = f"{P}:article_17:clause_2"
+TAIL = tuple(unit(f"{P}:article_3{i}", f"Đơn vị {i}. " + "x" * 300) for i in range(6))
+WALKED_PACK = (HYBRID[0], *TAIL, unit(WALKED, "2. Năm đào tạo. " + "y" * 300))
+
+
+class PreparedRetriever(BookRAGRetriever):
+    """The Hierarchical pack with the walk's origins, as BookRAGRetriever reports them."""
+
+    def __init__(self) -> None:  # no operators: the pack and diagnostics are fixed
+        self.relations = None
+
+    async def retrieve_prepared(self, request: RetrievalRequest) -> PreparedRetrieval:
+        return PreparedRetrieval(
+            evidence=WALKED_PACK, candidate_ids=tuple(e.node_id for e in WALKED_PACK),
+            context_bytes=0, plan_category="MULTI_HOP",
+            diagnostics={"bookIndexRelations": {WALKED: "GRAPH_V3:REQUIRES:1"}})
+
+
+def keep_graph_run(keep: bool) -> tuple[list[str], dict[str, object]]:
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        CLARIFY, HIER_ROUTE, draft("Được."), SUPPORTED, SUPPORTED))
+    budget = sum(len(e.text.encode()) for e in WALKED_PACK) + 20
+    flow = AdaptiveWorkflow(
+        provider=provider, retriever=PreparedRetriever(), hybrid_retriever=Retriever(HYBRID),
+        sources=Sources(), answer_profile=GroundedAnswerProfile.COMPACT_V2,
+        answer_context_bytes=budget, structural_packing=Sources(),
+        structural_packing_routes=HIERARCHICAL_ONLY, structural_packing_keeps_graph=keep)
+    result = run(flow)
+    assert result.response.route is Route.HIERARCHICAL_RAG  # type: ignore[attr-defined]
+    return answer_evidence(provider), result.response.trace.structural_packing  # type: ignore[attr-defined]
+
+
+def test_keep_graph_protects_the_walked_unit_from_the_b4_trim() -> None:
+    plain, plain_trace = keep_graph_run(keep=False)
+    assert WALKED not in plain and plain_trace["trimmed"][0] == WALKED  # type: ignore[index]
+
+    kept, kept_trace = keep_graph_run(keep=True)
+    assert WALKED in kept and LEAD in kept
+    assert WALKED not in kept_trace["trimmed"]  # type: ignore[operator]
+    assert kept_trace["trimmed"][0] == TAIL[-1].node_id  # type: ignore[index]
+
+
+def test_the_f46_flags_are_validated_and_served_as_adr_0132_sets_them(tmp_path: Path) -> None:
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_STRUCTURAL_PACKING_GRAPH"] == "KEEP_V1"
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_CHAIN_DIRECTION"] == "BOTH_V1"
+    for key in ("ADAPTIVE_STRUCTURAL_PACKING_GRAPH", "ADAPTIVE_GRAPH_CHAIN_DIRECTION"):
+        with pytest.raises(ProviderSettingsError, match=f"Invalid {key}"):
+            build_workflow_runtime(tmp_path, {key: "ON"})
+    with pytest.raises(ProviderSettingsError, match="needs ADAPTIVE_STRUCTURAL_PACKING"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_STRUCTURAL_PACKING_GRAPH": "KEEP_V1"})
+    with pytest.raises(ProviderSettingsError, match="needs GRAPH_NATIVE_V1"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_GRAPH_CHAIN_DIRECTION": "BOTH_V1"})

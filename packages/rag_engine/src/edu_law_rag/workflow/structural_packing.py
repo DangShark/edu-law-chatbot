@@ -10,7 +10,7 @@ them, and the ranked tail is trimmed to keep the byte budget. No model call.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -54,18 +54,49 @@ def _unit(meta: CitationMetadata, node_id: str, covered: tuple[str, ...]) -> Evi
                     retrieval_methods=(RetrievalMethod.TREE,), score=0.0)
 
 
-def structural_neighbours(evidence: Sequence[Evidence], sources: PackingSources,
-                          top_articles: int = TOP_ARTICLES,
-                          ) -> tuple[tuple[Evidence, ...], tuple[Evidence, ...]]:
-    """``(local, referenced)``: units of the first ``top_articles`` Articles not yet in the
-    context (the Article's own lead, each uncovered Khoản with its Điểm), and the Articles of the
-    same regulation that their units name ("Điều N"), whole."""
+@dataclass(frozen=True)
+class ArticleGap:
+    """A part of an Article the context does not hold: its own lead, or one Khoản with its Điểm."""
+
+    node_id: str
+    members: tuple[str, ...]
+    is_lead: bool
+
+
+def coverage_test(evidence: Sequence[Evidence]) -> Callable[[str], bool]:
+    """Whether a Tree node is inside the context (the node or an ancestor of it is covered)."""
     covered: set[str] = set()
     for item in evidence:
         covered.update(item.covered_node_ids or (item.node_id,))
 
     def is_covered(node_id: str) -> bool:
         return node_id in covered or any(node_id.startswith(f"{c}:") for c in covered)
+
+    return is_covered
+
+
+def article_gaps(article: str, is_covered: Callable[[str], bool],
+                 sources: PackingSources) -> tuple[ArticleGap, ...]:
+    """The lead (when the context holds clause units only) and each uncovered Khoản of
+    ``article``, in Tree order. Shared by B4 and router V12 (ADR-0131), so both see one view."""
+    nodes = sources.resolve(article).covered_node_ids or (article,)
+    gaps: list[ArticleGap] = []
+    if not is_covered(article):
+        gaps.append(ArticleGap(article, (article,), True))
+    for clause in (n for n in nodes if _CLAUSE.search(n)):
+        members = tuple(n for n in nodes if n == clause or n.startswith(f"{clause}:"))
+        if not any(is_covered(member) for member in members):
+            gaps.append(ArticleGap(clause, members, False))
+    return tuple(gaps)
+
+
+def structural_neighbours(evidence: Sequence[Evidence], sources: PackingSources,
+                          top_articles: int = TOP_ARTICLES,
+                          ) -> tuple[tuple[Evidence, ...], tuple[Evidence, ...]]:
+    """``(local, referenced)``: units of the first ``top_articles`` Articles not yet in the
+    context (the Article's own lead, each uncovered Khoản with its Điểm), and the Articles of the
+    same regulation that their units name ("Điều N"), whole."""
+    is_covered = coverage_test(evidence)
 
     leading: list[str] = []
     for item in evidence:
@@ -75,16 +106,14 @@ def structural_neighbours(evidence: Sequence[Evidence], sources: PackingSources,
     leading = leading[:top_articles]
     added: list[Evidence] = []
     for article in leading:
-        nodes = sources.resolve(article).covered_node_ids or (article,)
-        if not is_covered(article):  # clause-level units only: the lead is not in context
-            own = sources.resolve_own(article)
-            if own.excerpt.strip():
-                added.append(_unit(own, article, (article,)))
-        for clause in (n for n in nodes if _CLAUSE.search(n)):
-            members = tuple(n for n in nodes if n == clause or n.startswith(f"{clause}:"))
-            if any(is_covered(member) for member in members):
-                continue
-            added.append(_unit(sources.resolve_group(clause, members), clause, members))
+        for gap in article_gaps(article, is_covered, sources):
+            if gap.is_lead:  # clause-level units only: the lead is not in context
+                own = sources.resolve_own(article)
+                if own.excerpt.strip():
+                    added.append(_unit(own, article, (article,)))
+            else:
+                added.append(_unit(sources.resolve_group(gap.node_id, gap.members),
+                                   gap.node_id, gap.members))
     referenced: list[str] = []
     for item in evidence:
         article = sources.article_for(item.node_id)
@@ -107,10 +136,14 @@ def structural_neighbours(evidence: Sequence[Evidence], sources: PackingSources,
 
 
 def pack_with_neighbours(evidence: Sequence[Evidence], sources: PackingSources, budget: int,
-                         top_articles: int = TOP_ARTICLES) -> PackingResult:
+                         top_articles: int = TOP_ARTICLES,
+                         kept: Callable[[Evidence], bool] | None = None) -> PackingResult:
     """Ranked units first, then the local neighbours (the ranked tail beyond ``HEAD_KEPT`` is
     trimmed to make room for them), then referenced Articles only in the room left — on dev they
-    gained as many cases as trimming for them lost. All within ``budget`` bytes."""
+    gained as many cases as trimming for them lost. All within ``budget`` bytes.
+
+    F46.3: a ranked unit ``kept`` accepts is never trimmed for a neighbour; the trim takes the
+    last unit it does not protect, and neighbours fit only into the room that leaves."""
     if budget < 1:
         raise ValueError("Context budget must be positive")
     ranked = list(evidence)
@@ -119,17 +152,35 @@ def pack_with_neighbours(evidence: Sequence[Evidence], sources: PackingSources, 
     if not neighbours and not referenced:
         return PackingResult(tuple(ranked))
     trimmed: list[str] = []
-    while (sum(map(_size, ranked)) + sum(map(_size, neighbours)) > budget
-           and len(ranked) > HEAD_KEPT):
-        trimmed.append(ranked.pop().node_id)
+    while sum(map(_size, ranked)) + sum(map(_size, neighbours)) > budget:
+        index = next((i for i in range(len(ranked) - 1, HEAD_KEPT - 1, -1)
+                      if kept is None or not kept(ranked[i])), None)
+        if index is None:
+            break
+        trimmed.append(ranked.pop(index).node_id)
     used = sum(map(_size, ranked))
-    kept: list[Evidence] = []
+    appended: list[Evidence] = []
     for item in (*neighbours, *referenced):
         if used + _size(item) <= budget:
-            kept.append(item)
+            appended.append(item)
             used += _size(item)
-    return PackingResult((*ranked, *kept), tuple(item.node_id for item in kept), tuple(trimmed))
+    return PackingResult((*ranked, *appended), tuple(item.node_id for item in appended),
+                         tuple(trimmed))
 
 
-__all__ = ["HEAD_KEPT", "TOP_ARTICLES", "PackingResult", "PackingSources",
-           "pack_with_neighbours", "structural_neighbours"]
+def walked_units(origins: object) -> Callable[[Evidence], bool]:
+    """F46.3: whether a unit holds a node the Graph v3 walk added (``bookIndexRelations``
+    labels ``GRAPH_V3:<relation>:<hop>``), by its own id or a node it covers (an Article merge)."""
+    walked = (frozenset(node for node, label in origins.items()
+                        if str(label).startswith("GRAPH_V3:"))
+              if isinstance(origins, dict) else frozenset())
+
+    def is_walked(item: Evidence) -> bool:
+        return item.node_id in walked or any(n in walked for n in item.covered_node_ids)
+
+    return is_walked
+
+
+__all__ = ["HEAD_KEPT", "TOP_ARTICLES", "ArticleGap", "PackingResult", "PackingSources",
+           "article_gaps", "coverage_test", "pack_with_neighbours", "structural_neighbours",
+           "walked_units"]

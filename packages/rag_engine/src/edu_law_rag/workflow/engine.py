@@ -142,10 +142,12 @@ from edu_law_rag.workflow.router_evidence import (
     RouterArticle,
     article_digest,
 )
+from edu_law_rag.workflow.router_toc import OutlineEntry, OutlineSources, regulation_outline
 from edu_law_rag.workflow.routing import (
     CONTEXT_PROFILES,
     EVIDENCE_PROFILES,
     TAXONOMY_PROFILES,
+    TOC_PROFILES,
     RouterProfile,
     RoutingAgent,
 )
@@ -155,7 +157,11 @@ from edu_law_rag.workflow.scope_guard import ScopeGuardProfile
 from edu_law_rag.workflow.source_reference_models import validate_reference_profile
 from edu_law_rag.workflow.source_references import SourceReferenceReceipt
 from edu_law_rag.workflow.source_selection import SourceSelector
-from edu_law_rag.workflow.structural_packing import PackingSources, pack_with_neighbours
+from edu_law_rag.workflow.structural_packing import (
+    PackingSources,
+    pack_with_neighbours,
+    walked_units,
+)
 from edu_law_rag.workflow.verification import CitationVerifier, VerificationResult
 from edu_law_rag.workflow.version_plan import (
     VersionAblation,
@@ -218,6 +224,7 @@ class _ScopeKwargs(TypedDict, total=False):
 
 class _RouterInput(TypedDict, total=False):
     evidence: tuple[RouterArticle, ...]
+    outline: tuple[OutlineEntry, ...]  # ADR-0131 router V13_TOC
 
 
 def _scoped(scope: ScopeExtraction | None) -> _ScopeKwargs:
@@ -235,6 +242,18 @@ def _scope_trace(scope: ScopeExtraction | None) -> ScopeExtractionTrace | None:
         rejections=scope.rejections,
         fallback_cause=scope.fallback_cause,
     )
+
+
+_PLAN_KEYS = ("category", "intent", "subqueries", "entities", "text_seeds")
+
+
+def _with_retrieval_plan(trace: WorkflowTrace, diagnostics: Any) -> WorkflowTrace:
+    """ADR-0131 (F45.2): copy the validated Hierarchical plan into the trace; no behaviour."""
+    plan = diagnostics.get("validatedPlan") if isinstance(diagnostics, dict) else None
+    if not isinstance(plan, dict):
+        return trace
+    return trace.model_copy(update={"retrieval_plan": {
+        key: plan[key] for key in _PLAN_KEYS if key in plan}})
 
 
 class AdaptiveWorkflow:
@@ -297,6 +316,8 @@ class AdaptiveWorkflow:
         not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
         scope_extractor: ScopeExtractor | None = None,
         structural_packing: PackingSources | None = None,
+        structural_packing_routes: frozenset[Route] | None = None,
+        structural_packing_keeps_graph: bool = False,
         retrieval_query: RetrievalQueryProfile | str = RetrievalQueryProfile.OFF,
     ) -> None:
         # F38.1 (OFF unless given): retrievers search without the applicability phrases the
@@ -305,6 +326,12 @@ class AdaptiveWorkflow:
         # ADR-0125 B4 (OFF unless given; ADR-0130 serves it): structural neighbours of the first
         # Articles are appended on every branch inside the answer budget.
         self._structural_packing = structural_packing
+        # ADR-0131: the branches B4 applies to (None = every branch, the ADR-0130 behaviour). The
+        # served profile packs the Hierarchical branch only; Hybrid ranks structure-aware units
+        # flat.
+        self._structural_packing_routes = structural_packing_routes
+        # F46.3 (OFF unless given): B4 never trims a unit the Graph v3 walk added.
+        self._structural_packing_keeps_graph = structural_packing_keeps_graph
         # F28.2 (user 13/11, OFF unless given): one extraction call when the scope regexes leave
         # a cue unused; its result is shared by every scope analysis of the request.
         self._scope_extractor = scope_extractor
@@ -414,6 +441,8 @@ class AdaptiveWorkflow:
         # Owned here: a subclass may replace ``_routing`` with a router of its own signature.
         self._router_reads_evidence = RouterProfile(router_profile) in EVIDENCE_PROFILES
         self._router_reads_context = RouterProfile(router_profile) in CONTEXT_PROFILES
+        # ADR-0131 router V13_TOC: the router also reads the asked regulations' outline.
+        self._router_reads_toc = RouterProfile(router_profile) in TOC_PROFILES
         self._general = GeneralAgent()
         fast_provider = reasoning_provider or provider
         deep_provider = deep_reasoning_provider or fast_provider
@@ -821,9 +850,14 @@ class AdaptiveWorkflow:
                                     "crossEncoderReranking": ranked.diagnostics},
                 })
                 evidence = selection.evidence
-            if self._structural_packing is not None and self._answer_context_bytes is not None:
-                packed = pack_with_neighbours(evidence, self._structural_packing,
-                                              self._answer_context_bytes)
+            if (self._structural_packing is not None and self._answer_context_bytes is not None
+                    and (self._structural_packing_routes is None
+                         or route.route in self._structural_packing_routes)):
+                packed = pack_with_neighbours(
+                    evidence, self._structural_packing, self._answer_context_bytes,
+                    kept=(walked_units(selection.diagnostics.get("bookIndexRelations"))
+                          if self._structural_packing_keeps_graph
+                          and isinstance(selection.diagnostics, dict) else None))
                 trace = trace.model_copy(update={"structural_packing": {
                     "added": list(packed.added), "trimmed": list(packed.trimmed)}})
                 if packed.added:
@@ -839,6 +873,7 @@ class AdaptiveWorkflow:
                     "reasoning_mode": selection.reasoning_mode.value,
                 }
             )
+            trace = _with_retrieval_plan(trace, selection.diagnostics)
             conditional_answer = False
             if (pending is not None and pending.required and evidence
                     and self.answer_workflow_profile is AnswerWorkflowProfile.LEGACY):
@@ -1558,8 +1593,12 @@ class AdaptiveWorkflow:
         """Router V9 reads what the Hybrid branch would answer from; other routers read nothing."""
         if not self._router_reads_evidence:
             return _RouterInput()
-        return _RouterInput(
-            evidence=await self.router_articles(question, context, **_scoped(scope)))
+        evidence = await self.router_articles(question, context, **_scoped(scope))
+        if not self._router_reads_toc:
+            return _RouterInput(evidence=evidence)
+        documents = analyze_question(question, context, scope).document_ids
+        return _RouterInput(evidence=evidence, outline=regulation_outline(
+            cast(OutlineSources, self._sources), documents))
 
     async def router_articles(
         self, question: str, context: QuestionContext, scope: ScopeExtraction | None = None,

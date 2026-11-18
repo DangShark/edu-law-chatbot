@@ -254,15 +254,15 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
 
     assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
     best = _captured_profiles(monkeypatch, deployment_environment({}))
-    assert best['router_profile'].value == 'V10_1A'  # ADR-0123
+    assert best['router_profile'].value == 'V14_ENSEMBLE'  # ADR-0132
     assert best['bookrag_profile'].value == 'GRAPH_NATIVE_V1'
     assert best['bookrag_answer_profile'].value == 'LEGACY'
     assert best['grounded_answer_profile'].value == 'COMPACT_V2'
     assert best['hybrid_profile'].value == 'FAMILY_V1'
     assert best['evidence_unit_profile'].value == 'ARTICLE_MERGE_V1'
     assert best['clarification_profile'].value == 'APPLICABILITY_V1'
-    assert best['answer_context_bytes'] == 24000
-    assert best['consistency'].value == 'USC_K3_V1'
+    assert best['answer_context_bytes'] == 6000  # ADR-0132
+    assert best['consistency'].value == 'OFF'  # ADR-0132: K3 off (V7 profile keeps USC_K3_V1)
     assert best['consistency_routes'] == (Route.HIERARCHICAL_RAG,)
     assert best['default_reasoning_mode'] is ReasoningMode.DEEP
     assert best['clarification_response'] is False
@@ -270,9 +270,9 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
     assert best['not_regulated'].value == 'ABSTAIN_V1'
     ranking = best['bookrag_ranking']
     assert ranking.profile is BookRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool
-    # ADR-0129 (user 16/11): Graph v3 is the frozen r4b; every other data release stays r3.
+    # ADR-0132 (user 18/11): Graph v3 is r4e; every other data release stays r3.
     graph_v3 = RESEARCH_PROFILE_ENVIRONMENT['ADAPTIVE_GRAPH_V3_RELEASE']
-    assert graph_v3.endswith('-curated-r4b-20261116')
+    assert graph_v3.endswith('-curated-r4e-20261118')
     assert all(value.endswith('-curated-r3-20261030') for key, value in
                RESEARCH_PROFILE_ENVIRONMENT.items()
                if value.startswith('data/indexes/') and key != 'ADAPTIVE_GRAPH_V3_RELEASE')

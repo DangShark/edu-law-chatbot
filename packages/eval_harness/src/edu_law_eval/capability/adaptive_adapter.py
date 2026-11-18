@@ -14,6 +14,7 @@ as an ERROR on resume, never answered again automatically.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import subprocess
@@ -27,7 +28,7 @@ from uuid import uuid4
 from edu_law_rag.providers.chat import ChatMessage
 from edu_law_rag.workflow.contracts import Citation, QuestionContext, Route
 
-from edu_law_eval.capability.dataset import Benchmark
+from edu_law_eval.capability.dataset import Benchmark, GoldCase
 from edu_law_eval.capability.run_contract import (
     RUN_SCHEMA,
     ResponseType,
@@ -35,6 +36,7 @@ from edu_law_eval.capability.run_contract import (
     RunRecord,
     SystemId,
 )
+from edu_law_eval.capability.run_trace import trace_record
 from edu_law_eval.diagnostic_budget import append_receipt
 
 ADAPTIVE_SYSTEMS = (SystemId.ADAPTIVE, SystemId.FORCED_HYBRID, SystemId.FORCED_HIERARCHICAL)
@@ -252,7 +254,13 @@ class AdaptiveRun:
             manifest_path.write_text(manifest.model_dump_json(by_alias=True, indent=2) + "\n",
                                      encoding="utf-8")
 
-    async def run(self, workflow: Workflow) -> dict[str, Any]:
+    async def run(self, workflow: Workflow, *, parallel: int = 1) -> dict[str, Any]:
+        """Answer every case not yet recorded; ``parallel`` cases at a time (1 = one by one).
+
+        With several cases in flight the call ledger is shared, so a case's ``llmCalls`` is
+        its own workflow telemetry count and a case cut by the call cap is discarded."""
+        if parallel < 1:
+            raise ValueError("parallel must be at least 1")
         records_path = self.output / "records.jsonl"
         progress_path = self.output / "progress.jsonl"
         done = {r["caseId"] for r in _lines(records_path)}
@@ -267,43 +275,67 @@ class AdaptiveRun:
             append_receipt(records_path, record.model_dump(mode="json", by_alias=True))
             done.add(case_id)
         forced = FORCED_RETRIEVAL_ROUTE.get(self.system)
-        for gold in self.benchmark.cases:
-            if gold.case_id in done:
-                continue
-            self.counter.case_id = gold.case_id
-            before = self.counter.calls
-            append_receipt(progress_path, {"event": "START", "caseId": gold.case_id})
-            started_at = datetime.now(UTC)
-            failure: str | None = None
-            run: Any = None
-            try:
-                run = await workflow.run(
-                    gold.question, QuestionContext(),
-                    request_id=f"cap-{gold.case_id}-{uuid4().hex[:8]}",
-                    **({"retrieval_route": forced} if forced is not None else {}))
-            except CallCapReached:
-                pass
-            except Exception as exc:  # recorded as the case's ERROR, the run goes on
-                failure = f"EXCEPTION_{type(exc).__name__}"
-            if self.counter.reached:  # the cap stopped this case part-way: discard it
-                append_receipt(progress_path, {"event": "DISCARDED_AT_CAP",
-                                               "caseId": gold.case_id})
-                self.stopped = "QWEN_CAP"
-                break
-            latency = (datetime.now(UTC) - started_at).total_seconds() * 1000
-            if failure is not None:
-                record = RunRecord(case_id=gold.case_id, response_type=ResponseType.ERROR,
-                                   error_code=failure, latency_ms=latency,
-                                   llm_calls=self.counter.calls - before)
-            else:
-                snapshots = getattr(run, "context_snapshots", ())
-                evidence = snapshots[-1].evidence if snapshots else ()
-                record = record_from_response(gold.case_id, run.response, evidence,
-                                              latency_ms=latency,
-                                              llm_calls=self.counter.calls - before)
-            append_receipt(records_path, record.model_dump(mode="json", by_alias=True))
-            append_receipt(progress_path, {"event": "FINISH", "caseId": gold.case_id})
+        pending = [gold for gold in self.benchmark.cases if gold.case_id not in done]
+        if parallel == 1:
+            for gold in pending:
+                if not await self._case(workflow, gold, forced, shared=False):
+                    break
+        else:
+            gate = asyncio.Semaphore(parallel)
+
+            async def bounded(gold: GoldCase) -> None:
+                async with gate:
+                    if not self.counter.reached:
+                        await self._case(workflow, gold, forced, shared=True)
+
+            await asyncio.gather(*(bounded(gold) for gold in pending))
         written = len(_lines(records_path))
         return {"system": self.system.value, "records": written,
                 "complete": written == len(self.benchmark.cases), "qwenCalls": self.counter.calls,
                 "stopReason": self.stopped}
+
+    async def _case(self, workflow: Workflow, gold: GoldCase, forced: Route | None,
+                    *, shared: bool) -> bool:
+        """Answer and record one case; False when the call cap discarded it."""
+        records_path = self.output / "records.jsonl"
+        progress_path = self.output / "progress.jsonl"
+        self.counter.case_id = gold.case_id  # a label only when ``shared``
+        before = self.counter.calls
+        append_receipt(progress_path, {"event": "START", "caseId": gold.case_id})
+        started_at = datetime.now(UTC)
+        failure: str | None = None
+        run: Any = None
+        try:
+            run = await workflow.run(
+                gold.question, QuestionContext(),
+                request_id=f"cap-{gold.case_id}-{uuid4().hex[:8]}",
+                **({"retrieval_route": forced} if forced is not None else {}))
+        except CallCapReached:
+            pass
+        except Exception as exc:  # recorded as the case's ERROR, the run goes on
+            failure = f"EXCEPTION_{type(exc).__name__}"
+        if self.counter.reached:  # the cap stopped this case part-way: discard it
+            append_receipt(progress_path, {"event": "DISCARDED_AT_CAP", "caseId": gold.case_id})
+            self.stopped = "QWEN_CAP"
+            return False
+        latency = (datetime.now(UTC) - started_at).total_seconds() * 1000
+        trace = getattr(getattr(run, "response", None), "trace", None)
+        calls = (getattr(trace, "provider_call_count", None) if shared
+                 else self.counter.calls - before)
+        if failure is not None:
+            record = RunRecord(case_id=gold.case_id, response_type=ResponseType.ERROR,
+                               error_code=failure, latency_ms=latency,
+                               llm_calls=None if shared else calls)
+        else:
+            snapshots = getattr(run, "context_snapshots", ())
+            evidence = snapshots[-1].evidence if snapshots else ()
+            record = record_from_response(gold.case_id, run.response, evidence,
+                                          latency_ms=latency, llm_calls=calls)
+        append_receipt(records_path, record.model_dump(mode="json", by_alias=True))
+        # ADR-0131 (F45.2): diagnosis beside the record; the scorer never reads it.
+        finished = run if failure is None else None
+        shots: Sequence[Any] = getattr(finished, "context_snapshots", None) or ()
+        append_receipt(self.output / "traces.jsonl", trace_record(
+            gold.case_id, finished, shots[-1].evidence if shots else ()))
+        append_receipt(progress_path, {"event": "FINISH", "caseId": gold.case_id})
+        return True

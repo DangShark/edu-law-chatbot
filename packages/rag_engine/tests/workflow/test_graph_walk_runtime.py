@@ -12,6 +12,7 @@ from edu_law_rag.retrieval.rule_graph.graph_v3_release import GraphV3Release
 from edu_law_rag.workflow.runtime import (
     ADR_0113_PROFILE_ENVIRONMENT,
     GRAPH_V3_FROZEN,
+    GRAPH_V3_SERVED,
     RESEARCH_PROFILE_ENVIRONMENT,
     RESEARCH_PROFILE_V7_ENVIRONMENT,
     build_workflow_runtime,
@@ -49,8 +50,10 @@ def test_the_served_default_moved_from_the_walk_off_profile_to_the_native_branch
     assert ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
     assert "ADAPTIVE_GRAPH_V3_RELEASE" not in ADR_0113_PROFILE_ENVIRONMENT
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_BOOKRAG_PROFILE"] == "GRAPH_NATIVE_V1"
-    # ADR-0129 (user 16/11): the served profile reads the frozen r4b; the V7 arms keep r3.
-    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"] == GRAPH_V3_FROZEN
+    # ADR-0132 (user 18/11): the served profile reads r4e; r4b (ADR-0129) stays the release of
+    # the runs measured before 18/11; the V7 arms keep r3.
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"] == GRAPH_V3_SERVED
+    assert GRAPH_V3_SERVED.endswith("-r4e-20261118")
     assert GRAPH_V3_FROZEN.endswith("-r4b-20261116")
     assert RESEARCH_PROFILE_V7_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"].endswith("-r3-20261030")
 

@@ -108,7 +108,7 @@ from edu_law_rag.workflow.article_merge import ArticleMergeSettings, EvidenceUni
 from edu_law_rag.workflow.clarification import ClarificationProfile
 from edu_law_rag.workflow.contracts import Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
-from edu_law_rag.workflow.evidence_selection import ReasoningMode
+from edu_law_rag.workflow.evidence_selection import EvidencePreparer, ReasoningMode
 from edu_law_rag.workflow.grounded import (
     GroundedAnswerProfile,
     NotRegulatedProfile,
@@ -166,6 +166,9 @@ _R3 = "data/indexes/{}-curated-r3-20261030"
 # ADR-0129 (user 16/11/2026): the frozen Graph v3 for every dev/test run from 16/11 — r3 plus the
 # 51 user-curated edges (VNU_node_relations.md, report_quan_he.md), one immutable release.
 GRAPH_V3_FROZEN = "data/indexes/legal-rule-graph-v3-curated-r4b-20261116"
+# ADR-0132 (user 18/11/2026): the served Graph v3 — r4b plus the F46.5–F46.8 curated edges
+# (1.750 edges). r4b stays the reproducible release of the runs measured before 18/11.
+GRAPH_V3_SERVED = "data/indexes/legal-rule-graph-v3-curated-r4e-20261118"
 RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V7.value,
     "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
@@ -206,22 +209,35 @@ RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
 # profile of arm FULL_V10_1: the ADR-0119 configuration with router V10.1 reading the retrieval.
 RESEARCH_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     **RESEARCH_PROFILE_V7_ENVIRONMENT,
-    # ADR-0123 (user 14/11): V10.1 + "no Article named → Hierarchical"; V10_1 is one variable away.
-    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V10_1A.value,
+    # ADR-0132 (user 18/11): V11_BINARY and V13_TOC asked together (two concurrent calls);
+    # Hierarchical when either sends the question there. V10_1A (ADR-0123) is one variable away.
+    "ADAPTIVE_ROUTER_PROFILE": RouterProfile.V14_ENSEMBLE.value,
     # F28.3b (user 14/11): regex and Qwen (planner, FULL_V1) always both decide the scope.
     "ADAPTIVE_SCOPE_EXTRACTION": ScopeExtractionProfile.QWEN_ALWAYS_V2.value,
-    # ADR-0129 (user 16/11): Graph v3 r4b, frozen; the V7 profile above keeps r3 for its arms.
-    "ADAPTIVE_GRAPH_V3_RELEASE": GRAPH_V3_FROZEN,
+    # ADR-0132 (user 18/11): Graph v3 r4e (ADR-0129 r4b before); the V7 profile keeps r3.
+    "ADAPTIVE_GRAPH_V3_RELEASE": GRAPH_V3_SERVED,
     # ADR-0130 (user 16/11): configuration E — the three 0-call retrieval fixes of ADR-0127 on
     # every branch. The measured steps not promoted (calculator, conditional fallback, condition
     # check) left the code; they live on tag dev-history-20261116.
     "ADAPTIVE_RETRIEVAL_QUERY": "APPLICABILITY_STRIPPED_V1",  # F38.1
     "ADAPTIVE_HIER_TEXT_SEEDS": "HYBRID_SEEDS_V1",  # F38.2
-    "ADAPTIVE_STRUCTURAL_PACKING": "V1",  # F38.3 = ADR-0125 B4
+    # F38.3 = ADR-0125 B4; ADR-0131 (user 17/11): the Hierarchical branch only. "V1" = every branch.
+    "ADAPTIVE_STRUCTURAL_PACKING": "HIERARCHICAL_V1",
+    # ADR-0132 (user 18/11): a 6 KB answer context on every branch (ADR-0119: 24 KB).
+    "ADAPTIVE_ANSWER_CONTEXT_BYTES": "6000",
+    # ADR-0132 (user 18/11; F46.2, F46.3, not measured live before promotion): the APPLY walk
+    # follows LEADS_TO/PARAMETER_OF both ways; B4 never trims a unit the graph walk added.
+    "ADAPTIVE_GRAPH_CHAIN_DIRECTION": "BOTH_V1",
+    "ADAPTIVE_STRUCTURAL_PACKING_GRAPH": "KEEP_V1",
+    # ADR-0132 (user 18/11, F45.12): no self-consistency on the Hierarchical branch. Replaying
+    # the same 6 KB contexts: K3 off −0,010 [−0,063; +0,040] Overall, −2,1 call and −24 s a case.
+    "ADAPTIVE_SELF_CONSISTENCY": "OFF",
 }
 # The flags ADR-0130 adds; the V7 profile does not set them (all OFF), so its arms are unchanged.
 CONFIGURATION_E_KEYS = frozenset({
     "ADAPTIVE_RETRIEVAL_QUERY", "ADAPTIVE_HIER_TEXT_SEEDS", "ADAPTIVE_STRUCTURAL_PACKING"})
+# The flags ADR-0132 adds (F46.2, F46.3); the V7 profile does not set them (both OFF).
+ADR_0132_KEYS = frozenset({"ADAPTIVE_GRAPH_CHAIN_DIRECTION", "ADAPTIVE_STRUCTURAL_PACKING_GRAPH"})
 # The served app's default (ADR-0119, ADR-0120, ADR-0122, ADR-0123); the name is kept.
 BEST_PROFILE_ENVIRONMENT = RESEARCH_PROFILE_ENVIRONMENT
 
@@ -323,6 +339,7 @@ def build_workflow_runtime(
     version_pairs: VersionPairsProfile | str | None = None,
     plan_profile: PlanProfile | str | None = None,
     version_ablation: VersionAblation | str = VersionAblation.NONE,
+    evidence_preparer: EvidencePreparer | None = None,
 ) -> WorkflowRuntime:
     """Borrow supplied providers for serial comparisons; otherwise own their lifecycle.
 
@@ -511,7 +528,7 @@ def build_workflow_runtime(
         raise ProviderSettingsError("Invalid ADAPTIVE_SCOPE_EXTRACTION") from None
     # ADR-0125 B4 (ADR-0130 serves it): structural packing of the first Articles' neighbours.
     structural_packing = environment.get("ADAPTIVE_STRUCTURAL_PACKING", "OFF")
-    if structural_packing not in ("OFF", "V1"):
+    if structural_packing not in ("OFF", "V1", "HIERARCHICAL_V1"):
         raise ProviderSettingsError("Invalid ADAPTIVE_STRUCTURAL_PACKING")
     # F38.2 (ADR-0130 serves it): Hybrid's first families seed the GRAPH_NATIVE_V1 plan.
     hier_text_seeds = environment.get("ADAPTIVE_HIER_TEXT_SEEDS", "OFF")
@@ -527,6 +544,22 @@ def build_workflow_runtime(
         raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_WALK")
     if graph_walk != "V1" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
         raise ProviderSettingsError("ADAPTIVE_GRAPH_WALK needs GRAPH_NATIVE_V1")
+    # F46.2 (experimental, OFF in the research profile): BOTH_V1 also walks LEADS_TO and
+    # PARAMETER_OF against NEEDS, since the A5 ANCHOR may sit on either end of the edge.
+    graph_chain_direction = environment.get("ADAPTIVE_GRAPH_CHAIN_DIRECTION", "OFF")
+    if graph_chain_direction not in ("OFF", "BOTH_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_CHAIN_DIRECTION")
+    if (graph_chain_direction != "OFF"
+            and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1):
+        raise ProviderSettingsError("ADAPTIVE_GRAPH_CHAIN_DIRECTION needs GRAPH_NATIVE_V1")
+    # F46.3 (experimental, OFF in the research profile): KEEP_V1 never trims a unit the graph
+    # walk added to make room for B4 neighbours (dev test-135/140 lost their A5 TARGET so).
+    packing_graph = environment.get("ADAPTIVE_STRUCTURAL_PACKING_GRAPH", "OFF")
+    if packing_graph not in ("OFF", "KEEP_V1"):
+        raise ProviderSettingsError("Invalid ADAPTIVE_STRUCTURAL_PACKING_GRAPH")
+    if packing_graph != "OFF" and structural_packing == "OFF":
+        raise ProviderSettingsError(
+            "ADAPTIVE_STRUCTURAL_PACKING_GRAPH needs ADAPTIVE_STRUCTURAL_PACKING")
     article_selection = environment.get("ADAPTIVE_ARTICLE_SELECTION", "OFF")
     if article_selection not in ("OFF", "QWEN_V1", "QWEN_DEEP_V1"):
         raise ProviderSettingsError("Invalid ADAPTIVE_ARTICLE_SELECTION")
@@ -732,6 +765,7 @@ def build_workflow_runtime(
             article_selection=article_selection,
             support_tail=native_pack == "SUPPORT_TAIL_V1",
             graph_walk=graph_walk,
+            graph_chain_both=graph_chain_direction == "BOTH_V1",
             graph_defines=graph_defines == "V1",
             rule_facets=rule_facets == "QWEN_V1",
             concept_equivalence=(release_path(root, equivalence_release,
@@ -757,13 +791,18 @@ def build_workflow_runtime(
             route_escalation=route_escalation,
             not_regulated=not_regulated,
             scope_extraction=scope_extraction,
-            structural_packing=structural_packing == "V1",
+            structural_packing=structural_packing != "OFF",
+            # ADR-0131: HIERARCHICAL_V1 packs the Hierarchical branch only; V1 packs every branch.
+            structural_packing_routes=(frozenset({Route.HIERARCHICAL_RAG})
+                                       if structural_packing == "HIERARCHICAL_V1" else None),
+            structural_packing_keeps_graph=packing_graph == "KEEP_V1",
             retrieval_query=retrieval_query,
             hier_text_seeds=hier_text_seeds == "HYBRID_SEEDS_V1",
             version_scope=selected_version_scope,
             version_pairs=selected_pairs,
             plan_profile=selected_plan,
             version_ablation=selected_ablation,
+            evidence_preparer=evidence_preparer,
         )
 
 
@@ -866,6 +905,7 @@ def _build_runtime(
     article_selection: str = "OFF",
     support_tail: bool = False,
     graph_walk: str = "V1",
+    graph_chain_both: bool = False,
     graph_defines: bool = False,
     rule_facets: bool = False,
     concept_equivalence: Path | None = None,
@@ -889,12 +929,15 @@ def _build_runtime(
     not_regulated: NotRegulatedProfile = NotRegulatedProfile.OFF,
     scope_extraction: ScopeExtractionProfile = ScopeExtractionProfile.OFF,
     structural_packing: bool = False,
+    structural_packing_routes: frozenset[Route] | None = None,
+    structural_packing_keeps_graph: bool = False,
     retrieval_query: RetrievalQueryProfile = RetrievalQueryProfile.OFF,
     hier_text_seeds: bool = False,
     version_scope: VersionScopeProfile = VersionScopeProfile.QUESTION,
     version_pairs: VersionPairsProfile = VersionPairsProfile.OFF,
     plan_profile: PlanProfile = PlanProfile.PLANNER_V1,
     version_ablation: VersionAblation = VersionAblation.NONE,
+    evidence_preparer: EvidencePreparer | None = None,
 ) -> WorkflowRuntime:
     validate_reference_profile(
         typed_clarification, source_reference_clarification, not source_bound_clarification_release,
@@ -1004,6 +1047,7 @@ def _build_runtime(
                 article_selection=article_selection,
                 support_tail=support_tail, anchored=anchored, titles=titles,
                 gt_link_repair=gt_link_repair, graph_walk=graph_walk,
+                graph_chain_both=graph_chain_both,
                 graph_defines=graph_defines, concept_equivalence=concept_equivalence,
                 rule_facets=rule_facets,
             )
@@ -1090,6 +1134,9 @@ def _build_runtime(
                 if bookrag_structure_profile is BookRAGStructureProfile.STRUCTURED_V1 else None
             ),
             version_ablation=version_ablation,
+            # Controlled evaluation only (``EvidencePreparer``): a given context replaces
+            # retrieval; no environment variable sets it, so a deployment cannot.
+            evidence_preparer=evidence_preparer,
             plan_profile=plan_profile,
             graph_v3=_graph_v3_index(root, config, graph_v3) if graph_v3 is not None else None,
             plan_solve_gate=plan_solve_gate,
@@ -1115,6 +1162,8 @@ def _build_runtime(
             scope_extractor=_scope_extractor(scope_extraction, providers),
             # ADR-0125 B4: neighbours come from the clean Tree resolver.
             structural_packing=sources if structural_packing else None,
+            structural_packing_routes=structural_packing_routes,
+            structural_packing_keeps_graph=structural_packing_keeps_graph,
             retrieval_query=retrieval_query,
             version_pairs=(
                 _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
@@ -1176,6 +1225,7 @@ def _bookindex_retriever(
     graph_defines: bool = False,
     concept_equivalence: Path | None = None,
     rule_facets: bool = False,
+    graph_chain_both: bool = False,
 ) -> BookRAGRetriever:
     """ADR-0109 BookRAG branch: BookIndex v3 operators, planner v3 on DEEP, LRG relations.
 
@@ -1220,6 +1270,7 @@ def _bookindex_retriever(
                              support_tail=support_tail,
                              from_anchors=graph_walk.startswith("ANCHORS"),
                              reverse_references=graph_walk != "V1",
+                             reverse_chain=graph_chain_both,
                              compact_articles=graph_walk.startswith("ANCHORS_COMPACT"),
                              compact_min_bytes=(0 if graph_walk == "ANCHORS_COMPACT_V2"
                                                 else MAX_ARTICLE_BYTES))
