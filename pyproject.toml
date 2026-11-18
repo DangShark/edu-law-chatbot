@@ -53,7 +53,7 @@ testpaths = [
   "packages/eval_harness/tests",
   "packages/query_api/tests",
 ]
-addopts = "--strict-markers --strict-config --basetemp=.pytest_tmp"
+addopts = "--strict-markers --strict-config --basetemp=tmp/pytest"
 
 [tool.ruff]
 line-length = 100
