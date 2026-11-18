@@ -99,6 +99,8 @@ def register_rule_graph_v3_commands(subcommands: Any) -> None:
             parser.add_argument("--curated", type=Path, required=True,
                                 help="JSONL of CURATED edges reviewed one by one")
             parser.add_argument("--release", required=True, help="New name under data/indexes")
+            parser.add_argument("--remove", type=Path,
+                                help="JSONL of {edgeId, reason}: base edges reviewed as wrong")
         if name in ("rule-graph-v3-links", "rule-graph-v3-verify"):
             parser.add_argument("--confirm-live-api", action="store_true")
             parser.add_argument("--cap", type=int, default=LINK_CAP,
@@ -200,12 +202,23 @@ def _curated_publish(args: argparse.Namespace, root: Path, tree: TreeIndex) -> N
     problems = [p for e in curated for p in graph_v3.validate_edge(e, tree)]
     if problems:
         raise SystemExit(f"invalid curated edges: {problems[:3]}")
-    manifest = graph_v3_extension.publish_extension(
-        base, root / args.base, (), None, root / "data/indexes" / args.release,
-        {"status": "CANDIDATE_NOT_SERVED", "decision": "ADR-0129",
-         "curatedSource": args.curated.as_posix()}, curated=curated)
-    print(json.dumps({k: manifest[k] for k in ("releaseId", "edges", "curated")},
-                     ensure_ascii=False))
+    removed: dict[str, str] = {}
+    extra = {"status": "CANDIDATE_NOT_SERVED", "decision": "ADR-0129",
+             "curatedSource": args.curated.as_posix()}
+    if args.remove is not None:
+        for line in (root / args.remove).read_text("utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                removed[str(row["edgeId"])] = str(row["reason"])
+        extra["removedSource"] = args.remove.as_posix()
+    try:
+        manifest = graph_v3_extension.publish_extension(
+            base, root / args.base, (), None, root / "data/indexes" / args.release, extra,
+            curated=curated, removed=removed)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    print(json.dumps({k: manifest[k] for k in ("releaseId", "edges", "curated")}
+                     | {"removed": len(manifest["removed"])}, ensure_ascii=False))
 
 
 def _plan(tree: TreeIndex) -> None:

@@ -257,3 +257,57 @@ def test_a_child_of_a_walked_lead_only_unit_is_reached_by_its_edge() -> None:
     assert origins == {A43: "GRAPH_V3:REFERS_TO:1", A43C1: "GRAPH_V3:REQUIRES:2"}
     covering = gw.walk("q", {"intent": "APPLY"}, (ev(C1),), context(*edges))
     assert ids(covering[0]) == [C1, A43]  # the walked Article's text already holds the Clause
+
+
+# F46.2 (18/11, taxonomy A5): the ANCHOR may sit on either end of LEADS_TO / PARAMETER_OF.
+
+
+def test_reverse_chain_reaches_the_status_that_triggers_the_anchor() -> None:
+    # dev test-137 shape: A42 (reprimand) LEADS_TO C1 (transfer); the question reaches C1.
+    graph = GraphIndex(TREE, [edge(R.LEADS_TO, A42, C1)])
+    assert gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True) == []
+    assert gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True,
+                           reverse_chain=True) == [(A42, "GRAPH_V3:LEADS_TO:1")]
+
+
+def test_reverse_chain_reaches_the_formula_a_parameter_feeds() -> None:
+    # dev test-154 shape: C1 (50% deduction) PARAMETER_OF A44 (grade formula); anchor C1.
+    graph = GraphIndex(TREE, [edge(R.PARAMETER_OF, C1, A44)])
+    assert gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True) == []
+    assert gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True,
+                           reverse_chain=True) == [(A44, "GRAPH_V3:PARAMETER_OF:1")]
+
+
+def test_reverse_chain_keeps_requires_and_exceptions_directed() -> None:
+    graph = GraphIndex(TREE, [edge(R.REQUIRES, A42, C1), edge(R.EXCEPTION_TO, C1, A44)])
+    assert gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True,
+                           reverse_chain=True) == []
+
+
+def test_forward_options_come_before_backward_ones_under_the_limit() -> None:
+    forward = [edge(R.REFERS_TO, C1, t) for t in (A43, A43C1)]
+    graph = GraphIndex(TREE, [*forward, edge(R.LEADS_TO, A42, C1)])
+    reached = gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True, limit=2,
+                              reverse_chain=True)
+    assert reached == [(A43, "GRAPH_V3:REFERS_TO:1"), (A43C1, "GRAPH_V3:REFERS_TO:1")]
+
+
+def test_a_backward_hub_is_skipped_but_forward_needs_stay() -> None:
+    # A parameter used by many rules (the training-year table) is not a route backwards.
+    users = [a(OLD, "article_41", "clause_3"), A42, A43, A43C1, A44]
+    graph = GraphIndex(TREE, [*(edge(R.PARAMETER_OF, C1, u) for u in users),
+                              edge(R.REQUIRES, C1, C2)])
+    reached = gw.follow_edges((ev(C1),), graph, gw.CHAIN, 1, directed=True, hub_limit=4,
+                              reverse_chain=True)
+    assert reached == [(C2, "GRAPH_V3:REQUIRES:1")]
+
+
+def test_walk_context_reverse_chain_is_off_by_default() -> None:
+    graph = GraphIndex(TREE, [edge(R.LEADS_TO, A42, C1)])
+    off = gw.WalkContext(graph, Sources(TREE), directed=True, hub_limit=gw.HUB_LIMIT)
+    on = gw.WalkContext(graph, Sources(TREE), directed=True, hub_limit=gw.HUB_LIMIT,
+                        reverse_chain=True)
+    assert gw.walk("q", {"intent": "APPLY"}, (ev(C1),), off)[1] == {}
+    assert gw.walk("q", {"intent": "APPLY"}, (ev(C1),), on)[1] == {A42: "GRAPH_V3:LEADS_TO:1"}
+    # LOOKUP walks references only, so the reversed chain stays out of it.
+    assert gw.walk("q", {"intent": "LOOKUP"}, (ev(C1),), on)[1] == {}

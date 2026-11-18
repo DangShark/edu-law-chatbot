@@ -67,6 +67,14 @@ NEEDS_BOTH_REFERENCES: dict[EdgeRelation, frozenset[str]] = {
     **{relation: frozenset({side}) for relation, side in NEEDS.items()},
     EdgeRelation.REFERS_TO: frozenset({"out", "in"}),
 }
+# F46.2 (taxonomy A5, 18/11): the ANCHOR a question reaches may sit on either end of a
+# consequence or a parameter edge — the provision triggered by a status (dev test-137: the
+# reprimand of Điều 35 leads to the transfer of Điều 27, the question reaches Điều 27) or the
+# parameter fed into a formula (test-154: the 50% deduction of Điều 32 is a parameter of the
+# grade of Điều 38). NEEDS reaches neither, so these two relations are also walked backwards,
+# after the forward options and under their own hub limit.
+REVERSIBLE_CHAIN: frozenset[EdgeRelation] = frozenset({EdgeRelation.LEADS_TO,
+                                                      EdgeRelation.PARAMETER_OF})
 HUB_LIMIT = 8
 VERSION_LIMIT = 9
 
@@ -88,6 +96,8 @@ class WalkContext:
     # window) and follow ``REFERS_TO`` both ways.
     from_anchors: bool = False
     reverse_references: bool = False
+    # F46.2: also walk ``LEADS_TO``/``PARAMETER_OF`` against NEEDS (directed walks only).
+    reverse_chain: bool = False
     # T164 P5: a long Article the walk or the version closure adds is shown by its heading and
     # lead only; its Clauses come in through their own edges.
     compact_articles: bool = False
@@ -122,12 +132,25 @@ def _options(graph: GraphIndex, node: str, priority: Mapping[EdgeRelation, int],
     return sorted(pairs, key=lambda pair: (priority[pair[1]], pair[0]))
 
 
+def _reverse_chain_options(graph: GraphIndex, node: str, priority: Mapping[EdgeRelation, int],
+                           forward: Sequence[tuple[str, EdgeRelation]],
+                           ) -> list[tuple[str, EdgeRelation]]:
+    """F46.2: ``LEADS_TO``/``PARAMETER_OF`` edges on the side NEEDS does not follow."""
+    seen = set(forward)
+    pairs = list(dict.fromkeys(
+        p for side, view in (("out", graph.outgoing), ("in", graph.incoming))
+        for p in view.get(node, ())
+        if p[1] in priority and p[1] in REVERSIBLE_CHAIN and side != NEEDS[p[1]]
+        and p not in seen))
+    return sorted(pairs, key=lambda pair: (priority[pair[1]], pair[0]))
+
+
 def follow_edges(
     evidence: Sequence[Evidence], graph: GraphIndex, relations: Sequence[EdgeRelation],
     max_edges: int, *, limit: int = WALK_LIMIT, directed: bool = False,
     hub_limit: int | None = None, start: Sequence[Evidence] | None = None,
     reverse_references: bool = False, sources: dict[str, str] | None = None,
-    covers: Callable[[str], Iterable[str]] | None = None,
+    covers: Callable[[str], Iterable[str]] | None = None, reverse_chain: bool = False,
 ) -> list[tuple[str, str]]:
     """Nodes reached from the first window (or ``start``), breadth first, each with its
     operator label. ``sources`` (when given) receives, per reached node, the evidence unit
@@ -137,6 +160,8 @@ def follow_edges(
     priority, then node id. ``directed`` follows ``NEEDS`` only; a node with more than
     ``hub_limit`` such edges is not expanded (a definition many rules use is not a route).
     ``covers`` gives the nodes a reached unit's text holds (default: its whole subtree).
+    ``reverse_chain`` (directed only) appends the backward ``LEADS_TO``/``PARAMETER_OF`` options
+    after the forward ones, unless they alone exceed ``hub_limit``.
     """
     priority = {relation: index for index, relation in enumerate(relations)}
     shown = covered_nodes(evidence)
@@ -163,6 +188,10 @@ def follow_edges(
             options = _options(graph, node, priority, directed, reverse_references)
             if hub_limit is not None and len(options) > hub_limit:
                 continue
+            if reverse_chain and directed:
+                backward = _reverse_chain_options(graph, node, priority, options)
+                if hub_limit is None or len(backward) <= hub_limit:
+                    options = [*options, *backward]
             for neighbour, relation in options:
                 if neighbour in arrived or (neighbour in expanded and neighbour not in hidden):
                     continue
@@ -263,7 +292,8 @@ def walk(
     reached = follow_edges(current, context.graph, relations, max_edges,
                            directed=context.directed, hub_limit=context.hub_limit, start=start,
                            reverse_references=context.reverse_references, sources=left_from,
-                           covers=lambda node: sources.resolve(node).covered_node_ids)
+                           covers=lambda node: sources.resolve(node).covered_node_ids,
+                           reverse_chain=context.reverse_chain)
     allowed = set(document_ids)
     reached = [(node, label) for node, label in reached
                if not allowed or tree.nodes[node].document_id in allowed]

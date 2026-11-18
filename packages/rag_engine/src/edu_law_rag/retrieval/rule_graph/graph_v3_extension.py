@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -74,13 +74,29 @@ def draw_audit(extension: Sequence[GraphEdge], audit_dir: Path) -> dict[str, Any
 
 def publish_extension(base: GraphV3Release, base_dir: Path, extension: Sequence[GraphEdge],
                       audit_dir: Path | None, destination: Path, extra: dict[str, Any],
-                      curated: Sequence[GraphEdge] = ()) -> dict[str, Any]:
+                      curated: Sequence[GraphEdge] = (),
+                      removed: Mapping[str, str] | None = None) -> dict[str, Any]:
     """``extension``: model edges, kept only through the audit. ``curated``: CURATED edges a
-    person reviewed one by one, added without sampling (those already held are skipped)."""
+    person reviewed one by one, added without sampling (those already held are skipped).
+    ``removed``: base edge id → reason, for base edges a person found wrong (F46.6); each id
+    must be in the base and carry a reason. The manifest lists them."""
     if destination.exists():
         raise ValueError(f"{destination} exists; releases are immutable")
     if any(e.method is not EdgeMethod.CURATED for e in curated):
         raise ValueError("curated edges must have method CURATED")
+    removed = dict(removed or {})
+    held_ids = {e.edge_id for e in base.edges}
+    unknown = sorted(set(removed) - held_ids)
+    if unknown:
+        raise ValueError(f"removed edges are not in the base release: {unknown[:3]}")
+    if any(not reason.strip() for reason in removed.values()):
+        raise ValueError("every removed edge needs a reason")
+    if any(e.edge_id in removed for e in (*curated, *extension)):
+        raise ValueError("an edge cannot be removed and added in one release")
+    if removed:
+        base = GraphV3Release(base.release_id,
+                              tuple(e for e in base.edges if e.edge_id not in removed),
+                              base.manifest)
     measured: float | None = None
     false_ids: list[str] = []
     audit: dict[str, str] = {}
@@ -111,7 +127,8 @@ def publish_extension(base: GraphV3Release, base_dir: Path, extension: Sequence[
             f"{e.relation.value}/{e.method.value}" for e in edges).items())),
         "baseRelease": {"releaseId": base.release_id,
                         "manifestSha256": _sha_bytes((base_dir / MANIFEST).read_bytes()),
-                        "edges": len(base.edges)},
+                        "edges": len(base.edges) + len(removed)},
+        "removed": [{"edgeId": i, "reason": removed[i]} for i in sorted(removed)],
         "extension": {"proposed": len(extension), "added": len(kept),
                       "extensionSha256": sample["extensionSha256"], "auditSeed": EXTENSION_SEED,
                       "auditPrecision": measured, "threshold": THRESHOLDS["model"],

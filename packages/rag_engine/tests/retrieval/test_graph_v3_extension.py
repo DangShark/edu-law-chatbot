@@ -107,3 +107,38 @@ def test_curated_edges_are_added_without_an_audit_and_skip_what_is_held(tmp_path
         ext.publish_extension(base, base_dir, [], None, tmp_path / "r4x", {}, curated=NEW)
     with pytest.raises(ValueError, match="audit"):
         ext.publish_extension(base, base_dir, NEW, None, tmp_path / "r4y", {})
+
+
+def test_reviewed_wrong_base_edges_are_removed_with_their_reason(tmp_path: Path) -> None:
+    """F46.6: an L4 edge a person found wrong is left out of the new release and listed."""
+    wrong = edge(g.EdgeRelation.REQUIRES, D + "article_46:clause_1", D + "article_37:clause_1")
+    base, base_dir = base_release(tmp_path, [OLD, wrong])
+    mine = [curated(g.EdgeRelation.PARAMETER_OF, D + "article_43:clause_1",
+                    D + "article_45:clause_2:point_b")]
+    manifest = ext.publish_extension(base, base_dir, [], None, tmp_path / "r4d", {},
+                                     curated=mine, removed={wrong.edge_id: "khác quy tắc"})
+    released = load_release(tmp_path / "r4d")
+    assert {e.edge_id for e in released.edges} == {OLD.edge_id, mine[0].edge_id}
+    assert manifest["removed"] == [{"edgeId": wrong.edge_id, "reason": "khác quy tắc"}]
+    assert manifest["baseRelease"]["edges"] == 2 and manifest["edges"] == 2
+
+
+def test_removal_refuses_unknown_ids_missing_reasons_and_re_adding(tmp_path: Path) -> None:
+    base, base_dir = base_release(tmp_path, [OLD])
+    with pytest.raises(ValueError, match="not in the base"):
+        ext.publish_extension(base, base_dir, [], None, tmp_path / "a", {},
+                              removed={"edge:none": "x"})
+    with pytest.raises(ValueError, match="reason"):
+        ext.publish_extension(base, base_dir, [], None, tmp_path / "b", {},
+                              removed={OLD.edge_id: " "})
+    again = curated(OLD.relation, OLD.source, OLD.target)
+    with pytest.raises(ValueError, match="removed and added"):
+        ext.publish_extension(base, base_dir, [], None, tmp_path / "c", {}, curated=[again],
+                              removed={OLD.edge_id: "x"})
+    assert not any((tmp_path / n).exists() for n in "abc")
+
+
+def test_without_removals_the_manifest_lists_none(tmp_path: Path) -> None:
+    base, base_dir = base_release(tmp_path, [OLD])
+    manifest = ext.publish_extension(base, base_dir, [], None, tmp_path / "r", {})
+    assert manifest["removed"] == [] and manifest["baseRelease"]["edges"] == 1
