@@ -25,7 +25,7 @@ edu-law-chatbot/
 ├── packages/
 │   ├── data_pipeline/       # PDF → Markdown → cây Chương/Điều/Khoản/Điểm
 │   ├── rag_engine/          # Truy xuất, router, sinh câu trả lời, verifier, CLI dựng dữ liệu
-│   ├── eval_harness/        # Bộ chấm capability-v1, judge, thống kê
+│   ├── eval_harness/        # Bộ chấm chung (capability-v1, test-v1/v2), judge, thống kê
 │   └── query_api/           # FastAPI app
 ├── configs/                 # Cấu hình corpus, graph, retrieval
 ├── data/
@@ -77,8 +77,8 @@ uv run edu-law-rag bookrag-verify
 uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-API chạy đúng cấu hình đóng băng `RESEARCH_PROFILE_ENVIRONMENT` (phạm vi regex + Qwen, router V10.1A, Hierarchical `GRAPH_NATIVE_V1`, context
-24 KB, thinking cho mọi câu có căn cứ). Nếu `.env` ghi đè một biến `ADAPTIVE_*`, API ghi cảnh báo nêu tên biến. Khởi
+API chạy đúng cấu hình `RESEARCH_PROFILE_ENVIRONMENT` (phạm vi regex + Qwen, router V14_ENSEMBLE, Hierarchical
+`GRAPH_NATIVE_V1` trên Graph v3 r4e, context 6 KB, thinking cho mọi câu có căn cứ; ADR-0132). Nếu `.env` ghi đè một biến `ADAPTIVE_*`, API ghi cảnh báo nêu tên biến. Khởi
 động nạp encoder và index, mất khoảng 4–5 phút.
 
 ### 3. Giao diện web
@@ -104,8 +104,8 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 
 ## Đánh giá
 
-- Benchmark cuối **capability-v1**: 300 câu theo năng lực T1–T9, khóa ngày 13/11/2026, nằm ngoài repo; repo giữ
-  commitment `data/benchmarks/capability-v1.commitment.json` (hash, số đếm, caseId).
+- Benchmark cuối **test-v2**: 200 câu taxonomy bốn trục, khóa ngày 18/11/2026, nằm ngoài repo; repo giữ commitment
+  `data/benchmarks/test-v2.commitment.json` (hash, số đếm, caseId). capability-v1 và dev-100 là bộ dev.
 - So sánh Adaptive với bốn baseline: ép nhánh Hybrid, ép nhánh Hierarchical, LightRAG, RAPTOR; tất cả chấm bằng một
   bộ chấm chung `edu_law_eval.capability` ([spec](docs/specs/capability-v1-scoring-spec.md)).
 - Chỉ số chính: judge DeepSeek chấm citation/reasoning/conclusion (0/1), Overall là trung bình ba tiêu chí.

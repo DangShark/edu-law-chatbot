@@ -1,4 +1,46 @@
-# Trạng thái hiện tại (16/11/2026)
+# Trạng thái hiện tại (18/11/2026)
+
+> **18/11/2026 — test-v2 KHÓA r1 + baseline FINAL (F47, user duyệt):** `D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`
+> sha `a96bc53a…` (từ byte round-4 đã kiểm), commitment `data/benchmarks/test-v2.commitment.json`. LightRAG/RAPTOR: 100 câu
+> mới + 11 câu giữ lại đổi câu hỏi chạy mới, 89 câu giữ lại dùng lại lượt test-v1 (câu hỏi trùng chữ), ghép `merge-runs`.
+> **LightRAG 0,647** (Macro 0,637), **RAPTOR 0,592** (Macro 0,575), Δ +0,055 CI95 [−0,002; +0,111]; recall căn cứ
+> 0,743 / 0,606 (Δ +0,137, CI dương). Báo cáo `D:/KLTN/test-v2-scores/comparison-baselines-test-v2.md`. Adaptive và hai
+> arm ép nhánh chưa chạy trên test-v2.
+
+> **18/11/2026 — PROFILE PHỤC VỤ ĐỔI ([ADR-0132](../decisions/0132-router-v14-ensemble-6kb-graph-r4e.md), user chốt):**
+> router `V14_ENSEMBLE` (V11_BINARY ∪ V13_TOC, 2 call song song), ngữ cảnh 6 KB, Graph v3 r4e, F46.2 `BOTH_V1` +
+> F46.3 `KEEP_V1`, K3 tắt (F45.12: −0,010 trong nhiễu, −2,1 call/câu ở Hier). Đo trước khi chốt (dev-100, mô phỏng từ arm ép 6 KB): V14 0,947 / 0,903 hai lần (TB 0,925),
+> ~7,0 call/câu, so với ép Hybrid 0,877 / 4,4 và ép Hier 0,897 / 11,4; capability-v1 bắt 33/47 câu Hybrid thiếu căn
+> cứ (V11 28–29). Số dev lạc quan (router chọn trên dev); F46.2/F46.3 chưa đo live. F46.1: user giữ r4e (cạnh r4a do
+> user tự soạn từ quy chế; trùng gold là trùng hợp), không tách báo cáo. Adaptive/ép Hybrid/ép Hier 6 KB, LightRAG/RAPTOR
+> 24 KB (user chốt). Code chưa commit.
+
+> **18/11/2026 — F45.6 dev-100 ở 6 KB (một lượt):** Adaptive + router V11_BINARY Overall 0,890, 5,85 call/câu, 53 s,
+> 22,7 nghìn token prompt; ép Hier 0,897 / 11,39 / 107 s / 45,4 nghìn; ép Hybrid 0,877 / 4,41 / 60 s / 17,2 nghìn;
+> Adaptive + V10.1A 0,863 / 7,96. V11 ≈ ép Hier với khoảng nửa chi phí; hơn ép Hybrid +0,013 CI95 [−0,045; +0,069]
+> (chưa ý nghĩa). LightRAG/RAPTOR (24 KB) thấp hơn V11 0,31/0,27 (có ý nghĩa). Chưa promote; chờ user.
+> Phân tích: `D:/KLTN/dev100-f44/analysis-f45-6kb.md`.
+
+> **17/11/2026 (sau) — F45, [ADR-0131](../decisions/0131-cost-quality-criterion-and-branch-contract.md) (user chốt):**
+> tiêu chí = chất lượng theo chi phí (call, thời gian, kích thước ngữ cảnh). **Profile phục vụ đổi:** B4 chỉ áp cho
+> nhánh Hierarchical (`ADAPTIVE_STRUCTURAL_PACKING=HIERARCHICAL_V1`; `V1` = mọi nhánh là đường quay về). Router
+> `V11_BINARY` (thí nghiệm, phục vụ vẫn `V10_1A`) và log router/planner/mồi/nguồn (`traces.jsonl`) đã có code + test,
+> chưa commit. F44.5 live 5 câu COUNTERFACTUAL: Overall 0,067 → 0,800. Ngân sách ngữ cảnh chọn sau quét offline
+> (đang chạy); LightRAG/RAPTOR giữ 24 KB. Số dev-100 cấu hình E là hồ sơ; sẽ đo lại ba hệ thống theo cấu hình mới.
+
+> **17/11/2026 — USER MỞ ĐÓNG BĂNG hệ thống và dữ liệu** để sửa sau phân tích dev-100 (F44): `freeze-20261116` và
+> `freeze-20261116-graph` chỉ còn là hồ sơ của các lượt đã chạy; số test-v1 cũ đo trên bản đó. dev-100 là bộ dev (F43),
+> số cuối lấy từ test-v2. **F44.5 đã sửa (code + test, chưa đo live):** câu COUNTERFACTUAL ("Em khóa 2016 …? Nếu theo
+> Quy chế 2022 thì sao?") trước chỉ truy xuất quy chế được nêu tên; nay giữ cả quy chế theo khóa
+> (`question_scope._retrieval_scope`, chế độ COMPARE). Chỉ 12/522 câu benchmark đổi phạm vi (đúng 12 câu COUNTERFACTUAL
+> test-v1); kiểm offline 0 call: 5/5 câu dev đủ căn cứ cả hai quy chế trong evidence Hybrid. Phân tích F44:
+> `D:/KLTN/test-v1-subset100/analysis-branch-disagreements.md`, `analysis-retrieval-difficulty.md`.
+
+> **17/11/2026 — F41, baseline FINAL trên đủ 200 câu test-v1 r5:** chạy nốt 100 câu còn lại (`remaining-100.json`), ghép
+> bằng `capability.cli merge-runs`, chấm 200 câu (100 câu cũ phát lại journal, điểm không đổi). **LightRAG 0,592**
+> (Macro 0,573), **RAPTOR 0,615** (Macro 0,594), Δ −0,023 CI95 [−0,091; +0,045]. Recall căn cứ cuối LightRAG 0,743,
+> RAPTOR 0,672 (Δ +0,070 CI95 [+0,006; +0,133]). RAPTOR có 77 câu đọc lại citation (nếu = 0: 0,395). Báo cáo:
+> `D:/KLTN/test-v1-subset100/comparison-baselines-final.md`. Adaptive và hai arm ép nhánh chưa chạy trên test-v1.
 
 > **16/11/2026 — F41, Adaptive trên cùng 100 câu test-v1 (user yêu cầu):** bản khóa `freeze-20261116` (cấu hình E,
 > graph r4b), 100/100 câu, 0 lỗi, 7,9 call Qwen/câu. Cùng bộ chấm: **Adaptive Overall 0,893** (Macro 0,886), recall căn

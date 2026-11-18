@@ -26,13 +26,12 @@ bằng tiếng Việt bám căn cứ và kèm trích dẫn (văn bản, Điều,
 flowchart TB
     Q["Câu hỏi"] --> SC["Phân tích phạm vi<br/>regex + 1 lượt Qwen không thinking<br/>(quy chế được hỏi, năm nhập học)"]
     SC --> HR["Truy xuất Hybrid<br/>(không gọi LLM)"]
-    HR --> RT{"Router V10.1A<br/>1 lượt Qwen có thinking,<br/>đọc top 8 Điều"}
+    HR --> RT{"Router V14_ENSEMBLE<br/>2 lượt Qwen có thinking song song:<br/>V11 (gói Hybrid) + V13_TOC (mục lục)"}
     RT -->|"ngoài phạm vi<br/>(scope guard CORPUS_V1)"| GL["GENERAL_LLM<br/>từ chối lịch sự"]
     RT -->|"tra cứu"| HY["HYBRID_RAG"]
-    RT -->|"R1–R5, cần tính, từ 2 Điều,<br/>hoặc không nêu Điều nào"| HI["HIERARCHICAL_RAG<br/>Tree + Graph + Link"]
-    HY --> GEN["Sinh đáp án có trích dẫn<br/>context 24 KB, thinking DEEP"]
+    RT -->|"một router thấy thiếu căn cứ<br/>hoặc quy chế không quy định"| HI["HIERARCHICAL_RAG<br/>Tree + Graph + Link"]
+    HY --> GEN["Sinh đáp án có trích dẫn<br/>context 6 KB, thinking DEEP"]
     HI --> GEN
-    HI -.->|"self-consistency USC_K3"| GEN
     GEN --> VER["Citation Verifier<br/>+ kiểm phép tính tất định"]
     VER -->|FAIL| REP["Sửa"] --> VER
     VER -->|PASS| OUT["Câu trả lời + nguồn + trace"]
@@ -47,10 +46,13 @@ Các điểm quyết định:
    (`QWEN_ALWAYS_V2`, prompt `FULL_V1`) luôn cùng chạy; Qwen trích nhắc đến quy chế/năm kèm đoạn trích, code kiểm rồi
    ánh xạ năm nhập học → quy chế (F22.1). Qwen lỗi thì giữ kết quả regex
    ([ADR-0122](../decisions/0122-scope-extraction-regex-and-qwen.md)).
-1. **Router V10.1A** ([routing.py](../../packages/rag_engine/src/edu_law_rag/workflow/routing.py)): LLM trả
-   `outOfScope`, `neededArticles`, `needsCalculation`, `reasoningType` (prompt V10.1); code quyết nhánh. Câu trong
-   phạm vi mà router không nêu Điều nào đi Hierarchical, vì Hybrid đã bỏ sót căn cứ
-   ([ADR-0123](../decisions/0123-router-v10-1a-no-article-rule.md)). Lỗi output/provider hoặc retrieval rỗng thì về Hybrid. Đồ thị không quyết nhánh trong router, chỉ ghi trace.
+1. **Router V14_ENSEMBLE** ([routing.py](../../packages/rag_engine/src/edu_law_rag/workflow/routing.py),
+   [ADR-0132](../decisions/0132-router-v14-ensemble-6kb-graph-r4e.md)): hai thành viên chạy song song trên cùng gói
+   Hybrid 6 KB. V11_BINARY hỏi gói có Điều quy định trực tiếp không và có thiếu quy định ngoài gói không; V13_TOC đọc
+   thêm mục lục Điều của quy chế áp dụng ([router_toc.py](../../packages/rag_engine/src/edu_law_rag/workflow/router_toc.py)),
+   nêu Điều quyết định cho điều được hỏi và từng dữ kiện, rồi code kiểm các Điều đó có trong gói không. Một thành viên
+   chọn Hierarchical là đi Hierarchical; GENERAL chỉ khi cả hai thấy ngoài phạm vi; thành viên lỗi không phủ quyết, cả
+   hai lỗi thì về Hybrid.
 2. **Không hỏi lại** (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`): câu thiếu dữ kiện được trả lời có điều kiện.
 3. **Scope guard** ([scope_guard.py](../../packages/rag_engine/src/edu_law_rag/workflow/scope_guard.py)): câu router coi
    là ngoài phạm vi nhưng dùng từ vựng của corpus được đưa về Hybrid; câu về trường ngoài ĐHQGHN vẫn ngoài phạm vi.
@@ -68,7 +70,8 @@ Các điểm quyết định:
   [family_hybrid.py](../../packages/rag_engine/src/edu_law_rag/retrieval/family_hybrid.py)).
 - Điều ngắn (≤ 1.800 byte) được trình bày nguyên Điều
   ([article_merge.py](../../packages/rag_engine/src/edu_law_rag/workflow/article_merge.py)); context chọn xoay vòng
-  theo văn bản, tối đa 24 KB.
+  theo văn bản, tối đa 6 KB (ADR-0132). Hybrid xếp hạng phẳng, không mở rộng theo cấu trúc (hợp đồng nhánh,
+  [ADR-0131](../decisions/0131-cost-quality-criterion-and-branch-contract.md)).
 
 ### 3.2 HIERARCHICAL_RAG (`GRAPH_NATIVE_V1`, [ADR-0115](../decisions/0115-text-free-hierarchical-retrieval.md))
 
@@ -80,12 +83,15 @@ Nhánh này **không** chạy dense/BM25 trên văn bản quy chế; căn cứ �
    (`ADAPTIVE_ARTICLE_SELECTION=QWEN_V1`) và thuộc tính quy tắc (`ADAPTIVE_RULE_FACETS=QWEN_V1`).
 3. **Graph walk** (`ANCHORS_COMPACT_V2`, quan hệ `DEFINES`): đi cạnh theo nhu cầu lập luận, chặn nút trung tâm, đóng đủ
    đối ứng giữa các quy chế khi câu so sánh ([ADR-0116](../decisions/0116-graph-concept-layer-and-coverage-context.md)).
+   Mồi là 6 family đầu của Hybrid (F38.2); walk APPLY đi `LEADS_TO`/`PARAMETER_OF` hai chiều (F46.2).
 4. **Chọn tập căn cứ**: Qwen chọn tập evidence cuối (`ADAPTIVE_EVIDENCE_SET=QWEN_V2`), gói `ANCHORED_V1`, sắp theo độ
    liên quan.
-5. **Trả lời**: context 24 KB, thinking, self-consistency 3 mẫu (`USC_K3_V1`) chỉ ở nhánh này.
+5. **Đóng gói**: B4 thêm láng giềng cấu trúc của 3 Điều đầu (chỉ nhánh này, ADR-0131), không cắt đơn vị do graph
+   walk thêm (F46.3).
+6. **Trả lời**: context 6 KB, thinking; không self-consistency (K3 tắt từ 18/11, ADR-0132).
 
-Dữ liệu nhánh: năm release `*-curated-r3-20261030` dưới `data/indexes/` (Legal Rule Graph v1, Graph v3, GT-Link repair
-v3, concept aliases v2, concept equivalence v3), cùng một Tree.
+Dữ liệu nhánh: Graph v3 `legal-rule-graph-v3-curated-r4e-20261118`; Legal Rule Graph v1, GT-Link repair v3, concept
+aliases v2, concept equivalence v3 giữ release `*-curated-r3-20261030` dưới `data/indexes/`, cùng một Tree.
 
 ## 4. Dữ liệu offline
 
@@ -95,26 +101,31 @@ v3, concept aliases v2, concept equivalence v3), cùng một Tree.
 | Markdown | `data/interim_markdown/` | PDF → Markdown (VLM), có provenance/hash |
 | Tree | `clean-tree-v1-2` / `citation-tree.json` của bundle | Chương › Điều › Khoản › Điểm, trang |
 | Bundle BookRAG | `data/indexes/bookrag-aiteamvn-2048-*-20261026` | Tree + family + vector + mapping |
-| Graph/Link | `data/indexes/*-curated-r3-20261030` | Nhánh Hierarchical |
+| Graph/Link | Graph v3 `*-curated-r4e-20261118`, còn lại `*-curated-r3-20261030` | Nhánh Hierarchical |
 
 `data/processed/`, `data/indexes/` và `data/model_cache/` là artifact sinh cục bộ, không có trong Git. Danh mục đầy
 đủ: [data/README.md](../../data/README.md).
 
 ## 5. Cấu hình đóng băng
 
-`RESEARCH_PROFILE_ENVIRONMENT` (đầy đủ trong `runtime.py`, test
-`test_the_served_research_profile_is_the_measured_r3_24kb_configuration` khóa giá trị):
+`RESEARCH_PROFILE_ENVIRONMENT` (đầy đủ trong `runtime.py`; test
+`test_deployment_environment_is_the_research_profile_and_keeps_explicit_settings` và
+`test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name` khóa giá trị):
 
 | Biến | Giá trị |
 |---|---|
-| `ADAPTIVE_ROUTER_PROFILE` | `V10_1A` (ADR-0123) |
+| `ADAPTIVE_ROUTER_PROFILE` | `V14_ENSEMBLE` (ADR-0132) |
+| `ADAPTIVE_GRAPH_V3_RELEASE` | `legal-rule-graph-v3-curated-r4e-20261118` (ADR-0132) |
+| `ADAPTIVE_RETRIEVAL_QUERY` / `ADAPTIVE_HIER_TEXT_SEEDS` | `APPLICABILITY_STRIPPED_V1` / `HYBRID_SEEDS_V1` (ADR-0130) |
+| `ADAPTIVE_STRUCTURAL_PACKING` / `_GRAPH` | `HIERARCHICAL_V1` (ADR-0131) / `KEEP_V1` (ADR-0132) |
+| `ADAPTIVE_GRAPH_CHAIN_DIRECTION` | `BOTH_V1` (ADR-0132) |
 | `ADAPTIVE_HYBRID_PROFILE` / `ADAPTIVE_EVIDENCE_UNIT_PROFILE` | `FAMILY_V1` / `ARTICLE_MERGE_V1` |
 | `ADAPTIVE_BOOKRAG_PROFILE` | `GRAPH_NATIVE_V1` |
 | `ADAPTIVE_GRAPH_WALK` / `ADAPTIVE_GRAPH_NATIVE_PACK` / `ADAPTIVE_EVIDENCE_SET` | `ANCHORS_COMPACT_V2` / `ANCHORED_V1` / `QWEN_V2` |
 | `ADAPTIVE_ANSWER_PROFILE` / `ADAPTIVE_BOOKRAG_ANSWER_PROFILE` | `COMPACT_V2` / `LEGACY` |
-| `ADAPTIVE_ANSWER_CONTEXT_BYTES` | `24000` |
+| `ADAPTIVE_ANSWER_CONTEXT_BYTES` | `6000` (ADR-0132; LightRAG/RAPTOR giữ 24 KB) |
 | `ADAPTIVE_REASONING_MODE` | `DEEP` |
-| `ADAPTIVE_SELF_CONSISTENCY` / `_ROUTES` | `USC_K3_V1` / `HIERARCHICAL_RAG` |
+| `ADAPTIVE_SELF_CONSISTENCY` | `OFF` (ADR-0132; trước là `USC_K3_V1` ở Hierarchical) |
 | `ADAPTIVE_CLARIFICATION_RESPONSE` | `OFF` |
 | `ADAPTIVE_SCOPE_GUARD` / `ADAPTIVE_NOT_REGULATED` | `CORPUS_V1` / `ABSTAIN_V1` |
 | `ADAPTIVE_RELATION_MAP`, `ADAPTIVE_PLAN_SOLVE_GATE`, `ADAPTIVE_ICL_GATE` | `OFF` |
@@ -125,14 +136,17 @@ thuộc hệ thống báo cáo.
 
 ## 6. Đánh giá
 
-- **Benchmark cuối**: capability-v1, 300 câu theo năng lực T1–T9, soạn và khóa ngoài repo; repo chỉ giữ commitment
-  ([data/benchmarks](../../data/benchmarks/README.md), [ADR-0121](../decisions/0121-capability-benchmark-and-final-baselines.md)).
+- **Benchmark cuối**: test-v2, 200 câu taxonomy bốn trục, khóa 18/11/2026 ngoài repo; repo giữ commitment
+  `data/benchmarks/test-v2.commitment.json` ([data/benchmarks](../../data/benchmarks/README.md)). Bộ dev: capability-v1
+  (300 câu, ADR-0124) và dev-100 (100 câu test-v1 r5 đã chạy, F43).
+- **Tiêu chí**: chất lượng theo chi phí — Overall, recall căn cứ, số call Qwen, thời gian, kích thước ngữ cảnh
+  ([ADR-0131](../decisions/0131-cost-quality-criterion-and-branch-contract.md)).
 - **Hệ thống so sánh**: Adaptive, ép nhánh Hybrid, ép nhánh Hierarchical, LightRAG, RAPTOR; chấm chung một bộ chấm
   `edu_law_eval.capability` ([spec](../specs/capability-v1-scoring-spec.md)).
 - **Chỉ số chính**: judge DeepSeek chấm citation/reasoning/conclusion (0/1), Overall = trung bình; T9 chấm theo nghĩa
   "không đủ căn cứ"; phụ: recall căn cứ trong ngữ cảnh cuối, độ đúng nhánh của router.
-- Bộ v2.3 trước đây là **tập tinh chỉnh** (router V10.1 đúng nhánh 216/245 = 0,882, Overall 0,9224; ADR-0120), không
-  dùng làm số báo cáo cuối.
+- Bộ v2.3 và capability-v1 là **tập tinh chỉnh**, không dùng làm số báo cáo cuối. Số dev-100 của router V14 là
+  lạc quan (router chọn trên dev).
 
 ## 7. Bố cục code
 
@@ -148,7 +162,8 @@ Chi tiết: [repository-layout.md](repository-layout.md).
 
 ## 8. Giới hạn đã biết
 
-- Router chưa đạt mục tiêu 90% đúng nhánh trên v2.3; ép toàn bộ Hybrid có Overall cao hơn trên v2.3 (ADR-0120).
-- Nhánh Hierarchical chậm (khoảng 55 giây/câu với self-consistency).
+- Router bắt được khoảng 70% số câu mà gói Hybrid 6 KB thiếu căn cứ (capability-v1, 33/47) và tự dao động 8–13%
+  số câu giữa hai lần chạy; F46.2/F46.3 vào phục vụ trước khi đo live (ADR-0132).
+- Nhánh Hierarchical tốn nhiều call nhất (khoảng 9 call/câu khi không K3).
 - Judge là LLM; gold chưa có chuyên gia pháp lý duyệt toàn bộ.
 - Cây gắn đoạn cuối của một Khoản vào Điểm cuối cùng ở một số Điều (lỗi Tree đã biết, không sửa trước lượt chạy cuối).

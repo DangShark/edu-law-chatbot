@@ -1,13 +1,21 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
-## 16/11/2026 — Cấu hình E chính thức (ADR-0130), HIỆN HÀNH
+## 18/11/2026 — Profile phục vụ ADR-0132 (trên ADR-0131), HIỆN HÀNH
+
+Tiêu chí: chất lượng theo chi phí (ADR-0131). Hợp đồng nhánh: Hybrid xếp hạng phẳng trên family Khoản + gộp Điều ngắn;
+Hierarchical điều hướng (Tree, Graph, B4, mồi Hybrid). Profile phục vụ: router `V14_ENSEMBLE` (V11_BINARY ∪ V13_TOC,
+hai lượt Qwen song song), ngữ cảnh 6 KB cho Adaptive/ép Hybrid/ép Hierarchical (LightRAG/RAPTOR 24 KB), Graph v3 r4e,
+walk APPLY hai chiều (F46.2), B4 không cắt đơn vị graph (F46.3), self-consistency tắt. Thay router V10.1A, 24 KB, r4b
+và K3 của các mục bên dưới, nay là lịch sử. Phạm vi văn bản (ADR-0122 + F44.5), F38.1/F38.2, model sinh, judge không đổi.
+
+## 16/11/2026 — Cấu hình E chính thức (ADR-0130), LỊCH SỬ (thay bởi ADR-0132 ở router, ngữ cảnh, graph, K3)
 
 Profile phục vụ = ADR-0123 + Graph v3 r4b + ba sửa 0 call của ADR-0127 trên mọi nhánh: câu tìm kiếm bỏ cụm áp dụng
 đã phân giải (F38.1, cả router digest), Hierarchical nhận 6 family đầu của Hybrid làm mồi graph walk (F38.2), đóng
 gói láng giềng của 3 Điều đầu trong trần 24 KB (B4). Kiểm điều kiện F38.5, máy tính server và conditional fallback
 đã đo, không promote; code gỡ khỏi main (tag `dev-history-20261116`). Router, model sinh, prompt sinh/kiểm không đổi. Các mục "flag OFF" của F38 bên dưới là lịch sử từ 16/11.
 
-## 16/11/2026 — Graph v3 r4b đóng băng (ADR-0129), HIỆN HÀNH
+## 16/11/2026 — Graph v3 r4b đóng băng (ADR-0129), LỊCH SỬ (graph phục vụ: r4e, ADR-0132)
 
 Profile phục vụ đọc Graph v3 `legal-rule-graph-v3-curated-r4b-20261116` (r3 + 51 cạnh `CURATED` user soạn, đã review)
 thay r3; Tree, LRG v1, GT-Link, aliases, equivalence giữ r3. Bộ này đóng băng cho dev/test
@@ -42,7 +50,7 @@ Bổ sung mục 14/11 bên dưới; cấu hình phục vụ **chưa đổi** (ha
   verifier FAIL vì thiếu căn cứ có thể kích hoạt bước bổ sung. Đã cài sau flag `ADAPTIVE_STRUCTURAL_PACKING=V1`,
   `ADAPTIVE_CONDITIONAL_FALLBACK=V1` (OFF; B5/B6/B8 chỉ cho Adaptive), chưa đo live.
 
-## 14/11/2026 — Phạm vi văn bản (ADR-0122) và router V10.1A (ADR-0123), ACCEPTED (HIỆN HÀNH)
+## 14/11/2026 — Phạm vi văn bản (ADR-0122) và router V10.1A (ADR-0123), ACCEPTED (phạm vi: HIỆN HÀNH; router: thay bởi V14_ENSEMBLE, ADR-0132)
 
 Bổ sung mục 09/11 bên dưới; mọi phần khác giữ nguyên:
 

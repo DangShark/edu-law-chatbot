@@ -22,7 +22,14 @@ uv run --offline python -m edu_law_eval.capability.cli validate --dataset <bộ 
 uv run --offline python -m edu_law_eval.capability.cli score --dataset <bộ khóa> --run <dir> ... --output <dir> [--live --judge-cap N]
 # Chạy Adaptive hoặc arm ép nhánh (FORCED_HYBRID, FORCED_HIERARCHICAL); dừng nếu môi trường đổi khóa của profile đóng băng
 uv run --offline python -m edu_law_eval.capability.cli run-adaptive --system ADAPTIVE --dataset <bộ khóa> --output <dir> --live --qwen-cap N
+# Ghép các run cùng hệ thống (mỗi run một phần bộ đề), 0 call
+uv run --offline python -m edu_law_eval.capability.cli merge-runs --dataset <bộ khóa> --run <dir> --run <dir> --output <dir>
 ```
+
+- `AdaptiveRun.run(workflow, parallel=N)` chạy N câu cùng lúc (mặc định 1); `traces.jsonl` cạnh `records.jsonl` ghi
+  router, kế hoạch planner, B4, nguồn dense/BM25 và token mỗi câu (`capability/run_trace.py`, không được chấm).
+- `capability/context_replay.py`: `SavedContext` trả lại ngữ cảnh cuối của một run làm `EvidencePreparer`
+  (`build_workflow_runtime(evidence_preparer=…)`), để đo lại bước sinh mà không truy xuất lại (F45.12).
 
 ## Thành phần khác
 

@@ -26,7 +26,7 @@ PDF → Markdown (VLM) → cây Chương/Điều/Khoản/Điểm, kiểm tra và
 
 | Thư mục | Trách nhiệm |
 |---|---|
-| `workflow/` | `engine.py` (AdaptiveWorkflow), `runtime.py` (dựng runtime, profile đóng băng), `routing.py` (router), `router_evidence.py` (danh sách Điều router đọc), `question_scope.py`, `scope_extraction.py`, `scope_guard.py`, `grounded.py`, `verification.py`, `arithmetic.py`, `answer_consistency.py`, trình bày nguồn; ADR-0130: `retrieval_query.py` (F38.1, câu tìm kiếm bỏ cụm áp dụng), `structural_packing.py` (B4). Thử nghiệm đã đo, không promote (calculator, conditional fallback, F38.5, cặp cạnh DeepSeek) nằm ở tag `dev-history-20261116` |
+| `workflow/` | `engine.py` (AdaptiveWorkflow), `runtime.py` (dựng runtime, profile đóng băng), `routing.py` (router; phục vụ V14_ENSEMBLE, ADR-0132), `router_evidence.py` (danh sách Điều router đọc), `router_toc.py` (mục lục Điều cho V13_TOC), `question_scope.py`, `scope_extraction.py`, `scope_guard.py`, `grounded.py`, `verification.py`, `arithmetic.py`, `answer_consistency.py`, trình bày nguồn; ADR-0130: `retrieval_query.py` (F38.1, câu tìm kiếm bỏ cụm áp dụng), `structural_packing.py` (B4). Thử nghiệm đã đo, không promote (calculator, conditional fallback, F38.5, cặp cạnh DeepSeek) nằm ở tag `dev-history-20261116` |
 | `retrieval/` | `family_hybrid.py` (Hybrid), `bookrag/` (bundle, nhánh Hierarchical, graph anchors), `rule_graph/` (Legal Rule Graph, Graph v3, GT-Link; `graph_v3_extension.py` dựng release cạnh `CURATED`, CLI `rule-graph-v3-curated-publish`), `standard/`, `tree_rebase.py` |
 | `graph/` | Dựng graph: entity, relation, review, publication, quality |
 | `providers/` | Client LLM (`empiriolabs.py` cho Qwen, client remote, telemetry), kiểm cấu hình trước khi gọi mạng |
@@ -37,7 +37,7 @@ PDF → Markdown (VLM) → cây Chương/Điều/Khoản/Điểm, kiểm tra và
 
 | Thành phần | Trách nhiệm |
 |---|---|
-| `capability/` | Bộ chấm chung capability-v1: dataset, run contract, trích dẫn, recall căn cứ, judge journal, báo cáo, adapter Adaptive (`cli run-adaptive`), tập con phân tầng `subset.py` (`cli subset`, `--case-ids`) |
+| `capability/` | Bộ chấm chung (capability-v1, test-v1/v2): dataset, run contract, trích dẫn, recall căn cứ, judge journal, báo cáo, adapter Adaptive (`cli run-adaptive`, `parallel`), tập con phân tầng `subset.py` (`cli subset`, `--case-ids`), ghép run `merge.py` (`cli merge-runs`), trace chẩn đoán `run_trace.py`, trả lời lại từ ngữ cảnh đã lưu `context_replay.py` |
 | `answer_judge.py`, `behavior_judge.py`, `judge_provider.py` | Judge DeepSeek (citation/reasoning/conclusion; câu hành vi) |
 | `paired_statistics.py` | So cặp, bootstrap |
 | `retrieval_scoring.py`, `retrieval_benchmark.py` | Chấm retrieval theo node hoặc node cha (ADR-0117) |

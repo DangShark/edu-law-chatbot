@@ -1,5 +1,8 @@
 # Đóng băng Tree–Graph–Link (16/11/2026, ADR-0129)
 
+> **LỊCH SỬ — user mở đóng băng hệ thống và dữ liệu ngày 17/11/2026** (F44). Release r4b vẫn là bản phục vụ cho tới
+> khi có quyết định mới; bản ghi băm dưới đây dùng để tái lập. Trạng thái hiện hành: [docs/status/current.md](../status/current.md).
+
 User duyệt ngày 16/11/2026: bộ Tree–Graph–Link dưới đây dùng cho mọi lượt dev và test kế tiếp. Không đổi release hay
 cạnh khi chưa có quyết định mới. Băm từng file: [freeze-20261116-graph.json](freeze-20261116-graph.json) (33 file,
 tổng `695c5036…`).

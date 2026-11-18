@@ -5,18 +5,19 @@ thống: [system-overview](../../docs/architecture/system-overview.md).
 
 ## Cấu hình đóng băng
 
-`workflow/runtime.py` định nghĩa `RESEARCH_PROFILE_ENVIRONMENT`
-([ADR-0119](../../docs/decisions/0119-final-research-configuration-and-metrics.md),
-[ADR-0120](../../docs/decisions/0120-retrieval-reading-router-v10-1.md)); `BEST_PROFILE_ENVIRONMENT` là bí danh mà app
-dùng qua `deployment_environment()`.
+`workflow/runtime.py` định nghĩa `RESEARCH_PROFILE_ENVIRONMENT` (hiện hành:
+[ADR-0132](../../docs/decisions/0132-router-v14-ensemble-6kb-graph-r4e.md), trên nền ADR-0119/0130/0131);
+`BEST_PROFILE_ENVIRONMENT` là bí danh mà app dùng qua `deployment_environment()`.
 
-- Router V10.1A (`workflow/routing.py`, ADR-0123): prompt V10.1 đọc câu hỏi + top 8 Điều của context Hybrid, một lượt
-  Qwen có thinking; code quyết nhánh, thêm luật "không nêu Điều nào → Hierarchical". Thí nghiệm V10.2/V10.2B nằm trong tag `dev-history-20261114`.
-- Hybrid `FAMILY_V1` (`retrieval/family_hybrid.py`) + `ARTICLE_MERGE_V1` (`workflow/article_merge.py`).
-- Hierarchical `GRAPH_NATIVE_V1` (`retrieval/bookrag/`, `retrieval/rule_graph/`) trên năm release
-  `*-curated-r3-20261030`, tập căn cứ `QWEN_V2`.
-- Context trả lời 24 KB, thinking cho mọi câu có căn cứ (`ADAPTIVE_REASONING_MODE=DEEP`), self-consistency `USC_K3_V1`
-  chỉ ở nhánh Hierarchical (`workflow/answer_consistency.py`).
+- Router V14_ENSEMBLE (`workflow/routing.py`): V11_BINARY (đọc gói Hybrid) và V13_TOC (đọc thêm mục lục Điều,
+  `workflow/router_toc.py`) chạy song song, mỗi bên một lượt Qwen có thinking; một bên chọn Hierarchical là đi
+  Hierarchical. V10.1A (ADR-0123) là đường quay về; V12_OUTLINE, V13_FACTS, V15_MERGED đã đo và gỡ (ADR-0132).
+- Hybrid `FAMILY_V1` (`retrieval/family_hybrid.py`) + `ARTICLE_MERGE_V1` (`workflow/article_merge.py`), xếp hạng phẳng.
+- Hierarchical `GRAPH_NATIVE_V1` (`retrieval/bookrag/`, `retrieval/rule_graph/`): Graph v3 r4e, các release khác
+  `*-curated-r3-20261030`, tập căn cứ `QWEN_V2`, mồi Hybrid (F38.2), B4 chỉ ở nhánh này và không cắt đơn vị graph
+  (`workflow/structural_packing.py`, F46.3), walk APPLY hai chiều (F46.2).
+- Context trả lời 6 KB, thinking cho mọi câu có căn cứ (`ADAPTIVE_REASONING_MODE=DEEP`); self-consistency tắt
+  (`workflow/answer_consistency.py` còn cho profile V7).
 - Phạm vi văn bản `ADAPTIVE_SCOPE_EXTRACTION=QWEN_ALWAYS_V2`: regex + một lượt Qwen planner (`FULL_V1`) luôn cùng
   chạy, code kiểm đoạn trích (`workflow/scope_extraction.py`, ADR-0122).
 - Không hỏi lại (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`), scope guard `CORPUS_V1` (`workflow/scope_guard.py`), từ chối
@@ -26,8 +27,9 @@ Biến `ADAPTIVE_*` đặt trong `.env` hoặc môi trường vẫn ghi đè đ�
 (`profile_overrides`, không nêu giá trị). `build_workflow_runtime` gọi trực tiếp vẫn mặc định các profile `LEGACY`; các
 profile khác còn trong code là đường quay về hoặc arm so sánh, không thuộc hệ thống báo cáo.
 
-Test khóa cấu hình: `test_the_served_research_profile_is_the_measured_r3_24kb_configuration` trong
-`tests/workflow/test_runtime.py`.
+Test khóa cấu hình: `test_deployment_environment_is_the_research_profile_and_keeps_explicit_settings` trong
+`tests/workflow/test_runtime.py` và `test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name` trong
+`tests/workflow/test_router_v10_1.py`.
 
 ## Bố cục
 

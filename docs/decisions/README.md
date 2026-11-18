@@ -38,3 +38,5 @@ quyết định lịch sử.
 | [0128](0128-drop-t7-t8-from-evaluation.md) | Bỏ T7/T8 (liệt kê/đếm toàn cục) khỏi mọi phép đo từ 15/11 | Đánh giá |
 | [0129](0129-frozen-graph-v3-r4b.md) | Graph v3 r4b (r3 + 51 cạnh user) phục vụ và đóng băng cùng Tree/Link cho dev/test từ 16/11; bỏ cạnh DeepSeek | Graph, cấu hình phục vụ |
 | [0130](0130-configuration-e-promoted.md) | Cấu hình E (F38.1 + F38.2 + B4; F38.5/calculator/fallback ghim OFF) là cấu hình chính thức để đóng băng và chấm test-v1 | Cấu hình phục vụ |
+| [0131](0131-cost-quality-criterion-and-branch-contract.md) | Tiêu chí chất lượng theo chi phí; hợp đồng nhánh (B4 chỉ cho Hierarchical); ngân sách chọn sau quét (baseline giữ 24 KB); router nhị phân thí nghiệm | Đánh giá, kiến trúc |
+| [0132](0132-router-v14-ensemble-6kb-graph-r4e.md) | Router V14_ENSEMBLE (V11 ∪ V13_TOC), ngữ cảnh 6 KB, Graph v3 r4e, F46.2/F46.3 vào profile phục vụ | Cấu hình phục vụ |
