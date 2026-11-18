@@ -265,3 +265,11 @@ def test_the_repository_commitment_pins_the_user_locked_r5() -> None:
     assert commitment.countsByTopology == {"A0": 22, "A1": 53, "A2": 22, "A3": 21, "A4": 12,
                                            "A5": 44, "A6": 26}
     assert commitment.countsByFreshness == {"NEW_SOURCE": 121, "VARIANT": 79}
+
+
+def test_commitment_names_the_bank_in_reports(tmp_path: Path) -> None:
+    """F47: test-v2 shares test-v1's schema; its reports must not say test-v1."""
+    v1 = load_committed_benchmark(*write_bank(tmp_path / "v1"))
+    assert v1.taxonomy.name == "test-v1"
+    v2 = load_committed_benchmark(*write_bank(tmp_path / "v2", benchmark="test-v2"))
+    assert v2.taxonomy.name == "test-v2" and v2.taxonomy.groups == v1.taxonomy.groups

@@ -10,6 +10,7 @@ joins one HIDDEN and one LEXICAL case built on the same provisions. ``userFacts`
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -151,6 +152,8 @@ def load_heldout_benchmark(path: Path, *, expected_sha256: str) -> Benchmark:
 
 class HeldoutCommitment(_Authored):
     schemaVersion: Literal["test-benchmark-commitment-v1"]
+    # F47: the bank's name in reports; test-v2 (18/11/2026) shares test-v1's schema.
+    benchmark: str = Field(default="test-v1", pattern=r"^test-v\d+$")
     status: Literal["LOCKED"]
     datasetSha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     rows: int
@@ -175,4 +178,7 @@ def load_committed_heldout_benchmark(path: Path, commitment_path: Path) -> Bench
     for key, value in counts.items():
         if getattr(commitment, key) != value:
             raise BenchmarkIntegrityError(f"{key} differs from the commitment")
+    if commitment.benchmark != bench.taxonomy.name:
+        bench = dataclasses.replace(
+            bench, taxonomy=dataclasses.replace(bench.taxonomy, name=commitment.benchmark))
     return bench

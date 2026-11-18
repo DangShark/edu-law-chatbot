@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "test-benchmark-commitment-v1",
+  "benchmark": "test-v2",
+  "decision": "F43 (test-v2 thay test-v1 r5), user khóa 18/11/2026",
+  "task": "F47.5",
+  "lockedOn": "2026-11-18",
+  "lockVersion": "r1",
+  "status": "LOCKED",
+  "location": "D:/KLTN/benchmark-test-v2/ (ngoài repo; held-out, không chép nội dung câu vào repo)",
+  "dataset": "authored/test-v2-200.json",
+  "datasetSha256": "a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061",
+  "rows": 200,
+  "caseIdRange": "test-002..test-300 (100 giữ lại từ test-v1 r5 + test-201..300)",
+  "pairs": 30,
+  "countsByTopology": {
+    "A0": 22,
+    "A1": 53,
+    "A2": 22,
+    "A3": 21,
+    "A4": 12,
+    "A5": 44,
+    "A6": 26
+  },
+  "countsByReach": {
+    "HIDDEN": 45,
+    "LEXICAL": 89,
+    "NA": 48,
+    "PARAPHRASE": 18
+  },
+  "countsByOperation": {
+    "ABSTAIN": 22,
+    "APPLY": 72,
+    "COMPARE": 26,
+    "COMPUTE": 34,
+    "OVERRIDE": 11,
+    "READ": 35
+  },
+  "countsByFreshness": {
+    "NEW_SOURCE": 113,
+    "VARIANT": 87
+  }
+}

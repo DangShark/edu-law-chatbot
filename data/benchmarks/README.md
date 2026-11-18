@@ -1,6 +1,15 @@
 # Bộ đánh giá
 
-## test-v1 — bộ held-out cho số cuối, khóa r5 16/11/2026 (200 câu, ADR-0124)
+## test-v2 — bộ held-out cho số cuối, khóa r1 18/11/2026 (200 câu, F43/F47)
+
+- Nội dung câu nằm ngoài repo (`D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`), sha256
+  `a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061`, khóa bằng `tools/lock_test_v2.py` từ đúng byte
+  round-4 đã kiểm (100 câu giữ lại từ test-v1 r5 + 100 câu mới test-201…300). Cam kết:
+  [test-v2.commitment.json](test-v2.commitment.json) (`benchmark: test-v2`, cùng schema test-v1, 30 cặp).
+- Chấm bằng cùng bộ chấm (`--commitment data/benchmarks/test-v2.commitment.json`). Thay test-v1 làm bộ held-out;
+  test-v1 nửa đầu (`subset-100`) là dev từ 17/11.
+
+## test-v1 — bộ held-out cũ, khóa r5 16/11/2026 (200 câu, ADR-0124; đã thay bằng test-v2)
 
 - Nội dung câu nằm ngoài repo (`benchmark-test-v1/authored/test-v1-200.json`), sha256
   `b22e6d4e35ab42f74857abaefc3350bc3cf607f048be174f461f2f41144fcb88` (user chốt 16/11; r1–r4 là lịch sử). Repo chỉ giữ
@@ -13,6 +22,10 @@
   tầng theo topology × operation (cặp đi cùng nhau, 0 call, không ghi đè); `--case-ids FILE` cho `validate`, `score`,
   `run-adaptive` chỉ chạy/chấm các câu đó, `report.json` ghi `caseSubset`. Tập 100 câu đang dùng nằm ngoài repo:
   `D:/KLTN/test-v1-subset100/subset-100.json` (sha `dd30b8f9…`, seed 859).
+- Ghép run chạy theo phần (F41, 17/11): `cli merge-runs --run A --run B --output C` kiểm cùng hệ thống/dataset/config/
+  model/ngân sách, câu rời nhau, hợp đủ bộ (hoặc đủ `--case-ids`), chép nguyên record, rồi kiểm như mọi run.
+  `--accept-config-difference REASON` chỉ dùng khi đã kiểm phần khác không ảnh hưởng bước sinh; lý do ghi vào
+  `mergeNote`. Chấm lại bộ đã ghép: chép `judge-journal.jsonl` cũ sang thư mục chấm mới để câu cũ phát lại 0 call.
 
 ## capability-v1 — benchmark cuối, khóa 13/11/2026 (300 câu, ADR-0121)
 
