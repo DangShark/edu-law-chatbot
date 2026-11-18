@@ -1,5 +1,10 @@
 # Trạng thái hiện tại (18/11/2026)
 
+> **18/11/2026 — ĐÓNG BĂNG `freeze-20261118`** ([manifest](../operations/freeze-20261118.md)): profile ADR-0132, Graph v3
+> r4e, bộ test-v2 khóa (`a96bc53a…`). Từ tag này không sửa backend, profile, dữ liệu phục vụ hay prompt cho tới khi
+> chấm xong test-v2. Bước kế: chạy một lượt Adaptive, ép Hybrid, ép Hierarchical (6 KB) và LightRAG/RAPTOR (24 KB)
+> trên test-v2, chấm bằng bộ chấm hiện hành.
+
 > **18/11/2026 — test-v2 KHÓA r1 + baseline FINAL (F47, user duyệt):** `D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`
 > sha `a96bc53a…` (từ byte round-4 đã kiểm), commitment `data/benchmarks/test-v2.commitment.json`. LightRAG/RAPTOR: 100 câu
 > mới + 11 câu giữ lại đổi câu hỏi chạy mới, 89 câu giữ lại dùng lại lượt test-v1 (câu hỏi trùng chữ), ghép `merge-runs`.
