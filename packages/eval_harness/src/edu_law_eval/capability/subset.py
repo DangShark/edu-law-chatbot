@@ -176,7 +176,7 @@ def subset_counts(subset_benchmark: Benchmark) -> dict[str, dict[str, int]]:
 
 
 def restrict(benchmark: Benchmark, subset: CaseSubset, subset_sha256: str) -> Benchmark:
-    if subset.datasetSha256 != benchmark.sha256:
+    if not benchmark.accepts_dataset(subset.datasetSha256):
         raise SubsetError("subset was drawn from another bank")
     wanted = list(subset.caseIds)
     if len(wanted) != len(set(wanted)) or len(wanted) != subset.size:

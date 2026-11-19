@@ -28,6 +28,7 @@ from edu_law_eval.capability.dataset import (
     Taxonomy,
     sha256_file,
 )
+from edu_law_eval.capability.errata import ErrataError, apply_errata, load_errata
 
 TOPOLOGIES: tuple[str, ...] = ("A0", "A1", "A2", "A3", "A4", "A5", "A6")
 INSUFFICIENT_TOPOLOGY = "A0"
@@ -130,8 +131,12 @@ def gold_case(case: HeldoutCase) -> GoldCase:
     )
 
 
-def load_heldout_benchmark(path: Path, *, expected_sha256: str) -> Benchmark:
-    """Refuse anything but the exact locked bytes, then check every scoring invariant."""
+def load_heldout_benchmark(path: Path, *, expected_sha256: str,
+                           errata_path: Path | None = None) -> Benchmark:
+    """Refuse anything but the exact locked bytes, then check every scoring invariant.
+
+    With ``errata_path`` the gold-only corrections are applied in memory; the benchmark keeps the
+    locked sha256 (runs made on the locked questions stay valid) and carries an errata stamp."""
     actual = sha256_file(path)
     if actual != expected_sha256:
         raise BenchmarkIntegrityError(
@@ -139,6 +144,13 @@ def load_heldout_benchmark(path: Path, *, expected_sha256: str) -> Benchmark:
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, list):
         raise BenchmarkIntegrityError("dataset must be a JSON array of cases")
+    stamp = None
+    if errata_path is not None:
+        errata, stamp = load_errata(errata_path)
+        try:
+            raw = apply_errata(raw, errata, locked_sha256=actual)
+        except ErrataError as exc:
+            raise BenchmarkIntegrityError(f"{errata.erratumId}: {exc}") from exc
     cases = [HeldoutCase.model_validate(item) for item in raw]
     ids = [c.caseId for c in cases]
     if len(set(ids)) != len(ids):
@@ -147,7 +159,13 @@ def load_heldout_benchmark(path: Path, *, expected_sha256: str) -> Benchmark:
         _check(case)
     _check_pairs(cases)
     return Benchmark(cases=tuple(gold_case(c) for c in cases), sha256=actual,
-                     taxonomy=HELDOUT_TAXONOMY)
+                     taxonomy=HELDOUT_TAXONOMY, errata=stamp)
+
+
+class CompatibleDataset(_Authored):
+    lockVersion: str = Field(min_length=1)
+    datasetSha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    via: str = Field(min_length=1)
 
 
 class HeldoutCommitment(_Authored):
@@ -162,11 +180,16 @@ class HeldoutCommitment(_Authored):
     countsByReach: dict[str, int]
     countsByOperation: dict[str, int]
     countsByFreshness: dict[str, int]
+    # LOCK-R2 (19/11/2026): earlier locks whose questions are identical (only gold-only errata
+    # between them), so runs and subsets made on them are still scored against this lock.
+    questionCompatibleDatasets: tuple[CompatibleDataset, ...] = ()
 
 
-def load_committed_heldout_benchmark(path: Path, commitment_path: Path) -> Benchmark:
+def load_committed_heldout_benchmark(path: Path, commitment_path: Path,
+                                     errata_path: Path | None = None) -> Benchmark:
     commitment = HeldoutCommitment.model_validate_json(commitment_path.read_text(encoding="utf-8"))
-    bench = load_heldout_benchmark(path, expected_sha256=commitment.datasetSha256)
+    bench = load_heldout_benchmark(path, expected_sha256=commitment.datasetSha256,
+                                   errata_path=errata_path)
     counts: dict[str, Any] = {
         "rows": len(bench.cases),
         "pairs": len({c.pair_id for c in bench.cases if c.pair_id}),
@@ -181,4 +204,6 @@ def load_committed_heldout_benchmark(path: Path, commitment_path: Path) -> Bench
     if commitment.benchmark != bench.taxonomy.name:
         bench = dataclasses.replace(
             bench, taxonomy=dataclasses.replace(bench.taxonomy, name=commitment.benchmark))
-    return bench
+    # An erratum never changes a question, so the earlier compatible locks stay compatible.
+    compatible = tuple(d.datasetSha256 for d in commitment.questionCompatibleDatasets)
+    return dataclasses.replace(bench, question_compatible_sha256=compatible)

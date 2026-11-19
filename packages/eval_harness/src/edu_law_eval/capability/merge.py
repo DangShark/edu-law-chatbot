@@ -64,7 +64,7 @@ def merge_runs(parts: Sequence[Path], benchmark: Benchmark, output: Path, *,
     merge_note = (f"{accept_config_difference.strip()} | config hashes: "
                   + ", ".join(f"{m.run_id}={m.config_sha256[:12]}" for m, _ in loaded)
                   if accept_config_difference and len(hashes) > 1 else None)
-    if first.dataset_sha256 != benchmark.sha256:
+    if not benchmark.accepts_dataset(first.dataset_sha256):
         raise RunContractError("the parts were made on another dataset")
     notes = {m.recovery_note for m, _ in loaded if m.recovery_note}
     if len(notes) > 1:

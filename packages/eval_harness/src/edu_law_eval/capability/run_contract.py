@@ -152,7 +152,7 @@ class SystemRun(EvaluationModel):
 def load_run(directory: Path, benchmark: Benchmark) -> SystemRun:
     manifest = RunManifest.model_validate_json(
         (directory / "run-manifest.json").read_text(encoding="utf-8"))
-    if manifest.dataset_sha256 != benchmark.sha256:
+    if not benchmark.accepts_dataset(manifest.dataset_sha256):
         raise RunContractError(f"{directory}: run was made on another dataset")
     records = []
     for number, line in enumerate(

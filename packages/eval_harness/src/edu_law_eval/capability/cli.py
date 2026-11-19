@@ -36,19 +36,24 @@ from edu_law_eval.capability.run_contract import MAX_CONTEXT_BYTES, SystemId, lo
 from edu_law_eval.capability.subset import load_subset, select_subset, subset_counts, write_subset
 from edu_law_eval.capability.tree_index import TreeIndex
 
-DEFAULT_COMMITMENT = Path("data/benchmarks/capability-v1.commitment.json")
+# F54.1 (user 19/11/2026): test-v2 is the official benchmark; capability-v1's commitment is archived
+# in D:/KLTN/data-archive-20261119 and is passed explicitly to re-score its old runs.
+DEFAULT_COMMITMENT = Path("data/benchmarks/test-v2.commitment.json")
 DEFAULT_TREE = Path("data/processed/clean-tree-v1-2.json")
 
 
 def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dataset", type=Path, required=True,
-                        help="bản khóa ngoài repo: capability-v1-300.json hoặc "
-                             "test-v1-200.json (chọn qua --commitment)")
+                        help="bộ câu đã khóa; mặc định cam kết test-v2 "
+                             "(data/benchmarks/test-v2-200.json), bộ khác chọn qua --commitment")
     parser.add_argument("--commitment", type=Path, default=DEFAULT_COMMITMENT)
     parser.add_argument("--run", type=Path, action="append", required=True,
                         help="thư mục run (run-manifest.json + records.jsonl); "
                              "lặp cho mỗi hệ thống")
     _case_ids(parser)
+    parser.add_argument("--errata", type=Path,
+                        help="file errata của bộ held-out đã khóa: chỉ sửa gold, giữ nguyên "
+                             "câu hỏi; run làm trên bản khóa vẫn hợp lệ")
 
 
 def _case_ids(parser: argparse.ArgumentParser) -> None:
@@ -93,34 +98,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     arm.add_argument("--qwen-cap", type=int, default=0,
                      help="trần số call Qwen của arm, tính cả các lượt đã ghi")
     _case_ids(arm)
-    probe = commands.add_parser(
-        "probe-hierarchical",
-        help="Chỉ truy xuất ép Hierarchical: ngữ cảnh trả lời + căn cứ, không sinh, không judge.")
-    probe.add_argument("--dataset", type=Path, required=True)
-    probe.add_argument("--commitment", type=Path, default=DEFAULT_COMMITMENT)
-    probe.add_argument("--output", type=Path, required=True)
-    probe.add_argument("--repository-root", type=Path, default=Path("."))
-    probe.add_argument("--live", action="store_true")
-    probe.add_argument("--qwen-cap", type=int, default=0,
-                       help="trần số call Qwen của lượt, tính cả các lượt đã ghi")
-    probe.add_argument("--parallel", type=int, default=4)
-    probe.add_argument("--set", action="append", default=[], metavar="ADAPTIVE_KEY=VALUE",
-                       help="đổi một khóa profile cho thí nghiệm (ghi vào config hash)")
-    _case_ids(probe)
-    select = commands.add_parser(
-        "replay-evidence-set",
-        help="Phát lại riêng bước Qwen chọn căn cứ trên gói của một probe (1 call/câu).")
-    select.add_argument("--dataset", type=Path, required=True)
-    select.add_argument("--commitment", type=Path, default=DEFAULT_COMMITMENT)
-    select.add_argument("--probe", type=Path, required=True)
-    select.add_argument("--profile", required=True,
-                        choices=["QWEN_V2"])
-    select.add_argument("--output", type=Path, required=True)
-    select.add_argument("--repository-root", type=Path, default=Path("."))
-    select.add_argument("--live", action="store_true")
-    select.add_argument("--qwen-cap", type=int, default=0)
-    select.add_argument("--parallel", type=int, default=4)
-    _case_ids(select)
     join = commands.add_parser(
         "merge-runs", help="Ghép các run cùng hệ thống (mỗi run một phần bộ đề) thành một, 0 call.")
     _common(join)
@@ -135,7 +112,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     draw.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
-    benchmark = load_committed_benchmark(args.dataset, args.commitment)
+    benchmark = load_committed_benchmark(args.dataset, args.commitment,
+                                         getattr(args, "errata", None))
     if args.command == "subset":
         subset = select_subset(benchmark, args.size, trials=args.trials)
         digest = write_subset(args.output, subset)
@@ -162,34 +140,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             qwen_cap=args.qwen_cap, base_environment=dict(os.environ)))
         print(json.dumps(receipt, ensure_ascii=False))
         return 0 if receipt["complete"] else 2
-    if args.command == "probe-hierarchical":
-        if not args.live or args.qwen_cap <= 0:
-            parser.error("probe-hierarchical cần --live và --qwen-cap > 0")
-        from dotenv import load_dotenv
-
-        from edu_law_eval.capability.retrieval_probe import run_hierarchical_probe
-
-        load_dotenv(args.repository_root / ".env", override=False)  # never printed
-        overrides = dict(item.split("=", 1) for item in args.set)
-        receipt = asyncio.run(run_hierarchical_probe(
-            args.repository_root.resolve(), benchmark, args.output, qwen_cap=args.qwen_cap,
-            base_environment=dict(os.environ), parallel=args.parallel, overrides=overrides))
-        print(json.dumps(receipt, ensure_ascii=False))
-        return 0 if receipt["complete"] else 2
-    if args.command == "replay-evidence-set":
-        if not args.live or args.qwen_cap <= 0:
-            parser.error("replay-evidence-set cần --live và --qwen-cap > 0")
-        from dotenv import load_dotenv
-
-        from edu_law_eval.capability.selection_replay import run_selection_replay
-
-        load_dotenv(args.repository_root / ".env", override=False)  # never printed
-        receipt = asyncio.run(run_selection_replay(
-            args.repository_root.resolve(), benchmark, args.probe, args.output,
-            profile=args.profile, qwen_cap=args.qwen_cap, base_environment=dict(os.environ),
-            parallel=args.parallel))
-        print(json.dumps(receipt, ensure_ascii=False))
-        return 0 if not receipt["capReached"] else 2
     runs = [load_run(directory, benchmark) for directory in args.run]
     if args.command == "validate":
         for run in runs:

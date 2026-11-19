@@ -1,14 +1,14 @@
 {
   "schemaVersion": "test-benchmark-commitment-v1",
   "benchmark": "test-v2",
-  "decision": "F43 (test-v2 thay test-v1 r5), user khóa 18/11/2026",
-  "task": "F47.5",
-  "lockedOn": "2026-11-18",
-  "lockVersion": "r1",
+  "decision": "User 19/11/2026: rà độc lập 200 câu, đạt hết mới khóa; 200/200 ACCEPT → khóa r3 = r2 + errata-02 (r1 = khóa 18/11, r2 = r1 + errata-01 là lịch sử)",
+  "task": "CLAUDE-AUDIT-200",
+  "lockedOn": "2026-11-19",
+  "lockVersion": "r3",
   "status": "LOCKED",
-  "location": "D:/KLTN/benchmark-test-v2/ (ngoài repo; held-out, không chép nội dung câu vào repo)",
+  "location": "D:/KLTN/benchmark-test-v2/authored/test-v2-200.json (LOCK.json r3); bản sao theo yêu cầu user: data/benchmarks/test-v2-200.json",
   "dataset": "authored/test-v2-200.json",
-  "datasetSha256": "a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061",
+  "datasetSha256": "c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929",
   "rows": 200,
   "caseIdRange": "test-002..test-300 (100 giữ lại từ test-v1 r5 + test-201..300)",
   "pairs": 30,
@@ -38,5 +38,17 @@
   "countsByFreshness": {
     "NEW_SOURCE": 113,
     "VARIANT": 87
-  }
+  },
+  "questionCompatibleDatasets": [
+    {
+      "lockVersion": "r1",
+      "datasetSha256": "a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061",
+      "via": "errata-01 + errata-02 (gold-only, 0 câu hỏi/nhãn/dữ kiện đổi)"
+    },
+    {
+      "lockVersion": "r2",
+      "datasetSha256": "654d3b3d519325f5312ae2a2de878a983e08f9441dc056789f0ec7f876f64bc1",
+      "via": "errata-02 (gold-only, 7 thao tác, không đổi điểm)"
+    }
+  ]
 }

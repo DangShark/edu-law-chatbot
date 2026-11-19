@@ -16,6 +16,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from edu_law_eval.capability.errata import ErrataStamp
+
 CAPABILITIES: tuple[str, ...] = (
     "T1", "T1B", "T2", "T3", "T4", "T5A", "T5B", "T5C", "T6A", "T7", "T8", "T9",
 )
@@ -145,9 +147,17 @@ class Benchmark:
     taxonomy: Taxonomy = CAPABILITY_TAXONOMY
     # sha256 of the subset file when only part of the bank is run and scored (``subset``).
     subset_sha256: str | None = None
+    # Held-out bank loaded with a gold-only erratum; ``sha256`` stays the locked bank's (runs key).
+    errata: ErrataStamp | None = None
+    # Earlier locks with the same questions (gold-only errata): their runs and subsets stay valid.
+    question_compatible_sha256: tuple[str, ...] = ()
 
     def by_id(self) -> dict[str, GoldCase]:
         return {c.case_id: c for c in self.cases}
+
+    def accepts_dataset(self, sha256: str) -> bool:
+        """A run or subset made on this bank, or on an earlier lock with the same questions."""
+        return sha256 == self.sha256 or sha256 in self.question_compatible_sha256
 
 
 class BenchmarkIntegrityError(ValueError):
@@ -248,14 +258,18 @@ class Commitment(BaseModel):
     countsByExposure: dict[str, int]
 
 
-def load_committed_benchmark(path: Path, commitment_path: Path) -> Benchmark:
+def load_committed_benchmark(path: Path, commitment_path: Path,
+                             errata_path: Path | None = None) -> Benchmark:
     """Load the bank and check it against the repo commitment; the commitment's schema says
-    which bank it is (capability-v1 dev or test-v1 held-out)."""
+    which bank it is (capability-v1 dev or test-v1 held-out). Errata exist for held-out banks
+    only."""
     raw: dict[str, Any] = json.loads(commitment_path.read_text(encoding="utf-8"))
     if raw.get("schemaVersion") == "test-benchmark-commitment-v1":
         from edu_law_eval.capability.heldout import load_committed_heldout_benchmark
 
-        return load_committed_heldout_benchmark(path, commitment_path)
+        return load_committed_heldout_benchmark(path, commitment_path, errata_path)
+    if errata_path is not None:
+        raise BenchmarkIntegrityError("errata apply to a held-out bank only")
     commitment = Commitment.model_validate(raw)
     bench = load_benchmark(path, expected_sha256=commitment.datasetSha256)
     if len(bench.cases) != commitment.rows:
