@@ -24,12 +24,22 @@ uv run --offline python -m edu_law_eval.capability.cli score --dataset <bộ kh�
 uv run --offline python -m edu_law_eval.capability.cli run-adaptive --system ADAPTIVE --dataset <bộ khóa> --output <dir> --live --qwen-cap N
 # Ghép các run cùng hệ thống (mỗi run một phần bộ đề), 0 call
 uv run --offline python -m edu_law_eval.capability.cli merge-runs --dataset <bộ khóa> --run <dir> --run <dir> --output <dir>
+
+# Chỉ truy xuất ép Hierarchical (không sinh, không judge; ~6–7 call Qwen/câu), F49.2a
+uv run python -m edu_law_eval.capability.cli probe-hierarchical --dataset <bộ khóa> --commitment <commitment> --case-ids <subset> --output <dir> --live --qwen-cap 850 --parallel 4
 ```
 
 - `AdaptiveRun.run(workflow, parallel=N)` chạy N câu cùng lúc (mặc định 1); `traces.jsonl` cạnh `records.jsonl` ghi
   router, kế hoạch planner, B4, nguồn dense/BM25 và token mỗi câu (`capability/run_trace.py`, không được chấm).
 - `capability/context_replay.py`: `SavedContext` trả lại ngữ cảnh cuối của một run làm `EvidencePreparer`
   (`build_workflow_runtime(evidence_preparer=…)`), để đo lại bước sinh mà không truy xuất lại (F45.12).
+- `capability/retrieval_probe.py` (F49.2a): lượt chỉ truy xuất qua `AdaptiveWorkflow.retrieve(bookrag_only=True)`;
+  `probe.jsonl` ghi ngữ cảnh trả lời, recall căn cứ (luật của bộ chấm) và gói Hier trước khi cắt theo nguồn từng đơn vị;
+  `packs.jsonl` giữ nguyên gói đó. `capability/pack_replay.py` cắt lại gói đã lưu (ngân sách, B4) với 0 call;
+  phát lại với cấu hình phục vụ phải ra đúng ngữ cảnh của probe (`matches_probe`).
+  `capability/selection_replay.py` (`cli replay-evidence-set`) chạy lại riêng bước Qwen chọn căn cứ trên gói đã
+  lưu (1 call/câu) rồi cắt và chấm như trên. Thí nghiệm B1 (dành chỗ cho walk) và B2′ (`QWEN_V3_BUDGET`/`RANK`)
+  đã đo bằng các công cụ này, không đạt và đã gỡ (F49.2c/d, 19/11).
 
 ## Thành phần khác
 

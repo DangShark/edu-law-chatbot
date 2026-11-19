@@ -223,3 +223,47 @@ def test_the_f46_flags_are_validated_and_served_as_adr_0132_sets_them(tmp_path: 
         build_workflow_runtime(tmp_path, {"ADAPTIVE_STRUCTURAL_PACKING_GRAPH": "KEEP_V1"})
     with pytest.raises(ProviderSettingsError, match="needs GRAPH_NATIVE_V1"):
         build_workflow_runtime(tmp_path, {"ADAPTIVE_GRAPH_CHAIN_DIRECTION": "BOTH_V1"})
+
+
+def test_the_hierarchical_pack_reaches_the_trace_and_hybrid_keeps_its_shape() -> None:
+    """F49.2a: the trace lists the pack before the budget cut, with the walk's origin."""
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        CLARIFY, HIER_ROUTE, draft("Được."), SUPPORTED, SUPPORTED))
+    budget = sum(len(e.text.encode()) for e in WALKED_PACK) + 20
+    flow = AdaptiveWorkflow(
+        provider=provider, retriever=PreparedRetriever(), hybrid_retriever=Retriever(HYBRID),
+        sources=Sources(), answer_profile=GroundedAnswerProfile.COMPACT_V2,
+        answer_context_bytes=budget, structural_packing=Sources(),
+        structural_packing_routes=HIERARCHICAL_ONLY, structural_packing_keeps_graph=True)
+    trace = run(flow).response.trace  # type: ignore[attr-defined]
+
+    units = trace.hierarchical_pack["units"]
+    assert [u["nodeId"] for u in units if u["origin"] != "B4"] == [e.node_id for e in WALKED_PACK]
+    walked = next(u for u in units if u["nodeId"] == WALKED)
+    assert walked["origin"] == "GRAPH_V3:REQUIRES:1" and walked["kept"]
+    assert [u["nodeId"] for u in units if u["origin"] == "B4"] == [LEAD]
+    assert next(u for u in units if u["nodeId"] == TAIL[-1].node_id)["kept"] is False
+
+    provider = FakeJsonChatProvider(model="fake", responses=(
+        CLARIFY, ROUTE, draft("Được."), SUPPORTED, SUPPORTED))
+    hybrid = run(workflow(provider, packing=True)).response.trace  # type: ignore[attr-defined]
+    assert hybrid.hierarchical_pack is None
+    assert "hierarchicalPack" not in hybrid.model_dump(by_alias=True)
+
+
+def test_the_retrieval_boundary_returns_the_pre_cut_hierarchical_pack() -> None:
+    """F49.2a: packing variants replay on the pack the branch built, before the budget cut."""
+    budget = sum(len(e.text.encode()) for e in WALKED_PACK) // 2
+    flow = AdaptiveWorkflow(
+        provider=FakeJsonChatProvider(model="fake", responses=()), retriever=PreparedRetriever(),
+        hybrid_retriever=Retriever(HYBRID), sources=Sources(),
+        answer_profile=GroundedAnswerProfile.COMPACT_V2, answer_context_bytes=budget)
+    hier = asyncio.run(flow.retrieve("Em có được không?", QuestionContext(document_id=DOC),
+                                     request_id="pk", bookrag_only=True))
+    pack = hier.diagnostics["hierarchicalPackEvidence"]
+    assert [Evidence.model_validate(e).node_id for e in pack] == [e.node_id for e in WALKED_PACK]
+    assert len(hier.evidence) < len(pack)  # the answer context is the cut pack
+
+    hybrid = asyncio.run(flow.retrieve("Em có được không?", QuestionContext(document_id=DOC),
+                                       request_id="pk", hybrid_only=True))
+    assert "hierarchicalPackEvidence" not in hybrid.diagnostics

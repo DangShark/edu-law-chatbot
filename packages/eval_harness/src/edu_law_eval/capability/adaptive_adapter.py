@@ -69,13 +69,18 @@ def _route_of(response: Any) -> str | None:
     return value if value in ("HYBRID_RAG", "HIERARCHICAL_RAG", "GENERAL_LLM") else None
 
 
+def context_units(final_evidence: Sequence[Any]) -> list[dict[str, Any]]:
+    """The final context as capability ``contextUnits`` (every unit is quoted regulation text)."""
+    return [{"text": e.text, "kind": "SOURCE", "documentIds": [e.document_id],
+             "sourceId": e.node_id} for e in final_evidence]
+
+
 def record_from_response(case_id: str, response: Any, final_evidence: Sequence[Any],
                          *, latency_ms: float | None = None,
                          llm_calls: int | None = None) -> RunRecord:
     """Pure conversion of one workflow response into a capability record."""
     kind = response.type
-    units = [{"text": e.text, "kind": "SOURCE", "documentIds": [e.document_id],
-              "sourceId": e.node_id} for e in final_evidence]
+    units = context_units(final_evidence)
     common: dict[str, Any] = {"caseId": case_id, "route": _route_of(response),
                               "contextUnits": units, "latencyMs": latency_ms,
                               "llmCalls": llm_calls}
