@@ -1,10 +1,17 @@
 # Trạng thái hiện tại (18/11/2026)
 
+> **18/11/2026 (khuya) — MỞ BĂNG HỆ THỐNG, test-v2 VẪN KHÓA** (F48.4, user quyết): bỏ đóng băng code, profile phục vụ,
+> dữ liệu phục vụ và prompt từ tag `freeze-20261118-k3`. Hai tag `freeze-20261118` (K3 tắt, có số test-v2 100 câu
+> F48.1) và `freeze-20261118-k3` (K3 bật, chưa đo, F48.3 user dừng) giữ làm mốc tái lập. Bộ test-v2 200 câu vẫn khóa
+> r1 (`D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`, sha `a96bc53a…`, commitment
+> `data/benchmarks/test-v2.commitment.json`): không sửa câu/gold. Cải tiến hệ thống sau khi có kết quả test-v2 là hợp
+> lệ (user + mentor thống nhất, `AGENTS.md`), miễn không hard-code theo câu/gold test. Profile hiện tại: ADR-0132, K3 bật.
+
 > **18/11/2026 (tối) — K3 BẬT LẠI, ĐÓNG BĂNG MỚI `freeze-20261118-k3`** ([manifest](../operations/freeze-20261118-k3.md),
 > F48.2, user quyết): profile như `freeze-20261118`, chỉ khác `ADAPTIVE_SELF_CONSISTENCY=USC_K3_V1` (K3 có từ ADR-0119).
 > Lượt test-v2 100 câu với K3 tắt (F48.1, `freeze-20261118`): Adaptive 0,867 / 6,83 call, ép Hybrid 0,833 / 5,16, ép
 > Hier 0,847 / 10,29; Adaptive − Hybrid +0,033 CI95 [−0,022; +0,094], − Hier +0,020 [−0,032; +0,072]; 0 lỗi. Bước kế:
-> đo lại Adaptive + ép Hier với K3 trên cùng 100 câu (F48.3); hai cấu hình báo cáo như ablation K3.
+> đo lại Adaptive + ép Hier với K3 trên cùng 100 câu (F48.3, user dừng trước khi chạy).
 
 > **18/11/2026 — ĐÓNG BĂNG `freeze-20261118`** ([manifest](../operations/freeze-20261118.md)), LỊCH SỬ từ tối 18/11 (thay
 > bởi `freeze-20261118-k3`, chỉ khác K3): profile ADR-0132 với K3 tắt, Graph v3 r4e, bộ test-v2 khóa (`a96bc53a…`).

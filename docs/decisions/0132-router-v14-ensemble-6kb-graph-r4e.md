@@ -45,7 +45,7 @@ Không đổi corpus, model sinh `qwen3-5-4b`, judge ADR-0119, LightRAG/RAPTOR (
    ADR này user tắt K3 (`OFF`) theo đo F45.12: ép Hierarchical dev-100 6 KB, trả lời lại từ cùng ngữ cảnh đã lưu
    (`capability/context_replay.py`): K3 bật 0,890 / 6,35 call / 71 s, K3 tắt 0,880 / 4,25 call / 47 s; Δ −0,010 CI95
    [−0,063; +0,040]. Profile `OFF` được đóng băng ở `freeze-20261118` và chạy test-v2 100 câu (F48.1). Sau đó user bật
-   lại K3: K3 có trong hệ thống từ ADR-0119, không viết theo test. Hai cấu hình báo cáo như ablation K3 bật/tắt; số
+   lại K3 (có trong hệ thống từ ADR-0119); cải tiến sau khi có kết quả test-v2 là hợp lệ theo `AGENTS.md`. Số
    test-v2 của cả hai giữ nguyên. Đóng băng mới: `freeze-20261118-k3`.
 
 ## Hệ quả và giới hạn

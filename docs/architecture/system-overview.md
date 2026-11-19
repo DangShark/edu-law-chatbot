@@ -1,6 +1,7 @@
 # Tổng quan hệ thống Edu-Law Chatbot (Adaptive Tree–Graph RAG)
 
-Tài liệu mô tả **hệ thống hoàn thiện đang đóng băng**: profile `RESEARCH_PROFILE_ENVIRONMENT` trong
+Tài liệu mô tả **hệ thống phục vụ hiện tại** (mở băng từ 18/11, F48.4; mốc tái lập là tag `freeze-20261118` và
+`freeze-20261118-k3`): profile `RESEARCH_PROFILE_ENVIRONMENT` trong
 [runtime.py](../../packages/rag_engine/src/edu_law_rag/workflow/runtime.py), cũng là cấu hình mặc định của app
 ([ADR-0119](../decisions/0119-final-research-configuration-and-metrics.md),
 [ADR-0120](../decisions/0120-retrieval-reading-router-v10-1.md)). Nếu khác nhau, ưu tiên
@@ -107,7 +108,7 @@ aliases v2, concept equivalence v3 giữ release `*-curated-r3-20261030` dưới
 `data/processed/`, `data/indexes/` và `data/model_cache/` là artifact sinh cục bộ, không có trong Git. Danh mục đầy
 đủ: [data/README.md](../../data/README.md).
 
-## 5. Cấu hình đóng băng
+## 5. Cấu hình phục vụ
 
 `RESEARCH_PROFILE_ENVIRONMENT` (đầy đủ trong `runtime.py`; test
 `test_deployment_environment_is_the_research_profile_and_keeps_explicit_settings` và
