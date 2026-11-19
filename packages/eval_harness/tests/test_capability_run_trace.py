@@ -26,7 +26,6 @@ def test_a_finished_run_gives_router_plan_units_and_tokens() -> None:
     trace = WorkflowTrace(route_decision=decision, initial_route=Route.HIERARCHICAL_RAG,
                           retrieval_plan={"category": "MULTI_HOP", "intent": "APPLY",
                                           "text_seeds": ["f1"]},
-                          hierarchical_pack={"packBytes": 9, "units": []},
                           provider_call_count=7, provider_prompt_tokens=9000)
     run = SimpleNamespace(response=SimpleNamespace(route=Route.HIERARCHICAL_RAG, trace=trace))
     row = trace_record("test-001", run, (_evidence(),))
@@ -38,7 +37,6 @@ def test_a_finished_run_gives_router_plan_units_and_tokens() -> None:
     assert row["units"] == [{"nodeId": _evidence().node_id, "documentId": DOC,
                              "bytes": len("2. Quy định.".encode()), "methods": ["DENSE", "LEXICAL"],
                              "denseRank": 3, "lexicalRank": 1}]
-    assert row["hierarchicalPack"] == {"packBytes": 9, "units": []}
     assert (row["providerCalls"], row["promptTokens"]) == (7, 9000)
 
 

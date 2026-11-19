@@ -40,3 +40,4 @@ quyết định lịch sử.
 | [0130](0130-configuration-e-promoted.md) | Cấu hình E (F38.1 + F38.2 + B4; F38.5/calculator/fallback ghim OFF) là cấu hình chính thức để đóng băng và chấm test-v1 | Cấu hình phục vụ |
 | [0131](0131-cost-quality-criterion-and-branch-contract.md) | Tiêu chí chất lượng theo chi phí; hợp đồng nhánh (B4 chỉ cho Hierarchical); ngân sách chọn sau quét (baseline giữ 24 KB); router nhị phân thí nghiệm | Đánh giá, kiến trúc |
 | [0132](0132-router-v14-ensemble-6kb-graph-r4e.md) | Router V14_ENSEMBLE (V11 ∪ V13_TOC), ngữ cảnh 6 KB, Graph v3 r4e, F46.2/F46.3 vào profile phục vụ | Cấu hình phục vụ |
+| [0133](0133-router-v11-no-direct-votes-hybrid.md) | REVERTED 19/11 (F53.4) — Router V14: V11 không thấy Điều quyết định thì bỏ phiếu Hybrid (C3); code C3 đã gỡ, hệ thống về `freeze-20261118-k3` + gỡ Qdrant | Router, cấu hình phục vụ |

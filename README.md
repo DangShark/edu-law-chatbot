@@ -118,7 +118,7 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 | Từ khóa | BM25 (`Qdrant/bm25`) | fastembed |
 | LLM trả lời và router | `qwen3-5-4b` (Qwen3.5-4B) | EmpirioLabs API |
 | Dựng graph, judge | `deepseek-flash` (DeepSeek V4.1 Flash) | DeepSeek API, chỉ offline |
-| Vector DB | Qdrant | Local |
+| Vector | Ma trận vector trong bundle BookRAG (`vectors.npz`) cho Hybrid FAMILY_V1 và Hierarchical; Qdrant local chỉ cho Hybrid ARTICLE_LEGACY (không phục vụ, chỉ mở khi chọn profile đó) | Local |
 | Web | Next.js + FastAPI | Local |
 
 ## Tài liệu

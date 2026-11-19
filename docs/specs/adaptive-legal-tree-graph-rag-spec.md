@@ -1,6 +1,14 @@
 # Specification: Adaptive Legal Tree–Graph RAG
 
-## 18/11/2026 — Profile phục vụ ADR-0132 (trên ADR-0131), HIỆN HÀNH
+## 19/11/2026 — Code hệ thống = `freeze-20261118-k3` + gỡ Qdrant khỏi đường phục vụ, HIỆN HÀNH
+
+User chốt 19/11: code hệ thống quay về tag `freeze-20261118-k3` (profile ADR-0132, K3 bật, giống từng biến), chỉ thêm một
+thay đổi: runtime chỉ mở Qdrant local khi Hybrid là ARTICLE_LEGACY (FAMILY_V1 phục vụ dùng vector bundle), để các arm
+chạy song song. C3 (ADR-0133) đã rút lại và gỡ khỏi code; trace gói Hier và công cụ đo F49 cũng gỡ (còn ở commit
+`696be45`). Phép so chính trên test-v2 là đánh
+giá router (quyết định router áp lên câu trả lời của arm ép), kèm lượt Adaptive live. Mọi phần khác như mục dưới.
+
+## 18/11/2026 — Profile phục vụ ADR-0132 (trên ADR-0131), HIỆN HÀNH (ADR-0133 đã rút lại)
 
 Tiêu chí: chất lượng theo chi phí (ADR-0131). Hợp đồng nhánh: Hybrid xếp hạng phẳng trên family Khoản + gộp Điều ngắn;
 Hierarchical điều hướng (Tree, Graph, B4, mồi Hybrid). Profile phục vụ: router `V14_ENSEMBLE` (V11_BINARY ∪ V13_TOC,

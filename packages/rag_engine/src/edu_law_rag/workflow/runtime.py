@@ -971,31 +971,37 @@ def _build_runtime(
     with ExitStack() as retrieval_resources:
         encoder = load_encoder(root, config.model_cache_path)
         encoder_lock = asyncio.Lock()
-        client = QdrantClient(path=str(root / hybrid_config.index_path))
-        retrieval_resources.callback(client.close)
-        manifest = IndexManifest.model_validate_json(
-            (root / hybrid_config.manifest_path).read_text(encoding="utf-8")
-        )
-        if client.count(hybrid_config.collection_name, exact=True).count != manifest.point_count:
-            raise ValueError("Hybrid index point count mismatch")
-        validate_payloads(
-            client,
-            hybrid_config.collection_name,
-            load_content_units(
-                root / hybrid_config.clean_tree_path,
-                ContentStrategy.ARTICLE_ONLY,
-            ),
-        )
-        hybrid = HybridRetriever(
-            client=client,
-            collection_name=hybrid_config.collection_name,
-            dense_encoder=encoder,
-            sparse_encoder=create_sparse_encoder(hybrid_config, lambda path: root / path),
-            candidate_limit=hybrid_config.candidate_limit,
-            dense_weight=hybrid_config.dense_rrf_weight,
-            lexical_weight=hybrid_config.lexical_rrf_weight,
-            lock=encoder_lock,
-        )
+        # F52: only the ARTICLE_LEGACY Hybrid reads the local Qdrant collection. FAMILY_V1 (served,
+        # ADR-0098) ranks the bundle's family vectors, so it does not open Qdrant, whose local mode
+        # allows one process at a time. The file-level index contract above is still checked.
+        hybrid: HybridRetriever | None = None
+        if hybrid_profile is HybridProfile.ARTICLE_LEGACY:
+            client = QdrantClient(path=str(root / hybrid_config.index_path))
+            retrieval_resources.callback(client.close)
+            manifest = IndexManifest.model_validate_json(
+                (root / hybrid_config.manifest_path).read_text(encoding="utf-8")
+            )
+            if (client.count(hybrid_config.collection_name, exact=True).count
+                    != manifest.point_count):
+                raise ValueError("Hybrid index point count mismatch")
+            validate_payloads(
+                client,
+                hybrid_config.collection_name,
+                load_content_units(
+                    root / hybrid_config.clean_tree_path,
+                    ContentStrategy.ARTICLE_ONLY,
+                ),
+            )
+            hybrid = HybridRetriever(
+                client=client,
+                collection_name=hybrid_config.collection_name,
+                dense_encoder=encoder,
+                sparse_encoder=create_sparse_encoder(hybrid_config, lambda path: root / path),
+                candidate_limit=hybrid_config.candidate_limit,
+                dense_weight=hybrid_config.dense_rrf_weight,
+                lexical_weight=hybrid_config.lexical_rrf_weight,
+                lock=encoder_lock,
+            )
         store = EmbeddingStore(root / config.bundle_path / "vectors.npz", encoder)
         operators = PaperStyleRetriever(
             records, allowed, bundle, store, selection_policy=selection_policy,
@@ -1061,7 +1067,7 @@ def _build_runtime(
                 rule_graph, rule_graph_tree_sha256, BookIndexAblation.NO_GRAPH, False,
                 BookIndexFusion.TEXT_FIRST_POOL, graph_v3=graph_v3,
             )
-        selected_hybrid: HybridRetriever | FamilyHybridRetriever = hybrid
+        selected_hybrid: HybridRetriever | FamilyHybridRetriever | None = hybrid
         if hybrid_profile is HybridProfile.FAMILY_V1:
             settings = FamilyHybridSettings.load(root)
             selected_hybrid = FamilyHybridRetriever(
@@ -1084,6 +1090,8 @@ def _build_runtime(
                           candidate_limit=settings.candidate_limit,
                           rank_constant=settings.rank_constant, lock=encoder_lock))
             retriever.text_seeder = partial(seeder.seed_families, limit=TEXT_SEEDS)
+        if selected_hybrid is None:  # every HybridProfile builds one retriever above
+            raise ProviderSettingsError(f"No Hybrid retriever for {hybrid_profile.value}")
         merge = (ArticleMergeSettings.load(root)
                  if evidence_unit_profile is EvidenceUnitProfile.ARTICLE_MERGE_V1 else None)
         workflow = AdaptiveWorkflow(

@@ -1,9 +1,9 @@
 """ADR-0131 (F45.2): one diagnosis row per case beside ``records.jsonl``, never scored.
 
 Router output, the validated Hierarchical plan (category, intent, F38.2 seeds), structural
-packing, the Hierarchical pack before the budget cut (F49.2a), the ranking that put each
-answer-context unit there (dense / BM25 rank) and the provider token counts, so router,
-planner and cost analyses need no rerun. Pure: reads a finished ``WorkflowRun``.
+packing, the ranking that put each answer-context unit there (dense / BM25 rank) and the
+provider token counts, so router, planner and cost analyses need no rerun. Pure: reads a
+finished ``WorkflowRun``.
 """
 
 from __future__ import annotations
@@ -40,7 +40,6 @@ def trace_record(case_id: str, run: Any, final_evidence: Sequence[Any] = ()) -> 
                           if decision is not None else None),
         "retrievalPlan": trace.retrieval_plan,
         "structuralPacking": trace.structural_packing,
-        "hierarchicalPack": getattr(trace, "hierarchical_pack", None),
         "units": [_unit(item) for item in final_evidence],
         "providerCalls": trace.provider_call_count,
         "promptTokens": trace.provider_prompt_tokens,

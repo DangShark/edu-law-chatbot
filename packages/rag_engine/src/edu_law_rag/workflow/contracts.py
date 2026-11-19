@@ -209,10 +209,6 @@ class WorkflowTrace(ContractModel):
     # entities, F38.2 text seeds), for diagnosis only; absent on the Hybrid branch.
     retrieval_plan: dict[str, Any] | None = Field(
         default=None, exclude_if=lambda value: value is None)
-    # F49.2a: the Hierarchical pack before the answer-budget cut, with each unit's origin and
-    # whether it reached the answer (``workflow/hierarchical_pack.py``); absent on Hybrid.
-    hierarchical_pack: dict[str, Any] | None = Field(
-        default=None, exclude_if=lambda value: value is None)
     evidence_count: int = Field(default=0, ge=0)
     evidence_ids: tuple[str, ...] = ()
     candidate_evidence_count: int = Field(default=0, ge=0)

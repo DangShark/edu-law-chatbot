@@ -243,10 +243,8 @@ def test_runtime_rejects_reference_conflict_before_provider_or_artifact_loading(
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize("enabled", [False, True], ids=["off", "on"])
-def test_internal_runtime_builder_passes_reference_flag_to_actual_engine(
-    tmp_path, monkeypatch, enabled,
-):
+def _fake_runtime_resources(tmp_path, monkeypatch) -> list[dict[str, object]]:
+    """Every heavy resource of ``_build_runtime`` faked; returns the Qdrant opens it records."""
     import edu_law_rag.workflow.runtime as runtime
 
     config = SimpleNamespace(bundle_path=tmp_path, model_cache_path=tmp_path, context_bytes=36000)
@@ -259,13 +257,19 @@ def test_internal_runtime_builder_passes_reference_flag_to_actual_engine(
     )
     (tmp_path / hybrid.manifest_path).write_text("{}", encoding="utf-8")
     client = SimpleNamespace(count=lambda *a, **kw: SimpleNamespace(count=0), close=lambda: None)
+    opened: list[dict[str, object]] = []
+
+    def open_qdrant(**kw):
+        opened.append(kw)
+        return client
+
     monkeypatch.setattr(runtime, "load_bookrag_config", lambda *a: config)
     monkeypatch.setattr(runtime, "load_bundle", lambda *a: ([], [], None))
     monkeypatch.setattr(runtime, "validate_standard_index", lambda *a: hybrid)
     monkeypatch.setattr(runtime, "sha256_file", lambda *a: "same-synthetic-hash")
     monkeypatch.setattr(runtime, "SourceResolver", lambda **kw: Sources())
     monkeypatch.setattr(runtime, "load_encoder", lambda *a: SimpleNamespace())
-    monkeypatch.setattr(runtime, "QdrantClient", lambda **kw: client)
+    monkeypatch.setattr(runtime, "QdrantClient", open_qdrant)
     monkeypatch.setattr(runtime, "IndexManifest", SimpleNamespace(
         model_validate_json=lambda *a: SimpleNamespace(point_count=0),
     ))
@@ -276,15 +280,52 @@ def test_internal_runtime_builder_passes_reference_flag_to_actual_engine(
     monkeypatch.setattr(runtime, "EmbeddingStore", lambda *a: None)
     monkeypatch.setattr(runtime, "PaperStyleRetriever", lambda *a, **kw: None)
     monkeypatch.setattr(runtime, "BookRAGRetriever", lambda *a, **kw: Retriever())
+    monkeypatch.setattr(runtime, "FamilyHybridSettings", SimpleNamespace(load=lambda root: (
+        SimpleNamespace(dense_rrf_weight=1, lexical_rrf_weight=1, candidate_limit=50,
+                        rank_constant=60))))
+    monkeypatch.setattr(runtime, "FamilyHybridRetriever", lambda *a, **kw: Retriever())
+    return opened
+
+
+def _providers() -> SimpleNamespace:
     provider = SimpleNamespace(model="fake")
-    providers = SimpleNamespace(planner=provider, decision=provider, fast=provider, deep=provider)
+    return SimpleNamespace(planner=provider, decision=provider, fast=provider, deep=provider)
+
+
+@pytest.mark.parametrize("enabled", [False, True], ids=["off", "on"])
+def test_internal_runtime_builder_passes_reference_flag_to_actual_engine(
+    tmp_path, monkeypatch, enabled,
+):
+    import edu_law_rag.workflow.runtime as runtime
+
+    _fake_runtime_resources(tmp_path, monkeypatch)
     with ExitStack() as resources:
         built = runtime._build_runtime(
-            tmp_path, providers, resources, source_reference_clarification=enabled,
+            tmp_path, _providers(), resources, source_reference_clarification=enabled,
         )
         try:
             assert type(built.workflow) is AdaptiveWorkflow
             assert built.workflow.source_reference_clarification is enabled
+        finally:
+            built.close()
+
+
+@pytest.mark.parametrize(("profile", "opens"), [("ARTICLE_LEGACY", 1), ("FAMILY_V1", 0)])
+def test_only_the_article_hybrid_opens_the_local_qdrant_collection(
+    tmp_path, monkeypatch, profile, opens,
+):
+    """F52: the served FAMILY_V1 ranks bundle vectors; Qdrant local mode locks one process."""
+    import edu_law_rag.workflow.runtime as runtime
+    from edu_law_rag.retrieval.family_hybrid import HybridProfile
+
+    opened = _fake_runtime_resources(tmp_path, monkeypatch)
+    with ExitStack() as resources:
+        built = runtime._build_runtime(tmp_path, _providers(), resources,
+                                       hybrid_profile=HybridProfile(profile))
+        try:
+            assert len(opened) == opens
+            assert (built.article_hybrid is None) is (opens == 0)
+            assert built.workflow._hybrid_retriever is not None
         finally:
             built.close()
 

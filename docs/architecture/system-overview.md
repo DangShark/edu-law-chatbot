@@ -53,7 +53,8 @@ Các điểm quyết định:
    thêm mục lục Điều của quy chế áp dụng ([router_toc.py](../../packages/rag_engine/src/edu_law_rag/workflow/router_toc.py)),
    nêu Điều quyết định cho điều được hỏi và từng dữ kiện, rồi code kiểm các Điều đó có trong gói không. Một thành viên
    chọn Hierarchical là đi Hierarchical; GENERAL chỉ khi cả hai thấy ngoài phạm vi; thành viên lỗi không phủ quyết, cả
-   hai lỗi thì về Hybrid.
+   hai lỗi thì về Hybrid. V11 không thấy Điều quyết định thì bỏ phiếu Hierarchical; luật C3 bỏ phiếu Hybrid
+   ([ADR-0133](../decisions/0133-router-v11-no-direct-votes-hybrid.md)) đã rút lại và gỡ khỏi code 19/11.
 2. **Không hỏi lại** (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`): câu thiếu dữ kiện được trả lời có điều kiện.
 3. **Scope guard** ([scope_guard.py](../../packages/rag_engine/src/edu_law_rag/workflow/scope_guard.py)): câu router coi
    là ngoài phạm vi nhưng dùng từ vựng của corpus được đưa về Hybrid; câu về trường ngoài ĐHQGHN vẫn ngoài phạm vi.

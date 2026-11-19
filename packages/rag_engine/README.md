@@ -15,8 +15,7 @@ thống: [system-overview](../../docs/architecture/system-overview.md).
 - Hybrid `FAMILY_V1` (`retrieval/family_hybrid.py`) + `ARTICLE_MERGE_V1` (`workflow/article_merge.py`), xếp hạng phẳng.
 - Hierarchical `GRAPH_NATIVE_V1` (`retrieval/bookrag/`, `retrieval/rule_graph/`): Graph v3 r4e, các release khác
   `*-curated-r3-20261030`, tập căn cứ `QWEN_V2`, mồi Hybrid (F38.2), B4 chỉ ở nhánh này và không cắt đơn vị graph
-  (`workflow/structural_packing.py`, F46.3), walk APPLY hai chiều (F46.2). Trace Hier ghi gói trước khi cắt theo
-  nguồn từng đơn vị (`workflow/hierarchical_pack.py`, F49.2a).
+  (`workflow/structural_packing.py`, F46.3), walk APPLY hai chiều (F46.2).
 - Context trả lời 6 KB, thinking cho mọi câu có căn cứ (`ADAPTIVE_REASONING_MODE=DEEP`); self-consistency K3 chỉ
   ở Hierarchical (`workflow/answer_consistency.py`, ADR-0132 mục 5).
 - Phạm vi văn bản `ADAPTIVE_SCOPE_EXTRACTION=QWEN_ALWAYS_V2`: regex + một lượt Qwen planner (`FULL_V1`) luôn cùng
@@ -37,7 +36,7 @@ Test khóa cấu hình: `test_deployment_environment_is_the_research_profile_and
 | Thư mục | Nội dung |
 |---|---|
 | `workflow/` | `engine.py` (AdaptiveWorkflow), `runtime.py`, router, phân tích phạm vi, sinh đáp án (`grounded.py`), verifier, phép tính, trình bày nguồn |
-| `retrieval/` | Hybrid, `bookrag/` (bundle, planner, anchors, chọn evidence), `rule_graph/` (Legal Rule Graph, Graph v3, GT-Link, concept), `standard/` (index Qdrant), `tree_rebase.py` |
+| `retrieval/` | Hybrid, `bookrag/` (bundle, planner, anchors, chọn evidence), `rule_graph/` (Legal Rule Graph, Graph v3, GT-Link, concept), `standard/` (index Qdrant; runtime chỉ mở khi Hybrid là ARTICLE_LEGACY, FAMILY_V1 phục vụ dùng vector bundle — F52), `tree_rebase.py` |
 | `graph/` | Dựng graph offline: entity, relation, review, publication, quality |
 | `providers/` | Client LLM (EmpirioLabs Qwen), kiểm cấu hình trước khi gọi mạng |
 | `cli/` | Lệnh `edu-law-rag` |

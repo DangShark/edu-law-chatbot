@@ -108,7 +108,6 @@ from edu_law_rag.workflow.grounded import (
     declares_insufficient,
     insufficient_reason,
 )
-from edu_law_rag.workflow.hierarchical_pack import pack_trace
 from edu_law_rag.workflow.hybrid_context import select_hybrid_context
 from edu_law_rag.workflow.literal_context import literal_conversion_context
 from edu_law_rag.workflow.map_reduce import MapFinding, MapStep, findings_payload, plan_map_tasks
@@ -828,7 +827,6 @@ class AdaptiveWorkflow:
                 candidate_ids = tuple(dict.fromkeys((*candidate_ids, *hybrid_ids)))
                 trace = trace.model_copy(update={"route_decision": route})
             assert route.route is not Route.GENERAL_LLM
-            pack = selection.evidence  # F49.2a: the Hierarchical pack before the budget cut
             if self._answer_context_bytes is not None:
                 selection = self._answer_context(selection, route.route, request.document_ids)
             # Explicit evaluation-only boundary; default API behavior is unchanged.
@@ -876,9 +874,6 @@ class AdaptiveWorkflow:
                 }
             )
             trace = _with_retrieval_plan(trace, selection.diagnostics)
-            if route.route is Route.HIERARCHICAL_RAG:
-                trace = trace.model_copy(update={"hierarchical_pack": pack_trace(
-                    pack, evidence, selection.diagnostics)})
             conditional_answer = False
             if (pending is not None and pending.required and evidence
                     and self.answer_workflow_profile is AnswerWorkflowProfile.LEGACY):
@@ -974,12 +969,7 @@ class AdaptiveWorkflow:
                     evidence=evidence,
                     candidate_ids=candidate_ids,
                     missing_document_ids=selection.missing_document_ids,
-                    # F49.2a: the evaluation boundary also returns the Hierarchical pack before
-                    # the budget cut, so packing variants can be replayed on the same pack.
-                    diagnostics=(
-                        {**selection.diagnostics, "hierarchicalPackEvidence": [
-                            item.model_dump(mode="json", by_alias=True) for item in pack]}
-                        if route.route is Route.HIERARCHICAL_RAG else selection.diagnostics),
+                    diagnostics=selection.diagnostics,
                 )
             if not candidate_ids:
                 return WorkflowRun(
