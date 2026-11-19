@@ -1,4 +1,10 @@
-# Trạng thái hiện tại (19/11/2026)
+# Trạng thái hiện tại (20/11/2026)
+
+> **20/11/2026 — HỆ THỐNG ĐÓNG BĂNG `freeze-20261120` (F54.2, lượt chấm cuối cho khóa luận)**: code
+> `freeze-20261118-k3` + gỡ Qdrant (profile 39 khóa, prompt và Graph r4e không đổi), test-v2 r3
+> `data/benchmarks/test-v2-200.json` (`c93dfdc4…`). Manifest [freeze-20261120](../operations/freeze-20261120.md). Đang chạy
+> Adaptive, ép Hybrid, ép Hierarchical đủ 200 câu + LLM judge (F54.3) vào `D:/KLTN/test-v2-final-20261120/`. Không sửa
+> code/data/config khi chưa mở băng.
 
 > **19/11/2026 — DỌN `data/` (F54.1, phương án A, user chọn)**: mốc cuối F54 = code `freeze-20261118-k3` + gỡ
 > Qdrant, data chính thức `data/benchmarks/test-v2-200.json` (r3). Audit lúc dựng runtime phục vụ và lượt chạy test suite có
