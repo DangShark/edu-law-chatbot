@@ -1,11 +1,20 @@
 # Bộ đánh giá
 
-## test-v2 — bộ held-out cho số cuối, khóa r1 18/11/2026 (200 câu, F43/F47)
+## test-v2 — benchmark chính, khóa r3 19/11/2026 (200 câu)
 
-- Nội dung câu nằm ngoài repo (`D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`), sha256
-  `a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061`, khóa bằng `tools/lock_test_v2.py` từ đúng byte
-  round-4 đã kiểm (100 câu giữ lại từ test-v1 r5 + 100 câu mới test-201…300). Cam kết:
-  [test-v2.commitment.json](test-v2.commitment.json) (`benchmark: test-v2`, cùng schema test-v1, 30 cặp).
+- Bản khóa: `D:/KLTN/benchmark-test-v2/authored/test-v2-200.json` (`LOCK.json` r3), sha256
+  `c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929`. Bản sao trong repo theo yêu cầu user (19/11):
+  [test-v2-200.json](test-v2-200.json), cùng byte. Đây là ngoại lệ với quy tắc giữ câu held-out ngoài repo.
+- r3 = r2 + errata-02 (rà lại 200 câu, 5 câu sửa câu cấm/metadata, không đổi điểm), khóa sau lượt rà 200/200 ACCEPT
+  (`review/claude-audit-20261119/REPORT.md`). Giới hạn đã biết ghi trong `LOCK.json` (vd test-244 phạm vi câu hỏi).
+- r2 = r1 + errata-01: rà người 200 câu, 5 câu sửa gold (test-027, 102, 209, 267, 268), 0 câu hỏi, nhãn hay dữ kiện
+  đổi. Hồ sơ: `D:/KLTN/benchmark-test-v2/errata/` (`ADJUDICATION-01.md`, `errata-01.json`, `apply_errata.py`).
+- r1 (khóa 18/11, sha `a96bc53a…`, F43/F47.5) là lịch sử, lưu ở `D:/KLTN/benchmark-test-v2/history/lock-r1-20261118/`.
+  Commitment r2 khai r1 trong `questionCompatibleDatasets`, nên run và subset làm trên r1 vẫn chấm được theo gold r2.
+  Run mới ghi sha r2. Chấm lại mọi run tham chiếu theo r2 (phát lại journal) trùng điểm `scores-errata-01`.
+- Cam kết: [test-v2.commitment.json](test-v2.commitment.json) (`benchmark: test-v2`, cùng schema test-v1, 30 cặp); là
+  mặc định của `--commitment` từ 19/11 (F54.1).
+- Lỗi phát hiện sau r2 ghi errata riêng (`score --errata`, chỉ sửa gold, cấm đổi câu hỏi) và báo điểm trước/sau.
 - Chấm bằng cùng bộ chấm (`--commitment data/benchmarks/test-v2.commitment.json`). Thay test-v1 làm bộ held-out;
   test-v1 nửa đầu (`subset-100`) là dev từ 17/11.
 
@@ -30,8 +39,8 @@
 ## capability-v1 — benchmark cuối, khóa 13/11/2026 (300 câu, ADR-0121)
 
 - Nội dung câu nằm ngoài repo (`benchmark-capability-v1/authored/capability-v1-300.json`), sha256
-  `2202fbec15c9bccfcad6e4d04d7d0ce7aac3c4737ff03a7b7c9d3d514e6189f0`. Repo chỉ giữ cam kết
-  [capability-v1.commitment.json](capability-v1.commitment.json): hash, số câu theo năng lực và trục ẨN/LỘ, 34 cặp, hash
+  `2202fbec15c9bccfcad6e4d04d7d0ce7aac3c4737ff03a7b7c9d3d514e6189f0`. Cam kết `capability-v1.commitment.json` đã
+  chuyển sang `D:/KLTN/data-archive-20261119/data/benchmarks/` (F54.1, 19/11); chấm lại run cũ thì truyền `--commitment` tới file đó: hash, số câu theo năng lực và trục ẨN/LỘ, 34 cặp, hash
   các file nguồn. Bản `LOCK.json` cùng nội dung nằm cạnh bộ câu; các file `authored/` đặt read-only.
 - Chín năng lực T1–T9; Adaptive và bốn baseline chạy đúng một lần trên bộ khóa, chấm bằng
   [bộ chấm chung](../../docs/specs/capability-v1-scoring-spec.md).
@@ -42,7 +51,7 @@
 | File | Vai trò |
 | --- | --- |
 | [development-v1.jsonl](development-v1.jsonl), [development-v1.manifest.json](development-v1.manifest.json) | Fixture 22 câu cho CLI và test |
-| [gold-pilot-candidate-v1.schema.json](gold-pilot-candidate-v1.schema.json), [gold-pilot-standards-v1.md](gold-pilot-standards-v1.md) | Schema và tiêu chuẩn câu gold đời đầu, test còn kiểm |
+| [gold-pilot-candidate-v1.schema.json](gold-pilot-candidate-v1.schema.json) (`gold-pilot-standards-v1.md` ở archive F54.1) | Schema và tiêu chuẩn câu gold đời đầu, test còn kiểm |
 | [archive/v1/](archive/v1/README.md) | Bộ gold-300/360 đời đầu, test retrieval còn đọc |
 
 Các bộ phát triển v2 → v2.3 (tập tinh chỉnh) cùng hồ sơ dựng chúng và bộ `final-benchmark-v1` đã bỏ được chuyển ra khỏi

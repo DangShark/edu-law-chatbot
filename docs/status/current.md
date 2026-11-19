@@ -1,4 +1,63 @@
-# Trạng thái hiện tại (18/11/2026)
+# Trạng thái hiện tại (19/11/2026)
+
+> **19/11/2026 — DỌN `data/` (F54.1, phương án A, user chọn)**: mốc cuối F54 = code `freeze-20261118-k3` + gỡ
+> Qdrant, data chính thức `data/benchmarks/test-v2-200.json` (r3). Audit lúc dựng runtime phục vụ và lượt chạy test suite có
+> audit xác định file được đọc. 212 mục không ai đọc (4.791 file, 353 MB) đã chuyển sang `D:/KLTN/data-archive-20261119/`
+> (giữ đường dẫn, `SHA256SUMS.txt`). Artifact phục vụ không đổi chỗ; test còn đọc artifact cũ thì giữ. Mặc định `--commitment`
+> của CLI chấm đổi sang test-v2. Bản đồ dữ liệu: [data/README.md](../../data/README.md). Bước kế: đóng băng (F54.2), chờ user.
+
+> **19/11/2026 (khuya) — test-v2 KHÓA r3 (benchmark chính)**: rà 200 câu bản làm việc (validator 0 FAIL, kiểm máy bổ
+> sung, đọc nghĩa 13 lô) → 200/200 ACCEPT, khóa theo điều kiện user. r3 = r2 + errata-02 (sha `c93dfdc4…`); commitment
+> repo r3 khai r1 `a96bc53a…`, r2 `654d3b3d…` là bộ cùng câu hỏi. Chấm phát lại 7 thư mục run dưới r3: 0 call, điểm trùng
+> từng byte `scores-errata-01` (Adaptive r1 0,857, r2 0,855; ép Hybrid 0,820; ép Hier 0,805; LightRAG 0,647; RAPTOR
+> 0,592). Các mục "MỞ KHÓA", "KHÓA r2" bên dưới là lịch sử.
+
+> **19/11/2026 (khuya) — test-v2 MỞ KHÓA** (user): được sửa bộ câu qua plan/todo. Bản khóa cuối r2 (`654d3b3d…`)
+> và commitment repo giữ nguyên làm mốc; bộ chấm chỉ nhận đúng byte r2 cho đến khi có phiên bản + commitment mới.
+> `authored/test-v2-200.json` và `LOCK.json` (status UNLOCKED) đã bỏ read-only.
+
+> **19/11/2026 — CODE HỆ THỐNG = `freeze-20261118-k3` + GỠ QDRANT** (user chốt, F53.6): `packages/rag_engine` trả về
+> tag (profile phục vụ giống từng biến, 39 khóa), chỉ thêm: runtime mở Qdrant local khi Hybrid là ARTICLE_LEGACY
+> (FAMILY_V1 phục vụ dùng `vectors.npz`), để các arm chạy song song. Gỡ: cờ C3 (`ADAPTIVE_ROUTER_NO_DIRECT`,
+> `NoDirectRoute`), trace gói Hier (`hierarchical_pack.py`) và công cụ đo F49 trong eval_harness (`retrieval_probe.py`,
+> `pack_replay.py`, `selection_replay.py`, `cli probe-hierarchical`/`replay-evidence-set`; còn ở commit `696be45`).
+> Giữ: errata-01/test-v2 r2 trong eval_harness. Hành vi trả lời giống hai lượt Adaptive live F52/F53.5. Bản lưu trước
+> khi trả về: `D:/KLTN/backup-before-freeze-revert-20261119/`. `uv run pytest -q` 3.255 passed; ruff + mypy sạch.
+
+> **19/11/2026 — test-v2 KHÓA r2 (LOCK-R2, user chốt): benchmark chính** = r1 + errata-01, sha `654d3b3d…`
+> (`D:/KLTN/benchmark-test-v2/authored/test-v2-200.json`, LOCK.json r2; bản sao `data/benchmarks/test-v2-200.json`).
+> r1 `a96bc53a…` chuyển sang `history/lock-r1-20261118/`. Commitment r2 khai r1 là bộ cùng câu hỏi
+> (`questionCompatibleDatasets`), nên run/subset làm trên r1 vẫn chấm được. Số chính thức trên r2 = điểm errata-01 bên
+> dưới (chấm lại theo r2 phát lại trùng từng byte): Adaptive r1 0,857, r2 0,855; ép Hybrid 0,820; ép Hier 0,805;
+> LightRAG 0,647; RAPTOR 0,592. Các mục "test-v2 r1" bên dưới là lịch sử.
+
+> **19/11/2026 — test-v2 ERRATA-01** (rà người 200 câu, REVIEW-02): 21 REJECT phân xử theo corpus, 5 lỗi gold thật
+> (test-027, 102, 209, 267, 268; 0 câu hỏi đổi) ghi errata riêng `D:/KLTN/benchmark-test-v2/errata/errata-01.json`, bản
+> khóa r1 không đổi. Bộ chấm có `score --errata` (gold-only, giữ sha r1 làm khóa run). Chấm lại output đã có (24 judge,
+> 195 câu phát lại trùng điểm cũ): Adaptive r1 0,857 → 0,857, r2 0,857 → 0,855, ép Hybrid 0,818 → 0,820, ép Hier
+> 0,805, LightRAG 0,647, RAPTOR 0,592 không đổi; recall mọi hệ thống không đổi; không kết luận F52/F53.5 nào đổi chiều.
+> Chi tiết `D:/KLTN/test-v2-runs/analysis-test-v2-200-errata01.md`.
+
+> **19/11/2026 — ADR-0133 (C3) ĐÃ RÚT LẠI** (user chốt sau F53.4): profile phục vụ quay về luật ADR-0132
+> (`ADAPTIVE_ROUTER_NO_DIRECT=HIERARCHICAL`); số live tham chiếu là F52 (Overall 0,857 / recall 0,890). Lượt lặp F53.5
+> (`adaptive-k3-r2-200`, 1.604 Qwen): live 0,857 / recall 0,899 / 8,02 call; router đổi nhánh 31/200 câu so với F52;
+> trung bình hai lượt 0,857 / recall 0,894 / 7,87 call, − ép Hybrid +0,038 [−0,004; +0,081] (recall +0,066 [+0,035;
+> +0,101]), − ép Hier +0,052 [+0,006; +0,100].
+
+> **19/11/2026 — (LỊCH SỬ) ADR-0133 (C3) vào profile phục vụ** (user chốt, rút lại cùng ngày): V11 không thấy Điều quyết định thì bỏ phiếu Hybrid
+> (`ADAPTIVE_ROUTER_NO_DIRECT=HYBRID_V1`). Đánh giá router test-v2 200: Overall 0,850, − ép Hybrid +0,032 [−0,002;
+> +0,067], − ép Hier +0,045 [+0,003; +0,090], recall − ép Hybrid +0,041 [+0,005; +0,082], 7,42 call/câu; dev-100
+> 0,913 → 0,903 (1 câu A0). Lượt live C3 200 câu (F53.4, 1.513 Qwen): live Overall 0,858 / recall 0,870 / 7,57 call;
+> đánh giá router theo quyết định live 0,830, − ép Hybrid +0,012 [−0,022; +0,046] (recall +0,037 [+0,007; +0,069]),
+> − ép Hier +0,025 [−0,016; +0,069] với −4,82 call. Router live lệch luật C3 phát lại 35/200 câu. Số F52 bên dưới là luật cũ.
+
+> **19/11/2026 — test-v2 ĐỦ 200 CÂU (F52, profile ADR-0132, K3 bật)**: Adaptive live Overall 0,857 / recall 0,890 /
+> 7,72 call; ép Hybrid 0,818 / 0,828 / 5,14; ép Hier 0,805 / 0,865 / 12,51. Phép so chính là đánh giá router (quyết
+> định router của lượt Adaptive áp lên câu trả lời arm ép; user chốt 19/11), báo kèm số live: đánh giá router − ép
+> Hybrid recall +0,039 [+0,009; +0,073], Overall +0,018 [−0,020; +0,057]; − ép Hier Overall +0,032 [+0,002; +0,065],
+> recall +0,002 [−0,039; +0,041], call −4,69. Chi tiết `tasks/plan.md` F52, số đo
+> `D:/KLTN/test-v2-runs/analysis-test-v2-200.txt`. Runtime không mở Qdrant khi Hybrid là FAMILY_V1 (Qdrant chỉ phục vụ
+> ARTICLE_LEGACY; F52, chưa commit). Thí nghiệm F49 B1/B2′, F50 rerank, F51 S2 đã đo, không đạt, đã gỡ.
 
 > **18/11/2026 (khuya) — MỞ BĂNG HỆ THỐNG, test-v2 VẪN KHÓA** (F48.4, user quyết): bỏ đóng băng code, profile phục vụ,
 > dữ liệu phục vụ và prompt từ tag `freeze-20261118-k3`. Hai tag `freeze-20261118` (K3 tắt, có số test-v2 100 câu
