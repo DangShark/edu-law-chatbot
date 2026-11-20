@@ -165,7 +165,10 @@ def test_incompatible_profiles_rejected_before_network(option):
 
 @pytest.mark.parametrize(
     "environment",
-    [{"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT"}, {"RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"}],
+    [
+        {"HIERARCHICAL_RAG_SUPPORT_MODE": "SPAN_SUPPORT"},
+        {"RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
+    ],
 )
 def test_runtime_incompatibility_is_checked_before_provider_or_bundle(tmp_path, environment):
     with pytest.raises(ValueError, match="answer-led|Answer-led"):

@@ -3,12 +3,15 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 
-from edu_law_rag.cli.bookrag_commands import dispatch_bookrag_command, register_bookrag_commands
 from edu_law_rag.cli.entity_commands import (
     dispatch_entity_command,
     register_entity_commands,
 )
 from edu_law_rag.cli.graph_commands import dispatch_graph_command, register_graph_commands
+from edu_law_rag.cli.hierarchical_rag_commands import (
+    dispatch_hierarchical_rag_command,
+    register_hierarchical_rag_commands,
+)
 from edu_law_rag.cli.relation_commands import (
     dispatch_relation_command,
     register_relation_commands,
@@ -46,7 +49,7 @@ from edu_law_rag.cli.workflow_commands import (
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="edu-law-rag")
     subcommands = parser.add_subparsers(dest="command", required=True)
-    register_bookrag_commands(subcommands)
+    register_hierarchical_rag_commands(subcommands)
     register_retrieval_commands(subcommands)
     register_entity_commands(subcommands)
     register_relation_commands(subcommands)
@@ -71,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else repository_root
     )
     for dispatch in (
-        dispatch_bookrag_command,
+        dispatch_hierarchical_rag_command,
         dispatch_retrieval_command,
         dispatch_entity_command,
         dispatch_relation_command,

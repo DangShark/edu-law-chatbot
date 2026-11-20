@@ -38,7 +38,7 @@ def _parser() -> argparse.ArgumentParser:
     classifier.add_argument("--output-dir", type=Path, required=True)
     classifier.add_argument("--confirm-live-api", action="store_true")
     retrieval = commands.add_parser(
-        "retrieval-comparison", help="Đo BookRAG-only và Adaptive qua router thật."
+        "retrieval-comparison", help="Đo HierarchicalRAG-only và Adaptive qua router thật."
     )
     retrieval.add_argument(
         "--candidates", type=Path, default=Path(GOLD_360_V1)

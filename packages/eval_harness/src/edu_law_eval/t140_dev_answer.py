@@ -152,7 +152,7 @@ async def run(root: Path, output: Path, environment: Mapping[str, str], split: P
     judge_provider = CountedJudgeProvider(DeepSeekOpenAIChatClient(judge_settings),
                                           cap=JUDGE_CAP - prior_judge)
     retrieval_profiles = {k: v for k, v in RETRIEVAL_METHODS["ADAPTIVE_T140"].items()
-                          if k != "bookrag_only"}
+                          if k != "hierarchical_rag_only"}
     rows: dict[str, list[dict[str, Any]]] = {}
     for prior in resume.rows if resume else ():
         rows.setdefault(str(prior["method"]), []).append(prior)

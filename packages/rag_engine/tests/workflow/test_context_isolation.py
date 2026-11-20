@@ -6,8 +6,8 @@ import httpx
 import pytest
 from edu_law_rag.providers.remote import QWEN_MODEL, RemoteChatClient, RemoteChatSettings
 from edu_law_rag.providers.workflow import AsyncChatAdapter
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner
 from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.workflow.contracts import QuestionContext, Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow

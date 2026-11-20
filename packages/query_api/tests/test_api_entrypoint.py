@@ -28,7 +28,7 @@ def test_served_app_uses_the_research_profile_unless_environment_overrides(
     with caplog.at_level(logging.WARNING):
         module._runtime()
     assert received[0]["ADAPTIVE_ROUTER_PROFILE"] == "V14_ENSEMBLE"  # ADR-0132
-    assert received[0]["ADAPTIVE_BOOKRAG_PROFILE"] == "GRAPH_NATIVE_V1"
+    assert received[0]["ADAPTIVE_HIERARCHICAL_RAG_PROFILE"] == "GRAPH_NATIVE_V1"
     assert received[0]["ADAPTIVE_SELF_CONSISTENCY_ROUTES"] == "HIERARCHICAL_RAG"
     assert received[0]["ADAPTIVE_REASONING_MODE"] == "DEEP"
     assert received[1]["ADAPTIVE_ROUTER_PROFILE"] == "LEGACY"

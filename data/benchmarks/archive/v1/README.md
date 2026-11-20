@@ -16,8 +16,8 @@ Lock, manifest và receipt cũ giữ nguyên đường dẫn đã ghi (`data/ben
 | `data/benchmarks/gold-300-candidates-v1.lock.json` | `gold-300-candidates-v1.lock.json` | `be6caea8c2feb889…` |
 | `data/benchmarks/rule-chain-v1.json` | `rule-chain-v1.json` | `08b151c2098afc5b…` |
 | `data/benchmarks/rule-chain-v1.manifest.json` | `rule-chain-v1.manifest.json` | `28cb92b4050149e0…` |
-| `data/benchmarks/bookrag-stress-v2.json` | `bookrag-stress-v2.json` | `8a29136b55a110a6…` |
-| `data/benchmarks/bookrag-stress-v2.manifest.json` | `bookrag-stress-v2.manifest.json` | `2d1ced980d1ddb78…` |
-| `data/benchmarks/bookrag-stress-pilot-v1.json` | `bookrag-stress-pilot-v1.json` | `cb02393633e106b7…` |
-| `data/benchmarks/bookrag-stress-pilot-v1.manifest.json` | `bookrag-stress-pilot-v1.manifest.json` | `fab0bb9f65d226c6…` |
+| `data/benchmarks/hierarchical-rag-stress-v2.json` | `hierarchical-rag-stress-v2.json` | `8a29136b55a110a6…` |
+| `data/benchmarks/hierarchical-rag-stress-v2.manifest.json` | `hierarchical-rag-stress-v2.manifest.json` | `2d1ced980d1ddb78…` |
+| `data/benchmarks/hierarchical-rag-stress-pilot-v1.json` | `hierarchical-rag-stress-pilot-v1.json` | `cb02393633e106b7…` |
+| `data/benchmarks/hierarchical-rag-stress-pilot-v1.manifest.json` | `hierarchical-rag-stress-pilot-v1.manifest.json` | `fab0bb9f65d226c6…` |
 | `data/benchmarks/t140-split-v1.json` | `t140-split-v1.json` | `a10230e60d6a56e1…` |

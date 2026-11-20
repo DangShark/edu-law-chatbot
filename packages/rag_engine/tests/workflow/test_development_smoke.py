@@ -98,7 +98,7 @@ def test_runtime_rejects_scope_and_features_before_provider(tmp_path: Path, monk
     with pytest.raises(ValueError):
         build_smoke_runtime(
             tmp_path,
-            {"WORKFLOW_LLM_PROVIDER": "EMPIRIOLABS", "BOOKRAG_SUPPORT_MODE": "ENABLED"},
+            {"WORKFLOW_LLM_PROVIDER": "EMPIRIOLABS", "HIERARCHICAL_RAG_SUPPORT_MODE": "ENABLED"},
             tmp_path / "tmp/run",
         )
 

@@ -1,4 +1,4 @@
-"""BookRAG-branch answer augmentation (ADR-0102): evidence map, Plan-and-Solve, few-shot.
+"""HierarchicalRAG-branch answer augmentation (ADR-0102): evidence map, Plan-and-Solve, few-shot.
 
 The evidence map is built deterministically from the reviewed graph and its Tree
 mapping. It only states relations whose provision endpoints are inside the selected
@@ -28,7 +28,7 @@ MAX_PLAN_STEPS = 6
 MAX_PLAN_STEP_CHARACTERS = 300
 
 
-class BookRAGAnswerProfile(StrEnum):
+class HierarchicalRAGAnswerProfile(StrEnum):
     """LEGACY sends no augmentation; the others are the T145G ablation arms (OFF)."""
 
     LEGACY = "LEGACY"
@@ -40,7 +40,8 @@ class BookRAGAnswerProfile(StrEnum):
     RULE_GRAPH_V1 = "RULE_GRAPH_V1"
     # T150K: Plan-and-Solve plus deterministic threshold checks from the rule graph (OFF).
     RULE_CHECK_V1 = "RULE_CHECK_V1"
-    # ADR-0109 (T157G): BookRAG Synthesizer — Map findings, rule-graph block, Plan-and-Solve.
+    # ADR-0109 (T157G): HierarchicalRAG Synthesizer — Map findings, rule-graph block,
+    # Plan-and-Solve.
     MAP_REDUCE_V1 = "MAP_REDUCE_V1"
     # ADR-0114 (T163C): the Graph v3 relation block of the Hierarchical branch, without and
     # with Plan-and-Solve (OFF; the Plan-and-Solve choice is the user's, with measurements).
@@ -91,21 +92,21 @@ class AnswerAugmentation:
     relation_map: bool = False  # T164 Q5 gate, both branches
 
     @classmethod
-    def for_profile(cls, profile: BookRAGAnswerProfile | str) -> AnswerAugmentation:
-        selected = BookRAGAnswerProfile(profile)
-        full = selected is BookRAGAnswerProfile.FULL_V1
-        map_reduce = selected is BookRAGAnswerProfile.MAP_REDUCE_V1
-        rule_graph = map_reduce or selected is BookRAGAnswerProfile.RULE_GRAPH_V1
-        rule_check = selected is BookRAGAnswerProfile.RULE_CHECK_V1
-        graph_v3 = selected in (BookRAGAnswerProfile.GRAPH_V3_MAP_V1,
-                                BookRAGAnswerProfile.GRAPH_V3_MAP_PLAN_V1)
+    def for_profile(cls, profile: HierarchicalRAGAnswerProfile | str) -> AnswerAugmentation:
+        selected = HierarchicalRAGAnswerProfile(profile)
+        full = selected is HierarchicalRAGAnswerProfile.FULL_V1
+        map_reduce = selected is HierarchicalRAGAnswerProfile.MAP_REDUCE_V1
+        rule_graph = map_reduce or selected is HierarchicalRAGAnswerProfile.RULE_GRAPH_V1
+        rule_check = selected is HierarchicalRAGAnswerProfile.RULE_CHECK_V1
+        graph_v3 = selected in (HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_V1,
+                                HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_PLAN_V1)
         return cls(
             graph_context=(full or graph_v3
-                           or selected is BookRAGAnswerProfile.GRAPH_CONTEXT_V1),
+                           or selected is HierarchicalRAGAnswerProfile.GRAPH_CONTEXT_V1),
             plan_solve=(full or rule_graph or rule_check
-                        or selected in (BookRAGAnswerProfile.PLAN_SOLVE_V1,
-                                        BookRAGAnswerProfile.GRAPH_V3_MAP_PLAN_V1)),
-            few_shot=full or selected is BookRAGAnswerProfile.FEW_SHOT_V1,
+                        or selected in (HierarchicalRAGAnswerProfile.PLAN_SOLVE_V1,
+                                        HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_PLAN_V1)),
+            few_shot=full or selected is HierarchicalRAGAnswerProfile.FEW_SHOT_V1,
             rule_graph=rule_graph,
             rule_check=rule_check,
             map_reduce=map_reduce,
@@ -456,7 +457,7 @@ def plan_schema() -> dict[str, Any]:
 
 __all__ = [
     "AnswerAugmentation",
-    "BookRAGAnswerProfile",
+    "HierarchicalRAGAnswerProfile",
     "IclGate",
     "PLAN_SOLVE_TYPES",
     "PlanSolveGate",

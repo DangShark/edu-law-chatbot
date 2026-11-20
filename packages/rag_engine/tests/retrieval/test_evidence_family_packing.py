@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex
-from edu_law_rag.retrieval.bookrag.profile import QueryProfile
-from edu_law_rag.retrieval.bookrag.selection import CoverageAwareSelector, FamilyCandidate
+from edu_law_rag.retrieval.hierarchical_rag.families import EvidenceFamilyIndex
+from edu_law_rag.retrieval.hierarchical_rag.profile import QueryProfile
+from edu_law_rag.retrieval.hierarchical_rag.selection import CoverageAwareSelector, FamilyCandidate
 
 
 def _records(document: str, *, points: int = 0, provenance_size: int = 0) -> dict[str, Any]:

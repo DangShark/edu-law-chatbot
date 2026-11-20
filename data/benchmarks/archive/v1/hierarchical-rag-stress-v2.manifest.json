@@ -1,0 +1,247 @@
+{
+ "schemaVersion": "hierarchical-rag-stress-manifest-v1",
+ "decision": "docs/decisions/0108-benchmark-expansion-315-360.md",
+ "dataset": "data/benchmarks/hierarchical-rag-stress-v2.json",
+ "datasetSha256": "8a29136b55a110a67bda4eb390778235318f19482c16360e7120102730fc139f",
+ "sourceTree": "data/processed/clean-tree-v1-1.json",
+ "sourceTreeSha256": "fd8e0d00d2deff68d1b02ed63f9783b2769b725d4175866477881efb5b373e44",
+ "createdOn": "2026-10-19",
+ "stage": "G4_EXPANSION",
+ "split": {
+  "seed": 20261019,
+  "rule": "Theo từng nhóm: xáo trộn caseId đã sắp xếp bằng random.Random(f'{seed}-{nhóm}'), 3 câu đầu DEV, 6 câu sau HELD_OUT. Chia trước khi chạy bất kỳ hệ thống nào."
+ },
+ "review": {
+  "status": "AGENT_REVIEWED",
+  "reviewer": "coding agent (user-delegated, ADR-0106/0108)",
+  "independentHumanReview": false,
+  "method": "Đối chiếu từng nhận định với nguyên văn Tree, rà tính đầy đủ bằng tìm kiếm toàn văn, kiểm logic và phép tính; loại 4 câu dự kiến trùng gold (113, 239/083, 264, 075); benchmark-qc 0 blocker, trích dẫn LITERAL 162/162, không trùng gold 315."
+ },
+ "cases": {
+  "pilot-516": {
+   "category": "STRUCTURE",
+   "split": "HELD_OUT",
+   "reviewNote": "Chương V QC 2010 có đúng Điều 35–37; tóm tắt bám câu đầu mỗi điều."
+  },
+  "pilot-517": {
+   "category": "STRUCTURE",
+   "split": "HELD_OUT",
+   "reviewNote": "Chương IX QC 2010 Điều 51–53; lịch xét tốt nghiệp 2010 là tháng 3, 6, 9, 12 (không có tháng 7)."
+  },
+  "pilot-518": {
+   "category": "STRUCTURE",
+   "split": "DEV",
+   "reviewNote": "Chương VI QC 2010 Điều 38–39; tiêu chuẩn cố vấn học tập lấy nguyên văn phần dẫn Điều 39."
+  },
+  "pilot-519": {
+   "category": "STRUCTURE",
+   "split": "HELD_OUT",
+   "reviewNote": "Chương VI QC 2014 Điều 32–33; chỉ nêu khoản 1 làm ví dụ."
+  },
+  "pilot-520": {
+   "category": "STRUCTURE",
+   "split": "HELD_OUT",
+   "reviewNote": "Chương IX QC 2014 Điều 46–47, đủ 4 khoản; cách hỏi cố ý không khớp mẫu regex của V5."
+  },
+  "pilot-521": {
+   "category": "STRUCTURE",
+   "split": "HELD_OUT",
+   "reviewNote": "Chương IV QC 2014 Điều 27–29; cách hỏi không khớp mẫu regex."
+  },
+  "pilot-522": {
+   "category": "STRUCTURE",
+   "split": "DEV",
+   "reviewNote": "Chương V QC 2022 Điều 33–34; Điều 33 có 3 khoản (khoản 3 là tiêu chuẩn giảng viên TN/CLC)."
+  },
+  "pilot-523": {
+   "category": "STRUCTURE",
+   "split": "HELD_OUT",
+   "reviewNote": "Cấu trúc cấp Điều (không phải Chương): Điều 44 QC 2022 gồm phần dẫn và 2 khoản."
+  },
+  "pilot-524": {
+   "category": "STRUCTURE",
+   "split": "DEV",
+   "reviewNote": "Chương II QC 2022 có 5 điều 11–15; Điều 15 dùng điểm c khoản 1 làm căn cứ."
+  },
+  "pilot-525": {
+   "category": "CHANGE",
+   "split": "HELD_OUT",
+   "reviewNote": "Đã rà 'kiểm định' trong QC 2014/2022: chỉ còn khoản 5 Điều 3 (và Điều 10 cho liên kết 2022); không còn chương riêng."
+  },
+  "pilot-526": {
+   "category": "CHANGE",
+   "split": "HELD_OUT",
+   "reviewNote": "Không trùng pilot-504 (mốc chỉ tiêu); so mức chi tiết tổ chức thi tuyển sinh."
+  },
+  "pilot-527": {
+   "category": "CHANGE",
+   "split": "HELD_OUT",
+   "reviewNote": "QC 2014 không có giới hạn tỷ lệ học trực tuyến; giới hạn 30% chỉ có ở Điều 20/2022."
+  },
+  "pilot-528": {
+   "category": "CHANGE",
+   "split": "DEV",
+   "reviewNote": "Đối chiếu ba điểm d: 2010 'con nhỏ dưới 24 tháng', 2014 'nghỉ thai sản', 2022 thay ốm đau/tai nạn bằng lý do sức khỏe có xác nhận bệnh viện."
+  },
+  "pilot-529": {
+   "category": "CHANGE",
+   "split": "DEV",
+   "reviewNote": "Mức 10 giờ chuẩn và 15% kinh phí chỉ có ở QC 2010; 2014/2022 giao thủ trưởng."
+  },
+  "pilot-530": {
+   "category": "CHANGE",
+   "split": "HELD_OUT",
+   "reviewNote": "Giới hạn 'năm thứ ba trở xuống' chỉ ở 2010; khoản cộng ≤0,2 cho công bố chỉ ở 2022."
+  },
+  "pilot-531": {
+   "category": "CHANGE",
+   "split": "DEV",
+   "reviewNote": "Quyền miễn giảng dạy 1 học kỳ sau 3 năm chỉ có ở QC 2010 (Điều 38 k2 b)."
+  },
+  "pilot-532": {
+   "category": "CHANGE",
+   "split": "HELD_OUT",
+   "reviewNote": "So sánh 'không đổi': cả ba đều cảnh cáo, trừ 50%, cho phép giảm xuống khiển trách nếu bị quay cóp."
+  },
+  "pilot-533": {
+   "category": "CHANGE",
+   "split": "HELD_OUT",
+   "reviewNote": "2014 mức cố định theo loại chương trình; 2022 theo tỷ lệ 2/3–3/2; cả hai cần thủ trưởng đồng ý nếu dưới mức tối thiểu."
+  },
+  "pilot-534": {
+   "category": "REFERENCE",
+   "split": "HELD_OUT",
+   "reviewNote": "Khoản 4 Điều 26/2014 dẫn chiếu Điều 22 (miễn toàn bộ khi có chứng chỉ; miễn nội dung đã học nếu có điểm)."
+  },
+  "pilot-535": {
+   "category": "REFERENCE",
+   "split": "HELD_OUT",
+   "reviewNote": "8,4 thuộc khoảng 8,0–8,4 → B+ (Điều 41 k2 a/2022)."
+  },
+  "pilot-536": {
+   "category": "REFERENCE",
+   "split": "DEV",
+   "reviewNote": "Điều 8 k2 b/2014 dẫn chiếu khoản 2 Điều 2 (phân công giảng dạy)."
+  },
+  "pilot-537": {
+   "category": "REFERENCE",
+   "split": "HELD_OUT",
+   "reviewNote": "Điểm a khoản 1 Điều 15/2022 dẫn chiếu Điều 11 (5 khối kiến thức)."
+  },
+  "pilot-538": {
+   "category": "REFERENCE",
+   "split": "DEV",
+   "reviewNote": "Khoản 4 Điều 34/2010: điều kiện khoản 2 trừ mục b (điểm thi tuyển sinh) + mục b khoản 2 Điều 20 (ngôn ngữ)."
+  },
+  "pilot-539": {
+   "category": "REFERENCE",
+   "split": "HELD_OUT",
+   "reviewNote": "Điều 7/2022 dẫn chiếu khoản 2 Điều 6: chính quy a–g (không gồm h), vừa làm vừa học chỉ a. Sửa khi duyệt: thu hẹp nhận định 2 về điểm h."
+  },
+  "pilot-540": {
+   "category": "REFERENCE",
+   "split": "DEV",
+   "reviewNote": "Điểm a khoản 1 Điều 15/2010 dẫn chiếu mục c khoản 1 và mục b khoản 2 Điều 32 (ngưỡng 2,50)."
+  },
+  "pilot-541": {
+   "category": "REFERENCE",
+   "split": "HELD_OUT",
+   "reviewNote": "Khoản 3 Điều 29/2022 dẫn chiếu khoản 2; ngôn ngữ bậc 4."
+  },
+  "pilot-542": {
+   "category": "REFERENCE",
+   "split": "HELD_OUT",
+   "reviewNote": "Thay câu cũ (miễn GDQP khi chuyển trường 2022) vì dòng dẫn chiếu Điều 24 nằm lẫn trong danh sách miễn kiểm tra ngoại ngữ của khoản 3 Điều 29, phạm vi không rõ; dùng khoản 6 → khoản 1 Điều 21: 2/3 × 15 = 10."
+  },
+  "pilot-543": {
+   "category": "AGGREGATE",
+   "split": "DEV",
+   "reviewNote": "Ba giới hạn tỷ lệ trên khối lượng chương trình: 30% (Điều 20), 50% và 25% (Điều 22)."
+  },
+  "pilot-544": {
+   "category": "AGGREGATE",
+   "split": "HELD_OUT",
+   "reviewNote": "Bản 2014 của pilot-510; rà đủ 4 trường hợp (Điều 21, 32, 35, 38)."
+  },
+  "pilot-545": {
+   "category": "AGGREGATE",
+   "split": "HELD_OUT",
+   "reviewNote": "Rà toàn văn 'trường hợp đặc biệt' QC 2022: 5 chỗ (Điều 12, 29, 51 cho Giám đốc; 34, 41 cho thủ trưởng)."
+  },
+  "pilot-546": {
+   "category": "AGGREGATE",
+   "split": "DEV",
+   "reviewNote": "Rà toàn văn 'đơn' (không tính 'đơn vị') QC 2014: 4 việc; Điều 41 k2 d là hệ quả của Điều 33."
+  },
+  "pilot-547": {
+   "category": "AGGREGATE",
+   "split": "HELD_OUT",
+   "reviewNote": "Ba nhóm hoạt động trực tuyến QC 2022. Sửa khi duyệt: thêm điểm a khoản 1 Điều 39 (hội đồng ≥ 3 thành viên)."
+  },
+  "pilot-548": {
+   "category": "AGGREGATE",
+   "split": "HELD_OUT",
+   "reviewNote": "Thời hạn: 7 ngày làm việc, 15 ngày làm việc, một tuần."
+  },
+  "pilot-549": {
+   "category": "AGGREGATE",
+   "split": "HELD_OUT",
+   "reviewNote": "Rà '2,50' QC 2010; loại các khoảng xếp loại (Điều 50, 52) và bảng quy đổi (Điều 48). Sửa khi duyệt: bổ sung khoản 2 Điều 33 (đạt chuẩn quốc tế)."
+  },
+  "pilot-550": {
+   "category": "AGGREGATE",
+   "split": "HELD_OUT",
+   "reviewNote": "Rà 'công khai' QC 2022: 5 chỗ (Điều 22, 25, 39, 47, 50). Sửa khi duyệt: nhận định 5 không liệt kê chi tiết các điểm của khoản 3 Điều 50."
+  },
+  "pilot-551": {
+   "category": "AGGREGATE",
+   "split": "DEV",
+   "reviewNote": "Rà 'trường hợp đặc biệt'/'trường hợp cần thiết' QC 2014: 4 chỗ (Điều 11, 26, 38, 47)."
+  },
+  "pilot-552": {
+   "category": "MULTIHOP",
+   "split": "HELD_OUT",
+   "reviewNote": "8 học kỳ = 4 năm (Điều 15) → +4 học kỳ = 12; nghỉ ốm không tính (Điều 33 k3 b)."
+  },
+  "pilot-553": {
+   "category": "MULTIHOP",
+   "split": "HELD_OUT",
+   "reviewNote": "8,0 × 0,75 = 6,0; 2,8 + 3,6 = 6,4 → C; không khiển trách 7,6 → B."
+  },
+  "pilot-554": {
+   "category": "MULTIHOP",
+   "split": "DEV",
+   "reviewNote": "Năm ba, 2,7 ≥ 2,50; tối đa 50% × 130 = 65 tín chỉ; nêu rõ không phải ngành sư phạm."
+  },
+  "pilot-555": {
+   "category": "MULTIHOP",
+   "split": "HELD_OUT",
+   "reviewNote": "Khóa 2011 áp dụng QC 2010; ngưỡng 2,00 cho sinh viên ĐHQGHN (2,50 dành cho trường khác)."
+  },
+  "pilot-556": {
+   "category": "MULTIHOP",
+   "split": "HELD_OUT",
+   "reviewNote": "CLC tối thiểu 16 (Điều 20/2014), dưới 2,00 tối đa 18 (Điều 21 k1 c) → 16–18."
+  },
+  "pilot-557": {
+   "category": "MULTIHOP",
+   "split": "HELD_OUT",
+   "reviewNote": "CLC 2022 cần 2,50 → 2,45 không đạt; ngoại ngữ bậc 4 đạt."
+  },
+  "pilot-558": {
+   "category": "MULTIHOP",
+   "split": "DEV",
+   "reviewNote": "Không tự quy đổi '2 lần thời gian kế hoạch học tập chuẩn' ra số học kỳ (nhất quán với pilot-507)."
+  },
+  "pilot-559": {
+   "category": "MULTIHOP",
+   "split": "HELD_OUT",
+   "reviewNote": "Khóa 2012 áp dụng QC 2010: hạn rút 4 tuần; 20 − 3 = 17 ≥ 16 (CLC)."
+  },
+  "pilot-560": {
+   "category": "MULTIHOP",
+   "split": "DEV",
+   "reviewNote": "7,0 × 0,5 = 3,5; 1,8 + 2,45 = 4,25 → 4,2 hoặc 4,3 đều D; không cảnh cáo 6,7 → C+."
+  }
+ }
+}

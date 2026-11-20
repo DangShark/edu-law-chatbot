@@ -1,9 +1,9 @@
 """Facet packing preserves whole legal proofs; ranks are only a coverage proxy."""
 
 import pytest
-from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex
-from edu_law_rag.retrieval.bookrag.profile import QueryProfile
-from edu_law_rag.retrieval.bookrag.selection import (
+from edu_law_rag.retrieval.hierarchical_rag.families import EvidenceFamilyIndex
+from edu_law_rag.retrieval.hierarchical_rag.profile import QueryProfile
+from edu_law_rag.retrieval.hierarchical_rag.selection import (
     CoverageAwareSelector,
     FacetRanking,
     FamilyCandidate,

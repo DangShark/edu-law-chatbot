@@ -2,7 +2,8 @@
 
 ``edu-law data correct-clean-tree`` fixes extraction errors in node texts and writes a new
 Tree with a report (``changedNodes``). Every artifact that quotes a changed node — Legal Rule
-Graph cards, alignments and evidence, BookRAG graph evidence — is moved onto the new text here:
+Graph cards, alignments and evidence, HierarchicalRAG graph evidence — is moved onto the new text
+here:
 the smallest changed span of each node is found, and a quote
 
 - before the span keeps its offsets,

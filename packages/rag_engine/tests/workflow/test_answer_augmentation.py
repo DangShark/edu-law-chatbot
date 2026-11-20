@@ -1,4 +1,4 @@
-"""ADR-0102 BookRAG-branch answer augmentation: evidence map, Plan-and-Solve, few-shot."""
+"""ADR-0102 HierarchicalRAG-branch answer augmentation: evidence map, Plan-and-Solve, few-shot."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from edu_law_rag.providers.workflow import FakeJsonChatProvider
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod
 from edu_law_rag.workflow.answer_augmentation import (
     AnswerAugmentation,
-    BookRAGAnswerProfile,
+    HierarchicalRAGAnswerProfile,
     build_evidence_map,
 )
 from edu_law_rag.workflow.contracts import QuestionContext
@@ -52,7 +52,7 @@ def graph() -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def test_profiles_map_to_the_ablation_arms() -> None:
-    assert not AnswerAugmentation.for_profile(BookRAGAnswerProfile.LEGACY).enabled
+    assert not AnswerAugmentation.for_profile(HierarchicalRAGAnswerProfile.LEGACY).enabled
     assert AnswerAugmentation.for_profile("GRAPH_CONTEXT_V1") == AnswerAugmentation(
         graph_context=True)
     assert AnswerAugmentation.for_profile("FULL_V1") == AnswerAugmentation(True, True, True)
@@ -126,7 +126,7 @@ def test_few_shot_adds_self_written_examples() -> None:
     assert "VÍ DỤ MINH HỌA (tự soạn" in provider.calls[0][0].content
 
 
-def test_engine_augments_only_bookrag_routed_answers() -> None:
+def test_engine_augments_only_hierarchical_rag_routed_answers() -> None:
     from edu_law_rag.workflow.contracts import Route
     from edu_law_rag.workflow.engine import AdaptiveWorkflow
 
@@ -137,12 +137,12 @@ def test_engine_augments_only_bookrag_routed_answers() -> None:
     def workflow(profile: str) -> AdaptiveWorkflow:
         return AdaptiveWorkflow(provider=FakeJsonChatProvider(model="fake", responses=()),
                                 retriever=NoRetrieval(), sources=FakeSources(),
-                                bookrag_answer_profile=profile)
+                                hierarchical_rag_answer_profile=profile)
 
     presented = (evidence(),)
     full = workflow("FULL_V1")
     assert full._augmentation_options(Route.HYBRID_RAG, presented) == {}
     options = full._augmentation_options(Route.HIERARCHICAL_RAG, presented)
     assert options["augmentation"] == AnswerAugmentation(True, True, True)
-    assert "evidence_map" not in options  # only a BookRAG retriever owns the graph
+    assert "evidence_map" not in options  # only a HierarchicalRAG retriever owns the graph
     assert workflow("LEGACY")._augmentation_options(Route.HIERARCHICAL_RAG, presented) == {}

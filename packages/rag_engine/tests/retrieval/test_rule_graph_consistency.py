@@ -16,7 +16,7 @@ from edu_law_rag.retrieval.rule_graph.contracts import (
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 
 ROOT = Path(__file__).resolve().parents[4]
-TREE = ROOT / "data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
+TREE = ROOT / "data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
 VOCABULARY = ConceptVocabulary(concepts=(
     Concept(concept_id="student", label="sinh viên", category="ACTOR"),
     Concept(concept_id="bonus_points", label="điểm thưởng", category="METRIC"),

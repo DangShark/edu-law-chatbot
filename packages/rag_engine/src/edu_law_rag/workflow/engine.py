@@ -17,22 +17,22 @@ from edu_law_rag.providers.telemetry import (
     measure_stage,
 )
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
-from edu_law_rag.retrieval.bookrag.evidence_set_selection import EvidenceSetSelector
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
-from edu_law_rag.retrieval.bookrag.structure import (
+from edu_law_rag.retrieval.contracts import Evidence, PlannerHint, RetrievalRequest, Retriever
+from edu_law_rag.retrieval.cross_encoder import CrossEncoderReranker
+from edu_law_rag.retrieval.hierarchical_rag.evidence_set_selection import EvidenceSetSelector
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
+from edu_law_rag.retrieval.hierarchical_rag.structure import (
     StructureContext,
     align_versions,
     apply_structure,
 )
-from edu_law_rag.retrieval.contracts import Evidence, PlannerHint, RetrievalRequest, Retriever
-from edu_law_rag.retrieval.cross_encoder import CrossEncoderReranker
 from edu_law_rag.retrieval.rule_graph.graph_v3 import GraphIndex
 from edu_law_rag.retrieval.rule_graph.release import RuleGraph
 from edu_law_rag.workflow import rule_check
 from edu_law_rag.workflow.answer_augmentation import (
     PLAN_SOLVE_TYPES,
     AnswerAugmentation,
-    BookRAGAnswerProfile,
+    HierarchicalRAGAnswerProfile,
     IclGate,
     PlanSolveGate,
     RelationMapGate,
@@ -294,9 +294,10 @@ class AdaptiveWorkflow:
         answer_profile: GroundedAnswerProfile | str = GroundedAnswerProfile.LEGACY,
         article_merge_bytes: int | None = None,
         article_merge_head: int | None = None,
-        bookrag_answer_profile: BookRAGAnswerProfile | str = BookRAGAnswerProfile.LEGACY,
+        hierarchical_rag_answer_profile: HierarchicalRAGAnswerProfile
+        | str = HierarchicalRAGAnswerProfile.LEGACY,
         rule_graph: RuleGraph | None = None,
-        bookrag_structure: StructureContext | None = None,
+        hierarchical_rag_structure: StructureContext | None = None,
         version_ablation: VersionAblation | str = VersionAblation.NONE,
         version_pairs: StructureContext | None = None,
         plan_profile: PlanProfile | str = PlanProfile.PLANNER_V1,
@@ -361,7 +362,7 @@ class AdaptiveWorkflow:
         # T164-R P1/P2 (OFF): answer-step question parts and structure-scan coverage.
         self._question_parts = QuestionPartsProfile(question_parts)
         self._scan_coverage = ScanCoverageProfile(scan_coverage)
-        # ADR-0111 E4 (VER-005): who decides the BookRAG category (OFF = the planner).
+        # ADR-0111 E4 (VER-005): who decides the HierarchicalRAG category (OFF = the planner).
         self._plan_profile = PlanProfile(plan_profile)
         self._answer_profile = GroundedAnswerProfile(answer_profile)
         # ADR-0111 E3: evaluation-only ablation of the retrieval regulation scope.
@@ -370,13 +371,15 @@ class AdaptiveWorkflow:
             raise ValueError("EDIFF_PAIRS_V1 needs a verified Legal Rule Graph release")
         # ADR-0111 EDIFF_PAIRS_V1 (OFF unless given): version pairs for comparison questions.
         self._version_pairs = version_pairs
-        self._bookrag_answer = AnswerAugmentation.for_profile(bookrag_answer_profile)
-        if self._bookrag_answer.needs_rule_graph and rule_graph is None:
+        self._hierarchical_rag_answer = AnswerAugmentation.for_profile(
+            hierarchical_rag_answer_profile
+        )
+        if self._hierarchical_rag_answer.needs_rule_graph and rule_graph is None:
             raise ValueError(
                 "RULE_GRAPH_V1/RULE_CHECK_V1/MAP_REDUCE_V1 need a verified Legal Rule Graph "
                 "release")
         self._rule_graph = rule_graph
-        if self._bookrag_answer.graph_v3 and graph_v3 is None:
+        if self._hierarchical_rag_answer.graph_v3 and graph_v3 is None:
             raise ValueError("GRAPH_V3_MAP_V1/GRAPH_V3_MAP_PLAN_V1 need a Graph v3 release")
         # ADR-0114 D: the Graph v3 relation block of the Hierarchical branch.
         self._graph_v3 = graph_v3
@@ -390,7 +393,7 @@ class AdaptiveWorkflow:
         if self._plan_solve_gate is not PlanSolveGate.OFF and RouterProfile(
                 router_profile) not in TAXONOMY_PROFILES:
             raise ValueError("The Plan-and-Solve reasoning gate needs router V7/V8")
-        self._bookrag_structure = bookrag_structure
+        self._hierarchical_rag_structure = hierarchical_rag_structure
         if article_merge_bytes is not None and article_merge_bytes < 1:
             raise ValueError("article_merge_bytes must be positive")
         # ADR-0099 ARTICLE_MERGE_V1: None keeps the T140 presentation units.
@@ -446,8 +449,10 @@ class AdaptiveWorkflow:
         self._general = GeneralAgent()
         fast_provider = reasoning_provider or provider
         deep_provider = deep_reasoning_provider or fast_provider
-        # ADR-0109: the BookRAG Synthesizer maps on the DEEP role (thinking allowed).
-        self._map_step = MapStep(deep_provider) if self._bookrag_answer.map_reduce else None
+        # ADR-0109: the HierarchicalRAG Synthesizer maps on the DEEP role (thinking allowed).
+        self._map_step = (
+            MapStep(deep_provider) if self._hierarchical_rag_answer.map_reduce else None
+        )
         self._fast_answer_led = AnswerLedExecution(fast_provider, sources)
         self._deep_answer_led = AnswerLedExecution(deep_provider, sources)
         self._fast_grounded = GroundedGenerator(
@@ -616,16 +621,16 @@ class AdaptiveWorkflow:
         context: QuestionContext,
         *,
         request_id: str,
-        bookrag_only: bool = False,
+        hierarchical_rag_only: bool = False,
         hybrid_only: bool = False,
         router_only: bool = False,
     ) -> RetrievalRun:
         """Evaluation boundary sharing production routing and selection policy.
 
-        bookrag_only bypasses clarification/router for the forced hierarchy baseline.
+        hierarchical_rag_only bypasses clarification/router for the forced hierarchy baseline.
         The normal chatbot run never enables this override.
         """
-        if sum((bookrag_only, hybrid_only, router_only)) > 1:
+        if sum((hierarchical_rag_only, hybrid_only, router_only)) > 1:
             raise ValueError("Cannot force both retrieval branches")
         with capture_workflow_telemetry() as telemetry:
             result = await self._run(
@@ -633,7 +638,7 @@ class AdaptiveWorkflow:
                 context,
                 request_id=request_id,
                 stop_after_retrieval=True,
-                bookrag_only=bookrag_only,
+                hierarchical_rag_only=hierarchical_rag_only,
                 hybrid_only=hybrid_only,
                 router_only=router_only,
             )
@@ -663,7 +668,7 @@ class AdaptiveWorkflow:
         *,
         request_id: str,
         stop_after_retrieval: bool = False,
-        bookrag_only: bool = False,
+        hierarchical_rag_only: bool = False,
         hybrid_only: bool = False,
         router_only: bool = False,
         retrieval_route: Route | None = None,
@@ -685,7 +690,7 @@ class AdaptiveWorkflow:
             stage = "scope_extraction"
             scope = await self._scope(question)
             stage = "analysis"
-            if bookrag_only or hybrid_only:
+            if hierarchical_rag_only or hybrid_only:
                 route = RouteDecision(
                     route=Route.HYBRID_RAG if hybrid_only else Route.HIERARCHICAL_RAG,
                     confidence=1,
@@ -806,7 +811,7 @@ class AdaptiveWorkflow:
                 trace = trace.model_copy(update={"route_decision": route})
             elif (
                 self._hybrid_retriever is not None
-                and not bookrag_only
+                and not hierarchical_rag_only
                 and retrieval_route is None
                 and route.route is Route.HIERARCHICAL_RAG
                 and weak_anchor(selection.diagnostics)
@@ -1453,7 +1458,8 @@ class AdaptiveWorkflow:
         *, compare_documents: tuple[str, ...] = (),
         reasoning_type: ReasoningType | None = None,
     ) -> dict[str, Any]:
-        """ADR-0102: the branch profile augments only BookRAG-routed answers. ADR-0114 D: the
+        """ADR-0102: the branch profile augments only HierarchicalRAG-routed answers. ADR-0114 D:
+        the
         Plan-and-Solve reasoning gate applies to both branches by router reasoning type."""
         options = self._branch_augmentation(route, evidence, question, map_findings,
                                             compare_documents=compare_documents)
@@ -1477,30 +1483,32 @@ class AdaptiveWorkflow:
         self, route: Route, evidence: tuple[Evidence, ...], question: str,
         map_findings: tuple[MapFinding, ...], *, compare_documents: tuple[str, ...],
     ) -> dict[str, Any]:
-        if not self._bookrag_answer.enabled or route is not Route.HIERARCHICAL_RAG:
+        if not self._hierarchical_rag_answer.enabled or route is not Route.HIERARCHICAL_RAG:
             return {}
-        options: dict[str, Any] = {"augmentation": self._bookrag_answer}
+        options: dict[str, Any] = {"augmentation": self._hierarchical_rag_answer}
         if (self._version_pairs is not None and compare_documents
-                and not self._bookrag_answer.rule_graph):
+                and not self._hierarchical_rag_answer.rule_graph):
             # ADR-0111 EDIFF_PAIRS_V1: only the version pairs of the rule-graph block.
             assert self._version_pairs.graph is not None
             pairs = build_rule_context(evidence, self._version_pairs.graph).get("versionDiff")
             if pairs:
-                options["augmentation"] = replace(self._bookrag_answer, rule_graph=True)
+                options["augmentation"] = replace(self._hierarchical_rag_answer, rule_graph=True)
                 options["rule_context"] = {"versionDiff": pairs}
-        if self._bookrag_answer.graph_v3:
+        if self._hierarchical_rag_answer.graph_v3:
             assert self._graph_v3 is not None
             options["evidence_map"] = build_graph_v3_map(evidence, self._graph_v3)
-        elif self._bookrag_answer.graph_context and isinstance(self._retriever, BookRAGRetriever):
+        elif self._hierarchical_rag_answer.graph_context and isinstance(
+            self._retriever, HierarchicalRAGRetriever
+        ):
             operators = self._retriever.operators
             options["evidence_map"] = build_evidence_map(
                 evidence, operators.records, operators.bundle)
-        if self._bookrag_answer.rule_graph and self._rule_graph is not None:
+        if self._hierarchical_rag_answer.rule_graph and self._rule_graph is not None:
             options["rule_context"] = build_rule_context(evidence, self._rule_graph)
-        if self._bookrag_answer.rule_check and self._rule_graph is not None:
+        if self._hierarchical_rag_answer.rule_check and self._rule_graph is not None:
             options["rule_checks"] = [c.describe() for c in rule_check.evaluate(
                 question, evidence, self._rule_graph)]
-        if self._bookrag_answer.map_reduce and map_findings:
+        if self._hierarchical_rag_answer.map_reduce and map_findings:
             options["map_findings"] = findings_payload(map_findings)
         return options
 
@@ -1509,7 +1517,7 @@ class AdaptiveWorkflow:
         draft: GroundedDraft, result: VerificationResult,
     ) -> VerificationResult:
         """T150K: a draft contradicting a deterministic threshold check goes to repair."""
-        if (not self._bookrag_answer.rule_check or self._rule_graph is None
+        if (not self._hierarchical_rag_answer.rule_check or self._rule_graph is None
                 or route is not Route.HIERARCHICAL_RAG):
             return result
         found = rule_check.contradictions(
@@ -1648,12 +1656,14 @@ class AdaptiveWorkflow:
             if self._hybrid_retriever is None:
                 raise ValueError("Hybrid route requires a configured Hybrid retriever")
             retriever = self._hybrid_retriever
-        if isinstance(retriever, BookRAGRetriever):
+        if isinstance(retriever, HierarchicalRAGRetriever):
             prepared = await retriever.retrieve_prepared(request)
             evidence, candidate_ids = prepared.evidence, prepared.candidate_ids
-            if self._bookrag_structure is not None:
+            if self._hierarchical_rag_structure is not None:
                 # ADR-0107 STRUCTURED_V1; units outside the asked scope are filtered below.
-                evidence = apply_structure(request.question, evidence, self._bookrag_structure)
+                evidence = apply_structure(
+                    request.question, evidence, self._hierarchical_rag_structure
+                )
             if self._version_pairs is not None and compare_documents:
                 # ADR-0111 EDIFF_PAIRS_V1: CORRESPONDS_TO counterparts in the compared
                 # regulations; the shared operator fills only a missing regulation inside the
@@ -1686,7 +1696,7 @@ class AdaptiveWorkflow:
         evidence = tuple(item for item in evidence if not allowed or item.document_id in allowed)
         if (self._article_merge_bytes is None and route.route is not Route.HYBRID_RAG
                 and getattr(retriever, "relations", None) is not None):
-            # ADR-0109 relation units are appended; keep the BookRAG pack inside its budget.
+            # ADR-0109 relation units are appended; keep the HierarchicalRAG pack inside its budget.
             evidence = cap_context_bytes(evidence, self._hybrid_context_bytes)
         if self._article_merge_bytes is not None:
             evidence = merge_short_articles(
@@ -1694,7 +1704,7 @@ class AdaptiveWorkflow:
                 self._article_merge_head,
             )
             if route.route is not Route.HYBRID_RAG:
-                # Hybrid re-packs below; the BookRAG pack must stay within its budget.
+                # Hybrid re-packs below; the HierarchicalRAG pack must stay within its budget.
                 evidence = cap_context_bytes(evidence, self._hybrid_context_bytes)
         if route.route is not Route.HYBRID_RAG and self._evidence_set_selector is not None:
             # T164-R B: a permutation of the final pack, so what the LLM is sent never changes.

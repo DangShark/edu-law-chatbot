@@ -1,4 +1,4 @@
-"""T157G–I: BookRAG Map/Reduce, router V6 and BOOKINDEX_V3 runtime wiring (ADR-0109)."""
+"""T157G–I: HierarchicalRAG Map/Reduce, router V6 and BOOKINDEX_V3 runtime wiring (ADR-0109)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,11 @@ import pytest
 from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.retriever import (
+    HierarchicalRAGRetriever,
+    PreparedRetrieval,
+)
 from edu_law_rag.retrieval.rule_graph.contracts import Concept, ConceptVocabulary
 from edu_law_rag.retrieval.rule_graph.release import RuleGraph
 from edu_law_rag.workflow.answer_augmentation import AnswerAugmentation
@@ -107,7 +110,7 @@ def test_map_reduce_profile_adds_the_rule_graph_and_plan_solve() -> None:
     assert selected.needs_rule_graph
 
 
-class StubBookRAG(BookRAGRetriever):
+class StubHierarchicalRAG(HierarchicalRAGRetriever):
     def __init__(self, evidence: tuple[Evidence, ...], diagnostics: dict[str, Any]) -> None:
         self._stub, self._diagnostics = evidence, diagnostics
 
@@ -136,10 +139,10 @@ def run_until_generation(route: str, profile: str) -> tuple[dict[str, Any], Fake
     evidence = (unit("a", OLD), unit("b", NEW))
     plan = {"category": "MULTI_HOP", "intent": "COMPARE_VERSIONS", "subqueries": [QUESTION]}
     workflow = AdaptiveWorkflow(
-        provider=decision, deep_reasoning_provider=deep, retriever=StubBookRAG(
+        provider=decision, deep_reasoning_provider=deep, retriever=StubHierarchicalRAG(
             evidence, {"validatedPlan": plan, "graphTrace": []}),
         hybrid_retriever=PlainHybrid(evidence), sources=FakeSources(),
-        bookrag_answer_profile=profile, rule_graph=graph())
+        hierarchical_rag_answer_profile=profile, rule_graph=graph())
     captured: dict[str, Any] = {}
 
     async def generate(*args: Any, **kwargs: Any) -> Any:
@@ -153,7 +156,7 @@ def run_until_generation(route: str, profile: str) -> tuple[dict[str, Any], Fake
     return captured, deep
 
 
-def test_engine_maps_before_reduce_only_on_the_bookrag_route() -> None:
+def test_engine_maps_before_reduce_only_on_the_hierarchical_rag_route() -> None:
     captured, deep = run_until_generation("HIERARCHICAL_RAG", "MAP_REDUCE_V1")
     assert len(deep.calls) == 2
     findings = captured["map_findings"]
@@ -181,14 +184,19 @@ def test_router_v6_states_the_division_of_labour_and_falls_back_to_hybrid() -> N
 def test_runtime_rejects_bad_or_conflicting_bookindex_profiles(tmp_path: Any) -> None:
     from edu_law_rag.workflow.runtime import build_workflow_runtime
 
-    with pytest.raises(ProviderSettingsError, match="ADAPTIVE_BOOKRAG_PROFILE"):
-        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "NOPE"})
+    with pytest.raises(ProviderSettingsError, match="ADAPTIVE_HIERARCHICAL_RAG_PROFILE"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "NOPE"})
     with pytest.raises(ProviderSettingsError, match="STRUCTURED_V1"):
-        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "BOOKINDEX_V3",
-                                          "ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE": "STRUCTURED_V1"})
+        build_workflow_runtime(
+            tmp_path,
+            {
+                "ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "BOOKINDEX_V3",
+                "ADAPTIVE_HIERARCHICAL_RAG_STRUCTURE_PROFILE": "STRUCTURED_V1",
+            },
+        )
     with pytest.raises(ProviderSettingsError, match="rerank/support"):
-        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "BOOKINDEX_V3",
-                                          "BOOKRAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT"})
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "BOOKINDEX_V3",
+                                          "HIERARCHICAL_RAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT"})
     # Configuration errors surface before any artifact load or network I/O.
     with pytest.raises(ProviderSettingsError, match="requires ADAPTIVE_RULE_GRAPH_BUNDLE"):
-        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "BOOKINDEX_V3"})
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "BOOKINDEX_V3"})

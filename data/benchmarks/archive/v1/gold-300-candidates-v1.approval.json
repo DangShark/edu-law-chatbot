@@ -68,7 +68,7 @@
       "revisedOn": "2026-10-19",
       "task": "T155",
       "status": "USER_APPROVED_EXPANSION",
-      "confirmation": "Gold hiện tại là có 300 câu đko, bây giờ sẽ chuẩn bị thêm 15 câu phát huy sức mạnh của BookRAG bạn đã soạn kĩ thì nó sẽ là gold mới gồm 315 câu và lúc sau mà bạn thêm 45 câu bạn đã soạn kĩ nữa thì lại chốt gold mới là 360 câu -> và gold này tôi vẫn có thể chỉnh sửa nếu tôi muốn",
+      "confirmation": "Gold hiện tại là có 300 câu đko, bây giờ sẽ chuẩn bị thêm 15 câu phát huy sức mạnh của HierarchicalRAG bạn đã soạn kĩ thì nó sẽ là gold mới gồm 315 câu và lúc sau mà bạn thêm 45 câu bạn đã soạn kĩ nữa thì lại chốt gold mới là 360 câu -> và gold này tôi vẫn có thể chỉnh sửa nếu tôi muốn",
       "previousSourceSha256": "e86237d4df96e8e058a1d97e13634d712dab784034525590380371b7292028d9",
       "addedCaseIds": [
         "pilot-501",
@@ -96,7 +96,7 @@
       "revisedOn": "2026-10-19",
       "task": "T153D",
       "status": "USER_APPROVED_EXPANSION",
-      "confirmation": "Gold hiện tại là có 300 câu đko, bây giờ sẽ chuẩn bị thêm 15 câu phát huy sức mạnh của BookRAG bạn đã soạn kĩ thì nó sẽ là gold mới gồm 315 câu và lúc sau mà bạn thêm 45 câu bạn đã soạn kĩ nữa thì lại chốt gold mới là 360 câu -> và gold này tôi vẫn có thể chỉnh sửa nếu tôi muốn",
+      "confirmation": "Gold hiện tại là có 300 câu đko, bây giờ sẽ chuẩn bị thêm 15 câu phát huy sức mạnh của HierarchicalRAG bạn đã soạn kĩ thì nó sẽ là gold mới gồm 315 câu và lúc sau mà bạn thêm 45 câu bạn đã soạn kĩ nữa thì lại chốt gold mới là 360 câu -> và gold này tôi vẫn có thể chỉnh sửa nếu tôi muốn",
       "previousSourceSha256": "62f954bea51e268feae4dcfdef881c34012562d29fc3dc37ae3375ad63324320",
       "addedCaseIds": [
         "pilot-516",

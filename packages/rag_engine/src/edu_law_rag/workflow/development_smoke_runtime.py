@@ -64,7 +64,11 @@ def build_smoke_runtime(
         raise ValueError("Development smoke artifacts must be under repository tmp")
     if environment.get("WORKFLOW_LLM_PROVIDER") != "EMPIRIOLABS":
         raise ValueError("Development smoke only supports EmpirioLabs")
-    for field in ("BOOKRAG_EVIDENCE_RERANK_MODE", "RETRIEVAL_RERANKER", "BOOKRAG_SUPPORT_MODE"):
+    for field in (
+        "HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE",
+        "RETRIEVAL_RERANKER",
+        "HIERARCHICAL_RAG_SUPPORT_MODE",
+    ):
         if environment.get(field, "DISABLED") != "DISABLED":
             raise ValueError("Development smoke requires auxiliary experiments disabled")
     if environment.get("EDU_LAW_MODAL_ENABLED", "0") != "0":

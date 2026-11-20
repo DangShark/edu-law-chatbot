@@ -9,11 +9,14 @@ from typing import Any
 from bookindex_fixture import NEW, build_base, build_linker
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag import graph_anchors as ga
-from edu_law_rag.retrieval.bookrag.concept_selection import ConceptSelector, SelectionStatus
-from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag import graph_anchors as ga
+from edu_law_rag.retrieval.hierarchical_rag.concept_selection import (
+    ConceptSelector,
+    SelectionStatus,
+)
+from edu_law_rag.retrieval.hierarchical_rag.planner import BookIndexPlanner
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
 from test_graph_anchors import concept_index
 
 PLAN = {"category": "SINGLE_HOP", "intent": "LOOKUP", "subqueries": ["thi lại môn trượt"],
@@ -64,7 +67,7 @@ def test_the_retriever_chooses_after_planning_and_the_choice_drives_the_anchors(
     # No exact concept in the question, so planner v3 also runs Select_by_Section.
     deep = FakeJsonChatProvider(model="deep", responses=(plan, json.dumps({"sections": []})))
     choose = FakeJsonChatProvider(model="qwen", responses=(json.dumps({"concepts": ["K1"]}),))
-    retriever = BookRAGRetriever(
+    retriever = HierarchicalRAGRetriever(
         base, BookIndexPlanner(deep, index, build_linker(index)), 10_000,
         bookindex=ga.GraphAnchorOperators(base, index, concepts.linker, concepts),
         concept_selector=ConceptSelector(choose, concepts))

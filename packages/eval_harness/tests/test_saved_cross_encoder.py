@@ -38,7 +38,7 @@ class Scorer:
 
 
 def run(fixture, scorer, monkeypatch):
-    monkeypatch.setattr(saved_contexts, "bookrag_sources", lambda _: Sources())
+    monkeypatch.setattr(saved_contexts, "hierarchical_rag_sources", lambda _: Sources())
     return asyncio.run(
         run_saved_cross_encoder(
             repository_root=fixture.root,

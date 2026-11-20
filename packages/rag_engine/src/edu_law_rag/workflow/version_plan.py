@@ -75,16 +75,20 @@ def resolve_version_plan(
 
 
 class VersionScopeProfile(StrEnum):
-    """``ADAPTIVE_BOOKRAG_VERSION_SCOPE``: QUESTION is the measured behavior (one scope for the
-    whole question); SUBQUERY_V1 binds each BookRAG subquery to ``V_s`` (ADR-0111 VER-002)."""
+    """``ADAPTIVE_HIERARCHICAL_RAG_VERSION_SCOPE``: QUESTION is the measured behavior (one scope
+    for the
+    whole question); SUBQUERY_V1 binds each HierarchicalRAG subquery to ``V_s`` (ADR-0111
+    VER-002)."""
 
     QUESTION = "QUESTION"
     SUBQUERY_V1 = "SUBQUERY_V1"
 
 
 class VersionPairsProfile(StrEnum):
-    """``ADAPTIVE_BOOKRAG_EDIFF``: EDIFF_PAIRS_V1 pairs ``CORRESPONDS_TO`` counterparts for a
-    COMPARE question in the BookRAG branch and sends their ``versionDiff`` rows (VER-003)."""
+    """``ADAPTIVE_HIERARCHICAL_RAG_EDIFF``: EDIFF_PAIRS_V1 pairs ``CORRESPONDS_TO`` counterparts
+    for a
+    COMPARE question in the HierarchicalRAG branch and sends their ``versionDiff`` rows
+    (VER-003)."""
 
     OFF = "OFF"
     EDIFF_PAIRS_V1 = "EDIFF_PAIRS_V1"

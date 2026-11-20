@@ -24,8 +24,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from edu_law_rag.retrieval.bookrag.graph_walk import scans
 from edu_law_rag.retrieval.contracts import Evidence
+from edu_law_rag.retrieval.hierarchical_rag.graph_walk import scans
 from edu_law_rag.workflow.grounded import GroundedDraft
 from edu_law_rag.workflow.question_scope import extract_question_facets
 

@@ -201,7 +201,7 @@ async def run_saved_cross_encoder(
     failures = sum(r["diagnostics"]["status"] != "APPLIED" for r in cache.values())
     gate = (
         paired["ADAPTIVE"]["recallAt5"]["meanDelta"] > 0
-        and paired["BOOKRAG_ONLY"]["recallAt5"]["meanDelta"] >= 0
+        and paired["HIERARCHICAL_RAG_ONLY"]["recallAt5"]["meanDelta"] >= 0
         and failures == 0
     )
     responses = [

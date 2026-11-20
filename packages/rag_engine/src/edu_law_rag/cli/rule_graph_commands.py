@@ -14,7 +14,7 @@ from edu_law_rag.retrieval.rule_graph.contracts import ConceptVocabulary
 from edu_law_rag.retrieval.rule_graph.release import ALIGNMENTS_RAW, RULES_RAW
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 
-TREE_BUNDLE = Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017")
+TREE_BUNDLE = Path("data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261017")
 OUTPUT = Path("data/reports/t150-legal-rule-graph")
 HELP = {
     "rule-graph-terms": "T150C step 1: DeepSeek term lists per Article (live API)",
@@ -130,12 +130,12 @@ def _live(args: argparse.Namespace, root: Path, output: Path, tree: TreeIndex) -
 def _cluster(root: Path, vocab_dir: Path, tree: TreeIndex) -> None:
     import numpy as np
 
-    from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig
-    from edu_law_rag.retrieval.bookrag.encoder import load_encoder
+    from edu_law_rag.retrieval.hierarchical_rag.bundle import HierarchicalRAGConfig
+    from edu_law_rag.retrieval.hierarchical_rag.encoder import load_encoder
     from edu_law_rag.retrieval.rule_graph import vocabulary
 
     stats = vocabulary.term_stats(_jsonl(vocab_dir / "terms.jsonl"))
-    encoder = load_encoder(root, BookRAGConfig(bundle_path=TREE_BUNDLE).model_cache_path)
+    encoder = load_encoder(root, HierarchicalRAGConfig(bundle_path=TREE_BUNDLE).model_cache_path)
     groups = vocabulary.cluster_terms(
         stats, lambda texts: np.asarray(encoder.embed_documents(texts)))
     _write_json(vocab_dir / "groups.json", {

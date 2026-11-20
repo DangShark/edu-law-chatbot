@@ -10,16 +10,16 @@ import pytest
 from bookindex_fixture import NEW, OLD, build_base, build_index, build_linker, nid
 from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag import graph_anchors as ga
-from edu_law_rag.retrieval.bookrag import graph_walk as gw
-from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexOperators
-from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag import graph_anchors as ga
+from edu_law_rag.retrieval.hierarchical_rag import graph_walk as gw
+from edu_law_rag.retrieval.hierarchical_rag.bookindex_operators import BookIndexOperators
+from edu_law_rag.retrieval.hierarchical_rag.planner import BookIndexPlanner
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
 from edu_law_rag.workflow.runtime import RESEARCH_PROFILE_ENVIRONMENT, build_workflow_runtime
 from test_bookindex_planning import plan_json
-from test_bookrag_structure import Sources, build_tree, ev
 from test_graph_anchors import operators
+from test_hierarchical_rag_structure import Sources, build_tree, ev
 
 PLAN = {"category": "SINGLE_HOP", "intent": "LOOKUP", "subqueries": ["học lại"],
         "entities": [], "sections": []}
@@ -78,7 +78,7 @@ def test_the_retriever_seeds_a_bookindex_plan_from_the_search_text() -> None:
 
     provider = FakeJsonChatProvider(model="deep", responses=(plan_json(
         category="SINGLE_HOP", intent="LOOKUP", subqueries=["học lại học phần"]),))
-    retriever = BookRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
+    retriever = HierarchicalRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
                                  bookindex=BookIndexOperators(base, index, linker),
                                  text_seeder=seeder)
     prepared = asyncio.run(retriever.retrieve_prepared(RetrievalRequest(
@@ -95,7 +95,7 @@ def test_without_a_seeder_the_plan_has_no_seeds() -> None:
     base = build_base(index.tree)
     provider = FakeJsonChatProvider(model="deep", responses=(plan_json(
         category="SINGLE_HOP", intent="LOOKUP", subqueries=["học lại học phần"]),))
-    retriever = BookRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
+    retriever = HierarchicalRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
                                  bookindex=BookIndexOperators(base, index, linker))
     prepared: Any = asyncio.run(retriever.retrieve_prepared(RetrievalRequest(
         question="Học lại học phần thế nào?", document_ids=(NEW,))))

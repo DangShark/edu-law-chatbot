@@ -13,8 +13,8 @@ from edu_law_rag.providers.diagnostics import provider_failure_code
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.telemetry import capture_workflow_telemetry, measure_stage
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
 from edu_law_rag.retrieval.contracts import Evidence
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner
 from edu_law_rag.workflow.clarification import ClarificationAgent
 from edu_law_rag.workflow.contracts import QuestionContext, RouteDecision
 from edu_law_rag.workflow.grounded import GroundedDraft, GroundedGenerator, SourceLookup

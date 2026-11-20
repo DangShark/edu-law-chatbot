@@ -13,14 +13,14 @@ from bookindex_fixture import (
     build_tree,
     nid,
 )
-from edu_law_rag.retrieval.bookrag.bookindex import BookIndex, concept_node
-from edu_law_rag.retrieval.bookrag.bookindex_operators import (
+from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex, concept_node
+from edu_law_rag.retrieval.hierarchical_rag.bookindex_operators import (
     BookIndexAblation,
     BookIndexFusion,
     BookIndexOperators,
     Origin,
 )
-from edu_law_rag.retrieval.bookrag.operators import TextScores
+from edu_law_rag.retrieval.hierarchical_rag.operators import TextScores
 
 GPA_NODES = {nid(OLD, "article_10", "clause_1"), nid(NEW, "article_10", "clause_1")}
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from edu_law_rag.retrieval.bookrag.bundle import MODEL_ID, MODEL_REVISION, sha256
+from edu_law_rag.retrieval.hierarchical_rag.bundle import MODEL_ID, MODEL_REVISION, sha256
 
 DOCUMENT_IDS = ("vnu_qd_3079_2010", "vnu_qd_5115_2014", "vnu_qd_3626_2022")
 ENCODER_CONTRACT = {
@@ -85,8 +85,8 @@ def audit_baseline_inventory(paths: BaselinePaths, clean_tree_path: Path) -> dic
     """
     files: set[Path] = set()
     methods: dict[str, Any] = {}
-    # Thesis baselines are HybridRAG-only, GraphRAG-only and BookRAG-only (user,
-    # 16/10/2026); B1 Dense/standard_RAG is not a comparison method. BookRAG-only
+    # Thesis baselines are HybridRAG-only, GraphRAG-only and HierarchicalRAG-only (user,
+    # 16/10/2026); B1 Dense/standard_RAG is not a comparison method. HierarchicalRAG-only
     # is the internal forced branch and is not part of this native inventory.
     if not (paths.shared_library / "runtime.py").is_file():
         raise ValueError("Missing shared standard_rag library inside hybrid_RAG")

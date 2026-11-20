@@ -26,7 +26,7 @@ class RetrievalMethod(StrEnum):
 
 
 class PlannerHint(ContractModel):
-    """ADR-0111 E4: what the caller already decided for the BookRAG planner.
+    """ADR-0111 E4: what the caller already decided for the HierarchicalRAG planner.
 
     ``category`` replaces the planner's own classification; with ``subqueries`` the
     decomposition is given too and no planner call is made (direct lookups, UNIFIED_V1)."""

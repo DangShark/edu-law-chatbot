@@ -10,21 +10,29 @@ from pathlib import Path, PurePosixPath
 
 BENCHMARK_DIR = PurePosixPath('data/benchmarks')
 ARCHIVE_V1_DIR = BENCHMARK_DIR / 'archive' / 'v1'
-MOVED_V1_FILES = frozenset({
-    'gold-300-candidates-v1.json', 'gold-300-candidates-v1.approval.json',
-    'gold-300-candidates-v1.lock.json', 'rule-chain-v1.json', 'rule-chain-v1.manifest.json',
-    'bookrag-stress-v2.json', 'bookrag-stress-v2.manifest.json',
-    'bookrag-stress-pilot-v1.json', 'bookrag-stress-pilot-v1.manifest.json', 't140-split-v1.json',
-})
+MOVED_V1_FILES = frozenset(
+    {
+        "gold-300-candidates-v1.json",
+        "gold-300-candidates-v1.approval.json",
+        "gold-300-candidates-v1.lock.json",
+        "rule-chain-v1.json",
+        "rule-chain-v1.manifest.json",
+        "hierarchical-rag-stress-v2.json",
+        "hierarchical-rag-stress-v2.manifest.json",
+        "hierarchical-rag-stress-pilot-v1.json",
+        "hierarchical-rag-stress-pilot-v1.manifest.json",
+        "t140-split-v1.json",
+    }
+)
 GOLD_360_V1 = ARCHIVE_V1_DIR / 'gold-300-candidates-v1.json'
 GOLD_360_V1_APPROVAL = ARCHIVE_V1_DIR / 'gold-300-candidates-v1.approval.json'
 GOLD_360_V1_LOCK = ARCHIVE_V1_DIR / 'gold-300-candidates-v1.lock.json'
 RULE_CHAIN_V1 = ARCHIVE_V1_DIR / 'rule-chain-v1.json'
 RULE_CHAIN_V1_MANIFEST = ARCHIVE_V1_DIR / 'rule-chain-v1.manifest.json'
-STRESS_V2 = ARCHIVE_V1_DIR / 'bookrag-stress-v2.json'
-STRESS_V2_MANIFEST = ARCHIVE_V1_DIR / 'bookrag-stress-v2.manifest.json'
-STRESS_PILOT_V1 = ARCHIVE_V1_DIR / 'bookrag-stress-pilot-v1.json'
-STRESS_PILOT_V1_MANIFEST = ARCHIVE_V1_DIR / 'bookrag-stress-pilot-v1.manifest.json'
+STRESS_V2 = ARCHIVE_V1_DIR / 'hierarchical-rag-stress-v2.json'
+STRESS_V2_MANIFEST = ARCHIVE_V1_DIR / 'hierarchical-rag-stress-v2.manifest.json'
+STRESS_PILOT_V1 = ARCHIVE_V1_DIR / 'hierarchical-rag-stress-pilot-v1.json'
+STRESS_PILOT_V1_MANIFEST = ARCHIVE_V1_DIR / 'hierarchical-rag-stress-pilot-v1.manifest.json'
 T140_SPLIT_V1 = ARCHIVE_V1_DIR / 't140-split-v1.json'
 BENCHMARK_V2 = BENCHMARK_DIR / 'edu-law-benchmark-v2.json'
 # v2 after the 26/10 source audit (same case IDs and dev/held-out membership); T163F measures on it.

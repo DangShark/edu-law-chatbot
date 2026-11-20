@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
 from edu_law_rag.retrieval.requirement_support import (
     RequirementPlanner,
     SupportSelector,
@@ -147,7 +147,7 @@ def test_production_book_branch_uses_requirements_and_records_support(monkeypatc
         embeddings=SimpleNamespace(encode_queries=lambda _: None),
         retrieve=lambda *a, **k: {"rankedNodeIds": [e.node_id for e in evidence()]},
     )
-    retriever = BookRAGRetriever(
+    retriever = HierarchicalRAGRetriever(
         operators, RequirementPlanner(provider), support_selector=SupportSelector(provider)
     )
     monkeypatch.setattr(retriever, "evidence_for_result", lambda _: evidence())

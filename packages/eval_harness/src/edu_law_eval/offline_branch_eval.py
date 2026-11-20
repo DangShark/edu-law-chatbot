@@ -18,14 +18,14 @@ from typing import Any, cast
 from edu_law_rag.providers.chat import ChatMessage
 from edu_law_rag.providers.query_factory import QueryChatClient, QueryProviders
 from edu_law_rag.providers.workflow import AsyncChatAdapter
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
-from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder
 from edu_law_rag.retrieval.contracts import Retriever
 from edu_law_rag.retrieval.family_hybrid import (
     FamilyHybridRetriever,
     FamilyHybridSettings,
     MultiQueryHybridRetriever,
 )
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner
+from edu_law_rag.retrieval.hierarchical_rag.selection import HierarchyOrder
 from edu_law_rag.workflow.article_merge import ArticleMergeSettings
 from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
@@ -125,8 +125,8 @@ def _workflow(runtime: WorkflowRuntime, hybrid: Retriever,
               article_merge_bytes: int | None = None,
               article_merge_head: int | None = None) -> AdaptiveWorkflow:
     offline = AsyncChatAdapter(OfflineChatClient())
-    assert runtime.bookrag is not None
-    return AdaptiveWorkflow(provider=offline, retriever=runtime.bookrag,
+    assert runtime.hierarchical_rag is not None
+    return AdaptiveWorkflow(provider=offline, retriever=runtime.hierarchical_rag,
                             hybrid_retriever=hybrid, sources=runtime.sources,
                             article_merge_bytes=article_merge_bytes,
                             article_merge_head=article_merge_head)
@@ -167,7 +167,7 @@ async def score_hierarchy_branch(
     for case in cases:
         result = await workflow.retrieve(
             str(case["question"]), QuestionContext(),
-            request_id=f"t140-replay-{case['caseId']}", bookrag_only=True,
+            request_id=f"t140-replay-{case['caseId']}", hierarchical_rag_only=True,
         )
         units = visible_context(result.evidence, runtime.sources)
         score = score_retrieval_case(evidence_requirement_groups(case), units)
@@ -255,11 +255,14 @@ async def run_article_merge_grid(
     variants: dict[str, list[dict[str, Any]]] = {}
     try:
         settings = FamilyHybridSettings.load(root)
-        assert runtime.bookrag is not None
+        assert runtime.hierarchical_rag is not None
         hybrid = FamilyHybridRetriever(
-            runtime.bookrag.operators, runtime.sources, dense_weight=settings.dense_rrf_weight,
+            runtime.hierarchical_rag.operators,
+            runtime.sources,
+            dense_weight=settings.dense_rrf_weight,
             lexical_weight=settings.lexical_rrf_weight,
-            candidate_limit=settings.candidate_limit, rank_constant=settings.rank_constant,
+            candidate_limit=settings.candidate_limit,
+            rank_constant=settings.rank_constant,
         )
         variants["HYBRID_OFF"] = await score_hybrid_branch(runtime, hybrid, cases)
         for limit in thresholds:
@@ -305,13 +308,13 @@ async def run_hybrid_grid(
     cases = development_cases(root, split_path)
     runtime = build_workflow_runtime(root, {}, providers=offline_providers())
     try:
-        assert runtime.bookrag is not None and runtime.article_hybrid is not None
+        assert runtime.hierarchical_rag is not None and runtime.article_hybrid is not None
         variants: dict[str, list[dict[str, Any]]] = {
             "ARTICLE_LEGACY": await score_hybrid_branch(runtime, runtime.article_hybrid, cases),
         }
         for dense, lexical, limit in grid:
             retriever = FamilyHybridRetriever(
-                runtime.bookrag.operators, runtime.sources, dense_weight=dense,
+                runtime.hierarchical_rag.operators, runtime.sources, dense_weight=dense,
                 lexical_weight=lexical, candidate_limit=limit,
             )
             variants[f"FAMILY_d{dense}_l{lexical}_c{limit}"] = await score_hybrid_branch(
@@ -350,11 +353,14 @@ async def run_multi_query_gate(
     variants: dict[str, list[dict[str, Any]]] = {}
     try:
         settings = FamilyHybridSettings.load(root)
-        assert runtime.bookrag is not None
+        assert runtime.hierarchical_rag is not None
         hybrid = FamilyHybridRetriever(
-            runtime.bookrag.operators, runtime.sources, dense_weight=settings.dense_rrf_weight,
+            runtime.hierarchical_rag.operators,
+            runtime.sources,
+            dense_weight=settings.dense_rrf_weight,
             lexical_weight=settings.lexical_rrf_weight,
-            candidate_limit=settings.candidate_limit, rank_constant=settings.rank_constant,
+            candidate_limit=settings.candidate_limit,
+            rank_constant=settings.rank_constant,
         )
         variants["P1_ONLY"] = await score_hybrid_branch(
             runtime, hybrid, cases, merge.max_article_bytes, merge.head_units)

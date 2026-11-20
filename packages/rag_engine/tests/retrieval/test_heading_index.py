@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 from bookindex_fixture import NEW, OLD, build_index, nid
-from edu_law_rag.retrieval.bookrag.heading_index import HeadingIndex
+from edu_law_rag.retrieval.hierarchical_rag.heading_index import HeadingIndex
 
 AXES = ("Điều kiện tốt nghiệp", "Học lại", "Nghỉ học tạm thời")
 

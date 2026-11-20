@@ -26,7 +26,7 @@ from edu_law_rag.workflow.contracts import (
     WorkflowResponseAdapter,
 )
 from edu_law_rag.workflow.evidence_selection import ReasoningMode
-from edu_law_rag.workflow.runtime import bookrag_sources, build_workflow_runtime
+from edu_law_rag.workflow.runtime import build_workflow_runtime, hierarchical_rag_sources
 
 from edu_law_eval.answer_judge import (
     AnswerJudge,
@@ -708,7 +708,7 @@ async def retry_failed_development_judges(
 
     load_dotenv(dotenv_path=environment_file, override=False)
     judge_settings = make_deepseek_judge_settings(os.environ)
-    sources = bookrag_sources(root)
+    sources = hierarchical_rag_sources(root)
     provider = DeepSeekOpenAIChatClient(judge_settings)
     judge = AnswerJudge(provider, sources, max_attempts=3)
     retries: list[dict[str, str]] = []
@@ -801,7 +801,7 @@ async def rejudge_development_answers(
 
     load_dotenv(dotenv_path=environment_file, override=False)
     judge_settings = make_deepseek_judge_settings(os.environ)
-    sources = bookrag_sources(root)
+    sources = hierarchical_rag_sources(root)
     provider = DeepSeekOpenAIChatClient(judge_settings)
     judge = AnswerJudge(provider, sources, max_attempts=3)
     regraded: list[dict[str, object]] = []

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from bookindex_fixture import NEW, OLD, PROVENANCE, _quote, build_tree, nid
-from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
+from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex
 from edu_law_rag.retrieval.rule_graph import concept_equivalence as ce
 from edu_law_rag.retrieval.rule_graph import gt_link_repair as gl
 from edu_law_rag.retrieval.rule_graph.calls import OutputRejected
@@ -154,8 +154,8 @@ def test_generic_only_finds_provisions_whose_concepts_are_all_generic() -> None:
 
 
 def test_linking_one_member_links_its_whole_class_at_full_weight() -> None:
-    from edu_law_rag.retrieval.bookrag import graph_anchors as ga
-    from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
+    from edu_law_rag.retrieval.hierarchical_rag import graph_anchors as ga
+    from edu_law_rag.retrieval.hierarchical_rag.concept_linking import ConceptLinker
 
     index = BookIndex(build_tree(), graph())
 

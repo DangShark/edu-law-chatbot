@@ -26,7 +26,7 @@ def test_paired_delta_counts_wins_losses_and_ties() -> None:
 def test_methods_pin_profiles_explicitly() -> None:
     assert METHODS["ADAPTIVE_T140"]["router_profile"].value == "V2"
     assert METHODS["ADAPTIVE_T140_ROUTER_LEGACY"]["router_profile"].value == "LEGACY"
-    assert METHODS["BOOKRAG_ONLY"]["bookrag_only"] is True
+    assert METHODS["HIERARCHICAL_RAG_ONLY"]["hierarchical_rag_only"] is True
 
 
 def test_saved_comparisons_keep_only_thesis_baselines() -> None:

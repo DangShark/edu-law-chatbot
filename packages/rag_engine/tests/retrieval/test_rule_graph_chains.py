@@ -14,7 +14,7 @@ from edu_law_rag.retrieval.rule_graph.release import RuleGraph, load_rule_graph
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 
 ROOT = Path(__file__).resolve().parents[4]
-TREE = ROOT / "data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
+TREE = ROOT / "data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
 RELEASE = ROOT / "data/indexes/legal-rule-graph-v1-20261018"
 D22 = "vnu_qd_3626_2022"
 F_RETAKE = f"node:{D22}:attached_regulation:article_21:clause_4:point_a"

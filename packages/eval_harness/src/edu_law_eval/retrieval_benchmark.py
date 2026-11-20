@@ -25,7 +25,7 @@ from edu_law_rag.providers.query_factory import build_query_providers
 from edu_law_rag.providers.workflow import AsyncChatAdapter
 from edu_law_rag.retrieval.standard.index import load_index_config
 from edu_law_rag.workflow.contracts import QuestionContext
-from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_config
+from edu_law_rag.workflow.runtime import build_workflow_runtime, load_hierarchical_rag_config
 
 from edu_law_eval.answer_sample import proportional_allocation
 from edu_law_eval.baseline_comparison import NativeEncoderBridge, validate_common_profile
@@ -163,7 +163,7 @@ def summarize_benchmark(records: Sequence[Mapping[str, Any]], *, expected: int) 
 
 def _snapshot(root: Path, paths: BaselinePaths, inventory: Mapping[str, Any],
               sample_dir: Path) -> dict[str, str]:
-    config = load_bookrag_config(root)
+    config = load_hierarchical_rag_config(root)
     files = [p for name in ("rag_engine", "eval_harness")
              for p in (root / "packages" / name / "src").rglob("*.py")]
     files.extend((root / "configs/retrieval").glob("*.yaml"))
@@ -199,7 +199,7 @@ def prepare_benchmark(root: Path, baseline_root: Path, output: Path) -> dict[str
         root, root / GOLD_360_V1, output / "sample",
     )
     paths = BaselinePaths.from_root(baseline_root)
-    config = load_bookrag_config(root)
+    config = load_hierarchical_rag_config(root)
     inventory = audit_baseline_inventory(paths, root / config.bundle_path / "citation-tree.json")
     freeze = {
         **PROTOCOL, "sampleManifest": sample, "baselineRoot": str(paths.root),

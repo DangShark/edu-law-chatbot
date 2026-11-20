@@ -9,7 +9,7 @@ import pytest
 from edu_law_rag.providers.chat import ChatMessage, ProviderResponseCode, ProviderResponseError
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner
 from edu_law_rag.workflow.clarification import ClarificationAgent
 from edu_law_rag.workflow.contracts import QuestionContext, Route, RouteReason
 from edu_law_rag.workflow.routing import RoutingAgent

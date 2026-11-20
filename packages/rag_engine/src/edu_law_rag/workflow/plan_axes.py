@@ -1,6 +1,7 @@
-"""ADR-0111 E4 (VER-005): the router decides where and whether, the BookRAG planner decides how.
+"""ADR-0111 E4 (VER-005): the router decides where and whether, the HierarchicalRAG planner decides
+how.
 
-With ``ADAPTIVE_PLAN_PROFILE=DERIVED_V1`` the BookRAG category is no longer a second LLM
+With ``ADAPTIVE_PLAN_PROFILE=DERIVED_V1`` the HierarchicalRAG category is no longer a second LLM
 classification of the same complexity axis the router already labels: it follows from the
 route reason and the version mode. A direct single-regulation lookup needs no planner call at
 all; every other question still gets an LLM decomposition (subqueries and entities only).

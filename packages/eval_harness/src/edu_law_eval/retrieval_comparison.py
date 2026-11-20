@@ -27,7 +27,7 @@ from edu_law_eval.retrieval_scoring import (
 )
 
 GROUNDED_TYPES = {"DIRECT", "SYNTHESIS_COMPARISON", "SCENARIO_CALCULATION"}
-VARIANTS = ("BOOKRAG_ONLY", "ADAPTIVE")
+VARIANTS = ("HIERARCHICAL_RAG_ONLY", "ADAPTIVE")
 
 
 def visible_context(
@@ -137,15 +137,17 @@ def summarize_records(
                 differences.append(right["score"][metric] - left["score"][metric])
         paired[metric] = {
             "pairedCaseCount": len(differences),
-            "adaptiveMinusBookrag": sum(differences) / len(differences) if differences else None,
+            "adaptiveMinusHierarchicalRag": sum(differences) / len(differences)
+            if differences
+            else None,
             "adaptiveWins": sum(delta > 0 for delta in differences),
-            "bookragWins": sum(delta < 0 for delta in differences),
+            "hierarchicalRagWins": sum(delta < 0 for delta in differences),
             "ties": sum(delta == 0 for delta in differences),
         }
     result: dict[str, Any] = {"variants": summaries, "paired": paired}
     if "ROUTER_ONLY" in variants:
         router_pairs = {}
-        for control in ("ADAPTIVE", "BOOKRAG_ONLY", "HYBRID_ONLY"):
+        for control in ("ADAPTIVE", "HIERARCHICAL_RAG_ONLY", "HYBRID_ONLY"):
             deltas = [
                 record["score"]["finalContextRecall"]
                 - by_key[(record["caseId"], control)]["score"]["finalContextRecall"]
@@ -213,7 +215,7 @@ def _manifest(
     for pattern in (
         "configs/retrieval/*.yaml",
         "data/indexes/standard-v1-3/manifest.json",
-        "data/indexes/bookrag-aiteamvn-2048-v1/*",
+        "data/indexes/hierarchical-rag-aiteamvn-2048-v1/*",
         "packages/rag_engine/src/**/*.py",
         "packages/eval_harness/src/**/*.py",
     ):
@@ -227,9 +229,11 @@ def _manifest(
         ],
         "context": {},
         "contextBudgetBytes": 36000,
-        "evidenceRerankMode": os.environ.get("BOOKRAG_EVIDENCE_RERANK_MODE", "DISABLED"),
-        "bookragSelectionPolicy": os.environ.get("BOOKRAG_SELECTION_POLICY", "FUSED"),
-        "bookragSupportMode": os.environ.get("BOOKRAG_SUPPORT_MODE", "DISABLED"),
+        "evidenceRerankMode": os.environ.get("HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE", "DISABLED"),
+        "hierarchicalRagSelectionPolicy": os.environ.get(
+            "HIERARCHICAL_RAG_SELECTION_POLICY", "FUSED"
+        ),
+        "hierarchicalRagSupportMode": os.environ.get("HIERARCHICAL_RAG_SUPPORT_MODE", "DISABLED"),
         "supportOutputTokenBudget": os.environ.get("REMOTE_LLM_SUPPORT_MAX_TOKENS", "4096"),
         "crossEncoderReranker": os.environ.get("RETRIEVAL_RERANKER", "DISABLED"),
         "rerankOutputTokenBudget": os.environ.get("REMOTE_LLM_RERANK_MAX_TOKENS", "2048"),
@@ -242,16 +246,23 @@ def _manifest(
         },
         "includeNonGrounded": include_non_grounded,
         "includeSupportCounterfactual": include_support_counterfactual,
-        "caseIds": [case["caseId"] for case in cases
-                    if include_non_grounded or case["caseType"] in GROUNDED_TYPES],
-        "nonGroundedCaseIds": [case["caseId"] for case in cases
-                               if case["caseType"] not in GROUNDED_TYPES],
+        "caseIds": [
+            case["caseId"]
+            for case in cases
+            if include_non_grounded or case["caseType"] in GROUNDED_TYPES
+        ],
+        "nonGroundedCaseIds": [
+            case["caseId"] for case in cases if case["caseType"] not in GROUNDED_TYPES
+        ],
         "excludedCaseIds": [
-            case["caseId"] for case in cases
+            case["caseId"]
+            for case in cases
             if not include_non_grounded and case["caseType"] not in GROUNDED_TYPES
         ],
         "policy": {
-            "BOOKRAG_ONLY": "Bypass clarification/router; configured BookRAG planner and selection",
+            "HIERARCHICAL_RAG_ONLY": (
+                "Bypass clarification/router; configured HierarchicalRAG planner and selection"
+            ),
             "ADAPTIVE": "Production clarification/router/selection/escalation; before generation",
             "HYBRID_ONLY": "Bypass clarification/router/escalation; production Hybrid selection",
             "ROUTER_ONLY": "Diagnostic bypass clarification only; real router/selection/escalation",
@@ -289,7 +300,8 @@ async def run_retrieval_comparison(
     if environment.get("WORKFLOW_LLM_PROVIDER") != "QWEN_REMOTE":
         raise ValueError("Set WORKFLOW_LLM_PROVIDER=QWEN_REMOTE for the Modal comparison")
     if include_support_counterfactual and (
-        environment.get("BOOKRAG_SUPPORT_MODE") not in ("REQUIREMENT_SUPPORT", "SPAN_SUPPORT")
+        environment.get("HIERARCHICAL_RAG_SUPPORT_MODE")
+        not in ("REQUIREMENT_SUPPORT", "SPAN_SUPPORT")
         or not include_hybrid
     ):
         raise ValueError(
@@ -346,7 +358,7 @@ async def run_retrieval_comparison(
                     case["question"],
                     QuestionContext(),
                     request_id=f"t83-{case['caseId']}-{variant}-{attempt}",
-                    bookrag_only=variant == "BOOKRAG_ONLY",
+                    hierarchical_rag_only=variant == "HIERARCHICAL_RAG_ONLY",
                     **({"hybrid_only": True} if variant == "HYBRID_ONLY" else {}),
                     **({"router_only": True} if variant == "ROUTER_ONLY" else {}),
                 )

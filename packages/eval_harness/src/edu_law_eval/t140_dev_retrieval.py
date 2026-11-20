@@ -21,9 +21,9 @@ from typing import Any
 
 import numpy as np
 from edu_law_rag.providers.query_factory import QueryProviders, build_query_providers
-from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder
 from edu_law_rag.retrieval.contracts import Evidence
 from edu_law_rag.retrieval.family_hybrid import HybridProfile
+from edu_law_rag.retrieval.hierarchical_rag.selection import HierarchyOrder
 from edu_law_rag.workflow.clarification import ClarificationProfile
 from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.routing import RouterProfile
@@ -40,21 +40,26 @@ from edu_law_eval.retrieval_scoring import score_retrieval_case
 
 METRICS = ("recallAt5", "mrrAt5", "finalContextRecall")
 T138_CASES = Path("tmp/t138/retrieval100-20261016/live/cases.jsonl")
-# Thesis baselines are HybridRAG-only, GraphRAG-only and BookRAG-only (user, 16/10/2026);
-# BookRAG-only runs live below. B1_DENSE (standard_RAG) is not a T140 comparison method.
+# Thesis baselines are HybridRAG-only, GraphRAG-only and HierarchicalRAG-only (user, 16/10/2026);
+# HierarchicalRAG-only runs live below. B1_DENSE (standard_RAG) is not a T140 comparison method.
 SAVED_COMPARISONS = {"B2_HYBRID": "B2_HYBRID", "B3_GRAPH": "B3_GRAPH", "ADAPTIVE": "ADAPTIVE_T138"}
 METHODS: dict[str, dict[str, Any]] = {
     "ADAPTIVE_T140": {
         "clarification_profile": ClarificationProfile.APPLICABILITY_V1,
-        "hybrid_profile": HybridProfile.FAMILY_V1, "router_profile": RouterProfile.V2,
+        "hybrid_profile": HybridProfile.FAMILY_V1,
+        "router_profile": RouterProfile.V2,
         "hierarchy_order": HierarchyOrder.LEGACY,
     },
     "ADAPTIVE_T140_ROUTER_LEGACY": {
         "clarification_profile": ClarificationProfile.APPLICABILITY_V1,
-        "hybrid_profile": HybridProfile.FAMILY_V1, "router_profile": RouterProfile.LEGACY,
+        "hybrid_profile": HybridProfile.FAMILY_V1,
+        "router_profile": RouterProfile.LEGACY,
         "hierarchy_order": HierarchyOrder.LEGACY,
     },
-    "BOOKRAG_ONLY": {"hierarchy_order": HierarchyOrder.LEGACY, "bookrag_only": True},
+    "HIERARCHICAL_RAG_ONLY": {
+        "hierarchy_order": HierarchyOrder.LEGACY,
+        "hierarchical_rag_only": True,
+    },
 }
 
 
@@ -70,7 +75,7 @@ async def collect(
     options: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     options = dict(METHODS[method] if options is None else options)
-    bookrag_only = bool(options.pop("bookrag_only", False))
+    hierarchical_rag_only = bool(options.pop("hierarchical_rag_only", False))
     runtime = build_workflow_runtime(root, environment, providers=providers, **options)
     records = []
     try:
@@ -78,8 +83,10 @@ async def collect(
             budget.begin(str(case["caseId"]), method)
             before, started = budget.calls, monotonic()
             result = await runtime.workflow.retrieve(
-                str(case["question"]), QuestionContext(),
-                request_id=f"t140-{case['caseId']}-{method}", bookrag_only=bookrag_only,
+                str(case["question"]),
+                QuestionContext(),
+                request_id=f"t140-{case['caseId']}-{method}",
+                hierarchical_rag_only=hierarchical_rag_only,
             )
             budget.end()
             # Gold crosses the retrieval boundary only here.

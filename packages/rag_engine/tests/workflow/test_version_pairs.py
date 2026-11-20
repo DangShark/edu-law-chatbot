@@ -8,12 +8,18 @@ from pathlib import Path
 
 import pytest
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
-from edu_law_rag.retrieval.bookrag.structure import StructureContext
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.retriever import (
+    HierarchicalRAGRetriever,
+    PreparedRetrieval,
+)
+from edu_law_rag.retrieval.hierarchical_rag.structure import StructureContext
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 from edu_law_rag.retrieval.sources import CitationMetadata
-from edu_law_rag.workflow.answer_augmentation import AnswerAugmentation, BookRAGAnswerProfile
+from edu_law_rag.workflow.answer_augmentation import (
+    AnswerAugmentation,
+    HierarchicalRAGAnswerProfile,
+)
 from edu_law_rag.workflow.contracts import QuestionContext, Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 
@@ -45,7 +51,7 @@ def ev(node_id: str) -> Evidence:
                     retrieval_methods=(RetrievalMethod.DENSE,))
 
 
-class FixedBookRAG(BookRAGRetriever):
+class FixedHierarchicalRAG(HierarchicalRAGRetriever):
     def __init__(self, evidence: tuple[Evidence, ...]) -> None:  # no planner/index needed
         self.evidence = evidence
 
@@ -55,18 +61,18 @@ class FixedBookRAG(BookRAGRetriever):
 
 
 def _workflow(pairs: bool, evidence: tuple[Evidence, ...],
-              profile: BookRAGAnswerProfile = BookRAGAnswerProfile.PLAN_SOLVE_V1
+              profile: HierarchicalRAGAnswerProfile = HierarchicalRAGAnswerProfile.PLAN_SOLVE_V1
               ) -> AdaptiveWorkflow:
     tree = build_tree()
     context = StructureContext(tree, Sources(tree), build_graph()) if pairs else None
     return AdaptiveWorkflow(provider=FakeJsonChatProvider(model="t", responses=[]),
-                            retriever=FixedBookRAG(evidence), sources=Sources(tree),
-                            bookrag_answer_profile=profile, version_pairs=context)
+                            retriever=FixedHierarchicalRAG(evidence), sources=Sources(tree),
+                            hierarchical_rag_answer_profile=profile, version_pairs=context)
 
 
 def _ids(workflow: AdaptiveWorkflow, question: str) -> list[str]:
     run = asyncio.run(workflow.retrieve(question, QuestionContext(), request_id="r",
-                                        bookrag_only=True))
+                                        hierarchical_rag_only=True))
     return [item.node_id for item in run.evidence]
 
 
@@ -104,5 +110,5 @@ def test_pairs_need_a_rule_graph() -> None:
     tree = build_tree()
     with pytest.raises(ValueError, match="Legal Rule Graph"):
         AdaptiveWorkflow(provider=FakeJsonChatProvider(model="t", responses=[]),
-                         retriever=FixedBookRAG(()), sources=Sources(tree),
+                         retriever=FixedHierarchicalRAG(()), sources=Sources(tree),
                          version_pairs=StructureContext(tree, Sources(tree)))

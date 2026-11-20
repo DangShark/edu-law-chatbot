@@ -6,8 +6,11 @@ import json
 import pytest
 from edu_law_rag.providers.chat import ProviderResponseError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.retriever import (
+    HierarchicalRAGRetriever,
+    PreparedRetrieval,
+)
 from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.workflow.contracts import QuestionContext, Route, RouteDecision, RouteReason
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
@@ -116,7 +119,7 @@ def test_default_false_still_calls_consolidation_and_may_select_subset():
     assert len(provider.calls) == 2
 
 
-class PreparedBookRAG(BookRAGRetriever):
+class PreparedHierarchicalRAG(HierarchicalRAGRetriever):
     def __init__(self, evidence: tuple[Evidence, ...]) -> None:
         self.calls: list[RetrievalRequest] = []
         self.prepared = PreparedRetrieval(
@@ -152,13 +155,13 @@ def prepare(workflow: AdaptiveWorkflow):
     ))
 
 
-def test_opted_hierarchy_selects_after_bookrag_and_preserves_native_candidate_trace():
+def test_opted_hierarchy_selects_after_hierarchical_rag_and_preserves_native_candidate_trace():
     first, decisive = source(0), source(1)
-    bookrag = PreparedBookRAG((first, decisive))
+    hierarchical_rag = PreparedHierarchicalRAG((first, decisive))
     provider = FakeJsonChatProvider(model="offline-selector", responses=[reply(decisive.node_id)])
     workflow = AdaptiveWorkflow(
         provider=FakeJsonChatProvider(model="unused", responses=[]),
-        retriever=bookrag, hybrid_retriever=UnusedHybrid(), sources=UnusedSources(),
+        retriever=hierarchical_rag, hybrid_retriever=UnusedHybrid(), sources=UnusedSources(),
         source_selector=SourceSelector(provider, server_owned_selection=True),
         select_hierarchy_sources=True,
     )
@@ -168,11 +171,11 @@ def test_opted_hierarchy_selects_after_bookrag_and_preserves_native_candidate_tr
     assert selection.evidence == (decisive,)
     assert selection.evidence[0] is decisive
     assert selection.evidence[0].model_dump_json() == decisive.model_dump_json()
-    assert candidate_ids == bookrag.prepared.candidate_ids
-    assert selection.candidate_count == len(bookrag.prepared.candidate_ids)
+    assert candidate_ids == hierarchical_rag.prepared.candidate_ids
+    assert selection.candidate_count == len(hierarchical_rag.prepared.candidate_ids)
     assert selection.selected_count == 1
     assert selection.diagnostics["graphTrace"] == {"originalTraversal": True}
-    assert len(bookrag.calls) == 1 and len(provider.calls) == 1
+    assert len(hierarchical_rag.calls) == 1 and len(provider.calls) == 1
     assert workflow.answer_contract_profile == (False, False, False)
 
 
@@ -180,23 +183,23 @@ def test_hierarchy_selection_requires_an_explicit_source_selector():
     with pytest.raises(ValueError):
         AdaptiveWorkflow(
             provider=FakeJsonChatProvider(model="unused", responses=[]),
-            retriever=PreparedBookRAG((source(0),)), sources=UnusedSources(),
+            retriever=PreparedHierarchicalRAG((source(0),)), sources=UnusedSources(),
             select_hierarchy_sources=True,
         )
 
 
-def test_default_hierarchy_policy_preserves_bookrag_context_without_selector_call():
+def test_default_hierarchy_policy_preserves_hierarchical_rag_context_without_selector_call():
     items = (source(0), source(1))
     provider = FakeJsonChatProvider(model="unused-selector", responses=[])
-    bookrag = PreparedBookRAG(items)
+    hierarchical_rag = PreparedHierarchicalRAG(items)
     workflow = AdaptiveWorkflow(
         provider=FakeJsonChatProvider(model="unused", responses=[]),
-        retriever=bookrag, hybrid_retriever=UnusedHybrid(), sources=UnusedSources(),
+        retriever=hierarchical_rag, hybrid_retriever=UnusedHybrid(), sources=UnusedSources(),
         source_selector=SourceSelector(provider, server_owned_selection=True),
     )
 
     selection, candidates = prepare(workflow)
 
     assert selection.evidence == items
-    assert candidates == bookrag.prepared.candidate_ids
+    assert candidates == hierarchical_rag.prepared.candidate_ids
     assert not provider.calls

@@ -81,7 +81,7 @@ def saved(tmp_path: Path) -> SimpleNamespace:
             "textBytes": sum(len(u.text.encode()) for u in units),
         }
         for variant, route in (
-            ("BOOKRAG_ONLY", "HIERARCHICAL_RAG"),
+            ("HIERARCHICAL_RAG_ONLY", "HIERARCHICAL_RAG"),
             ("ADAPTIVE", "HIERARCHICAL_RAG"),
             ("HYBRID_ONLY", "HYBRID_RAG"),
         )

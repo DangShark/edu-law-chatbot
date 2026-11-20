@@ -15,7 +15,7 @@ def test_common_profile_rejects_provider_budget_or_experiment_drift():
     for change in (
         {"WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE"},
         {"EMPIRIOLABS_FAST_MAX_TOKENS": "999"},
-        {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT"},
+        {"HIERARCHICAL_RAG_SUPPORT_MODE": "SPAN_SUPPORT"},
     ):
         with pytest.raises(ValueError):
             validate_common_profile(env | change)

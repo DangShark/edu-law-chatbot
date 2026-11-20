@@ -124,7 +124,7 @@ def test_retrieval_boundary_uses_router_without_generation(route):
     assert "generation" not in result.trace.stage_timings_ms
 
 
-def test_forced_bookrag_boundary_bypasses_router():
+def test_forced_hierarchical_rag_boundary_bypasses_router():
     provider = FakeJsonChatProvider(model="test", responses=[])
     hierarchy, hybrid = RecordingRetriever("hierarchy"), EmptyRetriever()
     workflow = AdaptiveWorkflow(
@@ -137,8 +137,8 @@ def test_forced_bookrag_boundary_bypasses_router():
         workflow.retrieve(
             "Theo quy chế 2022, điều kiện đăng ký học là gì?",
             QuestionContext(),
-            request_id="bookrag-test",
-            bookrag_only=True,
+            request_id="hierarchical-rag-test",
+            hierarchical_rag_only=True,
         )
     )
     assert result.status == "READY" and result.evidence[0].node_id == "hierarchy"

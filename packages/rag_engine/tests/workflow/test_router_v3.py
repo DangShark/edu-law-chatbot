@@ -1,4 +1,4 @@
-"""Router V3 (ADR-0100/0101): comparisons across regulations → BookRAG; Hybrid fallback."""
+"""Router V3 (ADR-0100/0101): comparisons across regulations → HierarchicalRAG; Hybrid fallback."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _route(response: str) -> tuple[object, FakeJsonChatProvider]:
     return asyncio.run(agent.route(QUESTION, QuestionContext())), provider
 
 
-def test_v3_prompt_sends_cross_regulation_comparisons_to_bookrag() -> None:
+def test_v3_prompt_sends_cross_regulation_comparisons_to_hierarchical_rag() -> None:
     decision, provider = _route(json.dumps(
         {"route": "HIERARCHICAL_RAG", "confidence": 0.9, "reason": "TEMPORAL_COMPARISON"}))
     assert decision.route is Route.HIERARCHICAL_RAG  # type: ignore[attr-defined]

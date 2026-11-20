@@ -38,7 +38,7 @@ generation/verification/repair theo ADR-0063; DeepSeek API chỉ dùng cho offli
 data/judge, không phải fallback. Điền `EMPIRIOLABS_API_KEY` trong `.env` riêng và
 chọn `WORKFLOW_LLM_PROVIDER=EMPIRIOLABS`; xem
 runbook hiện hành.
-Runtime kiểm Hybrid index và bundle BookRAG/AITeamVN/citation Tree đã khóa.
+Runtime kiểm Hybrid index và bundle HierarchicalRAG/AITeamVN/citation Tree đã khóa.
 Trace giữ nhánh ban đầu và lý do escalation nếu Hybrid thiếu coverage.
 Config sai/artifact thiếu cho health503; live smoke tách riêng, không coi startup
 READY là kiểm accuracy. Không đưa demo ra Internet: chưa có authentication/rate

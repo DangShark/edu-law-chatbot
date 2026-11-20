@@ -263,7 +263,7 @@ def _fake_runtime_resources(tmp_path, monkeypatch) -> list[dict[str, object]]:
         opened.append(kw)
         return client
 
-    monkeypatch.setattr(runtime, "load_bookrag_config", lambda *a: config)
+    monkeypatch.setattr(runtime, "load_hierarchical_rag_config", lambda *a: config)
     monkeypatch.setattr(runtime, "load_bundle", lambda *a: ([], [], None))
     monkeypatch.setattr(runtime, "validate_standard_index", lambda *a: hybrid)
     monkeypatch.setattr(runtime, "sha256_file", lambda *a: "same-synthetic-hash")
@@ -279,7 +279,7 @@ def _fake_runtime_resources(tmp_path, monkeypatch) -> list[dict[str, object]]:
     monkeypatch.setattr(runtime, "HybridRetriever", lambda **kw: Retriever())
     monkeypatch.setattr(runtime, "EmbeddingStore", lambda *a: None)
     monkeypatch.setattr(runtime, "PaperStyleRetriever", lambda *a, **kw: None)
-    monkeypatch.setattr(runtime, "BookRAGRetriever", lambda *a, **kw: Retriever())
+    monkeypatch.setattr(runtime, "HierarchicalRAGRetriever", lambda *a, **kw: Retriever())
     monkeypatch.setattr(runtime, "FamilyHybridSettings", SimpleNamespace(load=lambda root: (
         SimpleNamespace(dense_rrf_weight=1, lexical_rrf_weight=1, candidate_limit=50,
                         rank_constant=60))))

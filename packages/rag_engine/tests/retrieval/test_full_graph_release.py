@@ -6,11 +6,11 @@ from typing import Any
 
 import numpy as np
 import pytest
-from edu_law_rag.retrieval.bookrag import data_review, full_release
-from edu_law_rag.retrieval.bookrag.bundle import load_bundle, read_json, sha256
-from edu_law_rag.retrieval.bookrag.full_review import record_hash
-from edu_law_rag.retrieval.bookrag.vectors import EmbeddingStore
-from test_bookrag_data_review import directory_bytes, make_publish_inputs
+from edu_law_rag.retrieval.hierarchical_rag import data_review, full_release
+from edu_law_rag.retrieval.hierarchical_rag.bundle import load_bundle, read_json, sha256
+from edu_law_rag.retrieval.hierarchical_rag.full_review import record_hash
+from edu_law_rag.retrieval.hierarchical_rag.vectors import EmbeddingStore
+from test_hierarchical_rag_data_review import directory_bytes, make_publish_inputs
 
 
 @pytest.fixture

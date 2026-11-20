@@ -35,7 +35,7 @@ def record(method, score=1, before=0.5, status="RETRIEVED"):
 
 
 def test_confirmation_requires_full_denominator_and_zero_errors():
-    rows = [record(m) for m in ("BOOKRAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")]
+    rows = [record(m) for m in ("HIERARCHICAL_RAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")]
     result = summarize_support_confirmation(rows, expected_grounded_count=1)
     assert result["gatePassed"] is True
     assert result["paired"]["ADAPTIVE"]["recallAt5"]["meanDelta"] == 0.5
@@ -47,7 +47,7 @@ def test_confirmation_requires_full_denominator_and_zero_errors():
 
 
 def test_confirmation_nongrounded_not_scored_and_full_loss_blocks_gate():
-    rows = [record(m) for m in ("BOOKRAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")]
+    rows = [record(m) for m in ("HIERARCHICAL_RAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")]
     rows[0]["score"]["finalContextRecall"] = 0.5
     rows.append({**record("ADAPTIVE"), "caseId": "na", "score": None,
                  "supportCounterfactual": {"score": None}})

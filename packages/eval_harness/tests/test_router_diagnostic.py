@@ -38,7 +38,7 @@ def test_router_diagnostic_retains_wrong_general_route_in_paired_denominator() -
     records = [
         _record(case_id, variant, hit=True)
         for case_id in ("synthetic-a", "synthetic-b")
-        for variant in ("BOOKRAG_ONLY", "HYBRID_ONLY")
+        for variant in ("HIERARCHICAL_RAG_ONLY", "HYBRID_ONLY")
     ]
     records.extend(
         [
@@ -65,7 +65,7 @@ def test_router_diagnostic_retains_wrong_general_route_in_paired_denominator() -
         "controlWins": 0,
         "ties": 1,
     }
-    for control in ("BOOKRAG_ONLY", "HYBRID_ONLY"):
+    for control in ("HIERARCHICAL_RAG_ONLY", "HYBRID_ONLY"):
         assert diagnostic[control] == {
             "pairedCaseCount": 2,
             "routerOnlyMinusControl": -0.5,
@@ -108,7 +108,7 @@ def test_runner_dispatches_router_diagnostic_with_question_only_and_records_poli
             context: QuestionContext,
             *,
             request_id: str,
-            bookrag_only: bool = False,
+            hierarchical_rag_only: bool = False,
             hybrid_only: bool = False,
             router_only: bool = False,
         ) -> RetrievalRun:
@@ -116,7 +116,7 @@ def test_runner_dispatches_router_diagnostic_with_question_only_and_records_poli
                 (
                     question,
                     context.model_dump(exclude_none=True),
-                    bookrag_only,
+                    hierarchical_rag_only,
                     hybrid_only,
                     router_only,
                 )

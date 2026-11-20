@@ -31,7 +31,7 @@ edu-law-chatbot/
 │   ├── benchmarks/          # Commitment benchmark cuối + bộ phát triển dùng trong test
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
 ├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
-├── licenses/                # Giấy phép Apache-2.0 của phần code port từ BookRAG
+├── licenses/                # Giấy phép Apache-2.0 của phần code port từ HierarchicalRAG
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example
 ```
@@ -59,7 +59,7 @@ DEEPSEEK_API_KEY=...
 DEEPSEEK_MODEL=deepseek-flash
 ```
 
-> `data/processed/`, `data/indexes/` và `data/model_cache/` (Tree, bundle BookRAG, release graph, model embedding) là
+> `data/processed/`, `data/indexes/` và `data/model_cache/` (Tree, bundle HierarchicalRAG, release graph, model embedding) là
 > artifact sinh cục bộ, không nằm trong Git. Danh mục release đang dùng: [data/README.md](data/README.md).
 
 ## Sử dụng
@@ -67,7 +67,7 @@ DEEPSEEK_MODEL=deepseek-flash
 ### 1. Kiểm tra dữ liệu
 
 ```bash
-uv run edu-law-rag bookrag-verify
+uv run edu-law-rag hierarchical-rag-verify
 ```
 
 ### 2. Chạy API
@@ -117,7 +117,7 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 | Từ khóa | BM25 (`Qdrant/bm25`) | fastembed |
 | LLM trả lời và router | `qwen3-5-4b` (Qwen3.5-4B) | EmpirioLabs API |
 | Dựng graph, judge | `deepseek-flash` (DeepSeek V4.1 Flash) | DeepSeek API, chỉ offline |
-| Vector | Ma trận vector trong bundle BookRAG (`vectors.npz`) cho Hybrid FAMILY_V1 và Hierarchical; Qdrant local chỉ cho Hybrid ARTICLE_LEGACY (không phục vụ, chỉ mở khi chọn profile đó) | Local |
+| Vector | Ma trận vector trong bundle HierarchicalRAG (`vectors.npz`) cho Hybrid FAMILY_V1 và Hierarchical; Qdrant local chỉ cho Hybrid ARTICLE_LEGACY (không phục vụ, chỉ mở khi chọn profile đó) | Local |
 | Web | Next.js + FastAPI | Local |
 
 ## Kết quả

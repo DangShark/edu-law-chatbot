@@ -10,17 +10,17 @@ def test_explicit_bundle_override_is_forwarded_without_changing_default(monkeypa
     from types import SimpleNamespace
 
     import edu_law_rag.workflow.runtime as module
-    from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig
+    from edu_law_rag.retrieval.hierarchical_rag.bundle import HierarchicalRAGConfig
 
-    supplied = BookRAGConfig(bundle_path=Path('data/indexes/replay-only'))
+    supplied = HierarchicalRAGConfig(bundle_path=Path('data/indexes/replay-only'))
     received = []
 
     def capture(root, providers, resources, **kwargs):
-        received.append(kwargs['bookrag_config'])
+        received.append(kwargs['hierarchical_rag_config'])
         return module.WorkflowRuntime(workflow=None, sources=None, resources=resources.pop_all())
 
     monkeypatch.setattr(module, '_build_runtime', capture)
-    for kwargs in ({}, {'bookrag_config': supplied}):
+    for kwargs in ({}, {'hierarchical_rag_config': supplied}):
         runtime = module.build_workflow_runtime(
             tmp_path, {}, providers=SimpleNamespace(), **kwargs,
         )
@@ -78,23 +78,44 @@ def test_runtime_source_first_requires_source_review_before_providers(monkeypatc
     import edu_law_rag.workflow.runtime as module
 
     monkeypatch.setattr(module, "build_query_providers", lambda _: pytest.fail("Provider opened"))
-    monkeypatch.setattr(module, "load_bookrag_config", lambda _: pytest.fail("Artifact opened"))
+    monkeypatch.setattr(
+        module, "load_hierarchical_rag_config", lambda _: pytest.fail("Artifact opened")
+    )
     with pytest.raises(ValueError, match="Source-first"):
         module.build_workflow_runtime(tmp_path, {}, development_source_first_review=True)
 
 
-@pytest.mark.parametrize("settings", [
-    {"BOOKRAG_SELECTION_POLICY": "unknown"},
-    {"BOOKRAG_SUPPORT_MODE": "unknown"},
-    {"BOOKRAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT", "BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE"},
-    {"BOOKRAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT", "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
-    {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT", "BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE"},
-    {"BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT", "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
-    {"BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE",
-     "BOOKRAG_EVIDENCE_RERANK_MODE": "RELEVANCE"},
-    {"BOOKRAG_SELECTION_POLICY": "FACET_COVERAGE",
-     "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
-])
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"HIERARCHICAL_RAG_SELECTION_POLICY": "unknown"},
+        {"HIERARCHICAL_RAG_SUPPORT_MODE": "unknown"},
+        {
+            "HIERARCHICAL_RAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT",
+            "HIERARCHICAL_RAG_SELECTION_POLICY": "FACET_COVERAGE",
+        },
+        {
+            "HIERARCHICAL_RAG_SUPPORT_MODE": "REQUIREMENT_SUPPORT",
+            "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE",
+        },
+        {
+            "HIERARCHICAL_RAG_SUPPORT_MODE": "SPAN_SUPPORT",
+            "HIERARCHICAL_RAG_SELECTION_POLICY": "FACET_COVERAGE",
+        },
+        {
+            "HIERARCHICAL_RAG_SUPPORT_MODE": "SPAN_SUPPORT",
+            "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE",
+        },
+        {
+            "HIERARCHICAL_RAG_SELECTION_POLICY": "FACET_COVERAGE",
+            "HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE": "RELEVANCE",
+        },
+        {
+            "HIERARCHICAL_RAG_SELECTION_POLICY": "FACET_COVERAGE",
+            "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE",
+        },
+    ],
+)
 def test_facet_settings_fail_before_providers(tmp_path: Path, settings: dict[str, str]) -> None:
     with pytest.raises(ProviderSettingsError, match="SELECTION_POLICY|RERANK|SUPPORT_MODE"):
         build_workflow_runtime(tmp_path, settings)
@@ -157,7 +178,7 @@ def test_runtime_premise_guard_precedes_provider_or_artifacts(monkeypatch, tmp_p
 
 
 def test_runtime_accepts_empiriolabs_before_loading_local_artifacts(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="bookrag-v1.yaml"):
+    with pytest.raises(FileNotFoundError, match="hierarchical-rag-v1.yaml"):
         build_workflow_runtime(
             tmp_path,
             {"WORKFLOW_LLM_PROVIDER": "EMPIRIOLABS", "EMPIRIOLABS_API_KEY": "test-only"},
@@ -165,7 +186,7 @@ def test_runtime_accepts_empiriolabs_before_loading_local_artifacts(tmp_path: Pa
 
 
 def test_runtime_uses_qwen_settings_without_vendor_keys(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="bookrag-v1.yaml"):
+    with pytest.raises(FileNotFoundError, match="hierarchical-rag-v1.yaml"):
         build_workflow_runtime(
             tmp_path,
             {
@@ -180,7 +201,10 @@ def test_span_mode_requires_remote_config_before_any_artifacts(tmp_path: Path) -
     with pytest.raises(ProviderSettingsError, match="REMOTE_LLM_BASE_URL"):
         build_workflow_runtime(
             tmp_path,
-            {"WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE", "BOOKRAG_SUPPORT_MODE": "SPAN_SUPPORT"},
+            {
+                "WORKFLOW_LLM_PROVIDER": "QWEN_REMOTE",
+                "HIERARCHICAL_RAG_SUPPORT_MODE": "SPAN_SUPPORT",
+            },
         )
 
 
@@ -241,7 +265,7 @@ def _captured_profiles(monkeypatch, environment):
 def test_deployment_environment_is_the_research_profile_and_keeps_explicit_settings(monkeypatch):
     """ADR-0119 (user 07/11): the served app runs the configuration every T164-R number was
     measured on; the ADR-0113 profile it replaced stays available for the T163 harness."""
-    from edu_law_rag.retrieval.bookrag.operators import BookRAGRankingProfile
+    from edu_law_rag.retrieval.hierarchical_rag.operators import HierarchicalRAGRankingProfile
     from edu_law_rag.workflow.contracts import Route
     from edu_law_rag.workflow.evidence_selection import ReasoningMode
     from edu_law_rag.workflow.runtime import (
@@ -255,8 +279,8 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
     assert BEST_PROFILE_ENVIRONMENT is RESEARCH_PROFILE_ENVIRONMENT
     best = _captured_profiles(monkeypatch, deployment_environment({}))
     assert best['router_profile'].value == 'V14_ENSEMBLE'  # ADR-0132
-    assert best['bookrag_profile'].value == 'GRAPH_NATIVE_V1'
-    assert best['bookrag_answer_profile'].value == 'LEGACY'
+    assert best['hierarchical_rag_profile'].value == 'GRAPH_NATIVE_V1'
+    assert best['hierarchical_rag_answer_profile'].value == 'LEGACY'
     assert best['grounded_answer_profile'].value == 'COMPACT_V2'
     assert best['hybrid_profile'].value == 'FAMILY_V1'
     assert best['evidence_unit_profile'].value == 'ARTICLE_MERGE_V1'
@@ -268,8 +292,8 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
     assert best['clarification_response'] is False
     assert best['scope_guard'].value == 'CORPUS_V1'
     assert best['not_regulated'].value == 'ABSTAIN_V1'
-    ranking = best['bookrag_ranking']
-    assert ranking.profile is BookRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool
+    ranking = best['hierarchical_rag_ranking']
+    assert ranking.profile is HierarchicalRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool
     # ADR-0132 (user 18/11): Graph v3 is r4e; every other data release stays r3.
     graph_v3 = RESEARCH_PROFILE_ENVIRONMENT['ADAPTIVE_GRAPH_V3_RELEASE']
     assert graph_v3.endswith('-curated-r4e-20261118')
@@ -283,7 +307,9 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
                               'ADAPTIVE_GRAPH_WALK': 'ANCHORS_COMPACT_V2'}) == (
         'ADAPTIVE_ROUTER_PROFILE',)
     assert ADR_0113_PROFILE_ENVIRONMENT['ADAPTIVE_ROUTER_PROFILE'] == 'V4'
-    assert ADR_0113_PROFILE_ENVIRONMENT['ADAPTIVE_BOOKRAG_ANSWER_PROFILE'] == 'PLAN_SOLVE_V1'
+    assert (
+        ADR_0113_PROFILE_ENVIRONMENT["ADAPTIVE_HIERARCHICAL_RAG_ANSWER_PROFILE"] == "PLAN_SOLVE_V1"
+    )
 
 
 def test_reasoning_mode_and_consistency_routes_flags_are_validated(tmp_path):
@@ -296,5 +322,13 @@ def test_reasoning_mode_and_consistency_routes_flags_are_validated(tmp_path):
 def test_factory_defaults_stay_legacy_for_experiment_harnesses(monkeypatch):
     legacy = _captured_profiles(monkeypatch, {})
     assert legacy['router_profile'].value == 'LEGACY'
-    assert legacy['bookrag_answer_profile'].value == 'LEGACY'
-    assert legacy['bookrag_ranking'] is None
+    assert legacy['hierarchical_rag_answer_profile'].value == 'LEGACY'
+    assert legacy['hierarchical_rag_ranking'] is None
+
+
+def test_runtime_rejects_settings_named_before_the_hierarchical_rag_rename(tmp_path):
+    from edu_law_rag.providers.chat import ProviderSettingsError
+    from edu_law_rag.workflow.runtime import build_workflow_runtime
+
+    with pytest.raises(ProviderSettingsError, match="ADAPTIVE_BOOKRAG_PROFILE"):
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_NATIVE_V1"})

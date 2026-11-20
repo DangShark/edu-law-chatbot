@@ -1,7 +1,8 @@
 """``edu-law-rag tree-rebase``: move the serving artifacts onto a corrected clean Tree (26/10).
 
 User 26/10: the corrected Tree (``clean-tree-v1-2``) is used from now on. This re-publishes, as
-new immutable releases suffixed with ``--suffix``, the two BookRAG bundles the runtime loads, the
+new immutable releases suffixed with ``--suffix``, the two HierarchicalRAG bundles the runtime
+loads, the
 Legal Rule Graph v1 (quotes rebased), and the releases that bind the Tree or the Legal Rule Graph
 (Graph v3, GT-Link repair, concept aliases, concept cards). It never edits a release or a config;
 switching configs is a separate, reviewed change. The Standard index is rebuilt with
@@ -16,8 +17,8 @@ from pathlib import Path
 from typing import Any
 
 # The serving releases a correction starts from (26/10: the clean-tree-v1-2 rebase made these).
-BUNDLES = ("bookrag-aiteamvn-2048-v1-full-reviewed-20261026",
-           "bookrag-aiteamvn-2048-v2-aligned-20261026")
+BUNDLES = ("hierarchical-rag-aiteamvn-2048-v1-full-reviewed-20261026",
+           "hierarchical-rag-aiteamvn-2048-v2-aligned-20261026")
 RULE_GRAPH = "legal-rule-graph-v1-20261026"
 REBOUND = ("legal-rule-graph-v3-20261026", "gt-link-repair-v1-20261026",
            "concept-aliases-v1-20261026", "concept-cards-v1-20261026")
@@ -38,8 +39,8 @@ def _renamed(release: str, suffix: str) -> str:
 
 
 def run_tree_rebase(root: Path, report_path: Path, suffix: str) -> dict[str, Any]:
-    from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig
-    from edu_law_rag.retrieval.bookrag.source_correction import publish_corrected_bundle
+    from edu_law_rag.retrieval.hierarchical_rag.bundle import HierarchicalRAGConfig
+    from edu_law_rag.retrieval.hierarchical_rag.source_correction import publish_corrected_bundle
     from edu_law_rag.retrieval.rule_graph.graph_v3 import validate_edge
     from edu_law_rag.retrieval.rule_graph.graph_v3_release import load_release
     from edu_law_rag.retrieval.rule_graph.release import load_rule_graph
@@ -54,7 +55,7 @@ def run_tree_rebase(root: Path, report_path: Path, suffix: str) -> dict[str, Any
     for bundle in BUNDLES:
         target = indexes / _renamed(bundle, suffix)
         manifest = publish_corrected_bundle(
-            root, BookRAGConfig(bundle_path=Path("data/indexes") / bundle), target, edits,
+            root, HierarchicalRAGConfig(bundle_path=Path("data/indexes") / bundle), target, edits,
             report, report_path)
         done[target.name] = manifest["sourceCorrection"]
     rule_graph = indexes / _renamed(RULE_GRAPH, suffix)

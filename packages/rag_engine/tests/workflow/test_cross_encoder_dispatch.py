@@ -52,7 +52,10 @@ def test_actual_router_uses_same_ranker_after_either_selected_branch(route):
     [
         {"RETRIEVAL_RERANKER": "unknown"},
         {"RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE"},
-        {"RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE", "BOOKRAG_EVIDENCE_RERANK_MODE": "RELEVANCE"},
+        {
+            "RETRIEVAL_RERANKER": "VIETNAMESE_REMOTE",
+            "HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE": "RELEVANCE",
+        },
     ],
 )
 def test_invalid_cross_encoder_configuration_fails_before_model_and_index(tmp_path, environment):

@@ -19,7 +19,7 @@ CURRENT_REPORTS = {
 
 def test_current_report_directory_has_only_current_and_gold_reports() -> None:
     assert {path.name for path in REPORTS.iterdir() if path.is_file()} == CURRENT_REPORTS
-    assert not (REPORTS / "bookrag-v5").exists()
+    assert not (REPORTS / "hierarchical-rag-v5").exists()
     assert not (REPORTS / "_archive").exists()
 
 

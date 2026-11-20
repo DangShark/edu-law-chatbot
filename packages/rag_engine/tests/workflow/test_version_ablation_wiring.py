@@ -36,7 +36,7 @@ def _request(question: str, ablation: VersionAblation | None) -> RetrievalReques
                                 retriever=retriever, sources=UnusedSources(), **options)
     # The status depends on the fake evidence (a 2014 unit); only the request is under test.
     asyncio.run(workflow.retrieve(question, QuestionContext(), request_id="r",
-                                  bookrag_only=True))
+                                  hierarchical_rag_only=True))
     (request,) = retriever.requests
     return request
 

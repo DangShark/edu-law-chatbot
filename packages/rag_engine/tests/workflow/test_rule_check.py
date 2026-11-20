@@ -123,7 +123,7 @@ def test_profile_and_prompt_block() -> None:
     assert "ruleChecks" in provider.calls[0][1].content
 
 
-def test_engine_turns_a_contradiction_into_one_repair_on_bookrag_only() -> None:
+def test_engine_turns_a_contradiction_into_one_repair_on_hierarchical_rag_only() -> None:
     class NoRetrieval:
         async def retrieve(self, request: Any) -> tuple[Evidence, ...]:
             return ()
@@ -131,10 +131,14 @@ def test_engine_turns_a_contradiction_into_one_repair_on_bookrag_only() -> None:
     with pytest.raises(ValueError, match="Legal Rule Graph"):
         AdaptiveWorkflow(provider=FakeJsonChatProvider(model="fake", responses=()),
                          retriever=NoRetrieval(), sources=FakeSources(),
-                         bookrag_answer_profile="RULE_CHECK_V1")
-    engine = AdaptiveWorkflow(provider=FakeJsonChatProvider(model="fake", responses=()),
-                              retriever=NoRetrieval(), sources=FakeSources(),
-                              bookrag_answer_profile="RULE_CHECK_V1", rule_graph=graph(F_BACKLOG))
+                         hierarchical_rag_answer_profile="RULE_CHECK_V1")
+    engine = AdaptiveWorkflow(
+        provider=FakeJsonChatProvider(model="fake", responses=()),
+        retriever=NoRetrieval(),
+        sources=FakeSources(),
+        hierarchical_rag_answer_profile="RULE_CHECK_V1",
+        rule_graph=graph(F_BACKLOG),
+    )
     passed = VerificationResult(status=VerificationStatus.PASS, deterministic_pass=True,
                                 semantic_pass=True)
     wrong = draft("Đã vượt ngưỡng vì đúng bằng 24 tín chỉ so với quy định quá 24 tín chỉ.")

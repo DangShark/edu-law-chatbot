@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from edu_law_rag.retrieval.contracts import Evidence
-from edu_law_rag.workflow.runtime import bookrag_sources
+from edu_law_rag.workflow.runtime import hierarchical_rag_sources
 
 from edu_law_eval.development_quality_check import evidence_requirement_groups
 from edu_law_eval.retrieval_comparison import GROUNDED_TYPES, visible_context
@@ -19,7 +19,7 @@ from edu_law_eval.retrieval_scoring import (
     score_retrieval_case,
 )
 
-METHODS = ("BOOKRAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")
+METHODS = ("HIERARCHICAL_RAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")
 
 
 @dataclass(frozen=True)
@@ -61,7 +61,7 @@ def verified_saved_contexts(root: Path, candidates: Path, source: Path) -> tuple
     }
     if set(latest) != {(key, method) for key in cases for method in METHODS}:
         raise ValueError("Saved source needs every grounded case and all three methods")
-    sources = bookrag_sources(root)
+    sources = hierarchical_rag_sources(root)
     output = []
     for (case_id, _), record in latest.items():
         case = cases[case_id]

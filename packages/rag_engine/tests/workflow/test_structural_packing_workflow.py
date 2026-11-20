@@ -10,8 +10,11 @@ from pathlib import Path
 import pytest
 from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.retriever import (
+    HierarchicalRAGRetriever,
+    PreparedRetrieval,
+)
 from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.workflow.contracts import QuestionContext, Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
@@ -176,8 +179,8 @@ TAIL = tuple(unit(f"{P}:article_3{i}", f"Đơn vị {i}. " + "x" * 300) for i in
 WALKED_PACK = (HYBRID[0], *TAIL, unit(WALKED, "2. Năm đào tạo. " + "y" * 300))
 
 
-class PreparedRetriever(BookRAGRetriever):
-    """The Hierarchical pack with the walk's origins, as BookRAGRetriever reports them."""
+class PreparedRetriever(HierarchicalRAGRetriever):
+    """The Hierarchical pack with the walk's origins, as HierarchicalRAGRetriever reports them."""
 
     def __init__(self) -> None:  # no operators: the pack and diagnostics are fixed
         self.relations = None

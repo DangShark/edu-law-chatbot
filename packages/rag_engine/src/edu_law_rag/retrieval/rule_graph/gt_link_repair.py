@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import Any
 
 from edu_law_rag.providers.chat import ChatMessage
-from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
-from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
+from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex
+from edu_law_rag.retrieval.hierarchical_rag.concept_linking import ConceptLinker
 from edu_law_rag.retrieval.rule_graph.calls import OutputRejected, RuleGraphCaller
 from edu_law_rag.retrieval.rule_graph.tree import LEGAL_NODE_TYPES
 

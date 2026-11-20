@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
-from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
-from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
-from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
+from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex
+from edu_law_rag.retrieval.hierarchical_rag.concept_linking import ConceptLinker
+from edu_law_rag.retrieval.hierarchical_rag.operators import PaperStyleRetriever
 from edu_law_rag.retrieval.rule_graph.contracts import (
     ConceptVocabulary,
     ReferenceEdge,

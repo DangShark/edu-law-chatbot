@@ -10,12 +10,12 @@ from bookindex_fixture import NEW, OLD, build_base, build_index, build_linker, n
 from edu_law_rag.providers.chat import ProviderResponseError
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag import relations
-from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexOperators
-from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner, PlanIntent
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
-from edu_law_rag.retrieval.bookrag.structure import StructureContext
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag import relations
+from edu_law_rag.retrieval.hierarchical_rag.bookindex_operators import BookIndexOperators
+from edu_law_rag.retrieval.hierarchical_rag.planner import BookIndexPlanner, PlanIntent
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
+from edu_law_rag.retrieval.hierarchical_rag.structure import StructureContext
 from edu_law_rag.retrieval.sources import CitationMetadata
 
 
@@ -158,7 +158,7 @@ def test_retriever_runs_planner_v3_operators_and_relations_in_order() -> None:
         category="MULTI_HOP", intent="COMPARE_VERSIONS",
         subqueries=["điều kiện tốt nghiệp quy chế 2014", "điều kiện tốt nghiệp quy chế 2022"]),))
     base = build_base(index.tree)
-    retriever = BookRAGRetriever(
+    retriever = HierarchicalRAGRetriever(
         base, BookIndexPlanner(provider, index, linker), 10_000,
         relations=lambda q, plan, evidence, docs: relations.relate(q, plan, evidence, structure,
                                                                      docs),
@@ -180,7 +180,7 @@ def test_retriever_runs_planner_v3_operators_and_relations_in_order() -> None:
 def test_schema_keys_follow_the_order_the_prompt_shows() -> None:
     import re
 
-    from edu_law_rag.retrieval.bookrag.planner import (
+    from edu_law_rag.retrieval.hierarchical_rag.planner import (
         BOOKINDEX_KEYS,
         BOOKINDEX_PROMPT,
         bookindex_schema,
@@ -236,7 +236,7 @@ def test_the_retriever_hands_the_router_type_to_the_fallback() -> None:
     linker = build_linker(index)
     base = build_base(index.tree)
     provider = FakeJsonChatProvider(model="deep", responses=(truncated(),))
-    retriever = BookRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
+    retriever = HierarchicalRAGRetriever(base, BookIndexPlanner(provider, index, linker), 10_000,
                                  bookindex=BookIndexOperators(base, index, linker))
     request = RetrievalRequest(question="Điểm trung bình chung tích lũy để tốt nghiệp?",
                                document_ids=(NEW,), reasoning_type="R2_REFERENCE_EXCEPTION")

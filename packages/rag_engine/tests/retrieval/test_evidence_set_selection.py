@@ -8,12 +8,12 @@ import json
 from edu_law_rag.providers.chat import ChatMessage
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.evidence_set_selection import (
+from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod
+from edu_law_rag.retrieval.hierarchical_rag.evidence_set_selection import (
     EvidenceSetSelector,
     chosen_first,
     offer,
 )
-from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod
 
 
 def unit(node: str, document: str = "vnu_qd_3626_2022") -> Evidence:

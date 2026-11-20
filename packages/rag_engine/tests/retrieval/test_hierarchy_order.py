@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex
-from edu_law_rag.retrieval.bookrag.selection import CoverageAwareSelector, HierarchyOrder
+from edu_law_rag.retrieval.hierarchical_rag.families import EvidenceFamilyIndex
+from edu_law_rag.retrieval.hierarchical_rag.selection import CoverageAwareSelector, HierarchyOrder
 
 
 def _record(node_type: str, parent: str | None, text: str, order: int) -> dict[str, Any]:

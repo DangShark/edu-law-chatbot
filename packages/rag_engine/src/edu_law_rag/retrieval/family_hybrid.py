@@ -2,8 +2,8 @@
 
 Units are the clause-level legal families of the reviewed Tree (a clause with
 its points, or an article's own body), embedded with the pinned AITeamVN model in
-the BookRAG bundle. Retrieval is dense + BM25 fused by weighted RRF; there is no
-graph traversal, so this remains the Hybrid branch, not BookRAG.
+the HierarchicalRAG bundle. Retrieval is dense + BM25 fused by weighted RRF; there is no
+graph traversal, so this remains the Hybrid branch, not HierarchicalRAG.
 """
 
 from __future__ import annotations
@@ -17,10 +17,6 @@ import yaml
 from pydantic import Field
 
 from edu_law_rag.providers.chat import ProviderRequestError, ProviderResponseError
-from edu_law_rag.retrieval.bookrag.families import EvidenceFamily
-from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
-from edu_law_rag.retrieval.bookrag.vectors import stable_id
 from edu_law_rag.retrieval.contracts import (
     ContractModel,
     Evidence,
@@ -28,6 +24,10 @@ from edu_law_rag.retrieval.contracts import (
     RetrievalRequest,
     RetrievalTraceStep,
 )
+from edu_law_rag.retrieval.hierarchical_rag.families import EvidenceFamily
+from edu_law_rag.retrieval.hierarchical_rag.operators import PaperStyleRetriever
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner
+from edu_law_rag.retrieval.hierarchical_rag.vectors import stable_id
 from edu_law_rag.retrieval.ranking import FusedHit, reciprocal_rank_fusion
 from edu_law_rag.retrieval.sources import SourceResolver
 

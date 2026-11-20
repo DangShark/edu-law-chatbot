@@ -10,7 +10,7 @@ from edu_law_rag.retrieval.rule_graph.calls import CallLedger, OutputRejected, R
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 
 ROOT = Path(__file__).resolve().parents[4]
-TREE = ROOT / "data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
+TREE = ROOT / "data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
 
 
 @pytest.fixture(scope="module")

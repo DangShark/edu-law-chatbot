@@ -1,4 +1,5 @@
-"""Router V4 (ADR-0102): thesis split — lookups → Hybrid, reasoning/cross-document → BookRAG."""
+"""Router V4 (ADR-0102): thesis split — lookups → Hybrid, reasoning/cross-document →
+HierarchicalRAG."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""T153C wiring: router V5 and the STRUCTURED_V1 BookRAG evidence step (ADR-0107)."""
+"""T153C wiring: router V5 and the STRUCTURED_V1 HierarchicalRAG evidence step (ADR-0107)."""
 
 from __future__ import annotations
 
@@ -9,9 +9,12 @@ from typing import Any
 import pytest
 from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag import structure as st
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag import structure as st
+from edu_law_rag.retrieval.hierarchical_rag.retriever import (
+    HierarchicalRAGRetriever,
+    PreparedRetrieval,
+)
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex, TreeNode
 from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.workflow.contracts import QuestionContext, Route, RouteReason
@@ -67,7 +70,7 @@ def route(profile: RouterProfile, question: str) -> Any:
     return asyncio.run(RoutingAgent(provider, profile=profile).route(question, QuestionContext()))
 
 
-def test_v5_sends_structure_and_enumeration_questions_to_bookrag_only() -> None:
+def test_v5_sends_structure_and_enumeration_questions_to_hierarchical_rag_only() -> None:
     decision = route(RouterProfile.V5, STRUCTURE_QUESTION)
     assert decision.route is Route.HIERARCHICAL_RAG
     assert decision.reason is RouteReason.STRUCTURAL_CONTEXT
@@ -77,7 +80,7 @@ def test_v5_sends_structure_and_enumeration_questions_to_bookrag_only() -> None:
     assert route(RouterProfile.V4, STRUCTURE_QUESTION).route is Route.HYBRID_RAG
 
 
-class StubBookRAG(BookRAGRetriever):
+class StubHierarchicalRAG(HierarchicalRAGRetriever):
     def __init__(self, evidence: tuple[Evidence, ...]) -> None:
         self._stub = evidence
 
@@ -86,26 +89,29 @@ class StubBookRAG(BookRAGRetriever):
                                  "SINGLE_HOP", {})
 
 
-def bookrag_evidence(structure: st.StructureContext | None) -> list[str]:
+def hierarchical_rag_evidence(structure: st.StructureContext | None) -> list[str]:
     hits = (ev(nid("article_41", "clause_2")),)
     workflow = AdaptiveWorkflow(provider=FakeJsonChatProvider(model="fake", responses=()),
-                                retriever=StubBookRAG(hits), sources=FakeSources(),
-                                bookrag_structure=structure)
+                                retriever=StubHierarchicalRAG(hits), sources=FakeSources(),
+                                hierarchical_rag_structure=structure)
     result = asyncio.run(workflow.retrieve(STRUCTURE_QUESTION, QuestionContext(),
-                                           request_id="t153c", bookrag_only=True))
+                                           request_id="t153c", hierarchical_rag_only=True))
     return [e.node_id for e in result.evidence]
 
 
-def test_engine_applies_structure_on_the_bookrag_path_only_when_configured() -> None:
+def test_engine_applies_structure_on_the_hierarchical_rag_path_only_when_configured() -> None:
     tree = build_tree()
     context = st.StructureContext(tree, Sources(tree))
-    assert bookrag_evidence(None) == [nid("article_41", "clause_2")]
-    assert bookrag_evidence(context)[:2] == [nid("article_43"), nid("article_44")]
+    assert hierarchical_rag_evidence(None) == [nid("article_41", "clause_2")]
+    assert hierarchical_rag_evidence(context)[:2] == [nid("article_43"), nid("article_44")]
 
 
 def test_runtime_rejects_an_unknown_structure_profile(tmp_path: Any) -> None:
     from edu_law_rag.workflow.runtime import build_workflow_runtime
 
     with pytest.raises(ProviderSettingsError, match="STRUCTURE_PROFILE"):
-        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE": "NOPE"})
-    assert st.BookRAGStructureProfile("STRUCTURED_V1") is st.BookRAGStructureProfile.STRUCTURED_V1
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_HIERARCHICAL_RAG_STRUCTURE_PROFILE": "NOPE"})
+    assert (
+        st.HierarchicalRAGStructureProfile("STRUCTURED_V1")
+        is st.HierarchicalRAGStructureProfile.STRUCTURED_V1
+    )

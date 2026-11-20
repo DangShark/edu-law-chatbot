@@ -57,7 +57,7 @@ def summarize_support_confirmation(
                 full_losses += sum(delta < 0 for delta in differences)
         paired[method] = metrics
     adaptive = paired["ADAPTIVE"]["recallAt5"]["meanDelta"]
-    book = paired["BOOKRAG_ONLY"]["recallAt5"]["meanDelta"]
+    book = paired["HIERARCHICAL_RAG_ONLY"]["recallAt5"]["meanDelta"]
     return {
         "expectedGroundedCaseCount": expected_grounded_count,
         "allGroundedScored": complete,

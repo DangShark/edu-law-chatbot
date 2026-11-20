@@ -1,4 +1,4 @@
-"""ADR-0111 E4: router decides where/whether, the BookRAG planner decides how (VER-005)."""
+"""ADR-0111 E4: router decides where/whether, the HierarchicalRAG planner decides how (VER-005)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner, RetrievalPlan
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import Evidence, PlannerHint, RetrievalMethod, RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner, RetrievalPlan
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
 from edu_law_rag.workflow.contracts import QuestionContext, RouteReason
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.plan_axes import PlanProfile
@@ -43,7 +43,7 @@ def test_decompose_rejects_a_planner_that_classifies_anyway() -> None:
 
 # --- retriever --------------------------------------------------------------------------------
 
-class Planned(BookRAGRetriever):
+class Planned(HierarchicalRAGRetriever):
     """``retrieve_prepared`` after planning is not under test; only ``_plan``."""
 
     def __init__(self, planner: Any) -> None:
@@ -79,7 +79,7 @@ def test_hints_need_the_default_planner() -> None:
         pass
 
     retriever = Planned(Other(FakeJsonChatProvider(model="t", responses=[])))
-    with pytest.raises(ValueError, match="default BookRAG query planner"):
+    with pytest.raises(ValueError, match="default HierarchicalRAG query planner"):
         asyncio.run(retriever._plan(_request(PlannerHint(category="SINGLE_HOP"))))
 
 
@@ -174,7 +174,7 @@ def test_forced_branch_runs_get_no_hint() -> None:
                                 retriever=retriever, sources=Sources(),
                                 plan_profile=PlanProfile.DERIVED_V1)
     asyncio.run(workflow.retrieve("Theo quy chế 2014, học phí?", QuestionContext(),
-                                  request_id="r", bookrag_only=True))
+                                  request_id="r", hierarchical_rag_only=True))
     assert retriever.requests[0].planner_hint is None
 
 

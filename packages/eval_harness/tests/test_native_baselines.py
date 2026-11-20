@@ -140,7 +140,7 @@ def test_native_log_path_cannot_target_external_checkout(checkouts):
 @pytest.mark.parametrize(
     "method,top_k,question",
     [
-        ("BOOKRAG_ONLY", 5, "q"),
+        ("HIERARCHICAL_RAG_ONLY", 5, "q"),
         ("B3_GRAPH", 0, "q"),
         ("B2_HYBRID", 101, "q"),
         ("B2_HYBRID", 5, " "),

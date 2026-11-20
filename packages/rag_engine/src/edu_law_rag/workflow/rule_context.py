@@ -1,4 +1,4 @@
-"""Rule-graph block for BookRAG-routed answers (ADR-0104 decision 6, schema §9).
+"""Rule-graph block for HierarchicalRAG-routed answers (ADR-0104 decision 6, schema §9).
 
 Built deterministically from a verified Legal Rule Graph release and only for nodes
 inside the selected evidence, always referenced by evidence label. It restates

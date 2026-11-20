@@ -14,11 +14,11 @@ from edu_law_rag.workflow.answer_augmentation import (
     GRAPH_INSTRUCTIONS,
     GRAPH_V3_INSTRUCTIONS,
     AnswerAugmentation,
-    BookRAGAnswerProfile,
+    HierarchicalRAGAnswerProfile,
     augmentation_instructions,
     build_graph_v3_map,
 )
-from test_bookrag_structure import NEW, OLD, build_tree, ev, nid
+from test_hierarchical_rag_structure import NEW, OLD, build_tree, ev, nid
 
 R = EdgeRelation
 TREE = build_tree()
@@ -57,13 +57,13 @@ def test_version_edges_group_counterparts_and_unmatched_edges_are_dropped() -> N
 
 
 def test_graph_v3_profiles_send_the_map_and_only_the_plan_profile_plans() -> None:
-    plain = AnswerAugmentation.for_profile(BookRAGAnswerProfile.GRAPH_V3_MAP_V1)
-    plan = AnswerAugmentation.for_profile(BookRAGAnswerProfile.GRAPH_V3_MAP_PLAN_V1)
+    plain = AnswerAugmentation.for_profile(HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_V1)
+    plan = AnswerAugmentation.for_profile(HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_PLAN_V1)
     assert plain.graph_v3 and plain.graph_context and not plain.plan_solve
     assert plan.graph_v3 and plan.plan_solve and not plan.needs_rule_graph
     assert GRAPH_V3_INSTRUCTIONS in augmentation_instructions(plain)
     assert GRAPH_INSTRUCTIONS not in augmentation_instructions(plain)
-    legacy = AnswerAugmentation.for_profile(BookRAGAnswerProfile.GRAPH_CONTEXT_V1)
+    legacy = AnswerAugmentation.for_profile(HierarchicalRAGAnswerProfile.GRAPH_CONTEXT_V1)
     assert not legacy.graph_v3 and GRAPH_INSTRUCTIONS in augmentation_instructions(legacy)
 
 
@@ -72,7 +72,7 @@ def test_engine_refuses_a_graph_v3_profile_without_a_release() -> None:
 
     with pytest.raises(ValueError, match="Graph v3 release"):
         AdaptiveWorkflow(provider=None, retriever=None, sources=None,  # type: ignore[arg-type]
-                         bookrag_answer_profile=BookRAGAnswerProfile.GRAPH_V3_MAP_V1)
+                         hierarchical_rag_answer_profile=HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_V1)
 
 
 def test_relation_map_adds_tree_articles_and_link_concepts_by_label() -> None:

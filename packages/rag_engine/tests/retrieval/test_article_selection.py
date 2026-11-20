@@ -8,8 +8,8 @@ import json
 from bookindex_fixture import NEW, OLD, build_index, nid
 from edu_law_rag.providers.output_schema import current_output_schema
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.article_selection import ArticleSelector
-from edu_law_rag.retrieval.bookrag.concept_selection import SelectionStatus
+from edu_law_rag.retrieval.hierarchical_rag.article_selection import ArticleSelector
+from edu_law_rag.retrieval.hierarchical_rag.concept_selection import SelectionStatus
 
 
 def test_the_offer_shows_titles_and_graph_concepts_grouped_by_regulation_and_chapter() -> None:

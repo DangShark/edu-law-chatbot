@@ -74,8 +74,8 @@ def test_summary_keeps_empty_wrong_routes_and_marks_errors_incomplete():
         [
             record("1", "ADAPTIVE", "CLARIFICATION", empty_score),
             record("2", "ADAPTIVE", "ERROR", None),
-            record("1", "BOOKRAG_ONLY", "ABSTENTION", empty_score),
-            record("2", "BOOKRAG_ONLY", "ABSTENTION", empty_score),
+            record("1", "HIERARCHICAL_RAG_ONLY", "ABSTENTION", empty_score),
+            record("2", "HIERARCHICAL_RAG_ONLY", "ABSTENTION", empty_score),
         ],
         2,
     )
@@ -98,8 +98,8 @@ def test_runner_is_question_only_and_resume_retries_only_errors(tmp_path, monkey
     calls, closed = [], []
 
     class Workflow:
-        async def retrieve(self, question, context, *, request_id, bookrag_only):
-            calls.append((question, context.model_dump(exclude_none=True), bookrag_only))
+        async def retrieve(self, question, context, *, request_id, hierarchical_rag_only):
+            calls.append((question, context.model_dump(exclude_none=True), hierarchical_rag_only))
             if len(calls) == 2:
                 return RetrievalRun(
                     status="ERROR", trace=WorkflowTrace(), error_code="PROVIDER_TIMEOUT"
@@ -175,7 +175,7 @@ def test_fresh_support_records_same_trace_order_and_never_imputes_errors(
     tmp_path, monkeypatch, mode
 ):
     monkeypatch.setenv("WORKFLOW_LLM_PROVIDER", "QWEN_REMOTE")
-    monkeypatch.setenv("BOOKRAG_SUPPORT_MODE", mode)
+    monkeypatch.setenv("HIERARCHICAL_RAG_SUPPORT_MODE", mode)
     source = Path(__file__).resolve().parents[3] / GOLD_360_V1
     case = next(c for c in json.loads(source.read_text(encoding="utf-8"))
                 if c["caseType"] == "DIRECT")
@@ -190,7 +190,7 @@ def test_fresh_support_records_same_trace_order_and_never_imputes_errors(
     class Workflow:
         async def retrieve(self, question, context, **kwargs):
             calls.append(kwargs)
-            if not kwargs.get("bookrag_only") and not kwargs.get("hybrid_only"):
+            if not kwargs.get("hierarchical_rag_only") and not kwargs.get("hybrid_only"):
                 return RetrievalRun(status="ERROR", trace=WorkflowTrace(),
                                     error_code="INVALID_PROVIDER_RESPONSE")
             return RetrievalRun(status="READY", trace=WorkflowTrace(), evidence=(b, a),

@@ -249,7 +249,7 @@ class _UnusedSources:
         raise AssertionError("not used by the retrieval boundary")
 
 
-@pytest.mark.parametrize("forced", ["bookrag_only", "hybrid_only"])
+@pytest.mark.parametrize("forced", ["hierarchical_rag_only", "hybrid_only"])
 def test_forced_arms_share_the_extracted_scope(forced: str) -> None:
     extraction = FakeJsonChatProvider(model="scope", responses=[_payload(
         regulations=[{"quote": "quy chế đào tạo đại học năm 2022", "regulation": "3626/2022"}])])
@@ -272,7 +272,7 @@ def test_without_an_extractor_the_trace_and_scope_are_unchanged() -> None:
     workflow = AdaptiveWorkflow(provider=FakeJsonChatProvider(model="t", responses=[]),
                                 retriever=retriever, sources=_UnusedSources())
     run = asyncio.run(workflow.retrieve(Q1, QuestionContext(), request_id="r",
-                                        bookrag_only=True))
+                                        hierarchical_rag_only=True))
     assert retriever.requests[0].document_ids == DOCUMENTS
     assert run.trace.scope_extraction is None
 

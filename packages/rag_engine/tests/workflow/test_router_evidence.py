@@ -209,7 +209,7 @@ def test_a_forced_branch_skips_the_digest_retrieval_of_the_router_only_when_no_r
     workflow, standard, hierarchical = _workflow(DRAFT, SUPPORTED)
     asyncio.run(workflow.retrieve(  # type: ignore[attr-defined]
         "Tính điểm?", QuestionContext(document_id="vnu_qd_3626_2022"), request_id="r",
-        bookrag_only=True))
+        hierarchical_rag_only=True))
     assert standard.calls == []  # type: ignore[attr-defined]
     assert len(hierarchical.calls) == 1  # type: ignore[attr-defined]
 

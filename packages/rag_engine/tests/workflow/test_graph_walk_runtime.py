@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from edu_law_rag.providers.chat import ProviderSettingsError
-from edu_law_rag.retrieval.bookrag.bookindex_operators import BookIndexAblation
+from edu_law_rag.retrieval.hierarchical_rag.bookindex_operators import BookIndexAblation
 from edu_law_rag.retrieval.rule_graph.graph_v3_release import GraphV3Release
 from edu_law_rag.workflow.runtime import (
     ADR_0113_PROFILE_ENVIRONMENT,
@@ -16,11 +16,11 @@ from edu_law_rag.workflow.runtime import (
     RESEARCH_PROFILE_ENVIRONMENT,
     RESEARCH_PROFILE_V7_ENVIRONMENT,
     build_workflow_runtime,
-    load_bookrag_config,
     load_graph_v3_release,
+    load_hierarchical_rag_config,
 )
 
-WALK = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK"}
+WALK = {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "GRAPH_V3_WALK"}
 TREE = "data/indexes/bundle/citation-tree.json"
 
 
@@ -47,9 +47,12 @@ def test_walk_profile_fixes_its_anchors(tmp_path: Path) -> None:
 def test_the_served_default_moved_from_the_walk_off_profile_to_the_native_branch() -> None:
     """ADR-0113 kept the Graph v3 walk off; ADR-0119 (user 07/11) serves the measured
     text-free branch with the r3 Graph v3 release."""
-    assert ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
+    assert (
+        ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_HIERARCHICAL_RAG_PROFILE", "PAPER_V1")
+        == "PAPER_V1"
+    )
     assert "ADAPTIVE_GRAPH_V3_RELEASE" not in ADR_0113_PROFILE_ENVIRONMENT
-    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_BOOKRAG_PROFILE"] == "GRAPH_NATIVE_V1"
+    assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_HIERARCHICAL_RAG_PROFILE"] == "GRAPH_NATIVE_V1"
     # ADR-0132 (user 18/11): the served profile reads r4e; r4b (ADR-0129) stays the release of
     # the runs measured before 18/11; the V7 arms keep r3.
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_GRAPH_V3_RELEASE"] == GRAPH_V3_SERVED
@@ -68,7 +71,7 @@ def test_the_frozen_graph_is_r3_plus_the_curated_edges_on_the_served_tree() -> N
     ids = {e.edge_id for e in frozen.edges}
     assert {e.edge_id for e in r3.edges} <= ids
     assert sum(e.method.value == "CURATED" for e in frozen.edges) == 51 == len(ids) - len(r3.edges)
-    tree = root / load_bookrag_config(root).bundle_path / "citation-tree.json"
+    tree = root / load_hierarchical_rag_config(root).bundle_path / "citation-tree.json"
     assert frozen.tree_sha256 == hashlib.sha256(tree.read_bytes()).hexdigest()
 
 
@@ -82,19 +85,22 @@ def test_release_names_the_tree_it_was_built_on() -> None:
 
 
 def test_native_profile_needs_the_same_graph_v3_release(tmp_path: Path) -> None:
-    native = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_NATIVE_V1"}
+    native = {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "GRAPH_NATIVE_V1"}
     with pytest.raises(ProviderSettingsError, match="requires ADAPTIVE_GRAPH_V3_RELEASE"):
         build_workflow_runtime(tmp_path, native)
     with pytest.raises(ValueError, match="BOOKINDEX_V3 only"):
         build_workflow_runtime(tmp_path, native, bookindex_ablation=BookIndexAblation.NO_TEXT)
-    assert ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_BOOKRAG_PROFILE", "PAPER_V1") == "PAPER_V1"
+    assert (
+        ADR_0113_PROFILE_ENVIRONMENT.get("ADAPTIVE_HIERARCHICAL_RAG_PROFILE", "PAPER_V1")
+        == "PAPER_V1"
+    )
 
 
 def test_concept_aliases_need_the_native_profile_and_a_release(tmp_path: Path) -> None:
     from edu_law_rag.workflow.runtime import release_path
 
     with pytest.raises(ProviderSettingsError, match="needs GRAPH_NATIVE_V1"):
-        build_workflow_runtime(tmp_path, {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK",
+        build_workflow_runtime(tmp_path, {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "GRAPH_V3_WALK",
                                           "ADAPTIVE_GRAPH_V3_RELEASE": "data/indexes/x",
                                           "ADAPTIVE_CONCEPT_ALIASES": "data/indexes/y"})
     (tmp_path / "elsewhere").mkdir()
@@ -103,8 +109,8 @@ def test_concept_aliases_need_the_native_profile_and_a_release(tmp_path: Path) -
 
 
 def test_t163f_tuning_flags_are_checked_before_any_io(tmp_path: Path) -> None:
-    native = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_NATIVE_V1"}
-    walk = {"ADAPTIVE_BOOKRAG_PROFILE": "GRAPH_V3_WALK"}
+    native = {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "GRAPH_NATIVE_V1"}
+    walk = {"ADAPTIVE_HIERARCHICAL_RAG_PROFILE": "GRAPH_V3_WALK"}
     cases = [
         ({**native, "ADAPTIVE_CONCEPT_ALIAS_SCOPE": "X"}, "Invalid ADAPTIVE_CONCEPT_ALIAS_SCOPE"),
         ({**native, "ADAPTIVE_CONCEPT_ALIAS_SCOPE": "CANDIDATES"}, "needs ADAPTIVE_CONCEPT_ALIAS"),

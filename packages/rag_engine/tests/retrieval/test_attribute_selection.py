@@ -8,10 +8,10 @@ import json
 import pytest
 from bookindex_fixture import NEW, OLD, nid
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.attribute_selection import AttributeSelector
-from edu_law_rag.retrieval.bookrag.concept_selection import SelectionStatus
-from edu_law_rag.retrieval.bookrag.graph_anchors import spoken_numerals
-from edu_law_rag.retrieval.bookrag.rule_facets import HOLDS, RuleFacet
+from edu_law_rag.retrieval.hierarchical_rag.attribute_selection import AttributeSelector
+from edu_law_rag.retrieval.hierarchical_rag.concept_selection import SelectionStatus
+from edu_law_rag.retrieval.hierarchical_rag.graph_anchors import spoken_numerals
+from edu_law_rag.retrieval.hierarchical_rag.rule_facets import HOLDS, RuleFacet
 from edu_law_rag.retrieval.rule_graph.contracts import RuleException
 from test_graph_anchors import operators
 
@@ -73,7 +73,7 @@ def test_chosen_generic_concepts_leave_no_topic_and_both_facets_rank_first() -> 
 
 
 def test_a_wide_enough_topic_keeps_only_rules_about_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    from edu_law_rag.retrieval.bookrag import graph_anchors as ga
+    from edu_law_rag.retrieval.hierarchical_rag import graph_anchors as ga
 
     ops, base = operators()
     allowed = {f for f in base.family_index.families if NEW in f}

@@ -1,7 +1,7 @@
 """Native retrievers through the unchanged shared answer/verification pipeline.
 
 HYBRID_RAG here is the shared grounded presentation transport, not B3's
-algorithm identity. Forced native methods never escalate to BookRAG. Raw native
+algorithm identity. Forced native methods never escalate to HierarchicalRAG. Raw native
 context is a retrieval receipt, not an answer from the legacy baseline generator.
 """
 
@@ -42,7 +42,7 @@ COMMON_WORKFLOW_PROFILE = {
     "nativeUnit": "UNCHANGED_CHUNK",
     "coverageProtocol": METRIC_PROTOCOL_VERSION,
     "nativeCanonicalTextExpansion": False,
-    "nativeBookragFallback": False,
+    "nativeHierarchicalRagFallback": False,
     "evidencePresentation": PRESENTATION_POLICY,
     "presentationPolicySha256": PRESENTATION_SHA256,
     "headingOnlySourceExpansion": True,
@@ -132,7 +132,7 @@ class CommonWorkflowSuite:
             for method in METHODS
         }
         # The injected preparer handles retrieval; these workflows cannot call
-        # native pipeline.ask(), legacy generators, or BookRAG fallback.
+        # native pipeline.ask(), legacy generators, or HierarchicalRAG fallback.
         self.workflows = {
             method: AdaptiveWorkflow(
                 provider=decision,

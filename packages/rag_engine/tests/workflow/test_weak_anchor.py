@@ -7,8 +7,11 @@ import json
 from typing import Any
 
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever, PreparedRetrieval
 from edu_law_rag.retrieval.contracts import RetrievalRequest
+from edu_law_rag.retrieval.hierarchical_rag.retriever import (
+    HierarchicalRAGRetriever,
+    PreparedRetrieval,
+)
 from edu_law_rag.workflow.contracts import QuestionContext, Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow, weak_anchor
 from edu_law_rag.workflow.routing import RouterProfile
@@ -22,7 +25,7 @@ from test_adaptive_workflow import (
 )
 
 
-class GraphNative(BookRAGRetriever):
+class GraphNative(HierarchicalRAGRetriever):
     """A Hierarchical retriever whose diagnostics carry the anchor verdict."""
 
     def __init__(self, weak: bool) -> None:  # the fake needs no operators

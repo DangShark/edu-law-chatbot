@@ -37,7 +37,7 @@ from edu_law_rag.retrieval.rule_graph.validation import (
 from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[4]
-TREE = ROOT / "data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
+TREE = ROOT / "data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261017/citation-tree.json"
 PROVENANCE = Provenance(model="deepseek-flash", prompt_sha256="0" * 64,
                         response_sha256="1" * 64, ledger_id="test:000001")
 MESSAGES = [ChatMessage(role="user", content="trích xuất")]

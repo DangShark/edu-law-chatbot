@@ -10,7 +10,7 @@ from edu_law_rag.providers.chat import ProviderSettingsError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
 from edu_law_rag.retrieval.rule_graph.graph_v3 import GraphIndex
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
-from edu_law_rag.workflow.answer_augmentation import BookRAGAnswerProfile, PlanSolveGate
+from edu_law_rag.workflow.answer_augmentation import HierarchicalRAGAnswerProfile, PlanSolveGate
 from edu_law_rag.workflow.contracts import ReasoningType, Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.routing import RouterProfile
@@ -47,7 +47,7 @@ def test_gate_plans_reasoning_types_on_both_branches_alike(route: Route) -> None
 
 def test_gate_keeps_the_hierarchical_relation_block() -> None:
     engine = workflow(PlanSolveGate.REASONING_R_V1,
-                      bookrag_answer_profile=BookRAGAnswerProfile.GRAPH_V3_MAP_V1,
+                      hierarchical_rag_answer_profile=HierarchicalRAGAnswerProfile.GRAPH_V3_MAP_V1,
                       graph_v3=GraphIndex(TreeIndex({}, "0" * 64), ()))
     options = engine._augmentation_options(Route.HIERARCHICAL_RAG, (evidence(),), "q",
                                            reasoning_type=ReasoningType.R4_CALCULATION)

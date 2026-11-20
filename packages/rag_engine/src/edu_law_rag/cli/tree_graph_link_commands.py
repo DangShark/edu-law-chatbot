@@ -9,7 +9,9 @@ from typing import Any
 
 COMMAND = "visualize-tree-graph-link"
 # The promoted Hierarchical profile since 31/10 (``R3_HIERARCHICAL`` in eval_harness).
-DEFAULT_TREE = Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261026/citation-tree.json")
+DEFAULT_TREE = Path(
+    "data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261026/citation-tree.json"
+)
 DEFAULT_RULE_GRAPH = Path("data/indexes/legal-rule-graph-v1-curated-r3-20261030")
 DEFAULT_GRAPH_V3 = Path("data/indexes/legal-rule-graph-v3-curated-r4b-20261116")  # ADR-0129
 DEFAULT_GT_LINK = Path("data/indexes/gt-link-repair-v3-curated-r3-20261030")

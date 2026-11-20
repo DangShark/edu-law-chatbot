@@ -7,14 +7,14 @@ from types import SimpleNamespace
 import pytest
 from edu_law_rag.providers.chat import ProviderTimeoutError
 from edu_law_rag.providers.workflow import FakeJsonChatProvider
-from edu_law_rag.retrieval.bookrag.planner import QueryPlanner
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import Evidence, RetrievalMethod, RetrievalRequest
 from edu_law_rag.retrieval.evidence_reranking import (
     EvidenceReranker,
     RerankMode,
     reorder_evidence,
 )
+from edu_law_rag.retrieval.hierarchical_rag.planner import QueryPlanner
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
 
 
 def evidence() -> tuple[Evidence, ...]:
@@ -146,7 +146,7 @@ def test_valid_proofs_survive_bad_proof_and_repeated_annotations_do_not_duplicat
 
 
 @pytest.mark.parametrize("mode", [RerankMode.DISABLED, RerankMode.FACET_COVERAGE])
-def test_bookrag_opt_in_preserves_context_and_candidate_pool(mode: RerankMode) -> None:
+def test_hierarchical_rag_opt_in_preserves_context_and_candidate_pool(mode: RerankMode) -> None:
     units = evidence()
     provider = FakeJsonChatProvider(
         model="fake",
@@ -162,7 +162,7 @@ def test_bookrag_opt_in_preserves_context_and_candidate_pool(mode: RerankMode) -
             "selectionTrace": {"selectedFamilies": []},
         },
     )
-    retriever = BookRAGRetriever(
+    retriever = HierarchicalRAGRetriever(
         operators, QueryPlanner(provider), reranker=EvidenceReranker(provider), rerank_mode=mode
     )
     retriever.evidence_for_result = lambda _: units
@@ -185,5 +185,5 @@ def test_runtime_rejects_invalid_rerank_mode_before_network(tmp_path) -> None:
     from edu_law_rag.providers.chat import ProviderSettingsError
     from edu_law_rag.workflow.runtime import build_workflow_runtime
 
-    with pytest.raises(ProviderSettingsError, match="BOOKRAG_EVIDENCE_RERANK_MODE"):
-        build_workflow_runtime(tmp_path, {"BOOKRAG_EVIDENCE_RERANK_MODE": "bad-mode"})
+    with pytest.raises(ProviderSettingsError, match="HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE"):
+        build_workflow_runtime(tmp_path, {"HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE": "bad-mode"})

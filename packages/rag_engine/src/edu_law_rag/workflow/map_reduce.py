@@ -1,4 +1,4 @@
-"""Map step of the BookRAG Synthesizer (ADR-0109, profile ``MAP_REDUCE_V1``).
+"""Map step of the HierarchicalRAG Synthesizer (ADR-0109, profile ``MAP_REDUCE_V1``).
 
 The paper composes ``Decompose → P_s → Map → Reduce`` for complex queries and
 ``Filter → Map → Reduce`` for global aggregation. Here the planner's category/intent decides
@@ -25,8 +25,8 @@ from pydantic import Field
 
 from edu_law_rag.providers.chat import ChatMessage, ProviderResponseError
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
-from edu_law_rag.retrieval.bookrag.planner import complete_with_repair
 from edu_law_rag.retrieval.contracts import ContractModel, Evidence
+from edu_law_rag.retrieval.hierarchical_rag.planner import complete_with_repair
 from edu_law_rag.retrieval.rule_graph.contracts import DOCUMENT_ORDER
 from edu_law_rag.workflow.contracts import QuestionContext
 
@@ -128,6 +128,7 @@ def plan_map_tasks(
     return tuple(tasks) if len(tasks) >= 2 else ()
 
 
+# F55: prompts sent to the model keep "BookRAG" byte-for-byte; the branch is HierarchicalRAG.
 _SYSTEM = """Bạn thực hiện bước Map của BookRAG: phân tích MỘT nhóm căn cứ của ba quy chế đào tạo
 đại học ĐHQGHN cho đúng phần việc focus. Chỉ trả một JSON object:
 {"status":"FOUND|NOT_FOUND","notes":[{"text":"...","evidenceIds":["E1"]}]}
@@ -182,7 +183,7 @@ class MapStep:
                     self.provider,
                     [ChatMessage(role="system", content=_SYSTEM),
                      ChatMessage(role="user", content=json.dumps(payload, ensure_ascii=False))],
-                    schema, parse, "BookRAG Map step returned invalid JSON/schema",
+                    schema, parse, "HierarchicalRAG Map step returned invalid JSON/schema",
                 )
             except ProviderResponseError:
                 findings.append(MapFinding(task_id=task.task_id, focus=task.focus,

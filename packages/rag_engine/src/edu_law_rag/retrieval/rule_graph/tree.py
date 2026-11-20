@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex
+from edu_law_rag.retrieval.hierarchical_rag.families import EvidenceFamilyIndex
 from edu_law_rag.retrieval.rule_graph.contracts import DOCUMENT_ORDER
 
 LEGAL_NODE_TYPES = frozenset({"ARTICLE", "CLAUSE", "POINT"})

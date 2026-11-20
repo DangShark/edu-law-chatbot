@@ -1,5 +1,5 @@
 import pytest
-from edu_law_rag.retrieval.bookrag.planner import RetrievalPlan
+from edu_law_rag.retrieval.hierarchical_rag.planner import RetrievalPlan
 from edu_law_rag.workflow.contracts import RouteReason
 from edu_law_rag.workflow.plan_axes import (
     PlanProfile,

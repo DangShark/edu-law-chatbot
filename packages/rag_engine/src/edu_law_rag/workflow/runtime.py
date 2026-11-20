@@ -19,49 +19,6 @@ from edu_law_rag.providers.query_factory import (
     runtime_deep_thinking,
 )
 from edu_law_rag.providers.workflow import AsyncChatAdapter
-from edu_law_rag.retrieval.bookrag.article_selection import ArticleSelector
-from edu_law_rag.retrieval.bookrag.attribute_selection import AttributeSelector
-from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
-from edu_law_rag.retrieval.bookrag.bookindex_operators import (
-    BookIndexAblation,
-    BookIndexFusion,
-    BookIndexOperators,
-    BookRAGProfile,
-)
-from edu_law_rag.retrieval.bookrag.bundle import (
-    MODEL_ID,
-    MODEL_REVISION,
-    BookRAGConfig,
-    load_bundle,
-)
-from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
-from edu_law_rag.retrieval.bookrag.concept_selection import ConceptSelector
-from edu_law_rag.retrieval.bookrag.encoder import load_encoder
-from edu_law_rag.retrieval.bookrag.evidence_set_selection import EvidenceSetSelector
-from edu_law_rag.retrieval.bookrag.graph_anchors import (
-    TEXT_SEEDS,
-    ConceptIndex,
-    GraphAnchorOperators,
-    defines,
-)
-from edu_law_rag.retrieval.bookrag.graph_walk import HUB_LIMIT, VERSION_LIMIT, WalkContext, walk
-from edu_law_rag.retrieval.bookrag.heading_index import HeadingIndex
-from edu_law_rag.retrieval.bookrag.operators import (
-    BookRAGRankingProfile,
-    PaperStyleRetriever,
-    RankingSettings,
-    ranking_bundle_path,
-)
-from edu_law_rag.retrieval.bookrag.planner import BookIndexPlanner, QueryPlanner
-from edu_law_rag.retrieval.bookrag.relations import relate
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
-from edu_law_rag.retrieval.bookrag.selection import HierarchyOrder, SelectionPolicy
-from edu_law_rag.retrieval.bookrag.structure import (
-    MAX_ARTICLE_BYTES,
-    BookRAGStructureProfile,
-    StructureContext,
-)
-from edu_law_rag.retrieval.bookrag.vectors import EmbeddingStore, stable_id
 from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
 from edu_law_rag.retrieval.contracts import Evidence
 from edu_law_rag.retrieval.cross_encoder import CrossEncoderClient, CrossEncoderReranker
@@ -71,6 +28,54 @@ from edu_law_rag.retrieval.family_hybrid import (
     FamilyHybridSettings,
     HybridProfile,
 )
+from edu_law_rag.retrieval.hierarchical_rag.article_selection import ArticleSelector
+from edu_law_rag.retrieval.hierarchical_rag.attribute_selection import AttributeSelector
+from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex
+from edu_law_rag.retrieval.hierarchical_rag.bookindex_operators import (
+    BookIndexAblation,
+    BookIndexFusion,
+    BookIndexOperators,
+    HierarchicalRAGProfile,
+)
+from edu_law_rag.retrieval.hierarchical_rag.bundle import (
+    MODEL_ID,
+    MODEL_REVISION,
+    HierarchicalRAGConfig,
+    load_bundle,
+)
+from edu_law_rag.retrieval.hierarchical_rag.concept_linking import ConceptLinker
+from edu_law_rag.retrieval.hierarchical_rag.concept_selection import ConceptSelector
+from edu_law_rag.retrieval.hierarchical_rag.encoder import load_encoder
+from edu_law_rag.retrieval.hierarchical_rag.evidence_set_selection import EvidenceSetSelector
+from edu_law_rag.retrieval.hierarchical_rag.graph_anchors import (
+    TEXT_SEEDS,
+    ConceptIndex,
+    GraphAnchorOperators,
+    defines,
+)
+from edu_law_rag.retrieval.hierarchical_rag.graph_walk import (
+    HUB_LIMIT,
+    VERSION_LIMIT,
+    WalkContext,
+    walk,
+)
+from edu_law_rag.retrieval.hierarchical_rag.heading_index import HeadingIndex
+from edu_law_rag.retrieval.hierarchical_rag.operators import (
+    HierarchicalRAGRankingProfile,
+    PaperStyleRetriever,
+    RankingSettings,
+    ranking_bundle_path,
+)
+from edu_law_rag.retrieval.hierarchical_rag.planner import BookIndexPlanner, QueryPlanner
+from edu_law_rag.retrieval.hierarchical_rag.relations import relate
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
+from edu_law_rag.retrieval.hierarchical_rag.selection import HierarchyOrder, SelectionPolicy
+from edu_law_rag.retrieval.hierarchical_rag.structure import (
+    MAX_ARTICLE_BYTES,
+    HierarchicalRAGStructureProfile,
+    StructureContext,
+)
+from edu_law_rag.retrieval.hierarchical_rag.vectors import EmbeddingStore, stable_id
 from edu_law_rag.retrieval.hybrid import HybridRetriever
 from edu_law_rag.retrieval.requirement_support import RequirementPlanner, SupportSelector
 from edu_law_rag.retrieval.rule_graph.concept_aliases import load_aliases
@@ -95,7 +100,7 @@ from edu_law_rag.retrieval.standard.index import IndexManifest, create_sparse_en
 from edu_law_rag.retrieval.standard.validation import validate_payloads, validate_standard_index
 from edu_law_rag.workflow.answer_augmentation import (
     AnswerAugmentation,
-    BookRAGAnswerProfile,
+    HierarchicalRAGAnswerProfile,
     IclGate,
     PlanSolveGate,
     RelationMapGate,
@@ -138,12 +143,13 @@ from edu_law_rag.workflow.version_plan import (
     bind_subquery,
 )
 
-BOOKRAG_CONFIG = Path("configs/retrieval/bookrag-v1.yaml")
+HIERARCHICAL_RAG_CONFIG = Path("configs/retrieval/hierarchical-rag-v1.yaml")
 # 26/10: the Standard index rebuilt on clean-tree-v1-2 (user: use the corrected Tree).
 HYBRID_CONFIG = Path("configs/retrieval/standard-v1-4.yaml")
 
 # ADR-0113 (user, 23/10/2026; superseded for the served app by ADR-0119 on 07/11): router V4 +
-# BookRAG Plan-and-Solve + thinking DEEP + graph pool + Article merge. Kept under its own name for
+# HierarchicalRAG Plan-and-Solve + thinking DEEP + graph pool + Article merge. Kept under its own
+# name for
 # the T163 harness, whose receipts were measured on it. Experiment harnesses call
 # build_workflow_runtime directly and keep the legacy factory defaults.
 ADR_0113_PROFILE_ENVIRONMENT: Mapping[str, str] = {
@@ -151,9 +157,9 @@ ADR_0113_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
     "ADAPTIVE_HYBRID_PROFILE": HybridProfile.FAMILY_V1.value,
     "ADAPTIVE_EVIDENCE_UNIT_PROFILE": EvidenceUnitProfile.ARTICLE_MERGE_V1.value,
-    "ADAPTIVE_BOOKRAG_RANKING_PROFILE": BookRAGRankingProfile.GRAPH_PRIOR_V1.value,
+    "ADAPTIVE_HIERARCHICAL_RAG_RANKING_PROFILE": HierarchicalRAGRankingProfile.GRAPH_PRIOR_V1.value,
     "ADAPTIVE_ANSWER_PROFILE": GroundedAnswerProfile.COMPACT_V2.value,
-    "ADAPTIVE_BOOKRAG_ANSWER_PROFILE": BookRAGAnswerProfile.PLAN_SOLVE_V1.value,
+    "ADAPTIVE_HIERARCHICAL_RAG_ANSWER_PROFILE": HierarchicalRAGAnswerProfile.PLAN_SOLVE_V1.value,
     "EMPIRIOLABS_DEEP_THINKING": "1",
 }
 
@@ -174,10 +180,10 @@ RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_CLARIFICATION_PROFILE": ClarificationProfile.APPLICABILITY_V1.value,
     "ADAPTIVE_HYBRID_PROFILE": HybridProfile.FAMILY_V1.value,
     "ADAPTIVE_EVIDENCE_UNIT_PROFILE": EvidenceUnitProfile.ARTICLE_MERGE_V1.value,
-    "ADAPTIVE_BOOKRAG_RANKING_PROFILE": BookRAGRankingProfile.GRAPH_PRIOR_V1.value,
+    "ADAPTIVE_HIERARCHICAL_RAG_RANKING_PROFILE": HierarchicalRAGRankingProfile.GRAPH_PRIOR_V1.value,
     "ADAPTIVE_ANSWER_PROFILE": GroundedAnswerProfile.COMPACT_V2.value,
-    "ADAPTIVE_BOOKRAG_ANSWER_PROFILE": BookRAGAnswerProfile.LEGACY.value,
-    "ADAPTIVE_BOOKRAG_PROFILE": BookRAGProfile.GRAPH_NATIVE_V1.value,
+    "ADAPTIVE_HIERARCHICAL_RAG_ANSWER_PROFILE": HierarchicalRAGAnswerProfile.LEGACY.value,
+    "ADAPTIVE_HIERARCHICAL_RAG_PROFILE": HierarchicalRAGProfile.GRAPH_NATIVE_V1.value,
     "ADAPTIVE_RULE_GRAPH_BUNDLE": _R3.format("legal-rule-graph-v1"),
     "ADAPTIVE_GRAPH_V3_RELEASE": _R3.format("legal-rule-graph-v3"),
     "ADAPTIVE_GT_LINK_REPAIR": _R3.format("gt-link-repair-v3"),
@@ -270,6 +276,15 @@ CONSISTENCY_ROUTES: Mapping[str, tuple[Route, ...] | None] = {
 }
 
 
+def reject_renamed_settings(environment: Mapping[str, str]) -> None:
+    """F55 (20/11/2026): the ``*BOOKRAG*`` settings were renamed ``*HIERARCHICAL_RAG*``. An old key
+    would otherwise be ignored silently and the branch would run with its default instead."""
+    stale = sorted(key for key in environment if "BOOKRAG" in key.upper())
+    if stale:
+        raise ProviderSettingsError(
+            "Renamed settings: " + ", ".join(stale) + " (BOOKRAG is now HIERARCHICAL_RAG)")
+
+
 def deployment_environment(environment: Mapping[str, str]) -> dict[str, str]:
     """Settings for the served app: anything set explicitly wins; unset keys take the best
     profile, so setting a variable back to ``LEGACY`` still restores the old behaviour."""
@@ -282,7 +297,7 @@ class WorkflowRuntime:
     sources: SourceResolver
     resources: ExitStack
     dense_encoder: DenseEncoder | None = None
-    bookrag: BookRAGRetriever | None = None
+    hierarchical_rag: HierarchicalRAGRetriever | None = None
     article_hybrid: HybridRetriever | None = None
     hybrid_profile: HybridProfile = HybridProfile.ARTICLE_LEGACY
 
@@ -290,14 +305,14 @@ class WorkflowRuntime:
         self.resources.close()
 
 
-def load_bookrag_config(root: Path) -> BookRAGConfig:
-    return BookRAGConfig.model_validate(
-        yaml.safe_load((root / BOOKRAG_CONFIG).read_text(encoding="utf-8"))
+def load_hierarchical_rag_config(root: Path) -> HierarchicalRAGConfig:
+    return HierarchicalRAGConfig.model_validate(
+        yaml.safe_load((root / HIERARCHICAL_RAG_CONFIG).read_text(encoding="utf-8"))
     )
 
 
-def bookrag_sources(root: Path) -> SourceResolver:
-    config = load_bookrag_config(root)
+def hierarchical_rag_sources(root: Path) -> SourceResolver:
+    config = load_hierarchical_rag_config(root)
     load_bundle(root, config)
     return SourceResolver(
         clean_tree_path=root / config.bundle_path / "citation-tree.json",
@@ -308,7 +323,7 @@ def bookrag_sources(root: Path) -> SourceResolver:
 
 def build_workflow_runtime(
     root: Path, environment: Mapping[str, str], *, providers: QueryProviders | None = None,
-    bookrag_config: BookRAGConfig | None = None,
+    hierarchical_rag_config: HierarchicalRAGConfig | None = None,
     development_source_review: bool = False,
     development_source_first_review: bool = False,
     development_premise_review: bool = False,
@@ -326,11 +341,11 @@ def build_workflow_runtime(
     router_profile: RouterProfile | str | None = None,
     grounded_answer_profile: GroundedAnswerProfile | str | None = None,
     evidence_unit_profile: EvidenceUnitProfile | str | None = None,
-    bookrag_ranking: RankingSettings | None = None,
-    bookrag_answer_profile: BookRAGAnswerProfile | str | None = None,
+    hierarchical_rag_ranking: RankingSettings | None = None,
+    hierarchical_rag_answer_profile: HierarchicalRAGAnswerProfile | str | None = None,
     rule_graph: RuleGraph | None = None,
-    bookrag_structure_profile: BookRAGStructureProfile | str | None = None,
-    bookrag_profile: BookRAGProfile | str | None = None,
+    hierarchical_rag_structure_profile: HierarchicalRAGStructureProfile | str | None = None,
+    hierarchical_rag_profile: HierarchicalRAGProfile | str | None = None,
     bookindex_ablation: BookIndexAblation | str = BookIndexAblation.FULL,
     bookindex_legacy_planner: bool = False,
     # T157 E0: the paper's Skyline lost top-5 ranking on dev; text-first is the default.
@@ -348,18 +363,21 @@ def build_workflow_runtime(
     ``version_ablation`` is the ADR-0111 E3 evaluation-only ablation; it has no environment
     variable, so a deployment cannot switch it on.
     """
+    reject_renamed_settings(environment)
     try:
         selected_version_scope = VersionScopeProfile(
-            version_scope or environment.get("ADAPTIVE_BOOKRAG_VERSION_SCOPE",
+            version_scope or environment.get("ADAPTIVE_HIERARCHICAL_RAG_VERSION_SCOPE",
                                              VersionScopeProfile.QUESTION))
         selected_ablation = VersionAblation(version_ablation)
     except ValueError:
-        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_VERSION_SCOPE") from None
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHICAL_RAG_VERSION_SCOPE") from None
     try:
         selected_pairs = VersionPairsProfile(
-            version_pairs or environment.get("ADAPTIVE_BOOKRAG_EDIFF", VersionPairsProfile.OFF))
+            version_pairs
+            or environment.get("ADAPTIVE_HIERARCHICAL_RAG_EDIFF", VersionPairsProfile.OFF)
+        )
     except ValueError:
-        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_EDIFF") from None
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHICAL_RAG_EDIFF") from None
     try:
         selected_plan = PlanProfile(
             plan_profile or environment.get("ADAPTIVE_PLAN_PROFILE", PlanProfile.PLANNER_V1))
@@ -399,39 +417,45 @@ def build_workflow_runtime(
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHY_ORDER") from None
     try:
-        selected_ranking = BookRAGRankingProfile(
+        selected_ranking = HierarchicalRAGRankingProfile(
             environment.get(
-                "ADAPTIVE_BOOKRAG_RANKING_PROFILE", BookRAGRankingProfile.SKYLINE_LEGACY
+                "ADAPTIVE_HIERARCHICAL_RAG_RANKING_PROFILE",
+                HierarchicalRAGRankingProfile.SKYLINE_LEGACY,
             )
         )
     except ValueError:
-        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_RANKING_PROFILE") from None
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHICAL_RAG_RANKING_PROFILE") from None
     try:
-        selected_bookrag_answer = BookRAGAnswerProfile(
-            bookrag_answer_profile or environment.get(
-                "ADAPTIVE_BOOKRAG_ANSWER_PROFILE", BookRAGAnswerProfile.LEGACY)
+        selected_hierarchical_rag_answer = HierarchicalRAGAnswerProfile(
+            hierarchical_rag_answer_profile or environment.get(
+                "ADAPTIVE_HIERARCHICAL_RAG_ANSWER_PROFILE", HierarchicalRAGAnswerProfile.LEGACY)
         )
     except ValueError:
-        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_ANSWER_PROFILE") from None
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHICAL_RAG_ANSWER_PROFILE") from None
     try:
-        selected_structure = BookRAGStructureProfile(
-            bookrag_structure_profile or environment.get(
-                "ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE", BookRAGStructureProfile.OFF)
+        selected_structure = HierarchicalRAGStructureProfile(
+            hierarchical_rag_structure_profile or environment.get(
+                "ADAPTIVE_HIERARCHICAL_RAG_STRUCTURE_PROFILE", HierarchicalRAGStructureProfile.OFF)
         )
     except ValueError:
-        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_STRUCTURE_PROFILE") from None
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHICAL_RAG_STRUCTURE_PROFILE") from None
     try:
-        selected_bookrag = BookRAGProfile(
-            bookrag_profile or environment.get("ADAPTIVE_BOOKRAG_PROFILE", BookRAGProfile.PAPER_V1))
+        selected_hierarchical_rag = HierarchicalRAGProfile(
+            hierarchical_rag_profile
+            or environment.get("ADAPTIVE_HIERARCHICAL_RAG_PROFILE", HierarchicalRAGProfile.PAPER_V1)
+        )
     except ValueError:
-        raise ProviderSettingsError("Invalid ADAPTIVE_BOOKRAG_PROFILE") from None
-    bookindex = selected_bookrag in (BookRAGProfile.BOOKINDEX_V3, BookRAGProfile.GRAPH_V3_WALK,
-                                     BookRAGProfile.GRAPH_NATIVE_V1)
+        raise ProviderSettingsError("Invalid ADAPTIVE_HIERARCHICAL_RAG_PROFILE") from None
+    bookindex = selected_hierarchical_rag in (
+        HierarchicalRAGProfile.BOOKINDEX_V3,
+        HierarchicalRAGProfile.GRAPH_V3_WALK,
+        HierarchicalRAGProfile.GRAPH_NATIVE_V1,
+    )
     alias_release = environment.get("ADAPTIVE_CONCEPT_ALIASES")
-    if alias_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if alias_release and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1:
         raise ProviderSettingsError("ADAPTIVE_CONCEPT_ALIASES needs GRAPH_NATIVE_V1")
     card_release = environment.get("ADAPTIVE_CONCEPT_CARDS")
-    if card_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if card_release and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1:
         raise ProviderSettingsError("ADAPTIVE_CONCEPT_CARDS needs GRAPH_NATIVE_V1")
     if card_release and alias_release:
         raise ProviderSettingsError(
@@ -443,19 +467,28 @@ def build_workflow_runtime(
         raise ProviderSettingsError("ADAPTIVE_CONCEPT_ALIAS_SCOPE needs ADAPTIVE_CONCEPT_ALIASES")
     repair_release = environment.get("ADAPTIVE_GT_LINK_REPAIR")
     equivalence_release = environment.get("ADAPTIVE_CONCEPT_EQUIVALENCE")  # T164 P1
-    if equivalence_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if (
+        equivalence_release
+        and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+    ):
         raise ProviderSettingsError("ADAPTIVE_CONCEPT_EQUIVALENCE needs GRAPH_NATIVE_V1")
-    if repair_release and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if repair_release and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1:
         raise ProviderSettingsError("ADAPTIVE_GT_LINK_REPAIR needs GRAPH_NATIVE_V1")
     selection = environment.get("ADAPTIVE_CONCEPT_SELECTION", "OFF")
     if selection not in ("OFF", "QWEN_V1"):
         raise ProviderSettingsError("Invalid ADAPTIVE_CONCEPT_SELECTION")
-    if selection != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if (
+        selection != "OFF"
+        and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+    ):
         raise ProviderSettingsError("ADAPTIVE_CONCEPT_SELECTION needs GRAPH_NATIVE_V1")
     native_pack = environment.get("ADAPTIVE_GRAPH_NATIVE_PACK", "V1")
     if native_pack not in ("V1", "SUPPORT_TAIL_V1", "ANCHORED_V1", "ANCHORED_TITLES_V1"):
         raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_NATIVE_PACK")
-    if native_pack != "V1" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if (
+        native_pack != "V1"
+        and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+    ):
         raise ProviderSettingsError("ADAPTIVE_GRAPH_NATIVE_PACK needs GRAPH_NATIVE_V1")
     # T164 P3 (ADR-0116): REVERSE_V1 follows REFERS_TO both ways; ANCHORS_V1 also walks from
     # every unit of a chosen Article or section; ANCHORS_COMPACT_V1 adds P5 (long walked
@@ -473,7 +506,10 @@ def build_workflow_runtime(
     evidence_set = environment.get("ADAPTIVE_EVIDENCE_SET", "OFF")  # T164-R B
     if evidence_set not in ("OFF", "QWEN_V1", "QWEN_V2"):
         raise ProviderSettingsError("Invalid ADAPTIVE_EVIDENCE_SET")
-    if evidence_set != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if (
+        evidence_set != "OFF"
+        and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+    ):
         raise ProviderSettingsError("ADAPTIVE_EVIDENCE_SET needs GRAPH_NATIVE_V1")
     try:  # T164-R P1 (both branches)
         question_parts = QuestionPartsProfile(environment.get("ADAPTIVE_QUESTION_PARTS", "OFF"))
@@ -542,7 +578,10 @@ def build_workflow_runtime(
     if graph_walk not in ("V1", "REVERSE_V1", "ANCHORS_V1", "ANCHORS_COMPACT_V1",
                           "ANCHORS_COMPACT_V2"):
         raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_WALK")
-    if graph_walk != "V1" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if (
+        graph_walk != "V1"
+        and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+    ):
         raise ProviderSettingsError("ADAPTIVE_GRAPH_WALK needs GRAPH_NATIVE_V1")
     # F46.2 (experimental, OFF in the research profile): BOTH_V1 also walks LEADS_TO and
     # PARAMETER_OF against NEEDS, since the A5 ANCHOR may sit on either end of the edge.
@@ -550,7 +589,7 @@ def build_workflow_runtime(
     if graph_chain_direction not in ("OFF", "BOTH_V1"):
         raise ProviderSettingsError("Invalid ADAPTIVE_GRAPH_CHAIN_DIRECTION")
     if (graph_chain_direction != "OFF"
-            and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1):
+            and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1):
         raise ProviderSettingsError("ADAPTIVE_GRAPH_CHAIN_DIRECTION needs GRAPH_NATIVE_V1")
     # F46.3 (experimental, OFF in the research profile): KEEP_V1 never trims a unit the graph
     # walk added to make room for B4 neighbours (dev test-135/140 lost their A5 TARGET so).
@@ -563,28 +602,38 @@ def build_workflow_runtime(
     article_selection = environment.get("ADAPTIVE_ARTICLE_SELECTION", "OFF")
     if article_selection not in ("OFF", "QWEN_V1", "QWEN_DEEP_V1"):
         raise ProviderSettingsError("Invalid ADAPTIVE_ARTICLE_SELECTION")
-    if article_selection != "OFF" and selected_bookrag is not BookRAGProfile.GRAPH_NATIVE_V1:
+    if (
+        article_selection != "OFF"
+        and selected_hierarchical_rag is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+    ):
         raise ProviderSettingsError("ADAPTIVE_ARTICLE_SELECTION needs GRAPH_NATIVE_V1")
     graph_v3: GraphV3Release | None = None
-    if selected_bookrag in (BookRAGProfile.GRAPH_V3_WALK, BookRAGProfile.GRAPH_NATIVE_V1):
+    if selected_hierarchical_rag in (
+        HierarchicalRAGProfile.GRAPH_V3_WALK,
+        HierarchicalRAGProfile.GRAPH_NATIVE_V1,
+    ):
         if (BookIndexAblation(bookindex_ablation) is not BookIndexAblation.FULL
                 or BookIndexFusion(bookindex_fusion) is not BookIndexFusion.TEXT_FIRST_POOL
                 or bookindex_legacy_planner):
             raise ValueError(
-                f"{selected_bookrag} fixes its anchors; E0 options are BOOKINDEX_V3 only")
+                f"{selected_hierarchical_rag} fixes its anchors; E0 options are BOOKINDEX_V3 only")
         graph_v3 = load_graph_v3_release(root, environment.get("ADAPTIVE_GRAPH_V3_RELEASE"))
     if selected_plan is not PlanProfile.PLANNER_V1 and (bookindex or environment.get(
-            "BOOKRAG_SUPPORT_MODE", "DISABLED") != "DISABLED"):
+            "HIERARCHICAL_RAG_SUPPORT_MODE", "DISABLED") != "DISABLED"):
         # ADR-0111 E4 hints replace the default query planner only.
         raise ProviderSettingsError(
-            "ADAPTIVE_PLAN_PROFILE needs the default BookRAG planner (PAPER_V1, no support mode)")
-    if bookindex and selected_structure is BookRAGStructureProfile.STRUCTURED_V1:
+            "ADAPTIVE_PLAN_PROFILE needs the default HierarchicalRAG planner "
+            "(PAPER_V1, no support mode)"
+        )
+    if bookindex and selected_structure is HierarchicalRAGStructureProfile.STRUCTURED_V1:
         raise ProviderSettingsError(
-            f"{selected_bookrag} already runs the relation operators; disable STRUCTURED_V1")
+            f"{selected_hierarchical_rag} already runs the relation operators; "
+            "disable STRUCTURED_V1"
+        )
     if bookindex and any(environment.get(key, "DISABLED") != "DISABLED" for key in (
-            "BOOKRAG_EVIDENCE_RERANK_MODE", "BOOKRAG_SUPPORT_MODE")):
+            "HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE", "HIERARCHICAL_RAG_SUPPORT_MODE")):
         raise ProviderSettingsError(
-            f"{selected_bookrag} cannot combine with BookRAG rerank/support modes")
+            f"{selected_hierarchical_rag} cannot combine with HierarchicalRAG rerank/support modes")
     rule_graph_tree: str | None = None
     try:
         selected_gate = PlanSolveGate(environment.get("ADAPTIVE_PLAN_SOLVE_GATE",
@@ -602,14 +651,16 @@ def build_workflow_runtime(
         raise ProviderSettingsError("Invalid ADAPTIVE_RELATION_MAP") from None
     if selected_gate is not PlanSolveGate.OFF and selected_router not in TAXONOMY_PROFILES:
         raise ProviderSettingsError("ADAPTIVE_PLAN_SOLVE_GATE needs ADAPTIVE_ROUTER_PROFILE=V7/V8")
-    if graph_v3 is None and (AnswerAugmentation.for_profile(selected_bookrag_answer).graph_v3
-                             or selected_relation_map is not RelationMapGate.OFF):
+    if graph_v3 is None and (
+        AnswerAugmentation.for_profile(selected_hierarchical_rag_answer).graph_v3
+        or selected_relation_map is not RelationMapGate.OFF
+    ):
         graph_v3 = load_graph_v3_release(root, environment.get("ADAPTIVE_GRAPH_V3_RELEASE"))
     if rule_graph is None and (
-        selected_bookrag_answer in (BookRAGAnswerProfile.RULE_GRAPH_V1,
-                                    BookRAGAnswerProfile.RULE_CHECK_V1,
-                                    BookRAGAnswerProfile.MAP_REDUCE_V1)
-        or selected_structure is BookRAGStructureProfile.STRUCTURED_V1
+        selected_hierarchical_rag_answer in (HierarchicalRAGAnswerProfile.RULE_GRAPH_V1,
+                                    HierarchicalRAGAnswerProfile.RULE_CHECK_V1,
+                                    HierarchicalRAGAnswerProfile.MAP_REDUCE_V1)
+        or selected_structure is HierarchicalRAGStructureProfile.STRUCTURED_V1
         or bookindex
         or selected_pairs is VersionPairsProfile.EDIFF_PAIRS_V1
         or selected_relation_map is not RelationMapGate.OFF
@@ -618,11 +669,14 @@ def build_workflow_runtime(
         rule_graph = load_rule_graph_release(root, release)
         rule_graph_tree = str(json.loads(
             (root / str(release) / "manifest.json").read_text("utf-8"))["treeSha256"])
-    if bookrag_ranking is None and selected_ranking is BookRAGRankingProfile.GRAPH_PRIOR_V1:
-        bookrag_ranking = RankingSettings.load(root)
-        if bookrag_config is None:
+    if (
+        hierarchical_rag_ranking is None
+        and selected_ranking is HierarchicalRAGRankingProfile.GRAPH_PRIOR_V1
+    ):
+        hierarchical_rag_ranking = RankingSettings.load(root)
+        if hierarchical_rag_config is None:
             # ADR-0102: the selected ranking was measured on its own Graph v2 bundle.
-            bookrag_config = load_bookrag_config(root).model_copy(
+            hierarchical_rag_config = load_hierarchical_rag_config(root).model_copy(
                 update={"bundle_path": ranking_bundle_path(root)})
     try:
         selected_hybrid = HybridProfile(
@@ -646,9 +700,9 @@ def build_workflow_runtime(
         development_premise_review, development_requirements_review, sources_first_presentation,
         question_bound_answerability, source_reference_clarification,
         environment.get("RETRIEVAL_RERANKER", "DISABLED") != "DISABLED",
-        environment.get("BOOKRAG_EVIDENCE_RERANK_MODE", "DISABLED") != "DISABLED",
-        environment.get("BOOKRAG_SUPPORT_MODE", "DISABLED") != "DISABLED",
-        environment.get("BOOKRAG_SELECTION_POLICY", "FUSED") != "FUSED",
+        environment.get("HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE", "DISABLED") != "DISABLED",
+        environment.get("HIERARCHICAL_RAG_SUPPORT_MODE", "DISABLED") != "DISABLED",
+        environment.get("HIERARCHICAL_RAG_SELECTION_POLICY", "FUSED") != "FUSED",
     )
     validate_reference_profile(
         source_reference_clarification, source_bound_clarification_release,
@@ -677,13 +731,15 @@ def build_workflow_runtime(
     ):
         raise ValueError("Premise review requires source-review without source-first")
     try:
-        selection_policy = SelectionPolicy(environment.get("BOOKRAG_SELECTION_POLICY", "FUSED"))
+        selection_policy = SelectionPolicy(
+            environment.get("HIERARCHICAL_RAG_SELECTION_POLICY", "FUSED")
+        )
     except ValueError:
-        raise ProviderSettingsError("Invalid BOOKRAG_SELECTION_POLICY") from None
+        raise ProviderSettingsError("Invalid HIERARCHICAL_RAG_SELECTION_POLICY") from None
     try:
-        mode = RerankMode(environment.get("BOOKRAG_EVIDENCE_RERANK_MODE", "DISABLED"))
+        mode = RerankMode(environment.get("HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE", "DISABLED"))
     except ValueError:
-        raise ProviderSettingsError("Invalid BOOKRAG_EVIDENCE_RERANK_MODE") from None
+        raise ProviderSettingsError("Invalid HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE") from None
     cross_mode = environment.get("RETRIEVAL_RERANKER", "DISABLED")
     if cross_mode not in ("DISABLED", "VIETNAMESE_REMOTE"):
         raise ProviderSettingsError("Invalid RETRIEVAL_RERANKER")
@@ -693,9 +749,9 @@ def build_workflow_runtime(
         cross_mode != "DISABLED" or mode is not RerankMode.DISABLED
     ):
         raise ProviderSettingsError("Facet selection cannot be combined with RERANK modes")
-    support_mode = environment.get("BOOKRAG_SUPPORT_MODE", "DISABLED")
+    support_mode = environment.get("HIERARCHICAL_RAG_SUPPORT_MODE", "DISABLED")
     if support_mode not in ("DISABLED", "REQUIREMENT_SUPPORT", "SPAN_SUPPORT"):
-        raise ProviderSettingsError("Invalid BOOKRAG_SUPPORT_MODE")
+        raise ProviderSettingsError("Invalid HIERARCHICAL_RAG_SUPPORT_MODE")
     if support_mode != "DISABLED" and (
         cross_mode != "DISABLED"
         or mode is not RerankMode.DISABLED
@@ -722,7 +778,7 @@ def build_workflow_runtime(
             root,
             providers,
             resources,
-            bookrag_config=bookrag_config,
+            hierarchical_rag_config=hierarchical_rag_config,
             rerank_mode=mode,
             cross_encoder=cross_encoder,
             selection_policy=selection_policy,
@@ -746,11 +802,11 @@ def build_workflow_runtime(
             router_l2_route=Route(l2_route),
             grounded_answer_profile=selected_answer,
             evidence_unit_profile=selected_units,
-            bookrag_ranking=bookrag_ranking,
-            bookrag_answer_profile=selected_bookrag_answer,
+            hierarchical_rag_ranking=hierarchical_rag_ranking,
+            hierarchical_rag_answer_profile=selected_hierarchical_rag_answer,
             rule_graph=rule_graph,
-            bookrag_structure_profile=selected_structure,
-            bookrag_profile=selected_bookrag,
+            hierarchical_rag_structure_profile=selected_structure,
+            hierarchical_rag_profile=selected_hierarchical_rag,
             bookindex_ablation=BookIndexAblation(bookindex_ablation),
             bookindex_legacy_planner=bookindex_legacy_planner,
             bookindex_fusion=BookIndexFusion(bookindex_fusion),
@@ -864,7 +920,7 @@ def _build_runtime(
     providers: QueryProviders,
     resources: ExitStack,
     *,
-    bookrag_config: BookRAGConfig | None = None,
+    hierarchical_rag_config: HierarchicalRAGConfig | None = None,
     rerank_mode: RerankMode = RerankMode.DISABLED,
     cross_encoder: CrossEncoderReranker | None = None,
     selection_policy: SelectionPolicy = SelectionPolicy.FUSED,
@@ -888,11 +944,15 @@ def _build_runtime(
     router_l2_route: Route = Route.HYBRID_RAG,
     grounded_answer_profile: GroundedAnswerProfile = GroundedAnswerProfile.LEGACY,
     evidence_unit_profile: EvidenceUnitProfile = EvidenceUnitProfile.LEGACY,
-    bookrag_ranking: RankingSettings | None = None,
-    bookrag_answer_profile: BookRAGAnswerProfile = BookRAGAnswerProfile.LEGACY,
+    hierarchical_rag_ranking: RankingSettings | None = None,
+    hierarchical_rag_answer_profile: HierarchicalRAGAnswerProfile = (
+        HierarchicalRAGAnswerProfile.LEGACY
+    ),
     rule_graph: RuleGraph | None = None,
-    bookrag_structure_profile: BookRAGStructureProfile = BookRAGStructureProfile.OFF,
-    bookrag_profile: BookRAGProfile = BookRAGProfile.PAPER_V1,
+    hierarchical_rag_structure_profile: HierarchicalRAGStructureProfile = (
+        HierarchicalRAGStructureProfile.OFF
+    ),
+    hierarchical_rag_profile: HierarchicalRAGProfile = HierarchicalRAGProfile.PAPER_V1,
     bookindex_ablation: BookIndexAblation = BookIndexAblation.FULL,
     bookindex_legacy_planner: bool = False,
     bookindex_fusion: BookIndexFusion = BookIndexFusion.TEXT_FIRST_POOL,
@@ -949,7 +1009,11 @@ def _build_runtime(
         development_requirements_review,
     )
     root = root.resolve()
-    config = bookrag_config if bookrag_config is not None else load_bookrag_config(root)
+    config = (
+        hierarchical_rag_config
+        if hierarchical_rag_config is not None
+        else load_hierarchical_rag_config(root)
+    )
     records, allowed, bundle = load_bundle(root, config)
     hybrid_config = validate_standard_index(root, root / HYBRID_CONFIG)
     if (
@@ -962,7 +1026,7 @@ def _build_runtime(
         or sha256_file(root / hybrid_config.clean_tree_path)
         != sha256_file(root / config.bundle_path / "citation-tree.json")
     ):
-        raise ValueError("Hybrid and BookRAG must share the pinned embedding/tree contract")
+        raise ValueError("Hybrid and HierarchicalRAG must share the pinned embedding/tree contract")
     sources = SourceResolver(
         clean_tree_path=root / config.bundle_path / "citation-tree.json",
         repository_root=root,
@@ -1005,13 +1069,13 @@ def _build_runtime(
         store = EmbeddingStore(root / config.bundle_path / "vectors.npz", encoder)
         operators = PaperStyleRetriever(
             records, allowed, bundle, store, selection_policy=selection_policy,
-            hierarchy_order=hierarchy_order, ranking=bookrag_ranking,
+            hierarchy_order=hierarchy_order, ranking=hierarchical_rag_ranking,
             document_filter=version_ablation is not VersionAblation.NO_DOC_FILTER,
             subquery_scope=(bind_subquery
                             if version_scope is VersionScopeProfile.SUBQUERY_V1
                             else None),
         )
-        retriever = BookRAGRetriever(
+        retriever = HierarchicalRAGRetriever(
             operators,
             (
                 (SpanRequirementPlanner if span_support else RequirementPlanner)(
@@ -1034,13 +1098,13 @@ def _build_runtime(
             else None,
             hierarchy_order=hierarchy_order,
         )
-        if bookrag_profile is BookRAGProfile.BOOKINDEX_V3:
+        if hierarchical_rag_profile is HierarchicalRAGProfile.BOOKINDEX_V3:
             retriever = _bookindex_retriever(
                 root, config, providers, operators, sources, encoder_lock, hierarchy_order,
                 rule_graph, rule_graph_tree_sha256, bookindex_ablation, bookindex_legacy_planner,
                 bookindex_fusion,
             )
-        elif bookrag_profile is BookRAGProfile.GRAPH_NATIVE_V1:
+        elif hierarchical_rag_profile is HierarchicalRAGProfile.GRAPH_NATIVE_V1:
             if graph_v3 is None:
                 raise ValueError("GRAPH_NATIVE_V1 needs a published Graph v3 release")
             # ADR-0115: no regulation-text retrieval in this branch.
@@ -1057,7 +1121,7 @@ def _build_runtime(
                 graph_defines=graph_defines, concept_equivalence=concept_equivalence,
                 rule_facets=rule_facets,
             )
-        elif bookrag_profile is BookRAGProfile.GRAPH_V3_WALK:
+        elif hierarchical_rag_profile is HierarchicalRAGProfile.GRAPH_V3_WALK:
             if graph_v3 is None:
                 raise ValueError("GRAPH_V3_WALK needs a published Graph v3 release")
             # ADR-0114 C: anchors are text + GT-Link + Tree sections; the graph is walked, not
@@ -1079,8 +1143,8 @@ def _build_runtime(
         if hier_text_seeds:
             # F38.2 (amends ADR-0115): the branch still reads no text ranking of its own; the
             # Hybrid branch's first families are seeds, the graph and Tree decide the rest.
-            if (bookrag_profile is not BookRAGProfile.GRAPH_NATIVE_V1
-                    or not isinstance(retriever, BookRAGRetriever)):
+            if (hierarchical_rag_profile is not HierarchicalRAGProfile.GRAPH_NATIVE_V1
+                    or not isinstance(retriever, HierarchicalRAGRetriever)):
                 raise ProviderSettingsError("ADAPTIVE_HIER_TEXT_SEEDS needs GRAPH_NATIVE_V1")
             settings = FamilyHybridSettings.load(root)
             seeder = (selected_hybrid if isinstance(selected_hybrid, FamilyHybridRetriever)
@@ -1105,12 +1169,14 @@ def _build_runtime(
             cross_encoder=cross_encoder,
             source_selector=(
                 SourceSelector(
-                    AsyncChatAdapter(providers.planner), server_owned_selection=True,
+                    AsyncChatAdapter(providers.planner),
+                    server_owned_selection=True,
                     scan_batch_size=8,
                     preserve_fitting_nominations=True,
                     backfill_nominations=True,
                 )
-                if development_source_review else None
+                if development_source_review
+                else None
             ),
             server_owned_document_coverage=server_owned_coverage or development_source_review,
             source_bound_clarification_release=source_bound_clarification_release,
@@ -1134,12 +1200,17 @@ def _build_runtime(
             answer_profile=grounded_answer_profile,
             article_merge_bytes=merge.max_article_bytes if merge else None,
             article_merge_head=merge.head_units if merge else None,
-            bookrag_answer_profile=bookrag_answer_profile,
+            hierarchical_rag_answer_profile=hierarchical_rag_answer_profile,
             rule_graph=rule_graph,
-            bookrag_structure=(
-                StructureContext(TreeIndex.from_citation_tree(
-                    root / config.bundle_path / "citation-tree.json"), sources, rule_graph)
-                if bookrag_structure_profile is BookRAGStructureProfile.STRUCTURED_V1 else None
+            hierarchical_rag_structure=(
+                StructureContext(
+                    TreeIndex.from_citation_tree(root / config.bundle_path / "citation-tree.json"),
+                    sources,
+                    rule_graph,
+                )
+                if hierarchical_rag_structure_profile
+                is HierarchicalRAGStructureProfile.STRUCTURED_V1
+                else None
             ),
             version_ablation=version_ablation,
             # Controlled evaluation only (``EvidencePreparer``): a given context replaces
@@ -1151,15 +1222,21 @@ def _build_runtime(
             icl_gate=icl_gate,
             relation_map_gate=relation_map_gate,
             evidence_set_selector=(
-                EvidenceSetSelector(AsyncChatAdapter(providers.planner),
-                                    skip_scans=evidence_set == "QWEN_V2")
-                if evidence_set != "OFF" else None),
+                EvidenceSetSelector(
+                    AsyncChatAdapter(providers.planner), skip_scans=evidence_set == "QWEN_V2"
+                )
+                if evidence_set != "OFF"
+                else None
+            ),
             question_parts=question_parts,
             scan_coverage=scan_coverage,
             answer_context_bytes=answer_context_bytes,
             answer_prompt=answer_prompt,
-            consistency_selector=(ConsistencySelector(AsyncChatAdapter(providers.planner))
-                                  if consistency is not SelfConsistencyProfile.OFF else None),
+            consistency_selector=(
+                ConsistencySelector(AsyncChatAdapter(providers.planner))
+                if consistency is not SelfConsistencyProfile.OFF
+                else None
+            ),
             consistency_routes=consistency_routes,
             default_reasoning_mode=default_reasoning_mode,
             clarification_response=clarification_response,
@@ -1175,16 +1252,25 @@ def _build_runtime(
             retrieval_query=retrieval_query,
             version_pairs=(
                 _version_pairs(root, config, sources, rule_graph, rule_graph_tree_sha256)
-                if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1 else None
+                if version_pairs is VersionPairsProfile.EDIFF_PAIRS_V1
+                else None
             ),
         )
         resources.callback(retrieval_resources.pop_all().close)
-        return WorkflowRuntime(workflow=workflow, sources=sources, resources=resources.pop_all(),
-                               dense_encoder=encoder, bookrag=retriever, article_hybrid=hybrid,
-                               hybrid_profile=hybrid_profile)
+        return WorkflowRuntime(
+            workflow=workflow,
+            sources=sources,
+            resources=resources.pop_all(),
+            dense_encoder=encoder,
+            hierarchical_rag=retriever,
+            article_hybrid=hybrid,
+            hybrid_profile=hybrid_profile,
+        )
 
 
-def _graph_v3_index(root: Path, config: BookRAGConfig, release: GraphV3Release) -> GraphIndex:
+def _graph_v3_index(
+    root: Path, config: HierarchicalRAGConfig, release: GraphV3Release
+) -> GraphIndex:
     tree = TreeIndex.from_citation_tree(root / config.bundle_path / "citation-tree.json")
     if tree.source_sha256 != release.tree_sha256:
         raise ValueError("Graph v3 release was built on a different Tree")
@@ -1192,7 +1278,10 @@ def _graph_v3_index(root: Path, config: BookRAGConfig, release: GraphV3Release) 
 
 
 def _version_pairs(
-    root: Path, config: BookRAGConfig, sources: SourceResolver, rule_graph: RuleGraph | None,
+    root: Path,
+    config: HierarchicalRAGConfig,
+    sources: SourceResolver,
+    rule_graph: RuleGraph | None,
     rule_graph_tree_sha256: str | None,
 ) -> StructureContext:
     """ADR-0111 EDIFF_PAIRS_V1: the LRG alignments over the serving Tree."""
@@ -1206,7 +1295,7 @@ def _version_pairs(
 
 def _bookindex_retriever(
     root: Path,
-    config: BookRAGConfig,
+    config: HierarchicalRAGConfig,
     providers: QueryProviders,
     operators: PaperStyleRetriever,
     sources: SourceResolver,
@@ -1234,8 +1323,8 @@ def _bookindex_retriever(
     concept_equivalence: Path | None = None,
     rule_facets: bool = False,
     graph_chain_both: bool = False,
-) -> BookRAGRetriever:
-    """ADR-0109 BookRAG branch: BookIndex v3 operators, planner v3 on DEEP, LRG relations.
+) -> HierarchicalRAGRetriever:
+    """ADR-0109 HierarchicalRAG branch: BookIndex v3 operators, planner v3 on DEEP, LRG relations.
 
     With ``graph_v3`` (ADR-0114 GRAPH_V3_WALK) the relation step walks Graph v3 edges instead.
     """
@@ -1327,7 +1416,7 @@ def _bookindex_retriever(
         bookindex = native_operators
         if concept_selection:
             selector = ConceptSelector(AsyncChatAdapter(providers.planner), concepts)
-    return BookRAGRetriever(
+    return HierarchicalRAGRetriever(
         operators,
         planner,
         config.context_bytes,
@@ -1344,9 +1433,9 @@ def _bookindex_retriever(
 
 
 __all__ = [
-    "BOOKRAG_CONFIG",
+    "HIERARCHICAL_RAG_CONFIG",
     "WorkflowRuntime",
     "build_workflow_runtime",
-    "bookrag_sources",
-    "load_bookrag_config",
+    "hierarchical_rag_sources",
+    "load_hierarchical_rag_config",
 ]

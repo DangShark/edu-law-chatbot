@@ -129,7 +129,7 @@ def test_pair_audit_does_not_allow_dropping_errors_or_extra_pairs(
     elif mutation == "duplicate":
         pairs.append(pairs[0])
     elif mutation == "unexpected_method":
-        pairs[0] = ("BOOKRAG_AS_GRAPH_BASELINE", pairs[0][1])
+        pairs[0] = ("HIERARCHICAL_RAG_AS_GRAPH_BASELINE", pairs[0][1])
     else:
         pairs[0] = (pairs[0][0], "unknown-case")
     with pytest.raises(ValueError, match="pair"):

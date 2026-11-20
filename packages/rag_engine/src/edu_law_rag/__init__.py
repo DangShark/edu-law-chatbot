@@ -15,7 +15,6 @@ from edu_law_rag.graph.quality.visualization import (
     build_graph_visualization,
 )
 from edu_law_rag.providers.chat import DeepSeekChatSettings, DeepSeekOpenAIChatClient
-from edu_law_rag.retrieval.bookrag.retriever import BookRAGRetriever
 from edu_law_rag.retrieval.contracts import (
     Evidence,
     RetrievalMethod,
@@ -23,10 +22,11 @@ from edu_law_rag.retrieval.contracts import (
     RetrievalTraceStep,
     Retriever,
 )
+from edu_law_rag.retrieval.hierarchical_rag.retriever import HierarchicalRAGRetriever
 from edu_law_rag.retrieval.sources import CitationMetadata, SourceResolver
 
 __all__ = [
-    "BookRAGRetriever",
+    "HierarchicalRAGRetriever",
     "CitationMetadata",
     "CanonicalEntitySet",
     "ConnectivityAssessment",

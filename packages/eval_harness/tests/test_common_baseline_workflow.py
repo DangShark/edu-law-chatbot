@@ -245,7 +245,7 @@ def test_unknown_method_fails_before_provider_calls():
         asyncio.run(
             run_common_case(
                 runtime,
-                method="BOOKRAG_ONLY",
+                method="HIERARCHICAL_RAG_ONLY",
                 question=QUESTION,
                 context=QuestionContext(),
                 request_id="bad",

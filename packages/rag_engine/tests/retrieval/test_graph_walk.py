@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from edu_law_rag.retrieval.bookrag import graph_walk as gw
+from edu_law_rag.retrieval.hierarchical_rag import graph_walk as gw
 from edu_law_rag.retrieval.rule_graph.graph_v3 import (
     EdgeMethod,
     EdgeRelation,
@@ -10,7 +10,7 @@ from edu_law_rag.retrieval.rule_graph.graph_v3 import (
     GraphIndex,
     edge_id,
 )
-from test_bookrag_structure import NEW, OLD, Sources, build_tree, ev, nid
+from test_hierarchical_rag_structure import NEW, OLD, Sources, build_tree, ev, nid
 
 R = EdgeRelation
 TREE = build_tree()

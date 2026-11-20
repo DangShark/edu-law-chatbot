@@ -19,7 +19,11 @@ from pydantic import BaseModel, Field
 
 from edu_law_rag.providers.chat import ChatMessage, ProviderRequestError, ProviderResponseError
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
-from edu_law_rag.retrieval.bookrag.planner import FALLBACK_CODES, _unfenced, complete_with_repair
+from edu_law_rag.retrieval.hierarchical_rag.planner import (
+    FALLBACK_CODES,
+    _unfenced,
+    complete_with_repair,
+)
 from edu_law_rag.workflow.question_scope import (
     DOCUMENTS,
     ScopeExtraction,

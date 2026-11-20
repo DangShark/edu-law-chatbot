@@ -15,17 +15,17 @@ Mọi thành phần dựng trên cùng một Tree, `processed/clean-tree-v1-2.js
 | Dữ liệu | Đường dẫn trong `data/` | Ai dùng |
 | --- | --- | --- |
 | Tree sạch (nguồn citation) | `processed/clean-tree-v1-2.json` | Cả hai nhánh, bộ chấm (`TreeIndex`) |
-| Tree theo bundle, vector đoạn (dense) | `indexes/bookrag-aiteamvn-2048-v2-aligned-20261026/` (`citation-tree.json`, `vectors.npz`, `source/trees/…`) | Nhánh Hierarchical (BookRAG) và Hybrid `FAMILY_V1`. Profile `GRAPH_PRIOR_V1` thay `bundlePath` của `configs/retrieval/bookrag-v1.yaml` bằng bundle này (ADR-0102) |
+| Tree theo bundle, vector đoạn (dense) | `indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261026/` (`citation-tree.json`, `vectors.npz`, `source/trees/…`) | Nhánh Hierarchical (HierarchicalRAG) và Hybrid `FAMILY_V1`. Profile `GRAPH_PRIOR_V1` thay `bundlePath` của `configs/retrieval/hierarchical-rag-v1.yaml` bằng bundle này (ADR-0102) |
 | Graph v3 (cạnh giữa các điều khoản) | `indexes/legal-rule-graph-v3-curated-r4e-20261118/` | `ADAPTIVE_GRAPH_V3_RELEASE` (ADR-0132) |
 | Graph luật (rule, khái niệm, tham chiếu) | `indexes/legal-rule-graph-v1-curated-r3-20261030/` | `ADAPTIVE_RULE_GRAPH_BUNDLE` |
 | Link tree–graph | `indexes/gt-link-repair-v3-curated-r3-20261030/` | `ADAPTIVE_GT_LINK_REPAIR` |
 | Alias khái niệm | `indexes/concept-aliases-v2-curated-r3-20261030/` | `ADAPTIVE_CONCEPT_ALIASES` |
 | Tương đương khái niệm | `indexes/concept-equivalence-v3-curated-r3-20261030/` | `ADAPTIVE_CONCEPT_EQUIVALENCE` |
 | Index Standard | `indexes/standard-v1-4/` (runtime chỉ đọc `manifest.json`; `qdrant/` chỉ mở cho Hybrid `ARTICLE_LEGACY`) | `HYBRID_CONFIG` = `configs/retrieval/standard-v1-4.yaml` |
-| Model embedding | `model_cache/bookrag-aiteamvn-dea33aa1/` (2,3 GB) | Encoder dense của cả hai nhánh |
+| Model embedding | `model_cache/hierarchical-rag-aiteamvn-dea33aa1/` (2,3 GB) | Encoder dense của cả hai nhánh |
 | Model BM25 | `model_cache/fastembed/` | Chỉ Hybrid `ARTICLE_LEGACY`; giữ vì `standard-v1-4.yaml` trỏ tới |
 
-Config retrieval mà runtime nạp: `bookrag-v1.yaml`, `bookrag-ranking-v1.yaml`, `family-hybrid-v1.yaml`,
+Config retrieval mà runtime nạp: `hierarchical-rag-v1.yaml`, `hierarchical-rag-ranking-v1.yaml`, `family-hybrid-v1.yaml`,
 `article-merge-v1.yaml`, `standard-v1-4.yaml` trong `configs/retrieval/`.
 
 ## 2. Dữ liệu chấm điểm
@@ -59,7 +59,7 @@ Các thành phần sau không thuộc hệ thống phục vụ, nhưng test hồ
 - **`benchmarks/`:** `development-v1.*` (fixture 22 câu, CLI mặc định), `gold-pilot-candidate-v1.schema.json`,
   `test-v1.commitment.json`, `archive/v1/`.
 - **`indexes/`:**
-  - các bundle BookRAG đời trước: `bookrag-aiteamvn-2048-v1`, `-v1-full-reviewed-20261015`, `-20261026`, `-v2-aligned-20261017`;
+  - các bundle HierarchicalRAG đời trước: `hierarchical-rag-aiteamvn-2048-v1`, `-v1-full-reviewed-20261015`, `-20261026`, `-v2-aligned-20261017`;
   - `legal-rule-graph-v1-20261018`;
   - `legal-rule-graph-v3-curated-r3-20261030` và `-r4b-20261116`;
   - `standard-v1`.
@@ -86,7 +86,7 @@ Trong archive có:
 - `capability-v1.commitment.json`, `gold-pilot-standards-v1.md`.
 
 Ngày 19/11 cũng chuyển 10 file `configs/` không ai dùng vào `configs/` của archive (F54.1b, `SHA256SUMS-configs.txt`,
-`moved-configs.json`): ba hồ sơ rà BookRAG 20261015 (bundle đã mang bản riêng) và bảy config rà/dọn graph v1/v2/v4; sau đó thêm
+`moved-configs.json`): ba hồ sơ rà HierarchicalRAG 20261015 (bundle đã mang bản riêng) và bảy config rà/dọn graph v1/v2/v4; sau đó thêm
 `hierarchical-v4`, `tree-expansion-v4`, `traversal-v4` (13 file).
 
 CLI cũ có mặc định trỏ vào các file này (pipeline Graph v4, dựng bộ r1, so sánh standard-v1-3) cần chép lại trước khi

@@ -27,7 +27,7 @@ from edu_law_rag.retrieval.rule_graph import (
 )
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 
-TREE_BUNDLE = Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261026")
+TREE_BUNDLE = Path("data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261026")
 L4_BUILD = Path("data/reports/t161-legal-rule-graph-v2")
 OUTPUT = Path("data/reports/t163-legal-rule-graph-v3")
 LINK_CAP = 1500
@@ -496,8 +496,8 @@ def _cards_publish(args: argparse.Namespace, root: Path, output: Path) -> None:
 
 
 def _book_index(root: Path, tree: TreeIndex) -> tuple[Any, Any]:
-    from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
-    from edu_law_rag.retrieval.bookrag.concept_linking import ConceptLinker
+    from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex
+    from edu_law_rag.retrieval.hierarchical_rag.concept_linking import ConceptLinker
 
     graph = _rule_graph_v1(root)
     return BookIndex(tree, graph), ConceptLinker(graph.vocabulary.concepts)
@@ -562,10 +562,10 @@ def _gt_link_publish(args: argparse.Namespace, root: Path, output: Path,
 
 
 def _name_encoder(root: Path) -> Any:
-    from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig
-    from edu_law_rag.retrieval.bookrag.encoder import load_encoder
+    from edu_law_rag.retrieval.hierarchical_rag.bundle import HierarchicalRAGConfig
+    from edu_law_rag.retrieval.hierarchical_rag.encoder import load_encoder
 
-    return load_encoder(root, BookRAGConfig(bundle_path=TREE_BUNDLE).model_cache_path)
+    return load_encoder(root, HierarchicalRAGConfig(bundle_path=TREE_BUNDLE).model_cache_path)
 
 
 def _equivalence(args: argparse.Namespace, root: Path, output: Path) -> None:

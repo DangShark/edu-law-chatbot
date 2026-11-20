@@ -9,10 +9,15 @@ from typing import Any
 
 import numpy as np
 import pytest
-from edu_law_rag.retrieval.bookrag import version_alignment as va
-from edu_law_rag.retrieval.bookrag.bundle import BookRAGConfig, load_bundle, read_json, sha256
-from edu_law_rag.retrieval.bookrag.operators import PaperStyleRetriever
-from test_bookrag_data_review import directory_bytes, make_publish_inputs
+from edu_law_rag.retrieval.hierarchical_rag import version_alignment as va
+from edu_law_rag.retrieval.hierarchical_rag.bundle import (
+    HierarchicalRAGConfig,
+    load_bundle,
+    read_json,
+    sha256,
+)
+from edu_law_rag.retrieval.hierarchical_rag.operators import PaperStyleRetriever
+from test_hierarchical_rag_data_review import directory_bytes, make_publish_inputs
 
 OLD, MID, NEW = va.DOCUMENT_ORDER
 
@@ -71,7 +76,7 @@ def test_concept_candidates_need_same_name_type_and_one_entity_per_document() ->
 
 
 def ledger_for(candidates: list[va.AlignmentCandidate], root: Path,
-               config: BookRAGConfig) -> dict[str, Any]:
+               config: HierarchicalRAGConfig) -> dict[str, Any]:
     bundle = root / config.bundle_path
     return va.candidate_ledger(candidates, {
         "releaseId": "original", "manifestSha256": sha256(bundle / "manifest.json"),
@@ -138,7 +143,7 @@ def test_publish_adds_reviewed_cross_version_edges_without_touching_parent(
     assert manifest["activationDecision"].startswith("Not activated")
     assert manifest["alignmentReview"]["accepted"] == 1
     assert manifest["alignmentReview"]["added"] == 1
-    released = BookRAGConfig(bundle_path=destination.relative_to(root))
+    released = HierarchicalRAGConfig(bundle_path=destination.relative_to(root))
     _, _, bundle = load_bundle(root, released)
     links = {(s, t) for s, t, r, _ in bundle["edges"] if r == va.RELATION}
     # Edges always point from the older to the newer version.

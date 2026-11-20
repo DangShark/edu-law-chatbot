@@ -9,9 +9,12 @@ from typing import Any
 
 import numpy as np
 import pytest
-from edu_law_rag.retrieval.bookrag.families import EvidenceFamilyIndex, is_bare_article_title
 from edu_law_rag.retrieval.contracts import RetrievalMethod, RetrievalRequest
 from edu_law_rag.retrieval.family_hybrid import FamilyHybridRetriever, FamilyHybridSettings
+from edu_law_rag.retrieval.hierarchical_rag.families import (
+    EvidenceFamilyIndex,
+    is_bare_article_title,
+)
 from edu_law_rag.retrieval.sources import CitationMetadata
 
 

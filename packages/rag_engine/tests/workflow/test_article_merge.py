@@ -14,7 +14,10 @@ from edu_law_rag.workflow.contracts import QuestionContext
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "pyproject.toml").is_file())
-TREE = ROOT / "data/indexes/bookrag-aiteamvn-2048-v1-full-reviewed-20261015/citation-tree.json"
+TREE = (
+    ROOT
+    / "data/indexes/hierarchical-rag-aiteamvn-2048-v1-full-reviewed-20261015/citation-tree.json"
+)
 DOC = "vnu_qd_3626_2022"
 SHORT, LONG = "doc:article_1", "doc:article_2"
 ARTICLES = {
@@ -92,7 +95,7 @@ def _retrieve(merge: int | None, *, hybrid: bool) -> tuple[str, ...]:
     )
     result = asyncio.run(workflow.retrieve(
         "Khoản một là gì?", QuestionContext(document_id=DOC), request_id="m",
-        **({"hybrid_only": True} if hybrid else {"bookrag_only": True}),
+        **({"hybrid_only": True} if hybrid else {"hierarchical_rag_only": True}),
     ))
     return tuple(item.node_id for item in result.evidence)
 

@@ -20,7 +20,7 @@ from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.workflow.contracts import QuestionContext, Route, RouteDecision, WorkflowTrace
 from edu_law_rag.workflow.engine import AdaptiveWorkflow, RetrievalRun
 
-VARIANTS = ("BOOKRAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")
+VARIANTS = ("HIERARCHICAL_RAG_ONLY", "ADAPTIVE", "HYBRID_ONLY")
 METRICS = ("recallAt5", "mrrAt5", "finalContextRecall")
 
 
@@ -83,19 +83,19 @@ def test_three_variant_runner_forces_baselines_and_keeps_input_question_only(
             context: QuestionContext,
             *,
             request_id: str,
-            bookrag_only: bool = False,
+            hierarchical_rag_only: bool = False,
             hybrid_only: bool = False,
         ) -> RetrievalRun:
-            assert not (bookrag_only and hybrid_only)
+            assert not (hierarchical_rag_only and hybrid_only)
             calls.append(
                 {
                     "question": question,
                     "context": context.model_dump(exclude_none=True),
-                    "bookrag": bookrag_only,
+                    "hierarchical_rag": hierarchical_rag_only,
                     "hybrid": hybrid_only,
                 }
             )
-            if bookrag_only:
+            if hierarchical_rag_only:
                 return RetrievalRun(status="ABSTENTION", trace=WorkflowTrace())
             return RetrievalRun(
                 status="READY",
@@ -130,9 +130,9 @@ def test_three_variant_runner_forces_baselines_and_keeps_input_question_only(
 
     assert report["attemptCount"] == 3
     assert calls == [
-        {"question": case["question"], "context": {}, "bookrag": True, "hybrid": False},
-        {"question": case["question"], "context": {}, "bookrag": False, "hybrid": False},
-        {"question": case["question"], "context": {}, "bookrag": False, "hybrid": True},
+        {"question": case["question"], "context": {}, "hierarchical_rag": True, "hybrid": False},
+        {"question": case["question"], "context": {}, "hierarchical_rag": False, "hybrid": False},
+        {"question": case["question"], "context": {}, "hierarchical_rag": False, "hybrid": True},
     ]
     assert set(report["variants"]) == set(VARIANTS)
     assert all(report["variants"][variant]["runStatus"] == "COMPLETE" for variant in VARIANTS)
@@ -140,10 +140,10 @@ def test_three_variant_runner_forces_baselines_and_keeps_input_question_only(
     assert manifest["variants"] == list(VARIANTS)
     for metric in METRICS:
         adaptive = report["pairedAgainstHybrid"]["ADAPTIVE"][metric]
-        bookrag = report["pairedAgainstHybrid"]["BOOKRAG_ONLY"][metric]
-        assert adaptive["pairedCaseCount"] == bookrag["pairedCaseCount"] == 1
+        hierarchical_rag = report["pairedAgainstHybrid"]["HIERARCHICAL_RAG_ONLY"][metric]
+        assert adaptive["pairedCaseCount"] == hierarchical_rag["pairedCaseCount"] == 1
         assert adaptive["variantMinusHybrid"] == 0 and adaptive["ties"] == 1
-        assert bookrag["variantMinusHybrid"] == -1 and bookrag["hybridWins"] == 1
+        assert hierarchical_rag["variantMinusHybrid"] == -1 and hierarchical_rag["hybridWins"] == 1
     assert run(True)["attemptCount"] == 3 and len(calls) == 3
     with pytest.raises(ValueError, match="Checkpoint inputs/code differ"):
         run(False)
@@ -170,13 +170,13 @@ def test_three_variant_summary_reports_paired_wins_losses_and_macro_delta() -> N
     records = [
         _record("1", "HYBRID_ONLY", False),
         _record("1", "ADAPTIVE", True),
-        _record("1", "BOOKRAG_ONLY", False),
+        _record("1", "HIERARCHICAL_RAG_ONLY", False),
         _record("2", "HYBRID_ONLY", True),
         _record("2", "ADAPTIVE", False),
-        _record("2", "BOOKRAG_ONLY", True),
+        _record("2", "HIERARCHICAL_RAG_ONLY", True),
         _record("3", "HYBRID_ONLY", True),
         _record("3", "ADAPTIVE", True),
-        _record("3", "BOOKRAG_ONLY", False),
+        _record("3", "HIERARCHICAL_RAG_ONLY", False),
     ]
 
     summary = retrieval_comparison.summarize_records(records, expected=3)
@@ -184,7 +184,7 @@ def test_three_variant_summary_reports_paired_wins_losses_and_macro_delta() -> N
     assert set(summary["variants"]) == set(VARIANTS)
     for metric in METRICS:
         adaptive = summary["pairedAgainstHybrid"]["ADAPTIVE"][metric]
-        bookrag = summary["pairedAgainstHybrid"]["BOOKRAG_ONLY"][metric]
+        hierarchical_rag = summary["pairedAgainstHybrid"]["HIERARCHICAL_RAG_ONLY"][metric]
         assert adaptive == {
             "pairedCaseCount": 3,
             "variantMinusHybrid": 0,
@@ -192,11 +192,11 @@ def test_three_variant_summary_reports_paired_wins_losses_and_macro_delta() -> N
             "hybridWins": 1,
             "ties": 1,
         }
-        assert bookrag["pairedCaseCount"] == 3
-        assert bookrag["variantMinusHybrid"] == pytest.approx(-1 / 3)
-        assert bookrag["variantWins"] == 0
-        assert bookrag["hybridWins"] == 1
-        assert bookrag["ties"] == 2
+        assert hierarchical_rag["pairedCaseCount"] == 3
+        assert hierarchical_rag["variantMinusHybrid"] == pytest.approx(-1 / 3)
+        assert hierarchical_rag["variantWins"] == 0
+        assert hierarchical_rag["hybridWins"] == 1
+        assert hierarchical_rag["ties"] == 2
         assert summary["paired"][metric]["pairedCaseCount"] == 3
 
 
@@ -247,7 +247,7 @@ def test_engine_rejects_both_forced_baselines_before_calls() -> None:
                 "Question?",
                 QuestionContext(),
                 request_id="both",
-                bookrag_only=True,
+                hierarchical_rag_only=True,
                 hybrid_only=True,
             )
         )

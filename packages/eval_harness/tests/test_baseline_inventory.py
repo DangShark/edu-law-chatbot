@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from edu_law_eval.baseline_inventory import BaselinePaths, audit_baseline_inventory
-from edu_law_rag.retrieval.bookrag.bundle import MODEL_ID, MODEL_REVISION
+from edu_law_rag.retrieval.hierarchical_rag.bundle import MODEL_ID, MODEL_REVISION
 
 
 def write_json(path: Path, value: object) -> None:
@@ -117,7 +117,7 @@ def test_inventory_is_read_only_and_does_not_claim_canonical_mapping_or_scores(i
     assert report["canonicalTextDiagnostic"]["citationBridgeReady"] is False
     assert report["methods"]["B3_GRAPH"]["usesDenseQueryEncoder"] is False
     assert report["methods"]["B3_GRAPH"]["runtimeEntryPoint"] == "kg_rag.runtime:load_pipeline"
-    assert "BOOKRAG" not in report["methods"]
+    assert "HIERARCHICAL_RAG" not in report["methods"]
     assert set(report["methods"]) == {"B2_HYBRID", "B3_GRAPH"}
     assert report["sharedLibrary"]["role"] == "SHARED_LIBRARY_NOT_BASELINE"
     assert "hybrid_RAG/standard_rag/runtime.py" in report["fileHashes"]
@@ -183,7 +183,7 @@ def test_document_path_escape_is_rejected_without_reading_target(inputs):
 def test_wrong_graph_checkout_identity_is_not_accepted(inputs):
     paths, tree = inputs
     (paths.graph_repo / "pyproject.toml").write_text(
-        '[project.scripts]\nkg-rag = "bookrag.cli:main"\n'
+        '[project.scripts]\nkg-rag = "hierarchical_rag.cli:main"\n'
     )
     with pytest.raises(ValueError, match="CLI identity"):
         audit_baseline_inventory(paths, tree)

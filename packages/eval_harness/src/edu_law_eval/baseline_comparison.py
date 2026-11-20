@@ -18,7 +18,7 @@ from edu_law_rag.providers.query_factory import QueryProviders, build_query_prov
 from edu_law_rag.providers.workflow import AsyncChatAdapter
 from edu_law_rag.retrieval.standard.embeddings import DenseEncoder
 from edu_law_rag.workflow.contracts import QuestionContext
-from edu_law_rag.workflow.runtime import build_workflow_runtime, load_bookrag_config
+from edu_law_rag.workflow.runtime import build_workflow_runtime, load_hierarchical_rag_config
 from numpy.typing import NDArray
 
 from edu_law_eval import retrieval_scoring
@@ -120,10 +120,10 @@ def validate_common_profile(environment: Mapping[str, str]) -> dict[str, Any]:
     if environment.get("WORKFLOW_LLM_PROVIDER") != "EMPIRIOLABS":
         raise ValueError("Common comparison requires EMPIRIOLABS")
     for key, expected in (
-        ("BOOKRAG_SELECTION_POLICY", "FUSED"),
-        ("BOOKRAG_EVIDENCE_RERANK_MODE", "DISABLED"),
+        ("HIERARCHICAL_RAG_SELECTION_POLICY", "FUSED"),
+        ("HIERARCHICAL_RAG_EVIDENCE_RERANK_MODE", "DISABLED"),
         ("RETRIEVAL_RERANKER", "DISABLED"),
-        ("BOOKRAG_SUPPORT_MODE", "DISABLED"),
+        ("HIERARCHICAL_RAG_SUPPORT_MODE", "DISABLED"),
         ("EDU_LAW_MODAL_ENABLED", "0"),
     ):
         if environment.get(key, expected) != expected:
@@ -353,7 +353,7 @@ async def run_native_baseline_comparison(
     paths = BaselinePaths.from_root(baseline_root)
     tree_path = root / "data/processed/clean-tree-v1-1.json"
     inventory = audit_baseline_inventory(paths, tree_path)
-    config = load_bookrag_config(root)
+    config = load_hierarchical_rag_config(root)
     if config.context_bytes != profile["contextBytes"]:
         raise ValueError("Adaptive context budget differs from common profile")
     if _digest(tree_path) != _digest(root / config.bundle_path / "citation-tree.json"):
@@ -420,7 +420,7 @@ async def run_native_baseline_comparison(
             lock_file,
             protocol / "protocol.md",
             resolve_recorded_path(root, lock["sourcePath"]),
-            root / "configs/retrieval/bookrag-v1.yaml",
+            root / "configs/retrieval/hierarchical-rag-v1.yaml",
             root / "configs/retrieval/standard-v1-3.yaml",
             root / config.bundle_path / "manifest.json",
             root / config.model_cache_path / "model-manifest.json",
@@ -465,7 +465,7 @@ async def run_native_baseline_comparison(
                 "no canonical text replacement",
                 "shared clarification/generator/verifier/repair; not legacy baseline generators",
                 "B3 remains entity graph traversal, without dense query encoder "
-                "or BookRAG fallback",
+                "or HierarchicalRAG fallback",
             ],
             "answerStages": ["PRE_VERIFIER", "POST_VERIFIER"],
             "judgeStatus": "NOT_SCORED",

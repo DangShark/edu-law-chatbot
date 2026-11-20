@@ -16,7 +16,7 @@ from typing import Any
 
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 
-TREE_BUNDLE = Path("data/indexes/bookrag-aiteamvn-2048-v2-aligned-20261017")
+TREE_BUNDLE = Path("data/indexes/hierarchical-rag-aiteamvn-2048-v2-aligned-20261017")
 PARENT = Path("data/indexes/legal-rule-graph-v1-20261018")
 ARTICLE_MAP = Path("docs/operations/t160-article-pairs-20261022.csv")
 OUTPUT = Path("data/reports/t161-legal-rule-graph-v2")

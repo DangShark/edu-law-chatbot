@@ -536,7 +536,8 @@ class GroundedGenerator:
                 "Thiếu nguồn/đầu vào phải nêu rõ, không tự lấp. Giá trị suy ra là kết quả "
                 "áp dụng, không phải dữ kiện caller. Vẫn trả sections theo schema."), messages[1])
         if augmentation.enabled:
-            # ADR-0102: BookRAG-branch evidence map / Plan-and-Solve / few-shot (OFF default).
+            # ADR-0102: HierarchicalRAG-branch evidence map / Plan-and-Solve / few-shot (OFF
+            # default).
             messages = (ChatMessage(role="system", content=messages[0].content +
                                     augmentation_instructions(augmentation)), messages[1])
         if augmentation.plan_solve:

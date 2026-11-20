@@ -10,7 +10,7 @@ from edu_law_rag.workflow.source_witness import find_quote_span
 
 ROOT = next(parent for parent in Path(__file__).resolve().parents
             if (parent / "pyproject.toml").is_file())
-TREE = ROOT / "data/indexes/bookrag-aiteamvn-2048-v1/citation-tree.json"
+TREE = ROOT / "data/indexes/hierarchical-rag-aiteamvn-2048-v1/citation-tree.json"
 ARTICLE = "node:vnu_qd_3079_2010:attached_regulation:article_43"
 CHILD = ARTICLE + ":clause_8"
 

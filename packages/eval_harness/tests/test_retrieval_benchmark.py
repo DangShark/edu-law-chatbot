@@ -193,7 +193,7 @@ def test_hybrid_vector_bytes_are_frozen_and_drift_blocks_live(tmp_path, monkeypa
     (tmp_path / "data/book").mkdir()
     sample = tmp_path / "tmp/measurement/sample"
     sample.mkdir(parents=True)
-    monkeypatch.setattr(module, "load_bookrag_config", lambda _: SimpleNamespace(
+    monkeypatch.setattr(module, "load_hierarchical_rag_config", lambda _: SimpleNamespace(
         bundle_path=Path("data/book"), model_cache_path=Path("data/cache"),
     ))
     monkeypatch.setattr(module, "load_index_config", lambda _: SimpleNamespace(

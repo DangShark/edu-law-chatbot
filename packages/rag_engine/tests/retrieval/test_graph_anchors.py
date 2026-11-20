@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import pytest
 from bookindex_fixture import NEW, OLD, build_base, build_index, build_linker, nid
-from edu_law_rag.retrieval.bookrag import graph_anchors as ga
+from edu_law_rag.retrieval.hierarchical_rag import graph_anchors as ga
 
 AXES = {"học lại": 0, "tích lũy": 1, "điểm F": 2}
 
@@ -160,7 +160,7 @@ def test_concept_cards_add_a_definition_to_the_graph_representation() -> None:
 
 def test_candidate_only_aliases_stay_out_of_the_deterministic_link() -> None:
     from edu_law_rag.providers.workflow import FakeJsonChatProvider
-    from edu_law_rag.retrieval.bookrag.concept_selection import ConceptSelector
+    from edu_law_rag.retrieval.hierarchical_rag.concept_selection import ConceptSelector
 
     index = build_index()
     concepts = ga.ConceptIndex(index, build_linker(index), embed, lambda q: np.eye(4)[3],
@@ -216,7 +216,7 @@ def test_a_seated_article_without_concept_score_is_ranked_with_an_origin() -> No
 
 def test_defines_reads_the_about_of_definition_and_computation_rules() -> None:
     from bookindex_fixture import build_graph, build_tree
-    from edu_law_rag.retrieval.bookrag.bookindex import BookIndex
+    from edu_law_rag.retrieval.hierarchical_rag.bookindex import BookIndex
     from edu_law_rag.retrieval.rule_graph.contracts import RuleType
     from edu_law_rag.retrieval.rule_graph.release import RuleGraph
 

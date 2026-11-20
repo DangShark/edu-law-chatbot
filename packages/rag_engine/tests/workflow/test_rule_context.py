@@ -1,4 +1,4 @@
-"""ADR-0104 RULE_GRAPH_V1: rule cards and version diffs for BookRAG-routed answers."""
+"""ADR-0104 RULE_GRAPH_V1: rule cards and version diffs for HierarchicalRAG-routed answers."""
 
 from __future__ import annotations
 
@@ -139,9 +139,13 @@ def test_engine_requires_a_release_and_keeps_hybrid_unchanged() -> None:
             return ()
 
     def workflow(rule_graph: RuleGraph | None) -> AdaptiveWorkflow:
-        return AdaptiveWorkflow(provider=FakeJsonChatProvider(model="fake", responses=()),
-                                retriever=NoRetrieval(), sources=FakeSources(),
-                                bookrag_answer_profile="RULE_GRAPH_V1", rule_graph=rule_graph)
+        return AdaptiveWorkflow(
+            provider=FakeJsonChatProvider(model="fake", responses=()),
+            retriever=NoRetrieval(),
+            sources=FakeSources(),
+            hierarchical_rag_answer_profile="RULE_GRAPH_V1",
+            rule_graph=rule_graph,
+        )
 
     with pytest.raises(ValueError, match="Legal Rule Graph"):
         workflow(None)
