@@ -6,3 +6,5 @@
 data/benchmarks/* -text whitespace=cr-at-eol
 # T163A6: archived v1 datasets keep their exact bytes too.
 data/benchmarks/archive/** -text whitespace=cr-at-eol
+# Keep the final thesis results byte-identical so final_result/SHA256SUMS.txt matches a clone
+final_result/** -text
