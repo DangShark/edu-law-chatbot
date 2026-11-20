@@ -3,7 +3,10 @@
 > **20/11/2026 — HỆ THỐNG ĐÓNG BĂNG `freeze-20261120` (F54.2, lượt chấm cuối cho khóa luận)**: code
 > `freeze-20261118-k3` + gỡ Qdrant (profile 39 khóa, prompt và Graph r4e không đổi), test-v2 r3
 > `data/benchmarks/test-v2-200.json` (`c93dfdc4…`). Manifest [freeze-20261120](../operations/freeze-20261120.md). Đang chạy
-> F54.5 (kết quả khóa luận, trung bình 2 lượt mỗi hệ thống trên freeze): Adaptive 0,860 (recall 0,897, 7,71 call/câu),
+> F54.7 (lượt cuối): 3 lượt mỗi hệ thống trên freeze. Trung bình 3 lượt: Adaptive 0,855 (recall 0,890, 7,65 call/câu), ép
+> Hybrid 0,806 (0,828; 5,18), ép Hier 0,867 (0,901; 12,46); Adaptive − ép Hybrid +0,049 [+0,018; +0,082], Adaptive − ép Hier
+> −0,012 [−0,036; +0,010] với −4,81 call/câu. Từng lượt: `output/result/lan-{1,2,3}-freeze-20261120/`. Cách lấy điểm khóa
+> luận do user chọn. Trước đó, F54.5 (trung bình 2 lượt): Adaptive 0,860 (recall 0,897, 7,71 call/câu),
 > ép Hybrid 0,808 (0,828; 5,18), ép Hier 0,867 (0,890; 12,46); Adaptive − ép Hybrid Overall +0,052 [+0,015; +0,090], recall
 > +0,069 [+0,035; +0,104]; Adaptive − ép Hier −0,007 [−0,035; +0,021] với −4,75 call/câu. Lượt 1:
 > F54.3: Adaptive 0,857 (recall 0,903, 7,75 call/câu), ép Hybrid 0,815 (0,828; 5,12), ép Hier 0,865 (0,889; 12,47),
