@@ -13,6 +13,7 @@ Bản này mô tả repo sau khi dọn ngày 13/11/2026. Lịch sử bố cục 
 | `configs/` | `data/corpus.yaml`, `graph/` (dựng graph v1/v4 cũ, còn CLI/test dùng), `retrieval/` (Hybrid, BookRAG, Hierarchical). Runtime phục vụ nạp 5 file trong `retrieval/`: `bookrag-v1`, `bookrag-ranking-v1`, `family-hybrid-v1`, `article-merge-v1`, `standard-v1-4`. 13 file không ai dùng chuyển sang `D:/KLTN/data-archive-20261119/configs/` (F54.1b) |
 | `data/` | `main_data/` (bất biến), `benchmarks/`; các thư mục sinh cục bộ, dữ liệu hệ thống phục vụ dùng và archive F54.1 (`D:/KLTN/data-archive-20261119/`) xem [data/README.md](../../data/README.md) |
 | `docs/` | Intent, ADR còn hiệu lực, specification, kiến trúc, trạng thái |
+| `final_result/` | Kết quả chính thức của khóa luận trên test-v2 200 câu (bản `freeze-20261120`): đáp án, điểm judge từng câu, báo cáo của ba hệ thống Adaptive, ép Hybrid, ép Hierarchical; xem [final_result/README.md](../../final_result/README.md) |
 | `output/` | Sinh cục bộ, không có trong Git: `views/` (trang HTML Tree · Graph · Link và `adaptive-rag-thesis-slides.html`, trình chiếu khóa luận offline có sửa nội dung, thiết kế kéo–thả và xuất HTML), `archives/` (chỉ còn dữ liệu cũ test đọc qua `legacy_paths` và layout test; phần khác ở `D:/KLTN/data-archive-20261119/output/`, F54.1c) |
 | `tmp/` | Receipt và basetemp test, không có trong Git |
 

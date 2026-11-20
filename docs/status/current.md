@@ -5,7 +5,7 @@
 > `data/benchmarks/test-v2-200.json` (`c93dfdc4…`). Manifest [freeze-20261120](../operations/freeze-20261120.md). **F54.8 (user chốt 20/11): khóa luận dùng LẦN 2** — Adaptive
 > 0,863 (recall 0,890, 7,66 call/câu), ép Hybrid 0,802 (0,828; 5,24), ép Hier 0,868 (0,892; 12,44); Adaptive − ép Hybrid
 > +0,062 [+0,022; +0,102], recall +0,063 [+0,023; +0,103]; Adaptive − ép Hier −0,005 [−0,040; +0,029] với −4,78 call/câu;
-> đánh giá router 0,872. Bảng chính thức `output/result/KET-QUA-KHOA-LUAN.md`. Lần 1, lần 3 và các trung bình chỉ tham khảo.
+> đánh giá router 0,872. Kết quả chính thức trong Git: [final_result/](../../final_result/README.md). Lần 1, lần 3 và các trung bình chỉ tham khảo.
 > F54.7 (lượt cuối): 3 lượt mỗi hệ thống trên freeze. Trung bình 3 lượt: Adaptive 0,855 (recall 0,890, 7,65 call/câu), ép
 > Hybrid 0,806 (0,828; 5,18), ép Hier 0,867 (0,901; 12,46); Adaptive − ép Hybrid +0,049 [+0,018; +0,082], Adaptive − ép Hier
 > −0,012 [−0,036; +0,010] với −4,81 call/câu. Từng lượt: `output/result/lan-{1,2,3}-freeze-20261120/`. Trước đó, F54.5 (trung bình 2 lượt): Adaptive 0,860 (recall 0,897, 7,71 call/câu),
