@@ -1,6 +1,6 @@
 # Archive v1 — bộ đánh giá trước benchmark v2
 
-Chuyển nguyên byte ngày 23/10/2026 (T163A6, [ADR-0114](../../../../docs/decisions/0114-branch-separation-hierarchical-tree-graph-link.md))
+Chuyển nguyên byte ngày 23/10/2026 (T163A6, ADR-0114)
 khi khóa benchmark v2. Đây là hồ sơ lịch sử, **không** còn là bộ đánh giá hiện hành;
 kết quả T140–T161 được đo trên các file này. Benchmark v2 vẫn dùng `gold-300-candidates-v1.json` và `rule-chain-v1.json`
 làm nguồn khi build.

@@ -13,8 +13,6 @@ cùng một cách, trên bộ capability-v1 đã khóa (nằm ngoài repo).
   trong ngữ cảnh đã đưa cho LLM.
 - Chỉ số phụ: recall căn cứ bắt buộc trong ngữ cảnh cuối, độ đúng nhánh của router (chỉ Adaptive).
 
-Chi tiết và giới hạn: [spec](../../docs/specs/capability-v1-scoring-spec.md).
-
 ```bash
 # Kiểm một run theo contract, 0 call
 uv run --offline python -m edu_law_eval.capability.cli validate --dataset <bộ khóa> --run <dir> ...
@@ -40,7 +38,7 @@ uv run --offline python -m edu_law_eval.capability.cli merge-runs --dataset <b�
 |---|---|
 | `answer_judge.py`, `behavior_judge.py`, `judge_provider.py` | Judge DeepSeek |
 | `paired_statistics.py` | So cặp, bootstrap theo cụm |
-| `retrieval_scoring.py`, `retrieval_benchmark.py` | Recall theo node hoặc node cha ([ADR-0117](../../docs/decisions/0117-retrieval-recall-only-node-or-ancestor.md)) |
+| `retrieval_scoring.py`, `retrieval_benchmark.py` | Recall theo node hoặc node cha (ADR-0117) |
 | `t140_dev_answer.py`, `t140_dev_retrieval.py` | Hàm dùng chung mà adapter capability gọi |
 | `legacy_workflow/`, `legacy_retrieval/` | Engine/retriever đời đầu, chỉ làm fixture cho test lõi của `rag_engine` |
 | `cli.py` (`edu-law-eval`) và các module còn lại | Hạ tầng đánh giá đời trước (protocol, pilot, so sánh baseline) mà CLI và test còn dùng |

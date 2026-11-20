@@ -1,4 +1,4 @@
-﻿caseId,topology,question,overall Adaptive,overall Ép Hybrid,overall Ép Hierarchical,route Adaptive
+﻿caseId,topology,question,overall AdaptiveRAG,overall HybridRAG,overall HierarchicalRAG,route AdaptiveRAG
 test-002,A0,"Theo Quy chế 2014, học phí cho một tín chỉ hệ chính quy chương trình chuẩn là bao nhiêu tiền?",1.0,1.0,1.0,HIERARCHICAL_RAG
 test-003,A0,"Em khóa 2012, điểm rèn luyện được chấm theo thang mấy điểm và bao nhiêu điểm thì được xếp loại tốt?",1.0,1.0,1.0,HIERARCHICAL_RAG
 test-004,A0,Em khóa 2022 thấy điểm thi kết thúc học phần thấp bất thường. Em được nộp đơn phúc khảo trong bao nhiêu ngày và lệ phí phúc khảo là bao nhiêu?,1.0,1.0,1.0,HIERARCHICAL_RAG

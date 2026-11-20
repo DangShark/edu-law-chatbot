@@ -55,8 +55,6 @@ API:
 - `GET /api/v1/sources/{document_id}/nodes/{node_id}`: chỉ node của ba văn bản
   đã khóa, trả đoạn nguồn và trang PDF canonical; không lộ filesystem path.
 
-Chi tiết trường và ranh giới xác minh: [API contract](../../docs/specs/adaptive-workflow-api-v1.md).
-
 Kiểm tra offline:
 
 ```powershell

@@ -31,6 +31,7 @@ edu-law-chatbot/
 │   ├── benchmarks/          # Commitment benchmark cuối + bộ phát triển dùng trong test
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
 ├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
+├── licenses/                # Giấy phép Apache-2.0 của phần code port từ BookRAG
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example
 ```
@@ -102,9 +103,9 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 
 ## Đánh giá
 
-- Benchmark cuối **test-v2**: 200 câu taxonomy bốn trục, khóa ngày 18/11/2026, nằm ngoài repo; repo giữ commitment
+- Benchmark cuối **test-v2**: 200 câu taxonomy bốn trục, khóa ngày 19/11/2026 (r3), bộ câu `data/benchmarks/test-v2-200.json` và commitment
   `data/benchmarks/test-v2.commitment.json` (hash, số đếm, caseId). capability-v1 và dev-100 là bộ dev.
-- So sánh Adaptive với bốn baseline: ép nhánh Hybrid, ép nhánh Hierarchical, LightRAG, RAPTOR; tất cả chấm bằng một
+- So sánh AdaptiveRAG với bốn baseline: HybridRAG (luôn đi nhánh Hybrid), HierarchicalRAG (luôn đi nhánh Hierarchical), LightRAG, RAPTOR; tất cả chấm bằng một
   bộ chấm chung `edu_law_eval.capability`.
 - Chỉ số chính: judge DeepSeek chấm citation/reasoning/conclusion (0/1), Overall là trung bình ba tiêu chí.
 
@@ -121,7 +122,7 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 
 ## Kết quả
 
-Kết quả chính thức của khóa luận (Adaptive, ép Hybrid, ép Hierarchical trên test-v2 200 câu, chấm bằng LLM judge)
+Kết quả chính thức của khóa luận (AdaptiveRAG, HybridRAG, HierarchicalRAG trên test-v2 200 câu, chấm bằng LLM judge)
 nằm trong [final_result/](final_result/README.md).
 
 Lịch sử phát triển (các thí nghiệm, phiên bản trung gian, nhật ký đo) được lưu trong tag Git `dev-history-20261113`.

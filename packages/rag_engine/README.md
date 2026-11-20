@@ -1,12 +1,11 @@
 # Rag Engine (`edu_law_rag`)
 
-Truy xuất, router, sinh câu trả lời có trích dẫn, verifier và CLI dựng dữ liệu của Adaptive Tree–Graph RAG. Mô tả hệ
-thống: [system-overview](../../docs/architecture/system-overview.md).
+Truy xuất, router, sinh câu trả lời có trích dẫn, verifier và CLI dựng dữ liệu của Adaptive Tree–Graph RAG.
 
 ## Cấu hình đóng băng
 
 `workflow/runtime.py` định nghĩa `RESEARCH_PROFILE_ENVIRONMENT` (hiện hành:
-[ADR-0132](../../docs/decisions/0132-router-v14-ensemble-6kb-graph-r4e.md), trên nền ADR-0119/0130/0131);
+ADR-0132, trên nền ADR-0119/0130/0131);
 `BEST_PROFILE_ENVIRONMENT` là bí danh mà app dùng qua `deployment_environment()`.
 
 - Router V14_ENSEMBLE (`workflow/routing.py`): V11_BINARY (đọc gói Hybrid) và V13_TOC (đọc thêm mục lục Điều,

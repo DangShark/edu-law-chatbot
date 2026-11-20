@@ -14,7 +14,7 @@ runtime. Preserve the original repository/license when redistributing the port.
 Independently authored upstream Core code is dual licensed Apache-2.0 OR
 AGPL-3.0-only. This standalone operator port selects Apache-2.0 and does not
 import MinerU. The upstream license scope and Apache text are preserved under
-`docs/licenses/`; original copyright: Copyright (C) 2025-2026 Shu Wang.
+[`licenses/`](../../../../../../licenses/); original copyright: Copyright (C) 2025-2026 Shu Wang.
 
 Online scope validation is additional: explicitly supplied document IDs constrain
 dense entity seeds, semantic edge endpoints and edge source evidence before PPR.
