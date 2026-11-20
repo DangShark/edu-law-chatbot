@@ -72,3 +72,6 @@ build/
 /apps/web/CLAUDE.md
 .claude/
 .Codex/
+
+# Project docs stay local (user 20/11/2026)
+/docs/

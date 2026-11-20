@@ -5,9 +5,8 @@
 - **Bộ test:** [`data/benchmarks/test-v2-200.json`](../data/benchmarks/test-v2-200.json), test-v2 r3,
   sha256 `c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929`,
   cam kết [`test-v2.commitment.json`](../data/benchmarks/test-v2.commitment.json).
-- **Hệ thống:** bản đóng băng `freeze-20261120`, manifest
-  [freeze-20261120](../docs/operations/freeze-20261120.md). Code chạy ở commit `ddab38f`; phần code hệ thống giống
-  hệt bản đóng băng.
+- **Hệ thống:** bản đóng băng `freeze-20261120`. Code chạy ở commit `ddab38f`; phần code hệ thống giống hệt bản
+  đóng băng.
 - **Mô hình trả lời:** `qwen3-5-4b`, ngữ cảnh tối đa 6 KB.
 - **Chấm:** LLM judge `deepseek-flash` (ADR-0119, REQUIRED_CLAIMS_V1), không có lỗi judge.
 - **Câu lỗi:** không phải chạy lại câu nào. Ép Hierarchical có 1 câu `PROVIDER_OUTPUT_ERROR` (test-300: Qwen trả về sai

@@ -11,8 +11,6 @@ LLM router đọc kết quả và chọn một nhánh:
   bản hoặc nhiều Điều;
 - **GENERAL_LLM**: câu ngoài phạm vi được từ chối lịch sự.
 
-Mô tả đầy đủ: [tổng quan hệ thống](docs/architecture/system-overview.md).
-
 ---
 
 ## Cấu trúc dự án
@@ -32,7 +30,7 @@ edu-law-chatbot/
 │   ├── main_data/           # 3 quy chế gốc (bất biến)
 │   ├── benchmarks/          # Commitment benchmark cuối + bộ phát triển dùng trong test
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
-├── docs/                    # Mục tiêu, ADR còn hiệu lực, specification, kiến trúc
+├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example
 ```
@@ -107,7 +105,7 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 - Benchmark cuối **test-v2**: 200 câu taxonomy bốn trục, khóa ngày 18/11/2026, nằm ngoài repo; repo giữ commitment
   `data/benchmarks/test-v2.commitment.json` (hash, số đếm, caseId). capability-v1 và dev-100 là bộ dev.
 - So sánh Adaptive với bốn baseline: ép nhánh Hybrid, ép nhánh Hierarchical, LightRAG, RAPTOR; tất cả chấm bằng một
-  bộ chấm chung `edu_law_eval.capability` ([spec](docs/specs/capability-v1-scoring-spec.md)).
+  bộ chấm chung `edu_law_eval.capability`.
 - Chỉ số chính: judge DeepSeek chấm citation/reasoning/conclusion (0/1), Overall là trung bình ba tiêu chí.
 
 ## Mô hình sử dụng
@@ -121,12 +119,9 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 | Vector | Ma trận vector trong bundle BookRAG (`vectors.npz`) cho Hybrid FAMILY_V1 và Hierarchical; Qdrant local chỉ cho Hybrid ARTICLE_LEGACY (không phục vụ, chỉ mở khi chọn profile đó) | Local |
 | Web | Next.js + FastAPI | Local |
 
-## Tài liệu
+## Kết quả
 
-1. [Mục tiêu và phạm vi](docs/intent/edu-law-chatbot.md)
-2. [Quyết định kiến trúc còn hiệu lực](docs/decisions/README.md)
-3. [Specification](docs/specs/adaptive-legal-tree-graph-rag-spec.md)
-4. [Tổng quan hệ thống](docs/architecture/system-overview.md) và [cấu trúc repo](docs/architecture/repository-layout.md)
-5. [Trạng thái hiện tại](docs/status/current.md)
+Kết quả chính thức của khóa luận (Adaptive, ép Hybrid, ép Hierarchical trên test-v2 200 câu, chấm bằng LLM judge)
+nằm trong [final_result/](final_result/README.md).
 
 Lịch sử phát triển (các thí nghiệm, phiên bản trung gian, nhật ký đo) được lưu trong tag Git `dev-history-20261113`.
