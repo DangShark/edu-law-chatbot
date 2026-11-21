@@ -3,6 +3,8 @@
 import { FormEvent, KeyboardEvent, RefObject } from "react";
 import { LOCKED_DOCUMENTS } from "@/lib/document-labels";
 
+const MAX_LENGTH = 4000;
+
 type ComposerProps = {
   question: string;
   documentId: string;
@@ -44,7 +46,7 @@ export function Composer({
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           onKeyDown={submitOnEnter}
-          maxLength={4000}
+          maxLength={MAX_LENGTH}
           rows={2}
           placeholder="Nhập câu hỏi về quy chế đào tạo…"
           required
@@ -70,6 +72,7 @@ export function Composer({
               placeholder="2022"
             />
           </label>
+          <span className="char-count" aria-hidden="true">{question.length}/{MAX_LENGTH}</span>
           {pending ? (
             <button type="button" className="send stop" onClick={onStop}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" /></svg>

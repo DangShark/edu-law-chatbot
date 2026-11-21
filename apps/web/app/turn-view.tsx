@@ -1,20 +1,17 @@
 "use client";
 
-import { Ref, useEffect, useState } from "react";
-import { numberCitations, parseAnswerParagraphs } from "@/lib/answer-text";
+import { Ref, useState } from "react";
+import { numberCitations } from "@/lib/answer-text";
 import { Citation, QuestionContext, Trace, WorkflowResponse } from "@/lib/client";
+import type { Turn } from "@/lib/conversations";
 import { citationProvision, documentDisplayName, documentYear } from "@/lib/document-labels";
 import { ErrorDisplay, responseErrorDisplay } from "@/lib/error-display";
+import { Block, Inline, parseRichText } from "@/lib/rich-text";
+import { BranchIcon, ClockIcon, UserIcon } from "./icons";
+import { Logo } from "./logo";
 import { TraceDetails } from "./trace-details";
 
-export type Turn = {
-  id: number;
-  question: string;
-  context: QuestionContext;
-  phase: "PENDING" | "DONE" | "FAILED" | "CANCELLED";
-  response?: WorkflowResponse;
-  failure?: ErrorDisplay;
-};
+export type { Turn } from "@/lib/conversations";
 
 type TurnActions = {
   activeCitation: Citation | null;
@@ -31,41 +28,88 @@ function contextLabel(context: QuestionContext): string {
   return parts.join(" · ");
 }
 
+function formatSeconds(ms: number): string {
+  return `${(ms / 1000).toFixed(1).replace(".", ",")} giây`;
+}
+
 function Waiting() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const startedAt = Date.now();
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   return (
     <div className="waiting">
       <span className="spinner" aria-hidden="true" />
       <div>
-        <p>Đang tra cứu trong ba quy chế… <span className="clock" role="timer" aria-live="off">{clock}</span></p>
+        <p>Đang tra cứu trong ba quy chế…</p>
         <small>Thường mất từ nửa phút đến vài phút, tùy độ phức tạp của câu hỏi.</small>
       </div>
     </div>
   );
 }
 
+const BRANCH_LABEL: Record<string, string> = { HYBRID_RAG: "Hybrid", HIERARCHICAL_RAG: "Hierarchical" };
+
 function verificationStatus(trace: Trace, route: string) {
-  const label = route === "HYBRID_RAG" ? "Hybrid" : "Hierarchical";
+  const label = BRANCH_LABEL[route] ?? route;
   if (trace.finalVerification === "PASS") return { tone: "verified", text: `Đã kiểm tra nguồn · ${label}` };
   if (trace.finalVerification === "FAIL") return { tone: "unverified", text: `Chưa kiểm chứng được · ${label}` };
   return { tone: "neutral", text: `Có trích dẫn nguồn · ${label}` };
 }
 
+type ReferenceProps = {
+  numberOf: (evidenceId: string) => number | undefined;
+  highlighted: string | null;
+  onHighlight: (evidenceId: string | null) => void;
+  onOpen: (evidenceId: string) => void;
+};
+
+function InlineView({ content, refs }: { content: Inline[]; refs: ReferenceProps }) {
+  return (
+    <>
+      {content.map((part, index) => {
+        if (part.kind === "text") return <span key={index}>{part.text}</span>;
+        if (part.kind === "break") return <br key={index} />;
+        if (part.kind === "strong") return <strong key={index}><InlineView content={part.children} refs={refs} /></strong>;
+        const number = refs.numberOf(part.evidenceId);
+        return (
+          <button
+            key={index}
+            type="button"
+            className={`ref${refs.highlighted === part.evidenceId ? " is-linked" : ""}`}
+            aria-label={`Mở căn cứ số ${number}`}
+            onMouseEnter={() => refs.onHighlight(part.evidenceId)}
+            onMouseLeave={() => refs.onHighlight(null)}
+            onFocus={() => refs.onHighlight(part.evidenceId)}
+            onBlur={() => refs.onHighlight(null)}
+            onClick={() => refs.onOpen(part.evidenceId)}
+          >
+            {number}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+function BlockView({ block, refs }: { block: Block; refs: ReferenceProps }) {
+  if (block.kind === "heading") return <h4 className="answer-heading"><InlineView content={block.content} refs={refs} /></h4>;
+  if (block.kind === "paragraph") return <p><InlineView content={block.content} refs={refs} /></p>;
+  const items = block.items.map((item, index) => <li key={index}><InlineView content={item} refs={refs} /></li>);
+  return block.ordered ? <ol start={block.start}>{items}</ol> : <ul>{items}</ul>;
+}
+
 function GroundedAnswer({ response, activeCitation, onOpenSource }: {
   response: Extract<WorkflowResponse, { type: "ANSWER" }>;
 } & Pick<TurnActions, "activeCitation" | "onOpenSource">) {
+  const [highlighted, setHighlighted] = useState<string | null>(null);
   const numbered = numberCitations(response.answer, response.citations);
   const status = verificationStatus(response.trace, response.route);
-  function openReference(evidenceId: string) {
-    const target = numbered.find((item) => item.citation.evidenceId === evidenceId);
-    if (target) onOpenSource(target.citation, target.number);
-  }
+  const refs: ReferenceProps = {
+    numberOf: (evidenceId) => numbered.find((item) => item.citation.evidenceId === evidenceId)?.number,
+    highlighted,
+    onHighlight: setHighlighted,
+    onOpen: (evidenceId) => {
+      const target = numbered.find((item) => item.citation.evidenceId === evidenceId);
+      if (target) onOpenSource(target.citation, target.number);
+    },
+  };
   return (
     <>
       <p className={`status status-${status.tone}`}>{status.text}</p>
@@ -75,28 +119,18 @@ function GroundedAnswer({ response, activeCitation, onOpenSource }: {
         </p>
       )}
       <div className="answer-text">
-        {parseAnswerParagraphs(response.answer, response.citations).map((segments, paragraph) => (
-          <p key={paragraph}>
-            {segments.map((segment, index) => {
-              if (segment.kind === "text") return <span key={index}>{segment.text}</span>;
-              const number = numbered.find((item) => item.citation.evidenceId === segment.evidenceId)?.number;
-              return (
-                <button key={index} type="button" className="ref" aria-label={`Mở căn cứ số ${number}`} onClick={() => openReference(segment.evidenceId)}>
-                  {number}
-                </button>
-              );
-            })}
-          </p>
-        ))}
+        {parseRichText(response.answer, response.citations).map((block, index) => <BlockView key={index} block={block} refs={refs} />)}
       </div>
       <div className="citations">
-        <h3>Căn cứ</h3>
+        <h3>Căn cứ ({new Set(numbered.map((item) => item.number)).size})</h3>
         {numbered.map(({ number, citation }) => (
           <button
             type="button"
             key={`${citation.evidenceId}-${citation.nodeId}`}
-            className="citation-card"
+            className={`citation-card${highlighted === citation.evidenceId ? " is-linked" : ""}`}
             aria-current={citation === activeCitation ? "true" : undefined}
+            onMouseEnter={() => setHighlighted(citation.evidenceId)}
+            onMouseLeave={() => setHighlighted(null)}
             onClick={() => onOpenSource(citation, number)}
           >
             <span className="ref-badge">{number}</span>
@@ -163,27 +197,48 @@ function ResponseBody({ turn, response, actions }: { turn: Turn; response: Workf
   }
 }
 
+/** Short facts under a finished answer; the full record stays in "Chi tiết xử lý". */
+function MetaChips({ response }: { response: WorkflowResponse }) {
+  const route = response.trace.routeDecision?.route ?? ("route" in response ? response.route : undefined);
+  const branch = route ? BRANCH_LABEL[route] : undefined;
+  const totalMs = response.trace.stageTimingsMs?.total;
+  if (!branch && totalMs === undefined) return null;
+  return (
+    <div className="meta-chips">
+      {branch && <span className="chip"><BranchIcon /> Nhánh {branch}</span>}
+      {totalMs !== undefined && <span className="chip"><ClockIcon /> {formatSeconds(totalMs)}</span>}
+    </div>
+  );
+}
+
 export function TurnView({ turn, turnRef, actions }: { turn: Turn; turnRef?: Ref<HTMLElement>; actions: TurnActions }) {
   const context = contextLabel(turn.context);
   return (
     <article className="turn" ref={turnRef}>
-      <div className="question">
-        <p>{turn.question}</p>
-        {context && <small>{context}</small>}
+      <div className="turn-row turn-row-user">
+        <div className="question">
+          <p>{turn.question}</p>
+          {context && <small>{context}</small>}
+        </div>
+        <span className="avatar avatar-user" aria-hidden="true"><UserIcon /></span>
       </div>
-      <div className="response">
-        {turn.phase === "PENDING" && <Waiting />}
-        {turn.phase === "FAILED" && turn.failure && <FailureNotice display={turn.failure} turn={turn} actions={actions} />}
-        {turn.phase === "CANCELLED" && (
-          <>
-            <p className="response-text muted">Đã dừng câu hỏi này.</p>
-            <div className="turn-actions">
-              <button type="button" className="text-button" onClick={() => actions.onEdit(turn)}>Sửa câu hỏi</button>
-            </div>
-          </>
-        )}
-        {turn.response && <ResponseBody turn={turn} response={turn.response} actions={actions} />}
-        {turn.response && <TraceDetails response={turn.response} />}
+      <div className="turn-row turn-row-bot">
+        <Logo size={38} className="avatar-bot" />
+        <div className="response">
+          {turn.phase === "PENDING" && <Waiting />}
+          {turn.phase === "FAILED" && turn.failure && <FailureNotice display={turn.failure} turn={turn} actions={actions} />}
+          {turn.phase === "CANCELLED" && (
+            <>
+              <p className="response-text muted">Đã dừng câu hỏi này.</p>
+              <div className="turn-actions">
+                <button type="button" className="text-button" onClick={() => actions.onEdit(turn)}>Sửa câu hỏi</button>
+              </div>
+            </>
+          )}
+          {turn.response && <ResponseBody turn={turn} response={turn.response} actions={actions} />}
+          {turn.response && <MetaChips response={turn.response} />}
+          {turn.response && <TraceDetails response={turn.response} />}
+        </div>
       </div>
     </article>
   );

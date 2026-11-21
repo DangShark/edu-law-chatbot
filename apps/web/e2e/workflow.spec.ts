@@ -51,6 +51,9 @@ test("token total is distinct from the largest per-call context", async ({ page 
   await expect(page.getByText("110000", { exact: true })).toBeVisible();
   await expect(page.getByText("Prompt lớn nhất/lượt", { exact: true })).toBeVisible();
   await expect(page.getByText("22000", { exact: true })).toBeVisible();
+  await expect(page.getByText("Token lớn nhất/lượt", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Lượt 1 ·/)).toHaveCount(0);
+  await expect(page.getByText("Mã yêu cầu")).toHaveCount(0);
 });
 
 test("01 Standard answer and citation source", async ({ page }) => {
@@ -250,19 +253,19 @@ test("15 Earlier turns stay on screen and a failed question can be retried with 
   await page.getByRole("button", { name: "Thử lại" }).click();
   await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(2);
   expect(bodies[2]).toEqual({ question: "Câu thứ hai?", context: { admissionYear: 2022 } });
-  await page.getByRole("button", { name: "Câu hỏi mới" }).click();
+  await page.getByRole("button", { name: "Cuộc trò chuyện mới" }).click();
   await expect(page.locator(".turn")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Bạn muốn hỏi gì về quy chế đào tạo?" })).toBeVisible();
 });
 
-test("16 Waiting shows a real clock and can be stopped", async ({ page }) => {
+test("16 Waiting shows progress without a clock and can be stopped", async ({ page }) => {
   await page.route("**/api/v1/answer-streams", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 5_000));
     await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse(grounded) }).catch(() => undefined);
   });
   await submit(page);
-  await expect(page.getByRole("timer")).toHaveText("0:00");
-  await expect(page.getByRole("timer")).toHaveText("0:01");
+  await expect(page.getByText("Đang tra cứu trong ba quy chế…")).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveCount(0);
   await page.getByRole("button", { name: "Dừng" }).click();
   await expect(page.getByText("Đã dừng câu hỏi này.")).toBeVisible();
   await page.getByRole("button", { name: "Sửa câu hỏi" }).click();
@@ -293,4 +296,118 @@ test("17 Source panel closes with Escape and returns focus; on mobile it is a sh
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   await page.getByRole("button", { name: "Đóng", exact: true }).click();
   await expect(page.getByText("Nội dung nguồn.")).toHaveCount(0);
+});
+
+test("18 Conversations are kept in this browser, can be reopened, searched and deleted", async ({ page }) => {
+  await fakeAnswer(page, grounded);
+  await submit(page);
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toBeVisible();
+  const history = page.getByRole("navigation", { name: "Cuộc trò chuyện đã lưu" });
+  await expect(history.getByRole("button", { name: /^Điều kiện X là gì\?/ })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Bạn muốn hỏi gì về quy chế đào tạo?" })).toBeVisible();
+  await history.getByRole("button", { name: /^Điều kiện X là gì\?/ }).click();
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toBeVisible();
+  await expect(page.getByText("Đã kiểm tra nguồn · Hybrid")).toBeVisible();
+
+  await page.getByLabel("Tìm cuộc trò chuyện").fill("dieu kien");
+  await expect(history.getByRole("button", { name: /^Điều kiện X là gì\?/ })).toBeVisible();
+  await page.getByLabel("Tìm cuộc trò chuyện").fill("học phí");
+  await expect(page.getByText("Không tìm thấy cuộc trò chuyện nào.")).toBeVisible();
+  await page.getByLabel("Tìm cuộc trò chuyện").fill("");
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Xóa cuộc trò chuyện: Điều kiện X là gì?" }).click();
+  await expect(page.getByText("Chưa có cuộc trò chuyện nào.")).toBeVisible();
+  await expect(page.locator(".turn")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Chưa có cuộc trò chuyện nào.")).toBeVisible();
+});
+
+test("19 A stored answer is re-checked: a tampered one is not shown", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("edu-law-chat.conversations.v1", JSON.stringify([{
+      id: "c-1", title: "Bị sửa", createdAt: 1, updatedAt: 1,
+      turns: [{ id: 1, question: "Bị sửa", context: {}, phase: "DONE", response: {
+        type: "ANSWER", requestId: "x", answerMode: "GROUNDED", route: "HYBRID_RAG", answer: "Không nguồn.", citations: [], trace: {},
+      } }],
+    }]));
+  });
+  await page.goto("/");
+  await expect(page.getByText("Chưa có cuộc trò chuyện nào.")).toBeVisible();
+});
+
+test("20 Markdown answer shows lists and bold, and a marker lights up its card", async ({ page }) => {
+  await fakeAnswer(page, { ...grounded, answer: "Kết luận: **được miễn** [E1].\n\n- Điều kiện một\n- Điều kiện hai\n\n<b>không phải HTML</b>" });
+  await submit(page);
+  await expect(page.locator(".answer-text strong")).toHaveText("được miễn");
+  await expect(page.locator(".answer-text li")).toHaveCount(2);
+  await expect(page.locator(".answer-text b")).toHaveCount(0);
+  await expect(page.getByText("<b>không phải HTML</b>")).toBeVisible();
+  await expect(page.locator(".answer-text")).not.toContainText("**");
+  await page.getByRole("button", { name: "Mở căn cứ số 1" }).hover();
+  await expect(page.locator(".citation-card")).toHaveClass(/is-linked/);
+  await expect(page.getByRole("button", { name: "Mở căn cứ số 1" })).toHaveClass(/is-linked/);
+  await page.locator(".composer textarea").hover();
+  await expect(page.locator(".citation-card")).not.toHaveClass(/is-linked/);
+});
+
+test("21 About dialog explains the system and closes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Về hệ thống" }).click();
+  const dialog = page.getByRole("dialog", { name: "Về hệ thống" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("AdaptiveRAG");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Về hệ thống" }).click();
+  await page.getByRole("button", { name: "Đã hiểu" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("22 On mobile the history is a drawer and nothing overflows", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Cuộc trò chuyện mới" })).toBeHidden();
+  await page.getByRole("button", { name: "Mở danh sách hội thoại" }).click();
+  await expect(page.getByRole("button", { name: "Cuộc trò chuyện mới" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+  await page.locator(".sidebar-close").click();
+  await expect(page.getByRole("button", { name: "Cuộc trò chuyện mới" })).toBeHidden();
+});
+
+test("23 Light and dark themes: system default, toggle, remembered without a flash", async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  const toggle = page.getByRole("button", { name: "Đổi giao diện sáng/tối" });
+  await expect(page.locator(".theme-icon-sun")).toBeVisible();
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.locator(".theme-icon-moon")).toBeVisible();
+  await expect(page.locator(".theme-icon-sun")).toBeHidden();
+
+  // The saved choice beats the system setting, and is applied by the <head> script before hydration.
+  await page.route("**/*", (route) => route.request().resourceType() === "script" ? route.abort() : route.continue());
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.unroute("**/*");
+  await page.reload();
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(12, 17, 29)");
+  await context.close();
+});
+
+test("24 The logo in the top-left corner goes back to the home screen", async ({ page }) => {
+  await fakeAnswer(page, grounded);
+  await submit(page);
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toBeVisible();
+  await page.getByRole("button", { name: "Về màn hình chính" }).click();
+  await expect(page.getByRole("heading", { name: "Bạn muốn hỏi gì về quy chế đào tạo?" })).toBeVisible();
+  await expect(page.locator(".turn")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Cuộc trò chuyện đã lưu" }).getByRole("button", { name: /^Điều kiện X là gì\?/ })).toBeVisible();
 });

@@ -10,7 +10,10 @@ function Row({ label, value }: { label: string; value: string | number }) {
   return <div><dt>{label}</dt><dd>{value}</dd></div>;
 }
 
-/** Technical record for the thesis demo; collapsed so it never competes with the answer. */
+/**
+ * Technical record for the thesis demo; collapsed so it never competes with the answer. Ends at the largest call
+ * (user 21/11/2026): per-call rows, total time (already in the summary) and request id stay in the API response only.
+ */
 export function TraceDetails({ response }: { response: WorkflowResponse }) {
   const { trace } = response;
   const totalMs = trace.stageTimingsMs?.total;
@@ -36,15 +39,6 @@ export function TraceDetails({ response }: { response: WorkflowResponse }) {
         <Row label="Tổng token (mọi lượt)" value={trace.providerTotalTokens ?? NO_METADATA} />
         <Row label="Prompt lớn nhất/lượt" value={trace.providerMaxPromptTokens ?? NO_METADATA} />
         <Row label="Token lớn nhất/lượt" value={trace.providerMaxTotalTokens ?? NO_METADATA} />
-        {trace.providerCalls?.map((call, index) => (
-          <Row
-            key={index}
-            label={`Lượt ${index + 1} · ${call.stage ?? "LLM"}`}
-            value={`${call.promptTokens ?? "?"} vào / ${call.completionTokens ?? "?"} ra`}
-          />
-        ))}
-        <Row label="Tổng thời gian" value={totalMs === undefined ? "—" : formatSeconds(totalMs)} />
-        <Row label="Mã yêu cầu" value={response.requestId} />
       </dl>
     </details>
   );

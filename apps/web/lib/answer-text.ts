@@ -1,9 +1,5 @@
 import type { Citation } from "./client";
 
-export type AnswerSegment =
-  | { kind: "text"; text: string }
-  | { kind: "reference"; evidenceId: string };
-
 export type NumberedCitation = { number: number; citation: Citation };
 
 const MARKER = /\[(E\d+)\]/g;
@@ -28,33 +24,4 @@ export function numberCitations(answer: string, citations: Citation[]): Numbered
   return citations
     .map((citation) => ({ number: numbers.get(citation.evidenceId) ?? 0, citation }))
     .sort((left, right) => left.number - right.number);
-}
-
-/**
- * Splits rendered answer text into paragraphs of text and citation markers.
- * A marker with no matching citation stays literal text: the UI must never link
- * a claim to a source the API did not return.
- */
-export function parseAnswerParagraphs(answer: string, citations: Citation[]): AnswerSegment[][] {
-  const known = new Set(citations.map((citation) => citation.evidenceId));
-  return answer
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .map((paragraph) => {
-      const segments: AnswerSegment[] = [];
-      let text = "";
-      let cursor = 0;
-      for (const match of paragraph.matchAll(MARKER)) {
-        if (!known.has(match[1])) continue;
-        text += paragraph.slice(cursor, match.index);
-        if (text) segments.push({ kind: "text", text });
-        text = "";
-        segments.push({ kind: "reference", evidenceId: match[1] });
-        cursor = match.index + match[0].length;
-      }
-      text += paragraph.slice(cursor);
-      if (text) segments.push({ kind: "text", text });
-      return segments;
-    });
 }

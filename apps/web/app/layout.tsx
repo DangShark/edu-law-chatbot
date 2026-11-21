@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Source_Serif_4 } from "next/font/google";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const sans = Be_Vietnam_Pro({
@@ -21,5 +22,13 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="vi" className={`${sans.variable} ${serif.variable}`}><body>{children}</body></html>;
+  // THEME_SCRIPT sets data-theme before the first paint; suppressHydrationWarning lets React keep that value.
+  return (
+    <html lang="vi" className={`${sans.variable} ${serif.variable}`} data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }
