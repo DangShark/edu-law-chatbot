@@ -1,0 +1,1826 @@
+{
+  "meta": {
+    "schemaVersion": "capability-score-v2",
+    "dataset": "test-v2",
+    "datasetSha256": "c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929",
+    "questionCompatibleDatasetSha256": [
+      "a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061",
+      "654d3b3d519325f5312ae2a2de878a983e08f9441dc056789f0ec7f876f64bc1"
+    ],
+    "treeSha256": "76d8a9df8287138144b5f098daa163ccb5acb941bfe1e6e4bb92fe8e8a559a63",
+    "scorerSha256": "5b21fb75a43337d716299dc3b039a5e55b7a8e69601ca9a70717666e9cd89cca",
+    "judge": {
+      "provider": "DEEPSEEK_API",
+      "model": "deepseek-flash",
+      "temperature": 0.0,
+      "maxTokens": 2048,
+      "answerProfile": "REQUIRED_CLAIMS_V1",
+      "answerPromptSha256": "9d281f2ee0a308b958c159edeac2c67386e3a67915edb6af442f66bf68b200e0",
+      "t9MeaningPromptSha256": "da245769d0d3126f2be0600ac30920a5b6562e6c6fb99c1ca11fd820e52dd96c",
+      "a0ClosedListMeaningPromptSha256": "df5e818d9b8500a2df9f57f6aad1c0a6e01edb1aed94e7736796611f493f7cde"
+    },
+    "judgeCallsInJournal": 304,
+    "capReached": false,
+    "judgeFailed": 0,
+    "complete": true,
+    "runs": [
+      {
+        "schemaVersion": "capability-run-v1",
+        "system": "RAPTOR",
+        "runId": "merged-3-4405fc6bea78",
+        "datasetSha256": "a96bc53a36566147c3eb6394371b33e036749f4e82aaa1f869b7d5d4b2b4d061",
+        "createdAt": "2026-11-18T12:07:37.817009+00:00",
+        "codeRevision": "raptor@f0033c551c177a1ce188cf5e424cfbffd06a6f1f+vnu-baseline-worktree",
+        "configSha256": "ffa42cc3cb5ecba491bf3a27fa2077317b6a8e03eb857e46047c3615f4e9db59",
+        "answerModel": "qwen3-5-4b",
+        "contextBudgetBytes": 24000,
+        "contextBudgetNote": null,
+        "runFolders": [
+          "raptor-test-v1-remaining100-r1: outputs/test-v1-remaining100-r1",
+          "raptor-test-v2-keep11-r1: outputs/test-v2-keep11-r1",
+          "raptor-test-v2-new100-r1: outputs/test-v2-new100-r1"
+        ],
+        "retriedCases": [],
+        "recoveredCases": [
+          "test-013",
+          "test-019",
+          "test-023",
+          "test-025",
+          "test-027",
+          "test-028",
+          "test-050",
+          "test-051",
+          "test-057",
+          "test-072",
+          "test-076",
+          "test-079",
+          "test-085",
+          "test-086",
+          "test-087",
+          "test-088",
+          "test-089",
+          "test-090",
+          "test-099",
+          "test-111",
+          "test-115",
+          "test-116",
+          "test-117",
+          "test-131",
+          "test-134",
+          "test-139",
+          "test-146",
+          "test-147",
+          "test-149",
+          "test-150",
+          "test-151",
+          "test-152",
+          "test-156",
+          "test-165",
+          "test-171",
+          "test-174",
+          "test-184",
+          "test-189",
+          "test-198",
+          "test-199",
+          "test-204",
+          "test-205",
+          "test-206",
+          "test-208",
+          "test-212",
+          "test-215",
+          "test-222",
+          "test-223",
+          "test-229",
+          "test-230",
+          "test-235",
+          "test-238",
+          "test-239",
+          "test-240",
+          "test-243",
+          "test-246",
+          "test-249",
+          "test-252",
+          "test-254",
+          "test-259",
+          "test-261",
+          "test-262",
+          "test-263",
+          "test-264",
+          "test-266",
+          "test-268",
+          "test-269",
+          "test-270",
+          "test-273",
+          "test-274",
+          "test-276",
+          "test-277",
+          "test-278",
+          "test-279",
+          "test-280",
+          "test-282",
+          "test-283",
+          "test-284",
+          "test-285",
+          "test-287",
+          "test-298"
+        ],
+        "recoveryNote": "ANSWER_SCHEMA_ERROR rows whose only fault is evidence_ids differing from the [E…] markers: answer kept, citations = visible markers in answer order (offline from rawAnswer, 0 calls; user decision F40 16/11/2026)",
+        "mergeNote": "RAPTOR configSha256 hashes freeze.json incl. code hashes; across the 3 runs config, treeSha256, snapshot, uv.lock identical; only vnu_raptor/capability_v1.py differs (bank loading/export), runner/engine/providers unchanged (F47.6 18/11) | config hashes: raptor-test-v1-remaining100-r1=ffa42cc3cb5e, raptor-test-v2-keep11-r1=2b4686f323b5, raptor-test-v2-new100-r1=2b4686f323b5"
+      }
+    ]
+  },
+  "report": {
+    "taxonomy": "test-v2",
+    "systems": {
+      "RAPTOR": {
+        "overall": {
+          "n": 200,
+          "judgeFailed": 0,
+          "responseTypes": {
+            "ABSTENTION": 18,
+            "ANSWER": 174,
+            "CLARIFICATION": 4,
+            "ERROR": 4
+          },
+          "overall": 0.5916666666666667,
+          "citation": 0.44,
+          "reasoning": 0.66,
+          "conclusion": 0.675,
+          "strict": {
+            "k": 82,
+            "n": 200,
+            "rate": 0.41,
+            "ci95": [
+              0.34415674908482885,
+              0.4792354096630791
+            ]
+          },
+          "evidence": {
+            "6KB": {
+              "recall": 0.3089887640449438,
+              "allFound": {
+                "k": 46,
+                "n": 178,
+                "rate": 0.25842696629213485,
+                "ci95": [
+                  0.1996980557893924,
+                  0.32736249158115627
+                ]
+              }
+            },
+            "12KB": {
+              "recall": 0.4569288389513108,
+              "allFound": {
+                "k": 72,
+                "n": 178,
+                "rate": 0.4044943820224719,
+                "ci95": [
+                  0.3351487460604434,
+                  0.477875191272099
+                ]
+              }
+            },
+            "FINAL": {
+              "recall": 0.6058052434456929,
+              "allFound": {
+                "k": 101,
+                "n": 178,
+                "rate": 0.5674157303370787,
+                "ci95": [
+                  0.49396831934098856,
+                  0.6380147837183934
+                ]
+              }
+            }
+          },
+          "contextBytes": {
+            "mean": 23811.255,
+            "max": 23980,
+            "overBudget": 0
+          }
+        },
+        "macroOverall": 0.5749169967498808,
+        "byCapability": {
+          "A0": {
+            "n": 22,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 14,
+              "ANSWER": 5,
+              "CLARIFICATION": 3
+            },
+            "overall": 0.8181818181818182,
+            "citation": 0.8181818181818182,
+            "reasoning": 0.8181818181818182,
+            "conclusion": 0.8181818181818182,
+            "strict": {
+              "k": 18,
+              "n": 22,
+              "rate": 0.8181818181818182,
+              "ci95": [
+                0.6148339256287345,
+                0.9269311541657794
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": null,
+                "allFound": {
+                  "k": 0,
+                  "n": 0,
+                  "rate": null,
+                  "ci95": null
+                }
+              },
+              "12KB": {
+                "recall": null,
+                "allFound": {
+                  "k": 0,
+                  "n": 0,
+                  "rate": null,
+                  "ci95": null
+                }
+              },
+              "FINAL": {
+                "recall": null,
+                "allFound": {
+                  "k": 0,
+                  "n": 0,
+                  "rate": null,
+                  "ci95": null
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23891.136363636364,
+              "max": 23948,
+              "overBudget": 0
+            }
+          },
+          "A1": {
+            "n": 53,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 1,
+              "ANSWER": 51,
+              "ERROR": 1
+            },
+            "overall": 0.8427672955974842,
+            "citation": 0.7547169811320755,
+            "reasoning": 0.8679245283018868,
+            "conclusion": 0.9056603773584906,
+            "strict": {
+              "k": 38,
+              "n": 53,
+              "rate": 0.7169811320754716,
+              "ci95": [
+                0.5842971358358297,
+                0.8203370955366142
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.5471698113207547,
+                "allFound": {
+                  "k": 29,
+                  "n": 53,
+                  "rate": 0.5471698113207547,
+                  "ci95": [
+                    0.414539754871058,
+                    0.6734242084707774
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.6415094339622641,
+                "allFound": {
+                  "k": 34,
+                  "n": 53,
+                  "rate": 0.6415094339622641,
+                  "ci95": [
+                    0.5069114155535945,
+                    0.7569804744719122
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.8490566037735849,
+                "allFound": {
+                  "k": 45,
+                  "n": 53,
+                  "rate": 0.8490566037735849,
+                  "ci95": [
+                    0.7294575072380466,
+                    0.9214758214915374
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23888.69811320755,
+              "max": 23980,
+              "overBudget": 0
+            }
+          },
+          "A2": {
+            "n": 22,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ANSWER": 22
+            },
+            "overall": 0.6212121212121212,
+            "citation": 0.2727272727272727,
+            "reasoning": 0.8181818181818182,
+            "conclusion": 0.7727272727272727,
+            "strict": {
+              "k": 5,
+              "n": 22,
+              "rate": 0.22727272727272727,
+              "ci95": [
+                0.10123039985248516,
+                0.4343995317522171
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.13636363636363635,
+                "allFound": {
+                  "k": 2,
+                  "n": 22,
+                  "rate": 0.09090909090909091,
+                  "ci95": [
+                    0.025295428990995267,
+                    0.27814946841605814
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.42424242424242425,
+                "allFound": {
+                  "k": 8,
+                  "n": 22,
+                  "rate": 0.36363636363636365,
+                  "ci95": [
+                    0.19733204670366125,
+                    0.5704829190986899
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.537878787878788,
+                "allFound": {
+                  "k": 11,
+                  "n": 22,
+                  "rate": 0.5,
+                  "ci95": [
+                    0.3072210627372502,
+                    0.6927789372627497
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23910.363636363636,
+              "max": 23954,
+              "overBudget": 0
+            }
+          },
+          "A3": {
+            "n": 21,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ANSWER": 20,
+              "CLARIFICATION": 1
+            },
+            "overall": 0.6031746031746031,
+            "citation": 0.42857142857142855,
+            "reasoning": 0.7142857142857143,
+            "conclusion": 0.6666666666666666,
+            "strict": {
+              "k": 8,
+              "n": 21,
+              "rate": 0.38095238095238093,
+              "ci95": [
+                0.20751011368564493,
+                0.5912134622488425
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.38095238095238093,
+                "allFound": {
+                  "k": 8,
+                  "n": 21,
+                  "rate": 0.38095238095238093,
+                  "ci95": [
+                    0.20751011368564493,
+                    0.5912134622488425
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.7142857142857143,
+                "allFound": {
+                  "k": 15,
+                  "n": 21,
+                  "rate": 0.7142857142857143,
+                  "ci95": [
+                    0.5004361928391441,
+                    0.8618613704787788
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.7142857142857143,
+                "allFound": {
+                  "k": 15,
+                  "n": 21,
+                  "rate": 0.7142857142857143,
+                  "ci95": [
+                    0.5004361928391441,
+                    0.8618613704787788
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23916.190476190477,
+              "max": 23964,
+              "overBudget": 0
+            }
+          },
+          "A4": {
+            "n": 12,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 1,
+              "ANSWER": 10,
+              "ERROR": 1
+            },
+            "overall": 0.3611111111111111,
+            "citation": 0.16666666666666666,
+            "reasoning": 0.4166666666666667,
+            "conclusion": 0.5,
+            "strict": {
+              "k": 2,
+              "n": 12,
+              "rate": 0.16666666666666666,
+              "ci95": [
+                0.04696514218385378,
+                0.4480308622529734
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.125,
+                "allFound": {
+                  "k": 1,
+                  "n": 12,
+                  "rate": 0.08333333333333333,
+                  "ci95": [
+                    0.014865094404917095,
+                    0.35387991114111694
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.4166666666666667,
+                "allFound": {
+                  "k": 4,
+                  "n": 12,
+                  "rate": 0.3333333333333333,
+                  "ci95": [
+                    0.13812009109121315,
+                    0.6093779111272004
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.5,
+                "allFound": {
+                  "k": 5,
+                  "n": 12,
+                  "rate": 0.4166666666666667,
+                  "ci95": [
+                    0.19326031365875665,
+                    0.6804886874504503
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23913.416666666668,
+              "max": 23946,
+              "overBudget": 0
+            }
+          },
+          "A5": {
+            "n": 44,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 2,
+              "ANSWER": 41,
+              "ERROR": 1
+            },
+            "overall": 0.26515151515151514,
+            "citation": 0.11363636363636363,
+            "reasoning": 0.3409090909090909,
+            "conclusion": 0.3409090909090909,
+            "strict": {
+              "k": 3,
+              "n": 44,
+              "rate": 0.06818181818181818,
+              "ci95": [
+                0.023459395907381622,
+                0.18225044370221527
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.07954545454545454,
+                "allFound": {
+                  "k": 2,
+                  "n": 44,
+                  "rate": 0.045454545454545456,
+                  "ci95": [
+                    0.012555109949594967,
+                    0.15134998437629657
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.10227272727272728,
+                "allFound": {
+                  "k": 3,
+                  "n": 44,
+                  "rate": 0.06818181818181818,
+                  "ci95": [
+                    0.023459395907381622,
+                    0.18225044370221527
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.2159090909090909,
+                "allFound": {
+                  "k": 8,
+                  "n": 44,
+                  "rate": 0.18181818181818182,
+                  "ci95": [
+                    0.09512805715627728,
+                    0.3196055088718468
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23902.81818181818,
+              "max": 23963,
+              "overBudget": 0
+            }
+          },
+          "A6": {
+            "n": 26,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ANSWER": 25,
+              "ERROR": 1
+            },
+            "overall": 0.5128205128205128,
+            "citation": 0.3076923076923077,
+            "reasoning": 0.5769230769230769,
+            "conclusion": 0.6538461538461539,
+            "strict": {
+              "k": 8,
+              "n": 26,
+              "rate": 0.3076923076923077,
+              "ci95": [
+                0.16501315595463767,
+                0.4998825832219837
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.38461538461538464,
+                "allFound": {
+                  "k": 4,
+                  "n": 26,
+                  "rate": 0.15384615384615385,
+                  "ci95": [
+                    0.06150033723578355,
+                    0.3353119932821348
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.5192307692307693,
+                "allFound": {
+                  "k": 8,
+                  "n": 26,
+                  "rate": 0.3076923076923077,
+                  "ci95": [
+                    0.16501315595463767,
+                    0.4998825832219837
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.7884615384615384,
+                "allFound": {
+                  "k": 17,
+                  "n": 26,
+                  "rate": 0.6538461538461539,
+                  "ci95": [
+                    0.46220571188810816,
+                    0.8058776967705947
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23215.076923076922,
+              "max": 23973,
+              "overBudget": 0
+            }
+          }
+        },
+        "byExposure": {
+          "HIDDEN": {
+            "n": 45,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 1,
+              "ANSWER": 43,
+              "CLARIFICATION": 1
+            },
+            "overall": 0.3037037037037037,
+            "citation": 0.1111111111111111,
+            "reasoning": 0.4222222222222222,
+            "conclusion": 0.37777777777777777,
+            "strict": {
+              "k": 4,
+              "n": 45,
+              "rate": 0.08888888888888889,
+              "ci95": [
+                0.035111116726370226,
+                0.20733575334289356
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.18888888888888888,
+                "allFound": {
+                  "k": 8,
+                  "n": 45,
+                  "rate": 0.17777777777777778,
+                  "ci95": [
+                    0.09294389514104148,
+                    0.3132982462645977
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.2777777777777778,
+                "allFound": {
+                  "k": 12,
+                  "n": 45,
+                  "rate": 0.26666666666666666,
+                  "ci95": [
+                    0.1596490352106652,
+                    0.4103883775313494
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.3,
+                "allFound": {
+                  "k": 13,
+                  "n": 45,
+                  "rate": 0.28888888888888886,
+                  "ci95": [
+                    0.1773008248284927,
+                    0.43368540574761577
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23907.422222222223,
+              "max": 23963,
+              "overBudget": 0
+            }
+          },
+          "LEXICAL": {
+            "n": 89,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 2,
+              "ANSWER": 84,
+              "ERROR": 3
+            },
+            "overall": 0.6704119850187266,
+            "citation": 0.5280898876404494,
+            "reasoning": 0.7303370786516854,
+            "conclusion": 0.7528089887640449,
+            "strict": {
+              "k": 42,
+              "n": 89,
+              "rate": 0.47191011235955055,
+              "ci95": [
+                0.37152022402743146,
+                0.5746245257049423
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.33146067415730335,
+                "allFound": {
+                  "k": 27,
+                  "n": 89,
+                  "rate": 0.30337078651685395,
+                  "ci95": [
+                    0.21764190852088772,
+                    0.40537133960572846
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.5318352059925094,
+                "allFound": {
+                  "k": 44,
+                  "n": 89,
+                  "rate": 0.4943820224719101,
+                  "ci95": [
+                    0.3929145023562317,
+                    0.596314447590243
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.6835205992509363,
+                "allFound": {
+                  "k": 58,
+                  "n": 89,
+                  "rate": 0.651685393258427,
+                  "ci95": [
+                    0.5482931796636432,
+                    0.7425251717815387
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23902.044943820223,
+              "max": 23980,
+              "overBudget": 0
+            }
+          },
+          "PARAPHRASE": {
+            "n": 18,
+            "judgeFailed": 0,
+            "responseTypes": {
+              "ABSTENTION": 1,
+              "ANSWER": 17
+            },
+            "overall": 0.7592592592592592,
+            "citation": 0.5555555555555556,
+            "reasoning": 0.8333333333333334,
+            "conclusion": 0.8888888888888888,
+            "strict": {
+              "k": 10,
+              "n": 18,
+              "rate": 0.5555555555555556,
+              "ci95": [
+                0.33716415642042774,
+                0.7544048187299437
+              ]
+            },
+            "evidence": {
+              "6KB": {
+                "recall": 0.3888888888888889,
+                "allFound": {
+                  "k": 7,
+                  "n": 18,
+                  "rate": 0.3888888888888889,
+                  "ci95": [
+                    0.2030524657216362,
+                    0.613809583977621
+                  ]
+                }
+              },
+              "12KB": {
+                "recall": 0.4444444444444444,
+                "allFound": {
+                  "k": 8,
+                  "n": 18,
+                  "rate": 0.4444444444444444,
+                  "ci95": [
+                    0.24559518127005633,
+                    0.6628358435795723
+                  ]
+                }
+              },
+              "FINAL": {
+                "recall": 0.7222222222222222,
+                "allFound": {
+                  "k": 13,
+                  "n": 18,
+                  "rate": 0.7222222222222222,
+                  "ci95": [
+                    0.4912734343970254,
+                    0.8750024662044601
+                  ]
+                }
+              }
+            },
+            "contextBytes": {
+              "mean": 23885.444444444445,
+              "max": 23953,
+              "overBudget": 0
+            }
+          }
+        },
+        "hiddenExposedPairs": {
+          "pairs": 30,
+          "overallExposedMinusHidden": 0.2,
+          "evidenceRecallExposedMinusHidden": 0.3
+        },
+        "byAxis": {
+          "reach": {
+            "HIDDEN": {
+              "n": 45,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 1,
+                "ANSWER": 43,
+                "CLARIFICATION": 1
+              },
+              "overall": 0.3037037037037037,
+              "citation": 0.1111111111111111,
+              "reasoning": 0.4222222222222222,
+              "conclusion": 0.37777777777777777,
+              "strict": {
+                "k": 4,
+                "n": 45,
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.035111116726370226,
+                  0.20733575334289356
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.18888888888888888,
+                  "allFound": {
+                    "k": 8,
+                    "n": 45,
+                    "rate": 0.17777777777777778,
+                    "ci95": [
+                      0.09294389514104148,
+                      0.3132982462645977
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.2777777777777778,
+                  "allFound": {
+                    "k": 12,
+                    "n": 45,
+                    "rate": 0.26666666666666666,
+                    "ci95": [
+                      0.1596490352106652,
+                      0.4103883775313494
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.3,
+                  "allFound": {
+                    "k": 13,
+                    "n": 45,
+                    "rate": 0.28888888888888886,
+                    "ci95": [
+                      0.1773008248284927,
+                      0.43368540574761577
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23907.422222222223,
+                "max": 23963,
+                "overBudget": 0
+              }
+            },
+            "LEXICAL": {
+              "n": 89,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 2,
+                "ANSWER": 84,
+                "ERROR": 3
+              },
+              "overall": 0.6704119850187266,
+              "citation": 0.5280898876404494,
+              "reasoning": 0.7303370786516854,
+              "conclusion": 0.7528089887640449,
+              "strict": {
+                "k": 42,
+                "n": 89,
+                "rate": 0.47191011235955055,
+                "ci95": [
+                  0.37152022402743146,
+                  0.5746245257049423
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.33146067415730335,
+                  "allFound": {
+                    "k": 27,
+                    "n": 89,
+                    "rate": 0.30337078651685395,
+                    "ci95": [
+                      0.21764190852088772,
+                      0.40537133960572846
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.5318352059925094,
+                  "allFound": {
+                    "k": 44,
+                    "n": 89,
+                    "rate": 0.4943820224719101,
+                    "ci95": [
+                      0.3929145023562317,
+                      0.596314447590243
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.6835205992509363,
+                  "allFound": {
+                    "k": 58,
+                    "n": 89,
+                    "rate": 0.651685393258427,
+                    "ci95": [
+                      0.5482931796636432,
+                      0.7425251717815387
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23902.044943820223,
+                "max": 23980,
+                "overBudget": 0
+              }
+            },
+            "NA": {
+              "n": 48,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 14,
+                "ANSWER": 30,
+                "CLARIFICATION": 3,
+                "ERROR": 1
+              },
+              "overall": 0.6527777777777778,
+              "citation": 0.5416666666666666,
+              "reasoning": 0.6875,
+              "conclusion": 0.7291666666666666,
+              "strict": {
+                "k": 26,
+                "n": 48,
+                "rate": 0.5416666666666666,
+                "ci95": [
+                  0.40291074545649797,
+                  0.6742475770713254
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.38461538461538464,
+                  "allFound": {
+                    "k": 4,
+                    "n": 26,
+                    "rate": 0.15384615384615385,
+                    "ci95": [
+                      0.06150033723578355,
+                      0.3353119932821348
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.5192307692307693,
+                  "allFound": {
+                    "k": 8,
+                    "n": 26,
+                    "rate": 0.3076923076923077,
+                    "ci95": [
+                      0.16501315595463767,
+                      0.4998825832219837
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.7884615384615384,
+                  "allFound": {
+                    "k": 17,
+                    "n": 26,
+                    "rate": 0.6538461538461539,
+                    "ci95": [
+                      0.46220571188810816,
+                      0.8058776967705947
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23524.9375,
+                "max": 23973,
+                "overBudget": 0
+              }
+            },
+            "PARAPHRASE": {
+              "n": 18,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 1,
+                "ANSWER": 17
+              },
+              "overall": 0.7592592592592592,
+              "citation": 0.5555555555555556,
+              "reasoning": 0.8333333333333334,
+              "conclusion": 0.8888888888888888,
+              "strict": {
+                "k": 10,
+                "n": 18,
+                "rate": 0.5555555555555556,
+                "ci95": [
+                  0.33716415642042774,
+                  0.7544048187299437
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.3888888888888889,
+                  "allFound": {
+                    "k": 7,
+                    "n": 18,
+                    "rate": 0.3888888888888889,
+                    "ci95": [
+                      0.2030524657216362,
+                      0.613809583977621
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.4444444444444444,
+                  "allFound": {
+                    "k": 8,
+                    "n": 18,
+                    "rate": 0.4444444444444444,
+                    "ci95": [
+                      0.24559518127005633,
+                      0.6628358435795723
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.7222222222222222,
+                  "allFound": {
+                    "k": 13,
+                    "n": 18,
+                    "rate": 0.7222222222222222,
+                    "ci95": [
+                      0.4912734343970254,
+                      0.8750024662044601
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23885.444444444445,
+                "max": 23953,
+                "overBudget": 0
+              }
+            }
+          },
+          "operation": {
+            "ABSTAIN": {
+              "n": 22,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 14,
+                "ANSWER": 5,
+                "CLARIFICATION": 3
+              },
+              "overall": 0.8181818181818182,
+              "citation": 0.8181818181818182,
+              "reasoning": 0.8181818181818182,
+              "conclusion": 0.8181818181818182,
+              "strict": {
+                "k": 18,
+                "n": 22,
+                "rate": 0.8181818181818182,
+                "ci95": [
+                  0.6148339256287345,
+                  0.9269311541657794
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": null,
+                  "allFound": {
+                    "k": 0,
+                    "n": 0,
+                    "rate": null,
+                    "ci95": null
+                  }
+                },
+                "12KB": {
+                  "recall": null,
+                  "allFound": {
+                    "k": 0,
+                    "n": 0,
+                    "rate": null,
+                    "ci95": null
+                  }
+                },
+                "FINAL": {
+                  "recall": null,
+                  "allFound": {
+                    "k": 0,
+                    "n": 0,
+                    "rate": null,
+                    "ci95": null
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23891.136363636364,
+                "max": 23948,
+                "overBudget": 0
+              }
+            },
+            "APPLY": {
+              "n": 72,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 3,
+                "ANSWER": 68,
+                "ERROR": 1
+              },
+              "overall": 0.49537037037037035,
+              "citation": 0.2777777777777778,
+              "reasoning": 0.5972222222222222,
+              "conclusion": 0.6111111111111112,
+              "strict": {
+                "k": 19,
+                "n": 72,
+                "rate": 0.2638888888888889,
+                "ci95": [
+                  0.17593776659767213,
+                  0.37575862046176634
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.2638888888888889,
+                  "allFound": {
+                    "k": 18,
+                    "n": 72,
+                    "rate": 0.25,
+                    "ci95": [
+                      0.1643905122547895,
+                      0.3609350740434394
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.4513888888888889,
+                  "allFound": {
+                    "k": 31,
+                    "n": 72,
+                    "rate": 0.4305555555555556,
+                    "ci95": [
+                      0.32257905786705865,
+                      0.5455669383268938
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.5138888888888888,
+                  "allFound": {
+                    "k": 36,
+                    "n": 72,
+                    "rate": 0.5,
+                    "ci95": [
+                      0.3874709230948976,
+                      0.6125290769051024
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23909.36111111111,
+                "max": 23963,
+                "overBudget": 0
+              }
+            },
+            "COMPARE": {
+              "n": 26,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ANSWER": 25,
+                "ERROR": 1
+              },
+              "overall": 0.5128205128205128,
+              "citation": 0.3076923076923077,
+              "reasoning": 0.5769230769230769,
+              "conclusion": 0.6538461538461539,
+              "strict": {
+                "k": 8,
+                "n": 26,
+                "rate": 0.3076923076923077,
+                "ci95": [
+                  0.16501315595463767,
+                  0.4998825832219837
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.38461538461538464,
+                  "allFound": {
+                    "k": 4,
+                    "n": 26,
+                    "rate": 0.15384615384615385,
+                    "ci95": [
+                      0.06150033723578355,
+                      0.3353119932821348
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.5192307692307693,
+                  "allFound": {
+                    "k": 8,
+                    "n": 26,
+                    "rate": 0.3076923076923077,
+                    "ci95": [
+                      0.16501315595463767,
+                      0.4998825832219837
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.7884615384615384,
+                  "allFound": {
+                    "k": 17,
+                    "n": 26,
+                    "rate": 0.6538461538461539,
+                    "ci95": [
+                      0.46220571188810816,
+                      0.8058776967705947
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23215.076923076922,
+                "max": 23973,
+                "overBudget": 0
+              }
+            },
+            "COMPUTE": {
+              "n": 34,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 1,
+                "ANSWER": 30,
+                "CLARIFICATION": 1,
+                "ERROR": 2
+              },
+              "overall": 0.38235294117647056,
+              "citation": 0.23529411764705882,
+              "reasoning": 0.47058823529411764,
+              "conclusion": 0.4411764705882353,
+              "strict": {
+                "k": 6,
+                "n": 34,
+                "rate": 0.17647058823529413,
+                "ci95": [
+                  0.0834896904537232,
+                  0.33513737399842747
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.08823529411764706,
+                  "allFound": {
+                    "k": 2,
+                    "n": 34,
+                    "rate": 0.058823529411764705,
+                    "ci95": [
+                      0.016282655210122746,
+                      0.19093606904280996
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.27450980392156865,
+                  "allFound": {
+                    "k": 8,
+                    "n": 34,
+                    "rate": 0.23529411764705882,
+                    "ci95": [
+                      0.12436985532639575,
+                      0.3999613792253638
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.36274509803921573,
+                  "allFound": {
+                    "k": 11,
+                    "n": 34,
+                    "rate": 0.3235294117647059,
+                    "ci95": [
+                      0.1913164356402551,
+                      0.49157105406091794
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23907.323529411766,
+                "max": 23980,
+                "overBudget": 0
+              }
+            },
+            "OVERRIDE": {
+              "n": 11,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ANSWER": 11
+              },
+              "overall": 0.6666666666666666,
+              "citation": 0.5454545454545454,
+              "reasoning": 0.7272727272727273,
+              "conclusion": 0.7272727272727273,
+              "strict": {
+                "k": 4,
+                "n": 11,
+                "rate": 0.36363636363636365,
+                "ci95": [
+                  0.15166471095367573,
+                  0.6461988254921511
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.2727272727272727,
+                  "allFound": {
+                    "k": 2,
+                    "n": 11,
+                    "rate": 0.18181818181818182,
+                    "ci95": [
+                      0.05136768974608513,
+                      0.4769805619608442
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.36363636363636365,
+                  "allFound": {
+                    "k": 3,
+                    "n": 11,
+                    "rate": 0.2727272727272727,
+                    "ci95": [
+                      0.09746059290024889,
+                      0.5656453011761291
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.7272727272727273,
+                  "allFound": {
+                    "k": 7,
+                    "n": 11,
+                    "rate": 0.6363636363636364,
+                    "ci95": [
+                      0.35380117450784887,
+                      0.8483352890463243
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23902.909090909092,
+                "max": 23943,
+                "overBudget": 0
+              }
+            },
+            "READ": {
+              "n": 35,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ANSWER": 35
+              },
+              "overall": 0.8857142857142857,
+              "citation": 0.8,
+              "reasoning": 0.9142857142857143,
+              "conclusion": 0.9428571428571428,
+              "strict": {
+                "k": 27,
+                "n": 35,
+                "rate": 0.7714285714285715,
+                "ci95": [
+                  0.6098268310800976,
+                  0.879341201658083
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.5714285714285714,
+                  "allFound": {
+                    "k": 20,
+                    "n": 35,
+                    "rate": 0.5714285714285714,
+                    "ci95": [
+                      0.4085741114397492,
+                      0.7201543182281931
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.6285714285714286,
+                  "allFound": {
+                    "k": 22,
+                    "n": 35,
+                    "rate": 0.6285714285714286,
+                    "ci95": [
+                      0.4633693684359532,
+                      0.7683418049663429
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.8571428571428571,
+                  "allFound": {
+                    "k": 30,
+                    "n": 35,
+                    "rate": 0.8571428571428571,
+                    "ci95": [
+                      0.7062444591340484,
+                      0.9373976892056628
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23879.97142857143,
+                "max": 23953,
+                "overBudget": 0
+              }
+            }
+          },
+          "applicability": {
+            "COHORT": {
+              "n": 114,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 8,
+                "ANSWER": 101,
+                "CLARIFICATION": 3,
+                "ERROR": 2
+              },
+              "overall": 0.5380116959064327,
+              "citation": 0.35964912280701755,
+              "reasoning": 0.6228070175438597,
+              "conclusion": 0.631578947368421,
+              "strict": {
+                "k": 36,
+                "n": 114,
+                "rate": 0.3157894736842105,
+                "ci95": [
+                  0.23765463952854515,
+                  0.4059342941089229
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.2647058823529412,
+                  "allFound": {
+                    "k": 24,
+                    "n": 102,
+                    "rate": 0.23529411764705882,
+                    "ci95": [
+                      0.16352093227112996,
+                      0.32628201827699754
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.40522875816993464,
+                  "allFound": {
+                    "k": 38,
+                    "n": 102,
+                    "rate": 0.37254901960784315,
+                    "ci95": [
+                      0.2849497607818803,
+                      0.4693998080005515
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.5179738562091504,
+                  "allFound": {
+                    "k": 50,
+                    "n": 102,
+                    "rate": 0.49019607843137253,
+                    "ci95": [
+                      0.3953140272637241,
+                      0.5857897857195398
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23899.780701754386,
+                "max": 23963,
+                "overBudget": 0
+              }
+            },
+            "COUNTERFACTUAL": {
+              "n": 12,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ANSWER": 12
+              },
+              "overall": 0.3888888888888889,
+              "citation": 0.25,
+              "reasoning": 0.4166666666666667,
+              "conclusion": 0.5,
+              "strict": {
+                "k": 3,
+                "n": 12,
+                "rate": 0.25,
+                "ci95": [
+                  0.08894166839405471,
+                  0.5323053349335657
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.4166666666666667,
+                  "allFound": {
+                    "k": 2,
+                    "n": 12,
+                    "rate": 0.16666666666666666,
+                    "ci95": [
+                      0.04696514218385378,
+                      0.4480308622529734
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.5416666666666666,
+                  "allFound": {
+                    "k": 5,
+                    "n": 12,
+                    "rate": 0.4166666666666667,
+                    "ci95": [
+                      0.19326031365875665,
+                      0.6804886874504503
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.7916666666666666,
+                  "allFound": {
+                    "k": 8,
+                    "n": 12,
+                    "rate": 0.6666666666666666,
+                    "ci95": [
+                      0.39062208887279953,
+                      0.8618799089087867
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23915.416666666668,
+                "max": 23973,
+                "overBudget": 0
+              }
+            },
+            "NAMED": {
+              "n": 74,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 10,
+                "ANSWER": 61,
+                "CLARIFICATION": 1,
+                "ERROR": 2
+              },
+              "overall": 0.7072072072072072,
+              "citation": 0.5945945945945946,
+              "reasoning": 0.7567567567567568,
+              "conclusion": 0.7702702702702703,
+              "strict": {
+                "k": 43,
+                "n": 74,
+                "rate": 0.581081081081081,
+                "ci95": [
+                  0.467402844507797,
+                  0.6867566507252213
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.359375,
+                  "allFound": {
+                    "k": 20,
+                    "n": 64,
+                    "rate": 0.3125,
+                    "ci95": [
+                      0.21231066539482046,
+                      0.4339233570274815
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.5234375,
+                  "allFound": {
+                    "k": 29,
+                    "n": 64,
+                    "rate": 0.453125,
+                    "ci95": [
+                      0.3372944778061167,
+                      0.5742640277994588
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.7109375,
+                  "allFound": {
+                    "k": 43,
+                    "n": 64,
+                    "rate": 0.671875,
+                    "ci95": [
+                      0.549991058490915,
+                      0.7742944209553081
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23657.986486486487,
+                "max": 23980,
+                "overBudget": 0
+              }
+            }
+          },
+          "freshness": {
+            "NEW_SOURCE": {
+              "n": 113,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 15,
+                "ANSWER": 95,
+                "CLARIFICATION": 1,
+                "ERROR": 2
+              },
+              "overall": 0.6696165191740413,
+              "citation": 0.5132743362831859,
+              "reasoning": 0.7433628318584071,
+              "conclusion": 0.7522123893805309,
+              "strict": {
+                "k": 56,
+                "n": 113,
+                "rate": 0.49557522123893805,
+                "ci95": [
+                  0.4050633172767508,
+                  0.5863780768132133
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.3711340206185567,
+                  "allFound": {
+                    "k": 33,
+                    "n": 97,
+                    "rate": 0.3402061855670103,
+                    "ci95": [
+                      0.2536226228036932,
+                      0.43896413305511484
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.4793814432989691,
+                  "allFound": {
+                    "k": 43,
+                    "n": 97,
+                    "rate": 0.44329896907216493,
+                    "ci95": [
+                      0.34847593432042534,
+                      0.5424419467907645
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.6185567010309279,
+                  "allFound": {
+                    "k": 58,
+                    "n": 97,
+                    "rate": 0.5979381443298969,
+                    "ci95": [
+                      0.4984365350063288,
+                      0.6899780339834339
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23739.58407079646,
+                "max": 23956,
+                "overBudget": 0
+              }
+            },
+            "VARIANT": {
+              "n": 87,
+              "judgeFailed": 0,
+              "responseTypes": {
+                "ABSTENTION": 3,
+                "ANSWER": 79,
+                "CLARIFICATION": 3,
+                "ERROR": 2
+              },
+              "overall": 0.4904214559386973,
+              "citation": 0.3448275862068966,
+              "reasoning": 0.5517241379310345,
+              "conclusion": 0.5747126436781609,
+              "strict": {
+                "k": 26,
+                "n": 87,
+                "rate": 0.2988505747126437,
+                "ci95": [
+                  0.21284090636446729,
+                  0.4018724584981098
+                ]
+              },
+              "evidence": {
+                "6KB": {
+                  "recall": 0.2345679012345679,
+                  "allFound": {
+                    "k": 13,
+                    "n": 81,
+                    "rate": 0.16049382716049382,
+                    "ci95": [
+                      0.09626154226711317,
+                      0.25547049105119335
+                    ]
+                  }
+                },
+                "12KB": {
+                  "recall": 0.4300411522633745,
+                  "allFound": {
+                    "k": 29,
+                    "n": 81,
+                    "rate": 0.35802469135802467,
+                    "ci95": [
+                      0.26223674449626305,
+                      0.466669378527756
+                    ]
+                  }
+                },
+                "FINAL": {
+                  "recall": 0.5905349794238683,
+                  "allFound": {
+                    "k": 43,
+                    "n": 81,
+                    "rate": 0.5308641975308642,
+                    "ci95": [
+                      0.42326718507834094,
+                      0.6356662664381767
+                    ]
+                  }
+                }
+              },
+              "contextBytes": {
+                "mean": 23904.344827586207,
+                "max": 23980,
+                "overBudget": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "comparisons": {}
+  }
+}
