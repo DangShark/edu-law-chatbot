@@ -38,7 +38,7 @@ function Waiting() {
       <span className="spinner" aria-hidden="true" />
       <div>
         <p>Đang tra cứu trong ba quy chế…</p>
-        <small>Thường mất từ nửa phút đến vài phút, tùy độ phức tạp của câu hỏi.</small>
+        <small>Câu hỏi đang được xử lý, vui lòng đợi.</small>
       </div>
     </div>
   );
