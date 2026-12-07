@@ -210,7 +210,9 @@ RESEARCH_PROFILE_V7_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_REASONING_MODE": "DEEP",
     # T164-F (user 08/11): never ask back; the router scope guard; abstain when unregulated.
     "ADAPTIVE_CLARIFICATION_RESPONSE": "OFF",
-    "ADAPTIVE_SCOPE_GUARD": ScopeGuardProfile.CORPUS_V1.value,
+    # F65 (user 07/12): CORPUS_V1 + refusal before routing (another institution, an admission
+    # year after the current year or before 2010).
+    "ADAPTIVE_SCOPE_GUARD": ScopeGuardProfile.CORPUS_V2.value,
     "ADAPTIVE_NOT_REGULATED": NotRegulatedProfile.ABSTAIN_V1.value,
     "EMPIRIOLABS_DEEP_THINKING": "1",
 }

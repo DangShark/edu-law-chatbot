@@ -1185,7 +1185,7 @@ class RoutingAgent:
             return self._profile_fallback(analysis.context, "ROUTE_REASON_CONFLICT"), None
         if decision.route is Route.GENERAL_LLM and (
             not out_of_scope_kept(question, regulatory_lookup=analysis.regulatory_lookup)
-            if self._scope_guard is ScopeGuardProfile.CORPUS_V1
+            if self._scope_guard in (ScopeGuardProfile.CORPUS_V1, ScopeGuardProfile.CORPUS_V2)
             else analysis.regulatory_lookup
         ):
             return self._profile_fallback(analysis.context, "ROUTE_REASON_CONFLICT"), None

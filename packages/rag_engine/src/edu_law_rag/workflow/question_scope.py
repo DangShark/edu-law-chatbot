@@ -207,6 +207,20 @@ def requested_documents(question: str) -> tuple[str, ...]:
     return tuple(document for document in DOCUMENTS if document in requested)
 
 
+def admission_years(
+    question: str, context: QuestionContext, scope: ScopeExtraction | None = None,
+) -> tuple[int, ...]:
+    """F65: every admission year of the request, from the question (admission phrases and QH
+    cohort codes), from the caller context and from the validated scope extraction."""
+    found = {int(year) for year in _ADMISSION.findall(question)}
+    found.update(int(year) for year in _COHORT.findall(f"{context.cohort_code or ''} {question}"))
+    if context.admission_year is not None:
+        found.add(context.admission_year)
+    if scope is not None:
+        found.update(scope.admission_years)
+    return tuple(sorted(found))
+
+
 def analyze_question(
     question: str, context: QuestionContext, scope: ScopeExtraction | None = None,
 ) -> QuestionAnalysis:
@@ -414,6 +428,7 @@ __all__ = [
     "QuestionAnalysis",
     "ScopeExtraction",
     "ScopeExtractionStatus",
+    "admission_years",
     "analyze_question",
     "document_for_admission",
     "extract_question_facets",

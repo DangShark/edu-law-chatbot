@@ -291,7 +291,7 @@ def test_deployment_environment_is_the_research_profile_and_keeps_explicit_setti
     assert best['consistency_routes'] == (Route.HIERARCHICAL_RAG,)
     assert best['default_reasoning_mode'] is ReasoningMode.DEEP
     assert best['clarification_response'] is False
-    assert best['scope_guard'].value == 'CORPUS_V1'
+    assert best['scope_guard'].value == 'CORPUS_V2'  # F65 (user 07/12): refusal before routing
     assert best['not_regulated'].value == 'ABSTAIN_V1'
     ranking = best['hierarchical_rag_ranking']
     assert ranking.profile is HierarchicalRAGRankingProfile.GRAPH_PRIOR_V1 and ranking.graph_pool

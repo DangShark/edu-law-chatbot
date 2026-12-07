@@ -73,3 +73,79 @@ def test_the_router_keeps_another_universitys_regulation_out_of_scope_with_the_g
     assert _route(question, ScopeGuardProfile.OFF) is Route.HYBRID_RAG  # the 07/11 behaviour
     assert _route(question, ScopeGuardProfile.CORPUS_V1) is Route.GENERAL_LLM
     assert _route("Hôm nay trời có mưa không?", ScopeGuardProfile.CORPUS_V1) is Route.GENERAL_LLM
+
+
+# --- F65: the check before routing (CORPUS_V2) ---------------------------------------------
+
+from edu_law_rag.workflow.question_scope import admission_years  # noqa: E402
+from edu_law_rag.workflow.scope_guard import (  # noqa: E402
+    ScopeRefusal,
+    other_institution,
+    precheck,
+)
+
+
+@pytest.mark.parametrize("question", [
+    "Em nhập học 2023 tại đại học bách khoa HN thì điểm nào được học cải thiện",
+    "Em nhập học 2023 tại Đại học Bách khoa Hà Nội thì điểm nào được học cải thiện",
+    "Quy chế của đại học kinh tế quốc dân về học lại?",
+    "Sinh viên NEU bị cảnh báo học vụ khi nào?",
+    "Em học ĐHQG TP.HCM thì tốt nghiệp cần bao nhiêu tín chỉ?",
+    "Trường đh ngoại thương cho học cải thiện không?",
+])
+def test_another_institution_is_found_in_any_writing(question: str) -> None:
+    assert other_institution(question) is not None
+
+
+@pytest.mark.parametrize("question", [
+    "Sinh viên đại học năm 2 được đăng ký tối đa bao nhiêu tín chỉ?",
+    "Trường Đại học Công nghệ cho học lại thế nào?",
+    "Em học đại học kinh tế, điểm nào được học cải thiện?",
+    "Ở ĐH Ngoại ngữ - ĐHQGHN học phần tiếng Anh tính thế nào?",
+    "Em học ĐHQGHN, muốn chuyển sang HUST thì cần điều kiện gì?",
+    "Em học ở VNU, đại học khác có công nhận tín chỉ không?",
+    "Điều kiện tốt nghiệp theo Quy chế 2022 là gì?",
+    # Lower-case Vietnamese words after "đại học/cao đẳng" are not names (đ, ư, ơ are lower case).
+    "Em cần bản sao bằng đại học để nộp hồ sơ xin việc, mỗi bản tốn bao nhiêu?",
+    "Em đã tốt nghiệp cao đẳng đúng chuyên ngành thì được miễn học phần nào?",
+    "Người đã có bằng đại học đầu tiên học văn bằng thứ hai cần điều kiện gì?",
+    "Việc cấp bằng đại học được quy định ở đâu?",
+    "Trường Đại học Kinh tế đã thông báo lịch thi, em có được thi bù không?",
+])
+def test_vnu_and_its_members_are_not_refused(question: str) -> None:
+    assert other_institution(question) is None
+
+
+def _years(question: str) -> tuple[int, ...]:
+    return admission_years(question, QuestionContext())
+
+
+def test_an_admission_year_after_the_current_year_is_refused() -> None:
+    question = "Tôi nhập học năm 2029 thì điểm nào đc học cải thiện"
+    refused = precheck(question, _years(question), current_year=2026)
+    assert refused is not None and refused.reason is ScopeRefusal.FUTURE_ADMISSION
+    assert "2029" in refused.message and "2026" in refused.message
+    cohort = "Sinh viên khóa QH-2030 tốt nghiệp cần bao nhiêu tín chỉ?"
+    assert precheck(cohort, _years(cohort), current_year=2026) is not None
+
+
+def test_an_admission_year_before_2010_is_refused() -> None:
+    question = "Em nhập học năm 2008 thì bị cảnh báo học vụ khi nào?"
+    refused = precheck(question, _years(question), current_year=2026)
+    assert refused is not None and refused.reason is ScopeRefusal.EARLY_ADMISSION
+
+
+@pytest.mark.parametrize("question", [
+    "Tôi nhập học năm 2026 thì điểm nào được học cải thiện?",
+    "Em khóa 2010 bị cảnh báo học vụ khi nào?",
+    "Em nhập học 2022, dự kiến tốt nghiệp năm 2029 thì cần bao nhiêu tín chỉ?",
+    "Sinh viên khóa QH-2020 (nhập học năm 2020) nhưng đến năm 2024 mới xét tốt nghiệp thì áp dụng "
+    "điều kiện tốt nghiệp của Quy chế 2014 hay Quy chế 2022?",
+])
+def test_possible_admission_years_and_other_years_pass(question: str) -> None:
+    assert precheck(question, _years(question), current_year=2026) is None
+
+
+def test_the_caller_context_year_counts_too() -> None:
+    years = admission_years("Điểm nào được học cải thiện?", QuestionContext(admission_year=2031))
+    assert precheck("Điểm nào được học cải thiện?", years, current_year=2026) is not None

@@ -29,6 +29,7 @@ from edu_law_rag.retrieval.hierarchical_rag.structure import (
 from edu_law_rag.retrieval.rule_graph.graph_v3 import GraphIndex
 from edu_law_rag.retrieval.rule_graph.release import RuleGraph
 from edu_law_rag.workflow import rule_check
+from edu_law_rag.workflow import scope_guard as scope_checks
 from edu_law_rag.workflow.answer_augmentation import (
     PLAN_SOLVE_TYPES,
     AnswerAugmentation,
@@ -121,6 +122,7 @@ from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.question_scope import (
     QuestionAnalysis,
     ScopeExtraction,
+    admission_years,
     analyze_question,
     extract_question_facets,
 )
@@ -447,6 +449,8 @@ class AdaptiveWorkflow:
         # ADR-0131 router V13_TOC: the router also reads the asked regulations' outline.
         self._router_reads_toc = RouterProfile(router_profile) in TOC_PROFILES
         self._general = GeneralAgent()
+        # F65: CORPUS_V2 refuses another institution or an impossible admission year at once.
+        self._scope_precheck = ScopeGuardProfile(scope_guard) is ScopeGuardProfile.CORPUS_V2
         fast_provider = reasoning_provider or provider
         deep_provider = deep_reasoning_provider or fast_provider
         # ADR-0109: the HierarchicalRAG Synthesizer maps on the DEEP role (thinking allowed).
@@ -690,6 +694,20 @@ class AdaptiveWorkflow:
             stage = "scope_extraction"
             scope = await self._scope(question)
             stage = "analysis"
+            if self._scope_precheck:
+                refused = scope_checks.precheck(
+                    question, admission_years(question, context, scope),
+                    current_year=scope_checks.vietnam_year())
+                if refused is not None:
+                    stage = "general"
+                    decision = RouteDecision(
+                        route=Route.GENERAL_LLM, confidence=1, reason=RouteReason.OUTSIDE_DOMAIN,
+                        normalized_context=analyze_question(question, context, scope).context)
+                    trace = WorkflowTrace(
+                        normalized_context=decision.normalized_context, route_decision=decision,
+                        initial_route=Route.GENERAL_LLM, scope_extraction=_scope_trace(scope))
+                    return WorkflowRun(await self._general.answer(
+                        question, request_id, trace, message=refused.message))
             if hierarchical_rag_only or hybrid_only:
                 route = RouteDecision(
                     route=Route.HYBRID_RAG if hybrid_only else Route.HIERARCHICAL_RAG,

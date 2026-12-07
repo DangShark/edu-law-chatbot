@@ -11,6 +11,9 @@ LLM router đọc kết quả và chọn một nhánh:
   bản hoặc nhiều Điều;
 - **GENERAL_LLM**: câu ngoài phạm vi được từ chối lịch sự.
 
+Trước khi định tuyến, hệ thống từ chối ngay (kèm lý do, không gọi thêm mô hình) câu hỏi nhắc tới trường ngoài ĐHQGHN
+(kể cả viết thường hay viết tắt) và câu có năm nhập học sau năm hiện tại hoặc trước 2010, năm mà ba quy chế chưa áp dụng.
+
 ---
 
 ## Cấu trúc dự án

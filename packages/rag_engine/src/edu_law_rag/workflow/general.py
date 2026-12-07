@@ -16,12 +16,15 @@ _OUTSIDE_DOMAIN_ANSWER = (
 
 class GeneralAgent:
     async def answer(
-        self, _question: str, request_id: str, trace: WorkflowTrace | None = None
+        self, _question: str, request_id: str, trace: WorkflowTrace | None = None,
+        *, message: str | None = None,
     ) -> GeneralAnswerResponse:
+        """The fixed refusal; F65 passes a ``message`` naming why (another institution, an
+        admission year the regulations cannot govern)."""
         active_trace = trace or WorkflowTrace()
         return GeneralAnswerResponse(
             request_id=request_id,
-            answer=_OUTSIDE_DOMAIN_ANSWER,
+            answer=message or _OUTSIDE_DOMAIN_ANSWER,
             trace=active_trace.model_copy(
                 update={
                     "first_verification": VerificationStatus.NOT_REQUIRED,
