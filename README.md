@@ -31,7 +31,6 @@ edu-law-chatbot/
 │   ├── benchmarks/          # Commitment benchmark cuối + bộ phát triển dùng trong test
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
 ├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
-├── licenses/                # Giấy phép Apache-2.0 của phần code port từ HierarchicalRAG
 ├── conftest.py              # pytest: bỏ qua có lý do các test cần dữ liệu cục bộ khi clone sạch
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example

@@ -1,8 +1,11 @@
 # HierarchicalRAG legal retrieval runtime
 
-HierarchicalRAG is this project's Hierarchical branch. It is developed from the BookRAG
-idea and code (Shu Wang) and changed substantially for legal documents (Legal Rule Graph,
-regulation versions by intake year, document-scope checks, citation verification).
+HierarchicalRAG is this project's Hierarchical branch. It is developed from the idea of BookRAG
+(Wang et al.: a hierarchical document index combined with graph retrieval) and written for legal
+documents (Legal Rule Graph, regulation versions by intake year, document-scope checks, citation
+verification). It contains no BookRAG source code: on 07/12/2026 every source line of this
+repository was compared with all versions of the BookRAG repository, and only trivial Python
+lines (such as `if __name__ == "__main__":`) are shared.
 
 Public runtime: `HierarchicalRAGRetriever.retrieve_prepared` selects a bounded visible
 context once; `retrieve` implements the shared async Retriever contract.
@@ -10,14 +13,10 @@ context once; `retrieve` implements the shared async Retriever contract.
 identity/provenance. `load_bundle` fails closed on hashes, corpus, types, quotes
 and embedding-contract mismatches. `load_encoder` uses pinned local weights.
 
-The legal operators are ported from the user-adapted `D:/BookRAG/Core/pipelines/`
-modules `legal_bookrag_paper`, `legal_query_profile`, `legal_family_retrieval`,
-`legal_context_selection` and the BM25 subset of `legal_retrieval`.
-It is not the BookRAG authors' unchanged runtime. Preserve the original repository/license when redistributing the port.
-Independently authored upstream Core code is dual licensed Apache-2.0 OR
-AGPL-3.0-only. This standalone operator port selects Apache-2.0 and does not
-import MinerU. The upstream BookRAG license scope and Apache text are preserved under
-[`licenses/`](../../../../../../licenses/); original copyright: Copyright (C) 2025-2026 Shu Wang.
+The legal operators (`families.py`, `operators.py`, `profile.py`, `selection.py`) were first
+written for legal documents as separate modules (`legal_bookrag_paper`, `legal_query_profile`,
+`legal_family_retrieval`, `legal_context_selection` and a BM25 helper) in a local working copy,
+then moved into this package; they are not part of the BookRAG authors' code.
 
 Online scope validation is additional: explicitly supplied document IDs constrain
 dense entity seeds, semantic edge endpoints and edge source evidence before PPR.
