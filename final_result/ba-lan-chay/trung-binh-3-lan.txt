@@ -1,0 +1,39 @@
+ERROR records kept (scored 0): {'Adaptive lượt 1': [], 'Adaptive lượt 2': [], 'Adaptive lượt 3': [], 'Ép Hybrid lượt 1': [], 'Ép Hybrid lượt 2': [], 'Ép Hybrid lượt 3': [], 'Ép Hier lượt 1': [], 'Ép Hier lượt 2': ['test-300'], 'Ép Hier lượt 3': []}
+recall/allFound over 178 cases grounded in every pass
+
+== each pass
+Adaptive  lượt 1: Overall 0.857 recall 0.903 call/câu 7.75 types {'ABSTENTION': 23, 'ANSWER': 177}
+Adaptive  lượt 2: Overall 0.863 recall 0.890 call/câu 7.66 types {'ABSTENTION': 21, 'ANSWER': 179}
+Adaptive  lượt 3: Overall 0.845 recall 0.877 call/câu 7.55 types {'ABSTENTION': 24, 'ANSWER': 176}
+          lượt 1 routes {'HIERARCHICAL_RAG': 75, 'HYBRID_RAG': 125}
+          lượt 2 routes {'HIERARCHICAL_RAG': 69, 'HYBRID_RAG': 131}
+          lượt 3 routes {'HIERARCHICAL_RAG': 70, 'HYBRID_RAG': 130}
+Ép Hybrid lượt 1: Overall 0.815 recall 0.828 call/câu 5.12 types {'ABSTENTION': 31, 'ANSWER': 169}
+Ép Hybrid lượt 2: Overall 0.802 recall 0.828 call/câu 5.24 types {'ABSTENTION': 32, 'ANSWER': 168}
+Ép Hybrid lượt 3: Overall 0.800 recall 0.828 call/câu 5.20 types {'ABSTENTION': 29, 'ANSWER': 171}
+Ép Hier   lượt 1: Overall 0.865 recall 0.889 call/câu 12.47 types {'ABSTENTION': 22, 'ANSWER': 178}
+Ép Hier   lượt 2: Overall 0.868 recall 0.892 call/câu 12.44 types {'ABSTENTION': 22, 'ANSWER': 177, 'ERROR': 1}
+Ép Hier   lượt 3: Overall 0.868 recall 0.922 call/câu 12.48 types {'ABSTENTION': 22, 'ANSWER': 178}
+
+== mean of the three passes
+| Hệ thống | Overall | Citation | Reasoning | Conclusion | Strict | Recall | allFound | Call/câu |
+|---|---|---|---|---|---|---|---|---|
+| Adaptive | 0.855 | 0.877 | 0.857 | 0.832 | 0.823 | 0.890 | 157.3/178 | 7.65 |
+| Ép Hybrid | 0.806 | 0.832 | 0.802 | 0.783 | 0.770 | 0.828 | 146.0/178 | 5.18 |
+| Ép Hier | 0.867 | 0.885 | 0.872 | 0.845 | 0.837 | 0.901 | 158.3/178 | 12.46 |
+
+== paired differences on the per-case three-pass mean, CI95 cluster bootstrap
+Adaptive − Ép Hybrid: Overall +0.049 [+0.018; +0.082] | recall +0.062 [+0.031; +0.095] | allFound +0.064 [+0.032; +0.098] | call +2.468 [+2.020; +2.909]
+Adaptive − Ép Hier: Overall -0.012 [-0.036; +0.010] | recall -0.011 [-0.041; +0.017] | allFound -0.006 [-0.037; +0.024] | call -4.810 [-5.307; -4.333]
+Ép Hier − Ép Hybrid: Overall +0.062 [+0.026; +0.097] | recall +0.073 [+0.031; +0.119] | allFound +0.069 [+0.026; +0.115] | call +7.278 [+7.097; +7.453]
+
+== Overall by topology (three-pass mean)
+| Topology | n | Adaptive | Ép Hybrid | Ép Hier |
+|---|---|---|---|---|
+| A0 | 22 | 0.818 | 0.818 | 0.848 |
+| A1 | 53 | 0.964 | 0.943 | 0.956 |
+| A2 | 22 | 0.944 | 0.763 | 0.929 |
+| A3 | 21 | 0.921 | 0.915 | 0.963 |
+| A4 | 12 | 0.778 | 0.500 | 0.806 |
+| A5 | 44 | 0.606 | 0.573 | 0.652 |
+| A6 | 26 | 0.991 | 0.996 | 0.966 |

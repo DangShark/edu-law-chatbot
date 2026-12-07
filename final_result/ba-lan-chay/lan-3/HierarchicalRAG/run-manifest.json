@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "capability-run-v1",
+  "system": "FORCED_HIERARCHICAL",
+  "runId": "forced_hierarchical-test-v2",
+  "datasetSha256": "c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929",
+  "createdAt": "2026-11-20T05:37:43.941723+00:00",
+  "codeRevision": "553e2eda32f328396aaaeb46f8a00edbcdff1d93",
+  "configSha256": "e861dbd4c3867a406ae629c5327b413d132327b95cba5121ceb1dc3aa52c462c",
+  "answerModel": "qwen3-5-4b",
+  "contextBudgetBytes": 6000,
+  "contextBudgetNote": null,
+  "runFolders": [],
+  "retriedCases": [],
+  "recoveredCases": [],
+  "recoveryNote": null,
+  "mergeNote": null
+}

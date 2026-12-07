@@ -1,6 +1,25 @@
 # Kết quả cuối cùng (final result) của khóa luận
 
-Đây là kết quả chính thức dùng trong khóa luận: ba hệ thống AdaptiveRAG, HybridRAG và HierarchicalRAG được chạy trên bộ test test-v2, gồm 200 câu, rồi chấm bằng LLM judge.
+Ba hệ thống AdaptiveRAG, HybridRAG và HierarchicalRAG được chạy trên bộ test test-v2, gồm 200 câu, rồi chấm bằng LLM
+judge. Các file ở gốc thư mục này là **lần chạy thứ 2**; từ ngày 03/12/2026, khóa luận dùng **trung bình 3 lần chạy**
+(mục dưới và [`ba-lan-chay/`](ba-lan-chay/README.md)).
+
+## Số liệu dùng trong khóa luận: trung bình 3 lần
+
+| Hệ thống | Overall | Citation | Reasoning | Conclusion | Strict | Recall | allFound | Call/câu |
+|---|---|---|---|---|---|---|---|---|
+| **AdaptiveRAG** | **0,855** | 0,877 | 0,857 | 0,832 | 0,823 | 0,890 | 157,3/178 | 7,65 |
+| HybridRAG | 0,806 | 0,832 | 0,802 | 0,783 | 0,770 | 0,828 | 146,0/178 | 5,18 |
+| HierarchicalRAG | 0,867 | 0,885 | 0,872 | 0,845 | 0,837 | 0,901 | 158,3/178 | 12,46 |
+
+So cặp trên điểm trung bình 3 lần của từng câu, khoảng tin cậy 95% bằng cluster bootstrap (5.000 lần, seed 7):
+AdaptiveRAG − HybridRAG +0,049 [+0,018; +0,082]; AdaptiveRAG − HierarchicalRAG −0,012 [−0,036; +0,010];
+HierarchicalRAG − HybridRAG +0,062 [+0,026; +0,097]. Chi tiết từng lần, theo topology và cách chạy:
+[`ba-lan-chay/README.md`](ba-lan-chay/README.md).
+
+Các mục dưới đây (bảng, so cặp, đánh giá router, topology, baseline, chi phí) là số liệu của **lần 2**.
+
+## Lần 2: thông tin lượt chạy
 
 - **AdaptiveRAG:** hệ thống đầy đủ; router chọn nhánh Hybrid hoặc Hierarchical cho từng câu.
 - **HybridRAG:** luôn đi nhánh Hybrid (dense + BM25 + RRF).
@@ -18,7 +37,7 @@
   định dạng); câu này được giữ nguyên và tính 0 điểm.
 - **Recall và allFound:** tính trên 178 câu có căn cứ.
 
-## Bảng chính
+## Lần 2: bảng chính
 
 | Hệ thống | Overall | Citation | Reasoning | Conclusion | Strict | Recall | allFound | Call/câu |
 |---|---|---|---|---|---|---|---|---|

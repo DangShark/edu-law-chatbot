@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "capability-run-v1",
+  "system": "FORCED_HYBRID",
+  "runId": "merged-2-bac48515088c",
+  "datasetSha256": "c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929",
+  "createdAt": "2026-11-20T00:16:09.607834+00:00",
+  "codeRevision": "461e731f7d8c18180e0d5a4641a5bd0726485d11",
+  "configSha256": "2349cd77ab295c6b6ac9a9e951c4e0d2794d4c2d83b095d1c94b170857ca17d8",
+  "answerModel": "qwen3-5-4b",
+  "contextBudgetBytes": 6000,
+  "contextBudgetNote": null,
+  "runFolders": [
+    "forced_hybrid-test-v2: -",
+    "forced_hybrid-test-v2: -"
+  ],
+  "retriedCases": [],
+  "recoveredCases": [],
+  "recoveryNote": null,
+  "mergeNote": null
+}

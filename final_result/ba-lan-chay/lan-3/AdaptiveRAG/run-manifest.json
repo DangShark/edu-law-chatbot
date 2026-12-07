@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "capability-run-v1",
+  "system": "ADAPTIVE",
+  "runId": "merged-2-ff0d538da484",
+  "datasetSha256": "c93dfdc4774d625181f1e1a1bf6c118d74f71d03edda2b55d2aca5dc26673929",
+  "createdAt": "2026-11-20T07:36:13.782475+00:00",
+  "codeRevision": "553e2eda32f328396aaaeb46f8a00edbcdff1d93",
+  "configSha256": "39e848973c7e7ee8f493316618a70ac2e87b9fccd66f125ba06b3a968dafa90a",
+  "answerModel": "qwen3-5-4b",
+  "contextBudgetBytes": 6000,
+  "contextBudgetNote": null,
+  "runFolders": [
+    "adaptive-test-v2: -",
+    "adaptive-test-v2: -"
+  ],
+  "retriedCases": [],
+  "recoveredCases": [],
+  "recoveryNote": null,
+  "mergeNote": null
+}
