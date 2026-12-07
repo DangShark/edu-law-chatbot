@@ -152,10 +152,10 @@ def test_combined_claim_can_cover_both_documents_from_actual_citations() -> None
     assert {citation.document_id for citation in draft.citations} == set(DOCUMENTS)
 
 
+# F65.3 (user 07/12/2026): a declared status that disagrees with the resolved citations is no
+# longer a rejection (see test_declared_status_follows_the_citations); malformed declarations are.
 @pytest.mark.parametrize("mutation", (
-    "missing-document", "extra-document", "missing-coverage",
-    "answered-without-own-citation", "conditional-without-own-citation",
-    "insufficient-despite-own-citation", "extra-claim-indices",
+    "missing-document", "extra-document", "missing-coverage", "extra-claim-indices",
     "answered-with-missing-information", "insufficient-without-missing-information",
 ))
 def test_status_only_coverage_is_not_an_unchecked_declaration(mutation: str) -> None:
@@ -188,6 +188,51 @@ def test_status_only_coverage_is_not_an_unchecked_declaration(mutation: str) -> 
 
     with pytest.raises(ProviderResponseError):
         generate(provider)
+
+
+@pytest.mark.parametrize("declared", ("ANSWERED", "CONDITIONAL"))
+def test_declared_status_follows_the_citations(declared: str) -> None:
+    """F65.3: a document declared answered that no claim cites is recorded as insufficient (no
+    citation is added), and the verifier still reports it before any model call."""
+    provider = CaptureProvider((payload([claim(1)], {
+        DOCUMENTS[0]: coverage(declared), DOCUMENTS[1]: coverage(),
+    }),))
+
+    draft = generate(provider)
+    verifier_provider = FakeJsonChatProvider(model="offline", responses=())
+    result = asyncio.run(CitationVerifier(verifier_provider, Sources()).verify(
+        "Compare the requested synthetic rules.", QuestionContext(), evidence(), draft,
+        required_document_ids=DOCUMENTS,
+    ))
+
+    assert {citation.document_id for citation in draft.citations} == {DOCUMENTS[1]}
+    assert result.status == "FAIL"
+    assert f"MISSING_DOCUMENT_COVERAGE:{DOCUMENTS[0]}" in result.issues
+    assert not verifier_provider.calls
+    derived = derive_document_coverage(
+        {DOCUMENTS[0]: AnsweredDocumentDeclaration(status=declared, missing_information=None),
+         DOCUMENTS[1]: AnsweredDocumentDeclaration(status="ANSWERED", missing_information=None)},
+        DOCUMENTS, [{DOCUMENTS[1]}])
+    assert derived[DOCUMENTS[0]].status == "INSUFFICIENT_EVIDENCE"
+    assert derived[DOCUMENTS[0]].claim_indices == ()
+    assert derived[DOCUMENTS[1]].claim_indices == (0,)
+
+
+def test_a_cited_document_declared_insufficient_is_answered() -> None:
+    entries = {document: coverage() for document in DOCUMENTS}
+    entries[DOCUMENTS[0]] = coverage("INSUFFICIENT_EVIDENCE")
+    provider = CaptureProvider((payload([claim(0), claim(1)], entries),))
+
+    draft = generate(provider)
+
+    assert {citation.document_id for citation in draft.citations} == set(DOCUMENTS)
+    derived = derive_document_coverage(
+        {DOCUMENTS[0]: InsufficientDocumentDeclaration(
+            status="INSUFFICIENT_EVIDENCE", missing_information="declared missing"),
+         DOCUMENTS[1]: AnsweredDocumentDeclaration(status="ANSWERED", missing_information=None)},
+        DOCUMENTS, [{DOCUMENTS[0]}, {DOCUMENTS[1]}])
+    assert derived[DOCUMENTS[0]].status == "ANSWERED"
+    assert derived[DOCUMENTS[0]].claim_indices == (0,)
 
 
 def test_uncited_document_can_be_insufficient_without_fabricating_coverage() -> None:
@@ -383,8 +428,9 @@ def test_duplicate_references_never_create_duplicate_citations_or_coverage_indic
 
 
 def test_semantic_coverage_mismatch_is_classified_as_schema_with_static_path() -> None:
+    # A declaration that leaves out a requested document (F65.3: a status mismatch no longer is).
     provider = CaptureProvider((payload(
-        [claim(1)], {document: coverage() for document in DOCUMENTS},
+        [claim(0), claim(1)], {DOCUMENTS[1]: coverage()},
     ),))
 
     with capture_workflow_telemetry() as telemetry, pytest.raises(ProviderResponseError):

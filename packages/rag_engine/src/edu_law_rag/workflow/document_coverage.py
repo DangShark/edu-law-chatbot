@@ -46,6 +46,9 @@ class InsufficientDocumentDeclaration(ContractModel):
 
 DocumentDeclaration = AnsweredDocumentDeclaration | InsufficientDocumentDeclaration
 
+# F65.3: the reason recorded for a document the model declared answered but no claim cites.
+NO_OWN_CLAIM = "Không có nhận định nào trong câu trả lời trích văn bản này."
+
 
 class DocumentDeclarationError(OutputShapeError):
     """Rejected declared status, not an invitation to fabricate missing citations."""
@@ -103,6 +106,14 @@ def derive_document_coverage(
 
     Caller must resolve citation ownership before invoking this boundary.
     A valid result is structural coverage, not semantic support or completeness.
+
+    F65.3 (user 07/12/2026): the status of each document also follows the resolved citations.
+    A document declared ANSWERED/CONDITIONAL that no claim cites becomes INSUFFICIENT_EVIDENCE;
+    one declared INSUFFICIENT_EVIDENCE that a claim cites becomes ANSWERED. Before, such a
+    mismatch rejected the whole draft, and a correct answer to "which regulation applies?" citing
+    only the transition article of one regulation failed twice and ended as an error. No citation
+    is ever added: the verifier still reports a requested document without one
+    (MISSING_DOCUMENT_COVERAGE) and the repair loop asks for it.
     """
     if set(declarations) != set(document_ids):
         raise DocumentDeclarationError(document_ids)
@@ -110,18 +121,18 @@ def derive_document_coverage(
     for document in document_ids:
         entry = declarations[document]
         indices = tuple(i for i, owners in enumerate(claim_documents) if document in owners)
-        if isinstance(entry, InsufficientDocumentDeclaration):
-            if indices:
-                raise DocumentDeclarationError((document,))
-            result[document] = InsufficientDocumentCoverage(
-                status=entry.status, claim_indices=(),
-                missing_information=entry.missing_information,
+        if indices:
+            status = (entry.status if isinstance(entry, AnsweredDocumentDeclaration)
+                      else "ANSWERED")
+            result[document] = AnsweredDocumentCoverage(
+                status=status, claim_indices=indices, missing_information=None,
             )
         else:
-            if not indices:
-                raise DocumentDeclarationError((document,))
-            result[document] = AnsweredDocumentCoverage(
-                status=entry.status, claim_indices=indices, missing_information=None,
+            missing = (entry.missing_information
+                       if isinstance(entry, InsufficientDocumentDeclaration)
+                       else NO_OWN_CLAIM)
+            result[document] = InsufficientDocumentCoverage(
+                status="INSUFFICIENT_EVIDENCE", claim_indices=(), missing_information=missing,
             )
     validate_document_coverage(result, document_ids, claim_documents)
     return result
