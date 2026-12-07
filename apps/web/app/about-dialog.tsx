@@ -45,7 +45,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         </ul>
         <h3>Cách hệ thống trả lời</h3>
         <ul>
-          <li><strong>AdaptiveRAG</strong>: một router chọn nhánh truy xuất phù hợp cho từng câu hỏi.</li>
+          <li><strong>HHRAG</strong>: một router chọn nhánh truy xuất phù hợp cho từng câu hỏi.</li>
           <li><strong>Nhánh Hybrid</strong> (HybridRAG) tìm theo từ khóa và ngữ nghĩa, hợp với câu hỏi tra cứu trực tiếp.</li>
           <li><strong>Nhánh Hierarchical</strong> (HierarchicalRAG) đi theo cây Chương–Điều–Khoản và đồ thị quan hệ giữa các quy định, hợp với câu cần nhiều căn cứ.</li>
           <li>Câu trả lời được kiểm lại với căn cứ. Chỉ khi kiểm chứng đạt mới ghi “Đã kiểm tra nguồn”.</li>

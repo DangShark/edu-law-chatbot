@@ -358,7 +358,7 @@ test("21 About dialog explains the system and closes", async ({ page }) => {
   await page.getByRole("button", { name: "Về hệ thống" }).click();
   const dialog = page.getByRole("dialog", { name: "Về hệ thống" });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("AdaptiveRAG");
+  await expect(dialog).toContainText("HHRAG");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Về hệ thống" }).click();

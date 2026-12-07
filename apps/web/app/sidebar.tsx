@@ -39,7 +39,7 @@ export function Sidebar({
             <Logo size={42} className="brand-mark" />
             <span className="brand">
               <strong>Hỏi đáp Quy chế đào tạo</strong>
-              <span>ĐHQGHN · AdaptiveRAG</span>
+              <span>ĐHQGHN · HHRAG</span>
             </span>
           </button>
           <button type="button" className="icon-button sidebar-close" aria-label="Đóng danh sách hội thoại" onClick={onClose}>
