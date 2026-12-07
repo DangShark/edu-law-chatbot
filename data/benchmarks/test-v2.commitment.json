@@ -1,7 +1,7 @@
 {
   "schemaVersion": "test-benchmark-commitment-v1",
   "benchmark": "test-v2",
-  "decision": "User 19/11/2026: rà độc lập 200 câu, đạt hết mới khóa; 200/200 ACCEPT → khóa r3 = r2 + errata-02 (r1 = khóa 18/11, r2 = r1 + errata-01 là lịch sử)",
+  "decision": "19/11/2026: Claude rà soát trước, người kiểm chứng đọc lại 200/200; đạt hết mới khóa (200/200 ACCEPT) → khóa r3 = r2 + errata-02 (r1 = khóa 18/11, r2 = r1 + errata-01 là lịch sử)",
   "task": "CLAUDE-AUDIT-200",
   "lockedOn": "2026-11-19",
   "lockVersion": "r3",
