@@ -41,8 +41,10 @@ _TOKEN = re.compile(
     re.IGNORECASE,
 )
 # Separators allowed inside one citation chain; a line break or ";" always ends the chain.
+# F61.7 (user 03/12/2026): Markdown emphasis markers (* and _) are separators too, so
+# "**Điều 29, Khoản 2** của Quy chế 3079" stays one citation of 3079.
 _JOINER = re.compile(
-    r"^[ \t,:()\[\]\-–—]*(?:(?:của|thuộc|tại|theo|trong|và)[ \t,:()\[\]\-–—]*)*$",
+    r"^[ \t,:()\[\]\-–—*_]*(?:(?:của|thuộc|tại|theo|trong|và)[ \t,:()\[\]\-–—*_]*)*$",
     re.IGNORECASE)
 _SPLIT = re.compile(r"\s*(?:,|và|hoặc)\s*", re.IGNORECASE)
 # F31.3: the provision itself is declared not applicable, within the same clause.

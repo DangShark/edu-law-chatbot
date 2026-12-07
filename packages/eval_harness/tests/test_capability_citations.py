@@ -104,3 +104,20 @@ def test_a_negation_about_the_student_is_not_a_negated_citation():
     # Cited for real once anywhere in the answer: it stays a citation.
     assert negated("Điều 45 quy định xếp loại. Ở trường hợp khác Điều 45 không áp dụng.") == {
         (45, None): False}
+
+
+def test_markdown_emphasis_does_not_split_a_citation():
+    # F61.7: "**Điều 29, Khoản 2** của Quy chế 3079" — the bold markers sit between the provision
+    # and its regulation; the provision belongs to 3079, not to the regulation named earlier.
+    text = ("Theo Quy chế 2014 thì khác. **Điều 29, Khoản 2** của Quy chế 3079/QĐ-ĐHQGHN (2010) "
+            "quy định rõ.")
+    assert locs(text, (D10, D14)) == {LegalLocation(D10, 29, 2)}
+    assert locs("Quy chế 2022, __Điều 5__, *khoản 2*, điểm đ", (D22,)) == {
+        LegalLocation(D22, 5, 2, "đ")}
+    assert locs("**Quy chế 3626/QĐ-ĐHQGHN (2022) — Điều 46, Khoản 1**", (D14, D22)) == {
+        LegalLocation(D22, 46, 1)}
+
+
+def test_markdown_emphasis_still_ends_at_a_line_break():
+    text = "**Quy chế 2010, Điều 29**\n**Điều 21** của Quy chế 2014"
+    assert locs(text, (D10, D14)) == {LegalLocation(D10, 29), LegalLocation(D14, 21)}
