@@ -91,6 +91,7 @@ def setup_fake(monkeypatch, *, probe_error=False, status="ROLE_SCHEMA_SMOKE_PASS
     return captured
 
 
+@pytest.mark.local_artifacts("data/processed")  # the smoke reads the real clean Tree
 @pytest.mark.parametrize(
     "status,exit_code",
     [
@@ -115,6 +116,7 @@ def test_role_smoke_writes_new_safe_receipt_and_uses_real_source(
     assert "private-secret" not in output.read_text(encoding="utf-8")
 
 
+@pytest.mark.local_artifacts("data/processed")  # the smoke reads the real clean Tree
 def test_probe_failure_has_sanitized_receipt_no_inference(monkeypatch, capsys, receipt):
     output = receipt
     captured = setup_fake(monkeypatch, probe_error=True)

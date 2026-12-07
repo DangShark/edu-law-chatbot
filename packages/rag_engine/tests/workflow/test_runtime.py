@@ -262,6 +262,7 @@ def _captured_profiles(monkeypatch, environment):
     return received[0]
 
 
+@pytest.mark.local_artifacts("data/indexes")  # the profile names a graph release under it
 def test_deployment_environment_is_the_research_profile_and_keeps_explicit_settings(monkeypatch):
     """ADR-0119 (user 07/11): the served app runs the configuration every T164-R number was
     measured on; the ADR-0113 profile it replaced stays available for the T163 harness."""
