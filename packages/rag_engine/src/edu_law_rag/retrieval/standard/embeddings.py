@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Sequence
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -30,6 +32,13 @@ def _vectors(values: Iterable[Any]) -> tuple[tuple[float, ...], ...]:
     return tuple(tuple(float(item) for item in value) for value in values)
 
 
+def _version(distribution: str) -> str:
+    try:
+        return metadata.version(distribution)
+    except metadata.PackageNotFoundError:
+        return "absent"
+
+
 class SentenceTransformerDenseEncoder:
     def __init__(
         self,
@@ -56,6 +65,8 @@ class SentenceTransformerDenseEncoder:
         self._dimension = dimension
         self._query_prefix = query_prefix
         self._passage_prefix = passage_prefix
+        self._revision = revision
+        self._max_sequence_length = max_sequence_length
         if model is None:
             from sentence_transformers import SentenceTransformer
 
@@ -84,6 +95,27 @@ class SentenceTransformerDenseEncoder:
     @property
     def model_name(self) -> str:
         return self._model_name
+
+    @property
+    def cache_identity(self) -> str:
+        """F64: everything that can change a passage vector, as the key part of an on-disk cache
+        of ``embed_documents`` (model and revision, prefix, length, batch, device and dtype,
+        library versions)."""
+        parameters = getattr(self._model, "parameters", None)
+        first = next(iter(parameters()), None) if callable(parameters) else None
+        identity = {
+            "model": self._model_name,
+            "revision": self._revision,
+            "dimension": self._dimension,
+            "passagePrefix": self._passage_prefix,
+            "maxSequenceLength": self._max_sequence_length,
+            "batchSize": self._batch_size,
+            "device": str(getattr(self._model, "device", "unknown")),
+            "dtype": str(getattr(first, "dtype", "unknown")),
+            "libraries": {name: _version(name)
+                          for name in ("torch", "transformers", "sentence-transformers")},
+        }
+        return json.dumps(identity, sort_keys=True)
 
     def embed_documents(self, texts: Sequence[str]) -> tuple[tuple[float, ...], ...]:
         return self._encode(tuple(self._prefixed(self._passage_prefix, text) for text in texts))

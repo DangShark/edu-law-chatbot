@@ -22,6 +22,7 @@ from edu_law_rag.providers.workflow import AsyncChatAdapter
 from edu_law_rag.retrieval.content import ContentStrategy, load_content_units
 from edu_law_rag.retrieval.contracts import Evidence
 from edu_law_rag.retrieval.cross_encoder import CrossEncoderClient, CrossEncoderReranker
+from edu_law_rag.retrieval.embedding_cache import CachedDocumentEmbedding
 from edu_law_rag.retrieval.evidence_reranking import EvidenceReranker, RerankMode
 from edu_law_rag.retrieval.family_hybrid import (
     FamilyHybridRetriever,
@@ -95,7 +96,7 @@ from edu_law_rag.retrieval.rule_graph.release import RuleGraph, load_rule_graph
 from edu_law_rag.retrieval.rule_graph.tree import TreeIndex
 from edu_law_rag.retrieval.sources import SourceResolver
 from edu_law_rag.retrieval.span_support import SpanRequirementPlanner, SpanSupportSelector
-from edu_law_rag.retrieval.standard.embeddings import DenseEncoder
+from edu_law_rag.retrieval.standard.embeddings import DenseEncoder, SentenceTransformerDenseEncoder
 from edu_law_rag.retrieval.standard.index import IndexManifest, create_sparse_encoder, sha256_file
 from edu_law_rag.retrieval.standard.validation import validate_payloads, validate_standard_index
 from edu_law_rag.workflow.answer_augmentation import (
@@ -146,6 +147,8 @@ from edu_law_rag.workflow.version_plan import (
 HIERARCHICAL_RAG_CONFIG = Path("configs/retrieval/hierarchical-rag-v1.yaml")
 # 26/10: the Standard index rebuilt on clean-tree-v1-2 (user: use the corrected Tree).
 HYBRID_CONFIG = Path("configs/retrieval/standard-v1-4.yaml")
+# F64: concept vectors of the HierarchicalRAG concept index, built locally (not in Git).
+CONCEPT_EMBEDDING_CACHE = Path("data/model_cache/concept-embeddings")
 
 # ADR-0113 (user, 23/10/2026; superseded for the served app by ADR-0119 on 07/11): router V4 +
 # HierarchicalRAG Plan-and-Solve + thinking DEEP + graph pool + Article merge. Kept under its own
@@ -1401,7 +1404,12 @@ def _bookindex_retriever(
             # T163F 1d: definitions join the representation; the cards' verified aliases
             # replace the v1 alias release.
             definitions, aliases = load_cards(concept_cards, rule_graph)
-        concepts = ConceptIndex(index, linker, encoder.embed_documents, query_vector, aliases,
+        # F64: the concept texts are the same at every start; encode them once (~4 min on CPU).
+        embed_concepts = (
+            CachedDocumentEmbedding(encoder.embed_documents, encoder.cache_identity,
+                                    root / CONCEPT_EMBEDDING_CACHE)
+            if isinstance(encoder, SentenceTransformerDenseEncoder) else encoder.embed_documents)
+        concepts = ConceptIndex(index, linker, embed_concepts, query_vector, aliases,
                                 equivalents=equivalence.equivalents if equivalence else None,
                                 alias_removals=equivalence.alias_removals if equivalence else None,
                                 alias_link=alias_link, definitions=definitions)

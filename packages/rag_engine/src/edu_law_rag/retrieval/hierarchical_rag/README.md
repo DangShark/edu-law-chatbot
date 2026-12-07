@@ -21,7 +21,9 @@ then moved into this package; they are not part of the BookRAG authors' code.
 Online scope validation is additional: explicitly supplied document IDs constrain
 dense entity seeds, semantic edge endpoints and edge source evidence before PPR.
 Global index vectors remain immutable. Source documents and graph review statuses
-are never rewritten. Embedding caches contain family/entity source vectors only;
+are never rewritten. Embedding caches contain family/entity source vectors and, since F64
+(07/12/2026), the concept-index vectors in `data/model_cache/concept-embeddings/` (keyed by the
+encoder identity and every concept text, so they are only reused for the same inputs);
 questions are encoded online with a bounded in-memory cache.
 
 FPT planner: `FPT_API_KEY` (or existing `FPT_LLM_API_KEY`), optional `FPT_MODEL`

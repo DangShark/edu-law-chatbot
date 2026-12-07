@@ -81,7 +81,8 @@ uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 
 API chạy đúng cấu hình `RESEARCH_PROFILE_ENVIRONMENT` (phạm vi regex + Qwen, router V14_ENSEMBLE, Hierarchical
 `GRAPH_NATIVE_V1` trên Graph v3 r4e, context 6 KB, thinking cho mọi câu có căn cứ; ADR-0132). Nếu `.env` ghi đè một biến `ADAPTIVE_*`, API ghi cảnh báo nêu tên biến. Khởi
-động nạp encoder và index, mất khoảng 4–5 phút.
+động nạp encoder và index. Lần đầu mất khoảng 3 phút vì phải mã hóa văn bản các khái niệm của đồ thị; kết quả được lưu
+ở `data/model_cache/concept-embeddings/`, nên các lần sau chỉ còn khoảng 15 giây (CPU, đo ngày 07/12/2026).
 
 ### 3. Giao diện web
 

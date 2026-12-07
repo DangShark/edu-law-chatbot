@@ -24,6 +24,7 @@ Mọi thành phần dựng trên cùng một Tree, `processed/clean-tree-v1-2.js
 | Index Standard | `indexes/standard-v1-4/` (runtime chỉ đọc `manifest.json`; `qdrant/` chỉ mở cho Hybrid `ARTICLE_LEGACY`) | `HYBRID_CONFIG` = `configs/retrieval/standard-v1-4.yaml` |
 | Model embedding | `model_cache/hierarchical-rag-aiteamvn-dea33aa1/` (2,3 GB) | Encoder dense của cả hai nhánh |
 | Model BM25 | `model_cache/fastembed/` | Chỉ Hybrid `ARTICLE_LEGACY`; giữ vì `standard-v1-4.yaml` trỏ tới |
+| Vector khái niệm (cache) | `model_cache/concept-embeddings/<sha256>.npy` | Tự sinh ở lần khởi động đầu (F64); xóa được, lần sau tự tính lại |
 
 Config retrieval mà runtime nạp: `hierarchical-rag-v1.yaml`, `hierarchical-rag-ranking-v1.yaml`, `family-hybrid-v1.yaml`,
 `article-merge-v1.yaml`, `standard-v1-4.yaml` trong `configs/retrieval/`.

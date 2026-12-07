@@ -72,3 +72,21 @@ def test_sentence_transformer_encoder_supports_no_prefix_and_locks_max_length() 
         ["Điều kiện tốt nghiệp"],
         ["Khi nào được tốt nghiệp?"],
     ]
+
+
+def test_cache_identity_changes_with_anything_that_changes_a_vector() -> None:
+    def identity(**changes: Any) -> str:
+        settings: dict[str, Any] = {"revision": "d" * 40, "passage_prefix": "", "batch_size": 4,
+                                    "max_sequence_length": 2048}
+        settings.update(changes)
+        return SentenceTransformerDenseEncoder(
+            "AITeamVN/Vietnamese_Embedding", dimension=3, query_prefix="",
+            model=FakeSentenceTransformer(), **settings).cache_identity
+
+    base = identity()
+    assert identity() == base
+    assert identity(revision="e" * 40) != base
+    assert identity(batch_size=8) != base
+    assert identity(passage_prefix="passage: ") != base
+    assert identity(max_sequence_length=512) != base
+    assert '"torch"' in base and '"sentence-transformers"' in base
