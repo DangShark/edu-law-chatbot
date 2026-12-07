@@ -32,6 +32,7 @@ edu-law-chatbot/
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
 ├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
 ├── licenses/                # Giấy phép Apache-2.0 của phần code port từ HierarchicalRAG
+├── conftest.py              # pytest: bỏ qua có lý do các test cần dữ liệu cục bộ khi clone sạch
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example
 ```
@@ -59,8 +60,11 @@ DEEPSEEK_API_KEY=...
 DEEPSEEK_MODEL=deepseek-flash
 ```
 
-> `data/processed/`, `data/indexes/` và `data/model_cache/` (Tree, bundle HierarchicalRAG, release graph, model embedding) là
-> artifact sinh cục bộ, không nằm trong Git. Danh mục release đang dùng: [data/README.md](data/README.md).
+> **Dữ liệu dựng sẵn không có trong Git.** `data/processed/`, `data/indexes/`, `data/graph_extraction/` và
+> `data/model_cache/` (Tree, bundle HierarchicalRAG, release graph, model embedding) là artifact sinh cục bộ, do tác giả
+> giữ trên máy. Danh mục release đang dùng: [data/README.md](data/README.md). Không có các thư mục này thì các lệnh ở
+> mục Sử dụng (kiểm tra dữ liệu, chạy API, giao diện hỏi đáp) không chạy được. Repo trên GitHub dùng để đọc mã nguồn,
+> chạy kiểm thử và xem kết quả đánh giá trong [final_result/](final_result/README.md).
 
 ## Sử dụng
 
@@ -101,6 +105,11 @@ npm --prefix apps/web test
 
 Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, chạy đánh giá) đều cần cờ xác nhận live riêng.
 
+Khoảng 230 test đọc các thư mục chỉ có trên máy tác giả (`data/processed/`, `data/indexes/`, `output/`, `docs/`…).
+Trên bản clone không có các thư mục này, `conftest.py` ở gốc repo đánh dấu các test đó là *skipped* và ghi rõ thư mục
+còn thiếu (xem bằng `uv run pytest -q -rs`); các test còn lại vẫn chạy bình thường. Trên máy có đủ dữ liệu, toàn bộ
+test đều chạy.
+
 ## Đánh giá
 
 - Benchmark cuối **test-v2**: 200 câu taxonomy bốn trục, khóa ngày 19/11/2026 (r3), bộ câu `data/benchmarks/test-v2-200.json` và commitment
@@ -122,7 +131,5 @@ Unit test không gọi mạng. Lệnh gọi LLM thật (dựng dữ liệu, ch�
 
 ## Kết quả
 
-Kết quả chính thức của khóa luận (AdaptiveRAG, HybridRAG, HierarchicalRAG trên test-v2 200 câu, chấm bằng LLM judge)
-nằm trong [final_result/](final_result/README.md).
-
-Lịch sử phát triển (các thí nghiệm, phiên bản trung gian, nhật ký đo) được lưu trong tag Git `dev-history-20261113`.
+Kết quả chính thức của khóa luận (AdaptiveRAG, HybridRAG, HierarchicalRAG trên test-v2 200 câu, chấm bằng LLM judge,
+trung bình 3 lần chạy) nằm trong [final_result/](final_result/README.md).
