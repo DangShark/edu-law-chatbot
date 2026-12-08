@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
+from time import perf_counter
 from typing import Any, Literal, TypedDict, cast
 
 from edu_law_rag.providers.chat import (
@@ -15,6 +16,7 @@ from edu_law_rag.providers.telemetry import (
     WorkflowTelemetry,
     capture_workflow_telemetry,
     measure_stage,
+    progress,
 )
 from edu_law_rag.providers.workflow import AsyncJsonChatProvider
 from edu_law_rag.retrieval.contracts import Evidence, PlannerHint, RetrievalRequest, Retriever
@@ -117,6 +119,17 @@ from edu_law_rag.workflow.plan_axes import (
     derived_category,
     direct_plan,
     planner_needed,
+)
+from edu_law_rag.workflow.progress_log import (
+    consistency_line,
+    escalation_line,
+    outcome_line,
+    question_line,
+    refusal_line,
+    request_tag,
+    retrieval_lines,
+    route_line,
+    verification_line,
 )
 from edu_law_rag.workflow.question_bound import validate_profile
 from edu_law_rag.workflow.question_scope import (
@@ -560,7 +573,9 @@ class AdaptiveWorkflow:
             raise ValueError("A forced retrieval route must be grounded")
         snapshots: list[ContextSnapshot] = []
         clarification_reviews: list[ClarificationReview] = []
-        with capture_workflow_telemetry() as telemetry:
+        tag = request_tag(request_id)
+        with capture_workflow_telemetry(label=tag) as telemetry:
+            progress(question_line(question))
             result = await self._run(
                 question, context, request_id=request_id, retrieval_route=retrieval_route,
                 snapshots=snapshots,
@@ -576,12 +591,14 @@ class AdaptiveWorkflow:
                     reasoning_mode=(reasoning_mode if reasoning_mode is not None
                                     else self._default_reasoning_mode),
                     evidence_presentation=evidence_presentation)
-        return self._attach_telemetry(
+        finished = self._attach_telemetry(
             replace(
                 result, context_snapshots=tuple(snapshots),
                 clarification_reviews=tuple(clarification_reviews),
             ), telemetry
         )
+        progress(outcome_line(finished.response), label=tag)  # F66: after the total is known
+        return finished
 
     async def _answer_escalation(
         self, question: str, context: QuestionContext, first: WorkflowRun,
@@ -603,6 +620,8 @@ class AdaptiveWorkflow:
             "route": Route.HIERARCHICAL_RAG,
             "retrieval_strategy": RetrievalStrategy.HIERARCHICAL_ONLY,
         })
+        progress(escalation_line(Route.HYBRID_RAG, Route.HIERARCHICAL_RAG,
+                                 "đáp án Hybrid cần nhiều Điều hoặc phép tính"))
         second_snapshots: list[ContextSnapshot] = []
         second = await self._run(
             question, context, request_id=request_id, retrieval_route=Route.HIERARCHICAL_RAG,
@@ -610,6 +629,7 @@ class AdaptiveWorkflow:
             evidence_presentation=evidence_presentation)
         assert isinstance(second, WorkflowRun)
         if not isinstance(second.response, AnswerResponse):
+            progress("Giữ đáp án Hybrid: nhánh Hierarchical không trả lời được")
             kept = response.trace.model_copy(update={"retrieval_escalation_reason": KEPT_HYBRID})
             return replace(first, response=response.model_copy(update={"trace": kept}))
         snapshots.extend(second_snapshots)
@@ -699,6 +719,7 @@ class AdaptiveWorkflow:
                     question, admission_years(question, context, scope),
                     current_year=scope_checks.vietnam_year())
                 if refused is not None:
+                    progress(refusal_line(refused.reason.value, refused.detail))
                     stage = "general"
                     decision = RouteDecision(
                         route=Route.GENERAL_LLM, confidence=1, reason=RouteReason.OUTSIDE_DOMAIN,
@@ -760,6 +781,9 @@ class AdaptiveWorkflow:
                 initial_route=route.route,
                 scope_extraction=_scope_trace(scope),
             )
+            if decided_route is None:  # the second tier logged its escalation already
+                progress(route_line(route, forced=(hierarchical_rag_only or hybrid_only
+                                                   or retrieval_route is not None)))
             if route.route is Route.GENERAL_LLM:
                 stage = "general"
                 return WorkflowRun(await self._general.answer(question, request_id, trace))
@@ -797,6 +821,7 @@ class AdaptiveWorkflow:
             deferred_focus = bool(
                 pending is not None and pending.required and self._source_selector is not None
             )
+            retrieval_started = perf_counter()
             with measure_stage("retrieval"):
                 selection, candidate_ids = await self._prepare_evidence(
                     request, route, facets, defer_source_focus=deferred_focus, **prepare_options,
@@ -813,6 +838,8 @@ class AdaptiveWorkflow:
                         "retrieval_escalation_reason": "HYBRID_EVIDENCE_OR_DOCUMENT_COVERAGE_GAP",
                     }
                 )
+                progress(escalation_line(Route.HYBRID_RAG, Route.HIERARCHICAL_RAG,
+                                         "Hybrid thiếu bằng chứng hoặc thiếu quy chế"))
                 route = route.model_copy(
                     update={
                         "route": Route.HIERARCHICAL_RAG,
@@ -836,6 +863,8 @@ class AdaptiveWorkflow:
             ):
                 # ADR-0115: the text-free Hierarchical branch found no specific graph anchor;
                 # the Hybrid branch answers instead of a weakly anchored hierarchy.
+                progress(escalation_line(Route.HIERARCHICAL_RAG, Route.HYBRID_RAG,
+                                         "đồ thị không tìm được điểm neo cụ thể"))
                 trace = trace.model_copy(
                     update={"retrieval_escalation_reason": "HIERARCHICAL_WEAK_ANCHOR"})
                 route = route.model_copy(update={
@@ -897,6 +926,9 @@ class AdaptiveWorkflow:
                 }
             )
             trace = _with_retrieval_plan(trace, selection.diagnostics)
+            for line in retrieval_lines(route.route, request.document_ids, len(candidate_ids),
+                                        evidence, (perf_counter() - retrieval_started) * 1000):
+                progress(line)
             conditional_answer = False
             if (pending is not None and pending.required and evidence
                     and self.answer_workflow_profile is AnswerWorkflowProfile.LEGACY):
@@ -1122,6 +1154,7 @@ class AdaptiveWorkflow:
                                   required_document_ids)]
                     declined = [(order, candidate) for order, candidate in candidates
                                 if declares_insufficient(candidate)]
+                    progress(consistency_line(len(candidates), len(usable), len(evidence)))
                     if (self._not_regulated is NotRegulatedProfile.ABSTAIN_V1
                             and 2 * len(declined) > len(candidates)):
                         # T164-F P2: most drafts find the question unregulated — abstain.
@@ -1160,6 +1193,7 @@ class AdaptiveWorkflow:
             first = self._rule_check_result(route.route, question, evidence, draft, first)
             scan_plan = selection.diagnostics.get("validatedPlan", {})
             first = self._scan_coverage_result(route.route, scan_plan, evidence, draft, first)
+            progress(verification_line(first.status.value, first.issues))
             repair_eligible = not self._frozen_requirement_review and (
                 first.status is VerificationStatus.FAIL or not draft.claims
             )
@@ -1247,6 +1281,7 @@ class AdaptiveWorkflow:
                     )
                 final = self._scan_coverage_result(route.route, scan_plan, repair_evidence,
                                                    repaired, final)
+                progress(verification_line(final.status.value, final.issues, attempt=attempt))
                 trace = trace.model_copy(
                     update={
                         "repair_attempted": True,

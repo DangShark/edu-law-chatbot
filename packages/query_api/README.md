@@ -33,6 +33,13 @@ uv sync
 uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 ```
 
+Console trực tiếp (F66): khi chạy bằng `apps/api/main.py`, terminal in từng bước xử lý mỗi câu
+hỏi lên stderr, gắn 8 ký tự đầu của request id: câu hỏi, định tuyến (nhánh, lý do, độ tin cậy),
+từ chối trước định tuyến, chuyển nhánh, truy xuất (số ứng viên → số đoạn gửi LLM, các Điều/Khoản),
+self-consistency, mỗi lượt gọi LLM (bước, model, token, thời gian), kiểm chứng/sửa và dòng kết quả.
+Không in prompt, đoạn nguồn hay bản nháp; chỉ là logging (logger `edu_law_rag.progress`), đáp án
+không đổi. Eval/CLI không bật nên không in. Định dạng dòng: `edu_law_rag.workflow.progress_log`.
+
 Runtime query-time hiện hành dùng EmpirioLabs `qwen3-5-4b` cho router/planner/
 generation/verification/repair theo ADR-0063; DeepSeek API chỉ dùng cho offline
 data/judge, không phải fallback. Điền `EMPIRIOLABS_API_KEY` trong `.env` riêng và

@@ -17,6 +17,8 @@ def test_served_app_uses_the_research_profile_unless_environment_overrides(
     spec.loader.exec_module(module)
     received = []
     monkeypatch.setattr(module, "load_dotenv", lambda **kwargs: None)
+    # F66: the console handler is process-wide; test_progress_log covers it.
+    monkeypatch.setattr(module, "enable_console", lambda: None)
     monkeypatch.setattr(module, "build_workflow_runtime",
                         lambda root, environment: received.append(dict(environment)))
     for key in module.profile_overrides.__globals__["RESEARCH_PROFILE_ENVIRONMENT"]:
