@@ -31,6 +31,15 @@ export function conversationTitle(question: string): string {
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1).trimEnd()}…` : line;
 }
 
+/**
+ * Editing a question in place (as in ChatGPT/Claude): the edited turn is replaced by `replacement` and every
+ * later turn is dropped, since it was asked after the old question. An unknown id appends instead.
+ */
+export function replaceTurn(turns: Turn[], id: number, replacement: Turn): Turn[] {
+  const index = turns.findIndex((turn) => turn.id === id);
+  return index === -1 ? [...turns, replacement] : [...turns.slice(0, index), replacement];
+}
+
 /** A turn still waiting when the page closed cannot resume: the browser no longer holds its request. */
 function settled(turn: Turn): Turn {
   return turn.phase === "PENDING" ? { ...turn, phase: "CANCELLED" } : turn;

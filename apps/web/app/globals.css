@@ -177,6 +177,22 @@ svg { flex: none; }
 .question { width: fit-content; max-width: min(85%, 620px); padding: 12px 18px; border-radius: 18px 4px 18px 18px; background: var(--brand-gradient); color: #fff; box-shadow: 0 4px 14px rgba(36, 89, 214, 0.18); overflow-wrap: anywhere; }
 .question p { white-space: pre-wrap; font-weight: 500; }
 .question small { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, 0.85); }
+.question-wrap { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: min(85%, 620px); }
+.question-wrap .question { max-width: 100%; }
+.question-tools { display: flex; margin-top: 4px; opacity: 0; transition: opacity 0.15s; }
+.turn:hover .question-tools, .question-tools:focus-within { opacity: 1; }
+@media (hover: none) { .question-tools { opacity: 1; } }
+.tool-button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.tool-button svg { width: 17px; height: 17px; }
+.tool-button:hover:not(:disabled) { background: var(--surface-sunken); color: var(--accent); }
+.tool-button:disabled { opacity: 0.4; }
+.question-editor { width: min(85%, 620px); padding: 12px 14px; border: 1px solid var(--accent-ring); border-radius: 18px 4px 18px 18px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.question-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.question-editor textarea { display: block; width: 100%; min-height: 52px; max-height: 40vh; field-sizing: content; resize: none; border: 0; outline: none; background: none; font: inherit; font-size: 16px; line-height: 1.6; color: var(--ink); }
+.question-editor-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.question-editor-bar small { margin-right: auto; font-size: 12.5px; color: var(--muted); }
+.question-editor-bar .text-button { margin-left: 0; }
+.question-editor .send { height: 36px; padding: 0 16px; }
 .response { min-width: 0; flex: 1; padding: 18px 20px; border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; background: var(--surface); box-shadow: var(--shadow-sm); }
 
 .status { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 12px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--surface-sunken); font-size: 12.5px; font-weight: 500; color: var(--muted); }
@@ -351,6 +367,8 @@ svg { flex: none; }
   .avatar-bot { width: 32px; height: 32px; }
   .avatar-user { display: none; }
   .question { max-width: 92%; }
+  .question-wrap, .question-editor { max-width: 92%; width: 92%; }
+  .question-wrap { width: auto; }
   .response { padding: 14px 14px; }
 }
 

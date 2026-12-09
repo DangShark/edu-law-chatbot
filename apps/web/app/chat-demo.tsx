@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Citation, QuestionContext, streamAnswer } from "@/lib/client";
 import {
-  Conversation, conversationTitle, loadConversations, removeConversation, saveConversations, upsertConversation,
+  Conversation, conversationTitle, loadConversations, removeConversation, replaceTurn, saveConversations,
+  upsertConversation,
 } from "@/lib/conversations";
 import { failureDisplay } from "@/lib/error-display";
 import { AboutDialog } from "./about-dialog";
@@ -50,6 +51,8 @@ export function ChatDemo() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [openSource, setOpenSource] = useState<OpenSource | null>(null);
+  // The turn whose question is being edited in place, if any.
+  const [editingId, setEditingId] = useState<number | null>(null);
   const controller = useRef<AbortController | null>(null);
   const nextTurnId = useRef(1);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -79,7 +82,8 @@ export function ChatDemo() {
     const now = Date.now();
     const next = upsertConversation(conversations, {
       id: activeId,
-      title: previous?.title ?? conversationTitle(turns[0].question),
+      // Always the first question, so editing it in place renames the conversation too.
+      title: conversationTitle(turns[0].question),
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
       turns,
@@ -94,14 +98,17 @@ export function ChatDemo() {
     setTurns((current) => current.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)));
   }
 
-  async function ask(text: string, context: QuestionContext) {
+  /** Asks `text`; with `replaces`, the edited turn is replaced in place and the turns after it dropped. */
+  async function ask(text: string, context: QuestionContext, replaces?: number) {
     const id = nextTurnId.current++;
     const request = new AbortController();
     controller.current = request;
     setOpenSource(null);
+    setEditingId(null);
     if (!activeId) setActiveId(newConversationId());
     changed.current = true;
-    setTurns((current) => [...current, { id, question: text, context, phase: "PENDING" }]);
+    const asked: Turn = { id, question: text, context, phase: "PENDING" };
+    setTurns((current) => (replaces === undefined ? [...current, asked] : replaceTurn(current, replaces, asked)));
     try {
       const response = await streamAnswer(text, context, () => undefined, request.signal);
       if (!request.signal.aborted) updateTurn(id, { phase: "DONE", response });
@@ -131,6 +138,7 @@ export function ChatDemo() {
     changed.current = false;
     setActiveId(id);
     setTurns(shown);
+    setEditingId(null);
     nextTurnId.current = shown.reduce((max, turn) => Math.max(max, turn.id), 0) + 1;
     setOpenSource(null);
     setSidebarOpen(false);
@@ -176,8 +184,11 @@ export function ChatDemo() {
   const actions = {
     activeCitation: openSource?.citation ?? null,
     busy: pending,
+    editingId,
     onOpenSource: showSource,
-    onEdit: (turn: Turn) => fillQuestion(turn.question),
+    onEdit: (turn: Turn) => setEditingId(turn.id),
+    onCancelEdit: () => setEditingId(null),
+    onResubmit: (turn: Turn, text: string) => void ask(text, turn.context, turn.id),
     onRetry: (turn: Turn) => void ask(turn.question, turn.context),
   };
 

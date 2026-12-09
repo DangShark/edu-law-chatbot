@@ -268,9 +268,11 @@ test("16 Waiting shows progress without a clock and can be stopped", async ({ pa
   await expect(page.getByRole("timer")).toHaveCount(0);
   await page.getByRole("button", { name: "Dừng" }).click();
   await expect(page.getByText("Đã dừng câu hỏi này.")).toBeVisible();
-  await page.getByRole("button", { name: "Sửa câu hỏi" }).click();
-  await expect(page.getByLabel("CÂU HỎI CỦA BẠN")).toHaveValue("Điều kiện X là gì?");
-  await expect(page.getByRole("button", { name: "Gửi câu hỏi" })).toBeEnabled();
+  await page.getByRole("button", { name: "Sửa câu hỏi", exact: true }).click();
+  // Edited in place (F67), not copied into the composer below.
+  await expect(page.getByLabel("Câu hỏi đang sửa")).toHaveValue("Điều kiện X là gì?");
+  await expect(page.getByLabel("Câu hỏi đang sửa")).toBeFocused();
+  await expect(page.getByLabel("CÂU HỎI CỦA BẠN")).toHaveValue("");
 });
 
 test("17 Source panel closes with Escape and returns focus; on mobile it is a sheet", async ({ page }) => {
@@ -410,4 +412,38 @@ test("24 The logo in the top-left corner goes back to the home screen", async ({
   await expect(page.getByRole("heading", { name: "Bạn muốn hỏi gì về quy chế đào tạo?" })).toBeVisible();
   await expect(page.locator(".turn")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Cuộc trò chuyện đã lưu" }).getByRole("button", { name: /^Điều kiện X là gì\?/ })).toBeVisible();
+});
+
+test("25 Editing a question replaces that turn in place and asks it again", async ({ page }) => {
+  const bodies: unknown[] = [];
+  await page.route("**/api/v1/answer-streams", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse(grounded) });
+  });
+  await submit(page, "vnu_qd_3626_2022");
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(1);
+  await page.getByLabel("CÂU HỎI CỦA BẠN").fill("Câu thứ hai?");
+  await page.getByLabel("CÂU HỎI CỦA BẠN").press("Enter");
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(2);
+
+  const first = page.locator(".turn").first();
+  await first.hover();
+  await first.getByRole("button", { name: "Chỉnh sửa câu hỏi" }).click();
+  const editor = page.getByLabel("Câu hỏi đang sửa");
+  await expect(editor).toHaveValue("Điều kiện X là gì?");
+  await editor.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(page.locator(".turn")).toHaveCount(2);
+
+  await first.hover();
+  await first.getByRole("button", { name: "Chỉnh sửa câu hỏi" }).click();
+  await editor.fill("Điều kiện Y là gì?");
+  await editor.press("Enter");
+  await expect(page.locator(".turn")).toHaveCount(1);
+  await expect(page.locator(".question").getByText("Điều kiện Y là gì?")).toBeVisible();
+  await expect(page.getByText("Điều kiện X là gì?")).toHaveCount(0);
+  await expect(page.getByText("Câu thứ hai?")).toHaveCount(0);
+  await expect(page.getByText("Điều kiện X theo quy chế.")).toHaveCount(1);
+  expect(bodies).toHaveLength(3);
+  expect(bodies[2]).toEqual({ question: "Điều kiện Y là gì?", context: { documentId: "vnu_qd_3626_2022" } });
 });

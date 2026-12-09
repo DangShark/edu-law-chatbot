@@ -3,7 +3,7 @@
 import { FormEvent, KeyboardEvent, RefObject } from "react";
 import { LOCKED_DOCUMENTS } from "@/lib/document-labels";
 
-const MAX_LENGTH = 4000;
+export const MAX_LENGTH = 4000;
 
 type ComposerProps = {
   question: string;

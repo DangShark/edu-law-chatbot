@@ -20,6 +20,7 @@ export const MenuIcon = (props: Props) => <Icon {...props}><path d="M4 6h16M4 12
 export const CloseIcon = (props: Props) => <Icon {...props}><path d="M6 6l12 12M18 6L6 18" /></Icon>;
 export const SendIcon = (props: Props) => <Icon {...props}><path d="M5 12h13M12 6l6 6-6 6" /></Icon>;
 export const StopIcon = (props: Props) => <Icon {...props}><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none" /></Icon>;
+export const PencilIcon = (props: Props) => <Icon {...props}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" /></Icon>;
 export const UserIcon = (props: Props) => <Icon {...props}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Icon>;
 export const ClockIcon = (props: Props) => <Icon {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icon>;
 export const BranchIcon = (props: Props) => <Icon {...props}><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="9" r="2" /><path d="M6 7v10M18 11c0 4-6 3-12 6" /></Icon>;

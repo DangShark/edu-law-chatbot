@@ -1,13 +1,14 @@
 "use client";
 
-import { Ref, useState } from "react";
+import { FormEvent, KeyboardEvent, Ref, useEffect, useRef, useState } from "react";
 import { numberCitations } from "@/lib/answer-text";
 import { Citation, QuestionContext, Trace, WorkflowResponse } from "@/lib/client";
 import type { Turn } from "@/lib/conversations";
 import { citationProvision, documentDisplayName, documentYear } from "@/lib/document-labels";
 import { ErrorDisplay, responseErrorDisplay } from "@/lib/error-display";
 import { Block, Inline, parseRichText } from "@/lib/rich-text";
-import { BranchIcon, ClockIcon, UserIcon } from "./icons";
+import { MAX_LENGTH } from "./composer";
+import { BranchIcon, ClockIcon, PencilIcon, UserIcon } from "./icons";
 import { Logo } from "./logo";
 import { TraceDetails } from "./trace-details";
 
@@ -16,8 +17,13 @@ export type { Turn } from "@/lib/conversations";
 type TurnActions = {
   activeCitation: Citation | null;
   busy: boolean;
+  /** The turn whose question is open for editing in place. */
+  editingId: number | null;
   onOpenSource: (citation: Citation, number: number) => void;
   onEdit: (turn: Turn) => void;
+  onCancelEdit: () => void;
+  /** Asks the edited question in place of the turn. */
+  onResubmit: (turn: Turn, question: string) => void;
   onRetry: (turn: Turn) => void;
 };
 
@@ -162,8 +168,64 @@ function FailureNotice({ display, turn, actions }: { display: ErrorDisplay; turn
   );
 }
 
+function EditButton({ turn, actions }: { turn: Turn; actions: TurnActions }) {
+  return <button type="button" className="text-button" disabled={actions.busy} onClick={() => actions.onEdit(turn)}>Sửa câu hỏi</button>;
+}
+
+/** The question opened for editing where it was asked, as in ChatGPT/Claude; sending asks it again in place. */
+function QuestionEditor({ turn, actions }: { turn: Turn; actions: TurnActions }) {
+  const [text, setText] = useState(turn.question);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const context = contextLabel(turn.context);
+
+  useEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    element.focus();
+    element.setSelectionRange(element.value.length, element.value.length);
+  }, []);
+
+  function send(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    const question = text.trim();
+    if (question && !actions.busy) actions.onResubmit(turn, question);
+  }
+
+  function keys(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      actions.onCancelEdit();
+    } else if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      // isComposing: Enter that confirms an IME word must not send the question.
+      event.preventDefault();
+      send();
+    }
+  }
+
+  return (
+    <form className="question-editor" onSubmit={send}>
+      <label htmlFor={`edit-${turn.id}`} className="sr-only">Câu hỏi đang sửa</label>
+      <textarea
+        id={`edit-${turn.id}`}
+        ref={field}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={keys}
+        maxLength={MAX_LENGTH}
+        rows={2}
+        required
+      />
+      <div className="question-editor-bar">
+        {context && <small>{context}</small>}
+        <button type="button" className="text-button" onClick={actions.onCancelEdit}>Hủy</button>
+        <button type="submit" className="send" disabled={!text.trim() || actions.busy}>Gửi</button>
+      </div>
+    </form>
+  );
+}
+
 function ResponseBody({ turn, response, actions }: { turn: Turn; response: WorkflowResponse; actions: TurnActions }) {
-  const editButton = <button type="button" className="text-button" onClick={() => actions.onEdit(turn)}>Sửa câu hỏi</button>;
+  const editButton = <EditButton turn={turn} actions={actions} />;
   switch (response.type) {
     case "ANSWER":
       return <GroundedAnswer response={response} activeCitation={actions.activeCitation} onOpenSource={actions.onOpenSource} />;
@@ -216,10 +278,26 @@ export function TurnView({ turn, turnRef, actions }: { turn: Turn; turnRef?: Ref
   return (
     <article className="turn" ref={turnRef}>
       <div className="turn-row turn-row-user">
-        <div className="question">
-          <p>{turn.question}</p>
-          {context && <small>{context}</small>}
-        </div>
+        {actions.editingId === turn.id ? <QuestionEditor turn={turn} actions={actions} /> : (
+          <div className="question-wrap">
+            <div className="question">
+              <p>{turn.question}</p>
+              {context && <small>{context}</small>}
+            </div>
+            <div className="question-tools">
+              <button
+                type="button"
+                className="tool-button"
+                aria-label="Chỉnh sửa câu hỏi"
+                title="Chỉnh sửa câu hỏi"
+                disabled={actions.busy}
+                onClick={() => actions.onEdit(turn)}
+              >
+                <PencilIcon />
+              </button>
+            </div>
+          </div>
+        )}
         <span className="avatar avatar-user" aria-hidden="true"><UserIcon /></span>
       </div>
       <div className="turn-row turn-row-bot">
@@ -230,9 +308,7 @@ export function TurnView({ turn, turnRef, actions }: { turn: Turn; turnRef?: Ref
           {turn.phase === "CANCELLED" && (
             <>
               <p className="response-text muted">Đã dừng câu hỏi này.</p>
-              <div className="turn-actions">
-                <button type="button" className="text-button" onClick={() => actions.onEdit(turn)}>Sửa câu hỏi</button>
-              </div>
+              <div className="turn-actions"><EditButton turn={turn} actions={actions} /></div>
             </>
           )}
           {turn.response && <ResponseBody turn={turn} response={turn.response} actions={actions} />}

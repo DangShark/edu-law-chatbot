@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Conversation, conversationTitle, filterConversations, loadConversations, MAX_CONVERSATIONS,
-  parseConversations, removeConversation, saveConversations, STORAGE_KEY, Turn, upsertConversation,
+  parseConversations, removeConversation, replaceTurn, saveConversations, STORAGE_KEY, Turn, upsertConversation,
 } from "./conversations";
 import type { WorkflowResponse } from "./client";
 
@@ -101,5 +101,20 @@ describe("parseConversations", () => {
     expect(loadConversations(broken)).toEqual([]);
     expect(saveConversations(broken, [])).toBe(false);
     expect(loadConversations(null)).toEqual([]);
+  });
+});
+
+describe("replaceTurn", () => {
+  it("replaces the edited turn in place and drops the turns asked after it", () => {
+    const edited = turn(9, { question: "Câu đã sửa", phase: "PENDING", response: undefined });
+    const turns = [turn(1), turn(2), turn(3)];
+    expect(replaceTurn(turns, 2, edited).map((item) => item.id)).toEqual([1, 9]);
+    expect(replaceTurn(turns, 3, edited).map((item) => item.question)).toEqual(["Câu hỏi 1", "Câu hỏi 2", "Câu đã sửa"]);
+    expect(replaceTurn(turns, 1, edited)).toEqual([edited]);
+    expect(turns.map((item) => item.id)).toEqual([1, 2, 3]);
+  });
+
+  it("appends when the edited turn is no longer shown", () => {
+    expect(replaceTurn([turn(1)], 7, turn(8)).map((item) => item.id)).toEqual([1, 8]);
   });
 });
