@@ -102,6 +102,7 @@ from edu_law_rag.workflow.evidence_selection import (
 )
 from edu_law_rag.workflow.general import GeneralAgent
 from edu_law_rag.workflow.grounded import (
+    FormulaNotationProfile,
     GroundedAnswerProfile,
     GroundedDraft,
     GroundedGenerator,
@@ -330,6 +331,7 @@ class AdaptiveWorkflow:
         default_reasoning_mode: ReasoningMode | None = None,
         clarification_response: bool = True,
         not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
+        formula_notation: FormulaNotationProfile | str = FormulaNotationProfile.OFF,
         scope_extractor: ScopeExtractor | None = None,
         structural_packing: PackingSources | None = None,
         structural_packing_routes: frozenset[Route] | None = None,
@@ -354,6 +356,8 @@ class AdaptiveWorkflow:
         # T164-F P2 (user 08/11): ABSTAIN_V1 — when every part of the draft is declared
         # unsupported the system abstains with the model's explanation, without a repair.
         self._not_regulated = NotRegulatedProfile(not_regulated)
+        # F68 (user 09/12): LATEX_V1 asks every grounded draft for the sources' LaTeX formulas.
+        self._formula_notation = FormulaNotationProfile(formula_notation)
         # T164-F (user 08/11): the served system never asks back; a question missing facts is
         # answered conditionally instead (the applicability analysis still runs).
         self._clarification_response = clarification_response
@@ -477,7 +481,7 @@ class AdaptiveWorkflow:
             sources_first_presentation=sources_first_presentation,
             question_bound_answerability=question_bound_answerability,
             compact_sources=compact, prompt_profile=self._answer_prompt,
-            not_regulated=self._not_regulated,
+            not_regulated=self._not_regulated, formula_notation=self._formula_notation,
         )
         self._fast_verifier = CitationVerifier(
             fast_provider, sources, rule_bound_review=rule_bound_review,
@@ -495,7 +499,7 @@ class AdaptiveWorkflow:
             sources_first_presentation=sources_first_presentation,
             question_bound_answerability=question_bound_answerability,
             compact_sources=compact, prompt_profile=self._answer_prompt,
-            not_regulated=self._not_regulated,
+            not_regulated=self._not_regulated, formula_notation=self._formula_notation,
         )
         self._deep_verifier = CitationVerifier(
             deep_provider, sources, rule_bound_review=rule_bound_review,

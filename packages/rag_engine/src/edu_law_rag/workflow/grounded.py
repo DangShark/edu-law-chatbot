@@ -141,6 +141,27 @@ KHI QUY CHẾ KHÔNG QUY ĐỊNH ĐIỀU ĐƯỢC HỎI
   INSUFFICIENT_EVIDENCE."""
 
 
+class FormulaNotationProfile(StrEnum):
+    """F68 (user 09/12/2026): OFF keeps the answer prompt; LATEX_V1 asks the model to copy a
+    formula of the sources in their LaTeX notation, inside $...$, so the web can draw it."""
+
+    OFF = "OFF"
+    LATEX_V1 = "LATEX_V1"
+
+
+# Written from the notation of the sources (the PDF conversion writes formulas in LaTeX), not from
+# any question; the example is a generic mean, not a formula of the three regulations.
+FORMULA_RULES = r"""
+
+CÔNG THỨC
+- Khi nêu một công thức có trong evidence, chép nguyên công thức theo cách viết LaTeX của
+  evidence và đặt trong một cặp dấu $...$, ví dụ $S = \frac{\sum_{i=1}^{n} x_i}{n}$. Không
+  diễn đạt lại bằng chữ (như "i=1 to k") và không đổi ký hiệu; giải thích từng ký hiệu bằng lời
+  ngay sau công thức.
+- Đây là chuỗi JSON: mỗi dấu \ của LaTeX phải viết thành \\ (ví dụ "\\sum", "\\frac").
+- Nhận định 'Phép tính:' vẫn viết theo mục TÍNH TOÁN, không dùng LaTeX."""
+
+
 def declares_insufficient(draft: GroundedDraft) -> bool:
     """Every part of the draft is declared unsupported (and nothing is claimed)."""
     return bool(draft.sections) and not draft.claims and all(
@@ -314,11 +335,14 @@ class GroundedGenerator:
         compact_sources: bool = False,
         prompt_profile: AnswerPromptProfile | str = AnswerPromptProfile.DEFAULT,
         not_regulated: NotRegulatedProfile | str = NotRegulatedProfile.OFF,
+        formula_notation: FormulaNotationProfile | str = FormulaNotationProfile.OFF,
     ) -> None:
         self._compact_sources = compact_sources
         self._extra_rules = (NOT_REGULATED_RULES
                              if NotRegulatedProfile(not_regulated) is NotRegulatedProfile.ABSTAIN_V1
                              else "")
+        if FormulaNotationProfile(formula_notation) is FormulaNotationProfile.LATEX_V1:
+            self._extra_rules += FORMULA_RULES
         # T164-R (OFF = DEFAULT): the shorter procedure prompt for Qwen 4B replaces the system
         # prompt on every path, single- and multi-document.
         self._compact_4b = (
@@ -731,7 +755,9 @@ def resolve_claim_reference(
 
 
 __all__ = [
+    "FORMULA_RULES",
     "ClaimReference",
+    "FormulaNotationProfile",
     "GroundedClaim",
     "GroundedDraft",
     "GroundedGenerator",

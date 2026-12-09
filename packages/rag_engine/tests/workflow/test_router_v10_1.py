@@ -184,6 +184,7 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
         ADR_0132_KEYS,
         BEST_PROFILE_ENVIRONMENT,
         CONFIGURATION_E_KEYS,
+        F68_KEYS,
         RESEARCH_PROFILE_ENVIRONMENT,
         RESEARCH_PROFILE_V7_ENVIRONMENT,
         deployment_environment,
@@ -199,9 +200,10 @@ def test_v10_1_is_the_promoted_profile_and_v7_keeps_its_own_name() -> None:
     assert {k for k, v in RESEARCH_PROFILE_ENVIRONMENT.items()
             if RESEARCH_PROFILE_V7_ENVIRONMENT.get(k) != v} == {
                 "ADAPTIVE_ROUTER_PROFILE", "ADAPTIVE_SCOPE_EXTRACTION", "ADAPTIVE_GRAPH_V3_RELEASE",
-                "ADAPTIVE_ANSWER_CONTEXT_BYTES", *CONFIGURATION_E_KEYS, *ADR_0132_KEYS}
+                "ADAPTIVE_ANSWER_CONTEXT_BYTES", *CONFIGURATION_E_KEYS, *ADR_0132_KEYS,
+                *F68_KEYS}  # F68 (user 09/12): the formula notation of the answers
     assert set(RESEARCH_PROFILE_ENVIRONMENT) - set(RESEARCH_PROFILE_V7_ENVIRONMENT) == {
-        "ADAPTIVE_SCOPE_EXTRACTION", *CONFIGURATION_E_KEYS, *ADR_0132_KEYS}
+        "ADAPTIVE_SCOPE_EXTRACTION", *CONFIGURATION_E_KEYS, *ADR_0132_KEYS, *F68_KEYS}
     assert set(RESEARCH_PROFILE_V7_ENVIRONMENT) <= set(RESEARCH_PROFILE_ENVIRONMENT)
     assert RESEARCH_PROFILE_ENVIRONMENT["ADAPTIVE_SCOPE_EXTRACTION"] == "QWEN_ALWAYS_V2"
     assert deployment_environment({})["ADAPTIVE_ROUTER_PROFILE"] == "V14_ENSEMBLE"

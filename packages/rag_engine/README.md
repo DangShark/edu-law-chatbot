@@ -19,8 +19,12 @@ ADR-0132, trên nền ADR-0119/0130/0131);
   ở Hierarchical (`workflow/answer_consistency.py`, ADR-0132 mục 5).
 - Phạm vi văn bản `ADAPTIVE_SCOPE_EXTRACTION=QWEN_ALWAYS_V2`: regex + một lượt Qwen planner (`FULL_V1`) luôn cùng
   chạy, code kiểm đoạn trích (`workflow/scope_extraction.py`, ADR-0122).
-- Không hỏi lại (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`), scope guard `CORPUS_V1` (`workflow/scope_guard.py`), từ chối
-  khi quy chế không quy định (`ADAPTIVE_NOT_REGULATED=ABSTAIN_V1`).
+- Không hỏi lại (`ADAPTIVE_CLARIFICATION_RESPONSE=OFF`), scope guard `CORPUS_V2` (F65: `CORPUS_V1` + từ chối trước định
+  tuyến câu về trường khác hoặc năm nhập học bất thường; `workflow/scope_guard.py`), từ chối khi quy chế không quy định
+  (`ADAPTIVE_NOT_REGULATED=ABSTAIN_V1`).
+- F68 (user 09/12, chưa đo trên test-v2): `ADAPTIVE_FORMULA_NOTATION=LATEX_V1` thêm vào prompt sinh đáp án (mọi nhánh,
+  cả repair) quy tắc chép nguyên công thức LaTeX của nguồn trong `$…$` (`grounded.FORMULA_RULES`); web vẽ bằng KaTeX.
+  V7 và các arm đã đo không đặt khóa này (OFF); `runtime.F68_KEYS`.
 
 Biến `ADAPTIVE_*` đặt trong `.env` hoặc môi trường vẫn ghi đè được; khi đó API ghi cảnh báo nêu tên biến
 (`profile_overrides`, không nêu giá trị). `build_workflow_runtime` gọi trực tiếp vẫn mặc định các profile `LEGACY`; các
