@@ -10,6 +10,7 @@ import { Block, Inline, parseRichText } from "@/lib/rich-text";
 import { MAX_LENGTH } from "./composer";
 import { BranchIcon, ClockIcon, PencilIcon, UserIcon } from "./icons";
 import { Logo } from "./logo";
+import { MathView } from "./math-text";
 import { TraceDetails } from "./trace-details";
 
 export type { Turn } from "@/lib/conversations";
@@ -72,6 +73,7 @@ function InlineView({ content, refs }: { content: Inline[]; refs: ReferenceProps
       {content.map((part, index) => {
         if (part.kind === "text") return <span key={index}>{part.text}</span>;
         if (part.kind === "break") return <br key={index} />;
+        if (part.kind === "math") return <MathView key={index} tex={part.tex} display={part.display} />;
         if (part.kind === "strong") return <strong key={index}><InlineView content={part.children} refs={refs} /></strong>;
         const number = refs.numberOf(part.evidenceId);
         return (

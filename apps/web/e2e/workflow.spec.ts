@@ -447,3 +447,26 @@ test("25 Editing a question replaces that turn in place and asks it again", asyn
   expect(bodies).toHaveLength(3);
   expect(bodies[2]).toEqual({ question: "Điều kiện Y là gì?", context: { documentId: "vnu_qd_3626_2022" } });
 });
+
+test("26 Formulas are drawn in the answer and in the source excerpt", async ({ page }) => {
+  await fakeAnswer(page, { ...grounded, answer: "Học phí tính theo công thức $M = a \\sum_{i=1}^{k} h_j n_i$ [E1]" });
+  await page.route("**/api/v1/sources/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      ...citation, documentTitle: "Quy chế", excerpt: "Học phí được tính theo công thức:\n$$\nM = a \\sum_{i=1}^{k} h_j n_i\n$$",
+      canonicalPageStart: 5, canonicalPageEnd: 5, coveredNodeIds: [],
+    }) });
+  });
+  await submit(page);
+  const answer = page.locator(".answer-text");
+  await expect(answer.locator(".katex")).toHaveCount(1);
+  // The drawn part; the LaTeX source stays only in the hidden MathML annotation for screen readers.
+  await expect(answer.locator(".katex-html")).toContainText("∑");
+  await expect(answer.locator(".katex-html")).not.toContainText("\\sum");
+  await expect(answer.locator(".ref")).toHaveCount(1);
+  await page.locator(".citation-card").click();
+  const excerpt = page.locator(".source-detail blockquote");
+  await expect(excerpt.locator(".katex-display")).toHaveCount(1);
+  await expect(excerpt.locator(".katex-html")).toContainText("∑");
+  await expect(excerpt).toContainText("Học phí được tính theo công thức:");
+  await expect(excerpt).not.toContainText("$$");
+});

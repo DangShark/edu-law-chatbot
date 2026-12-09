@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Citation, fetchSource, Source } from "@/lib/client";
 import { citationProvision, documentDisplayName } from "@/lib/document-labels";
+import { MathText } from "./math-text";
 
 type SourcePanelProps = { citation: Citation; number: number; onClose: () => void };
 
@@ -53,7 +54,7 @@ export function SourcePanel({ citation, number, onClose }: SourcePanelProps) {
           {source ? (
             <>
               <p className="source-title">{source.documentTitle}</p>
-              <blockquote>{source.excerpt}</blockquote>
+              <blockquote><MathText text={source.excerpt} /></blockquote>
               <p className="source-note">
                 Bản PDF gốc · trang {pageStart}{pageEnd !== pageStart ? `–${pageEnd}` : ""}
               </p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Source_Serif_4 } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const sans = Be_Vietnam_Pro({

@@ -298,6 +298,10 @@ svg { flex: none; }
 .source-detail h2 { font-size: 19px; font-weight: 600; line-height: 1.4; }
 .source-document { margin-top: 2px; font-size: 14px; color: var(--ink-soft); overflow-wrap: anywhere; }
 .source-title { font-size: 13px; color: var(--muted); }
+/* F68: formulas drawn by KaTeX; a wide one scrolls instead of overflowing the bubble. */
+.math-display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.math-display .katex-display { margin: 8px 0; }
+.math .katex { font-size: 1.05em; }
 .source-detail blockquote { margin: 16px 0 12px; padding: 14px 16px; border-left: 3px solid var(--accent); border-radius: 0 12px 12px 0; background: var(--surface-tint); white-space: pre-wrap; overflow-wrap: anywhere; font: 400 16.5px/1.7 var(--font-source); }
 .source-note { font-size: 13px; color: var(--muted); }
 .source-loading { margin-top: 16px; font-size: 14px; color: var(--muted); }

@@ -94,3 +94,30 @@ describe("parseRichText", () => {
     ]);
   });
 });
+
+describe("formulas (F68)", () => {
+  it("keeps a formula whole next to its citation marker and inside bold", () => {
+    expect(parseInline("Học phí $M = a \\sum_{i=1}^{k} h_j n_i$ [E1]", known)).toEqual([
+      { kind: "text", text: "Học phí " },
+      { kind: "math", tex: "M = a \\sum_{i=1}^{k} h_j n_i", display: false },
+      { kind: "text", text: " " },
+      { kind: "reference", evidenceId: "E1" },
+    ]);
+    expect(parseInline("**Công thức $x_i$**", known)).toEqual([
+      { kind: "strong", children: [{ kind: "text", text: "Công thức " }, { kind: "math", tex: "x_i", display: false }] },
+    ]);
+  });
+
+  it("joins a display formula written over several lines into one paragraph", () => {
+    const blocks = parseRichText("Tính theo công thức:\n$$\nS = \\frac{a}{b}\n$$\ntrong đó a là tổng [E1]", [citation("E1")]);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toEqual({ kind: "paragraph", content: [
+      { kind: "text", text: "Tính theo công thức:" },
+      { kind: "break" },
+      { kind: "math", tex: "S = \\frac{a}{b}", display: true },
+      { kind: "break" },
+      { kind: "text", text: "trong đó a là tổng " },
+      { kind: "reference", evidenceId: "E1" },
+    ] });
+  });
+});

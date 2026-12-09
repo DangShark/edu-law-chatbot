@@ -1,15 +1,17 @@
 import type { Citation } from "./client";
+import { splitMath } from "./math";
 
 /**
  * A small, safe reading of the Markdown an answer model writes: paragraphs, line breaks, headings, bullet and
- * numbered lists, and **bold**. Nothing becomes HTML: the result is plain data that React renders as text, so a
- * model cannot inject markup. Citation markers such as [E3] become references only when the API returned that
+ * numbered lists, **bold** and formulas. Nothing becomes HTML except a formula, which KaTeX draws with `trust` off
+ * (lib/math.ts): the rest is plain data that React renders as text, so a model cannot inject markup. Citation markers such as [E3] become references only when the API returned that
  * citation; any other marker stays literal text, so the UI never links a claim to a source it was not given.
  */
 export type Inline =
   | { kind: "text"; text: string }
   | { kind: "strong"; children: Inline[] }
   | { kind: "reference"; evidenceId: string }
+  | { kind: "math"; tex: string; display: boolean }
   | { kind: "break" };
 
 export type Block =
@@ -23,7 +25,12 @@ const BULLET = /^[-*•+]\s+(.*)$/;
 const NUMBERED = /^(\d{1,3})[.)]\s+(.*)$/;
 const BOLD = /\*\*(?=\S)([\s\S]*?\S)\*\*/g;
 
+/** Formulas first (a formula is never searched for markers), then citation markers in the text around them. */
 function references(text: string, known: Set<string>): Inline[] {
+  return splitMath(text).flatMap((part): Inline[] => (part.kind === "math" ? [part] : markers(part.text, known)));
+}
+
+function markers(text: string, known: Set<string>): Inline[] {
   const out: Inline[] = [];
   let cursor = 0;
   for (const match of text.matchAll(MARKER)) {
@@ -58,6 +65,9 @@ function joinLines(lines: string[], known: Set<string>): Inline[] {
   return out;
 }
 
+// A display formula may span lines; LaTeX reads a line break in it as a space, so it is joined onto one line.
+const DISPLAY_MATH = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g;
+
 export function parseRichText(answer: string, citations: Citation[]): Block[] {
   const known = new Set(citations.map((citation) => citation.evidenceId));
   const blocks: Block[] = [];
@@ -78,7 +88,8 @@ export function parseRichText(answer: string, citations: Citation[]): Block[] {
     list = null;
   };
 
-  for (const raw of answer.replace(/\r\n/g, "\n").split("\n")) {
+  const text = answer.replace(/\r\n/g, "\n").replace(DISPLAY_MATH, (formula) => formula.replace(/\s*\n\s*/g, " "));
+  for (const raw of text.split("\n")) {
     const line = raw.trim();
     if (!line) {
       flushParagraph();

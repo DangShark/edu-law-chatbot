@@ -39,6 +39,11 @@ Mở `http://127.0.0.1:3000`. Giao diện gồm sidebar lịch sử hội thoạ
   - Tìm kiếm không phân biệt hoa thường và dấu.
 - **Markdown an toàn** (`lib/rich-text.ts`): đoạn văn, xuống dòng, tiêu đề, danh sách, `**đậm**`. Không có HTML nào được
   render; thẻ HTML trong câu trả lời hiện nguyên chữ.
+- **Công thức** (F68, `lib/math.ts`, `app/math-text.tsx`): `$$…$$`, `\[…\]` (hiển thị) và `$…$`, `\(…\)` (cùng dòng)
+  trong câu trả lời và trong đoạn nguồn được vẽ bằng KaTeX (dependency `katex` 0.19.1, MIT) với `trust` tắt, nên
+  `\href`/`\url`/`\html…` không thành liên kết hay HTML. `$` đứng sát số hoặc sau dấu cách không mở công thức. Ký tự
+  điều khiển do JSON nuốt mất dấu `\` (`\frac` → form feed) được đọc lại thành lệnh. Đây là ngoại lệ duy nhất của quy
+  tắc "không render HTML".
 - **Logo:** `public/logo.png` cho giao diện (sidebar, màn chào, avatar), `app/icon.png` cho icon tab trình duyệt. Cả hai
   cắt từ `logo-AI-removebg-preview.png`.
 - **Giao diện sáng/tối** (`lib/theme.ts`, `app/theme-toggle.tsx`):
