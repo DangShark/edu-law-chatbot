@@ -116,6 +116,7 @@ from edu_law_rag.workflow.contracts import Route
 from edu_law_rag.workflow.engine import AdaptiveWorkflow
 from edu_law_rag.workflow.evidence_selection import EvidencePreparer, ReasoningMode
 from edu_law_rag.workflow.grounded import (
+    AnswerLanguageProfile,
     FormulaNotationProfile,
     GroundedAnswerProfile,
     NotRegulatedProfile,
@@ -246,6 +247,9 @@ RESEARCH_PROFILE_ENVIRONMENT: Mapping[str, str] = {
     "ADAPTIVE_SELF_CONSISTENCY": "USC_K3_V1",
     # F68 (user 09/12, not measured on test-v2): formulas copied in the sources' LaTeX notation.
     "ADAPTIVE_FORMULA_NOTATION": FormulaNotationProfile.LATEX_V1.value,
+    # F70 (user 10/12, not measured on test-v2): answers stay in Vietnamese, whatever the
+    # question asks.
+    "ADAPTIVE_ANSWER_LANGUAGE": AnswerLanguageProfile.VIETNAMESE_V1.value,
 }
 # The flags ADR-0130 adds; the V7 profile does not set them (all OFF), so its arms are unchanged.
 CONFIGURATION_E_KEYS = frozenset({
@@ -254,6 +258,8 @@ CONFIGURATION_E_KEYS = frozenset({
 ADR_0132_KEYS = frozenset({"ADAPTIVE_GRAPH_CHAIN_DIRECTION", "ADAPTIVE_STRUCTURAL_PACKING_GRAPH"})
 # The flag F68 adds to the served app (user 09/12); the V7 profile does not set it (OFF).
 F68_KEYS = frozenset({"ADAPTIVE_FORMULA_NOTATION"})
+# The flag F70 adds to the served app (user 10/12); the V7 profile does not set it (OFF).
+F70_KEYS = frozenset({"ADAPTIVE_ANSWER_LANGUAGE"})
 # The served app's default (ADR-0119, ADR-0120, ADR-0122, ADR-0123); the name is kept.
 BEST_PROFILE_ENVIRONMENT = RESEARCH_PROFILE_ENVIRONMENT
 
@@ -572,6 +578,10 @@ def build_workflow_runtime(
             environment.get("ADAPTIVE_FORMULA_NOTATION", "OFF"))
     except ValueError:
         raise ProviderSettingsError("Invalid ADAPTIVE_FORMULA_NOTATION") from None
+    try:  # F70
+        answer_language = AnswerLanguageProfile(environment.get("ADAPTIVE_ANSWER_LANGUAGE", "OFF"))
+    except ValueError:
+        raise ProviderSettingsError("Invalid ADAPTIVE_ANSWER_LANGUAGE") from None
     try:  # F28.2
         scope_extraction = ScopeExtractionProfile(
             environment.get("ADAPTIVE_SCOPE_EXTRACTION", "OFF"))
@@ -862,6 +872,7 @@ def build_workflow_runtime(
             route_escalation=route_escalation,
             not_regulated=not_regulated,
             formula_notation=formula_notation,
+            answer_language=answer_language,
             scope_extraction=scope_extraction,
             structural_packing=structural_packing != "OFF",
             # ADR-0131: HIERARCHICAL_V1 packs the Hierarchical branch only; V1 packs every branch.
@@ -1004,6 +1015,7 @@ def _build_runtime(
     route_escalation: RouteEscalationProfile = RouteEscalationProfile.OFF,
     not_regulated: NotRegulatedProfile = NotRegulatedProfile.OFF,
     formula_notation: FormulaNotationProfile = FormulaNotationProfile.OFF,
+    answer_language: AnswerLanguageProfile = AnswerLanguageProfile.OFF,
     scope_extraction: ScopeExtractionProfile = ScopeExtractionProfile.OFF,
     structural_packing: bool = False,
     structural_packing_routes: frozenset[Route] | None = None,
@@ -1261,6 +1273,7 @@ def _build_runtime(
             route_escalation=route_escalation,
             not_regulated=not_regulated,
             formula_notation=formula_notation,
+            answer_language=answer_language,
             # F28.2: the planner role answers without thinking, like the other extractors.
             scope_extractor=_scope_extractor(scope_extraction, providers),
             # ADR-0125 B4: neighbours come from the clean Tree resolver.

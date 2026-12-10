@@ -25,6 +25,11 @@ ADR-0132, trên nền ADR-0119/0130/0131);
 - F68 (user 09/12, chưa đo trên test-v2): `ADAPTIVE_FORMULA_NOTATION=LATEX_V1` thêm vào prompt sinh đáp án (mọi nhánh,
   cả repair) quy tắc chép nguyên công thức LaTeX của nguồn trong `$…$` (`grounded.FORMULA_RULES`); web vẽ bằng KaTeX.
   V7 và các arm đã đo không đặt khóa này (OFF); `runtime.F68_KEYS`.
+- F70 (user 10/12, chưa đo trên test-v2): `ADAPTIVE_ANSWER_LANGUAGE=VIETNAMESE_V1` giữ câu trả lời bằng tiếng Việt kể cả
+  khi câu hỏi đòi ngôn ngữ khác (`grounded.LANGUAGE_RULES` trong prompt + trường `answerLanguage` cạnh câu hỏi; QA:
+  injection "trả lời bằng tiếng Anh" còn lọt 1/3 lần). V7/arm đã đo OFF; `runtime.F70_KEYS`. Bước phân tích ngữ cảnh
+  bỏ slot vừa biết vừa bị đánh dấu thiếu thay vì báo lỗi cả câu. Câu hỏi tối đa `contracts.MAX_QUESTION_CHARACTERS`
+  (2.000) ở API, ô nhập web và mọi `QuestionPart`.
 
 Biến `ADAPTIVE_*` đặt trong `.env` hoặc môi trường vẫn ghi đè được; khi đó API ghi cảnh báo nêu tên biến
 (`profile_overrides`, không nêu giá trị). `build_workflow_runtime` gọi trực tiếp vẫn mặc định các profile `LEGACY`; các
