@@ -417,14 +417,18 @@ class ClarificationAgent:
             ContextSlot.ADMISSION_YEAR: decision.normalized_context.admission_year,
             ContextSlot.PERIOD: decision.normalized_context.period,
         }
-        if any(
-            supplied_or_recognized[slot] is not None or model_values[slot] is not None
-            for slot in decision.missing_slots
-        ):
-            raise ProviderResponseError(
-                "Clarification provider marked a known slot as missing",
-                code=ProviderResponseCode.INVALID_JSON,
-            )
+        known = {slot for slot in decision.missing_slots
+                 if supplied_or_recognized[slot] is not None or model_values[slot] is not None}
+        if known:
+            # F70 (user 10/12/2026): a slot the context already holds, or that the model filled
+            # itself, is not missing. The contradiction once stopped the whole question as a
+            # provider error (demo QA: "asdfghjkl" answered ERROR every time); now only the
+            # contradicting slots are dropped, and with none left nothing is asked.
+            remaining = tuple(slot for slot in decision.missing_slots if slot not in known)
+            decision = decision.model_copy(update={
+                "required": bool(remaining), "missing_slots": remaining,
+                "question": decision.question if remaining else None,
+            })
         extracted = decision.normalized_context.model_dump(exclude_none=True)
         # Optional extraction is not authority to invent personal facts. Missing
         # or non-literal values remain unknown; supplied context is authoritative.

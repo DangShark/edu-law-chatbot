@@ -109,20 +109,23 @@ def test_clarification_can_ask_admission_year_for_temporal_applicability() -> No
     assert decision.question == "Bạn tuyển sinh năm nào?"
 
 
-def test_clarification_rejects_missing_slot_already_supplied() -> None:
+def test_clarification_drops_a_missing_slot_already_supplied() -> None:
+    """F70 (user 10/12): the supplied slot is not asked again; before, the request failed."""
     provider = FakeJsonChatProvider(
         model="fake",
         responses=(
             '{"required":true,"missingSlots":["COHORT"],"question":"Bạn nhập học khóa nào?"}',
         ),
     )
-    with pytest.raises(ProviderResponseError) as raised:
-        asyncio.run(
-            ClarificationAgent(provider).evaluate(
-                "Quy định áp dụng cho tôi?", QuestionContext(cohort_code="QH2022")
-            )
+    decision = asyncio.run(
+        ClarificationAgent(provider).evaluate(
+            "Quy định áp dụng cho tôi?", QuestionContext(cohort_code="QH2022")
         )
-    assert raised.value.code is ProviderResponseCode.INVALID_JSON
+    )
+    assert decision.required is False
+    assert decision.missing_slots == ()
+    assert decision.question is None
+    assert decision.normalized_context.cohort_code == "QH2022"
 
 
 def test_personal_development_questions_allow_pending_context_analysis() -> None:
@@ -177,7 +180,9 @@ def test_clarification_preserves_explicit_and_recognized_slot_values() -> None:
     assert decision.normalized_context.cohort_code is None
 
 
-def test_clarification_rejects_claiming_a_slot_is_both_known_and_missing() -> None:
+def test_clarification_drops_a_slot_claimed_both_known_and_missing() -> None:
+    """F70 (user 10/12): the contradicting slot is dropped instead of failing the request; the
+    model's own cohort still cannot narrow the scope (it stays unknown)."""
     provider = FakeJsonChatProvider(
         model="fake",
         responses=(
@@ -186,9 +191,12 @@ def test_clarification_rejects_claiming_a_slot_is_both_known_and_missing() -> No
             '"normalizedContext":{"cohortCode":"QH2022"}}',
         ),
     )
-    with pytest.raises(ProviderResponseError) as raised:
-        asyncio.run(ClarificationAgent(provider).evaluate("Áp dụng cho tôi?", QuestionContext()))
-    assert raised.value.code is ProviderResponseCode.INVALID_JSON
+    decision = asyncio.run(
+        ClarificationAgent(provider).evaluate("Áp dụng cho tôi?", QuestionContext())
+    )
+    assert decision.required is False
+    assert decision.missing_slots == ()
+    assert decision.normalized_context.cohort_code is None
 
 
 def test_clarification_accepts_null_optional_context_from_live_provider() -> None:
