@@ -34,7 +34,7 @@ edu-law-chatbot/
 │   ├── benchmarks/          # Commitment benchmark cuối + bộ phát triển dùng trong test
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
 ├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
-├── run_test_v2.py           # Một lệnh: chạy test-v2 + LLM judge trên hệ thống hiện tại (F69)
+├── run_test_v2.py           # Chạy test-v2 rồi chấm bằng LLM judge, chỉ một lệnh
 ├── conftest.py              # pytest: bỏ qua có lý do các test cần dữ liệu cục bộ khi clone sạch
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example
@@ -84,7 +84,7 @@ uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 API chạy đúng cấu hình `RESEARCH_PROFILE_ENVIRONMENT` (phạm vi regex + Qwen, router V14_ENSEMBLE, Hierarchical
-`GRAPH_NATIVE_V1` trên Graph v3 r4e, context 6 KB, thinking cho mọi câu có căn cứ; ADR-0132). Nếu `.env` ghi đè một biến `ADAPTIVE_*`, API ghi cảnh báo nêu tên biến. Khởi
+`GRAPH_NATIVE_V1` trên Graph v3 r4e, context 6 KB, thinking cho mọi câu có căn cứ). Nếu `.env` ghi đè một biến `ADAPTIVE_*`, API ghi cảnh báo nêu tên biến. Khởi
 động nạp encoder và index. Lần đầu mất khoảng 3 phút vì phải mã hóa văn bản các khái niệm của đồ thị; kết quả được lưu
 ở `data/model_cache/concept-embeddings/`, nên các lần sau chỉ còn khoảng 15 giây (CPU, đo ngày 07/12/2026).
 
