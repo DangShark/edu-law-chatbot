@@ -1,10 +1,10 @@
 """Chạy test-v2 trên hệ thống đang phục vụ rồi chấm bằng LLM judge, bằng một lệnh trong terminal.
 
 Cách chạy (ở thư mục gốc repo):
-  uv run python chay_test_v2.py                      HHRAG (AdaptiveRAG), đủ 200 câu
-  uv run python chay_test_v2.py hybrid               HybridRAG (luôn đi nhánh Hybrid)
-  uv run python chay_test_v2.py hierarchical         HierarchicalRAG (luôn đi nhánh Hierarchical)
-  uv run python chay_test_v2.py hhrag --so-cau 10    chỉ 10 câu, để demo nhanh
+  uv run python run_test_v2.py                      HHRAG (AdaptiveRAG), đủ 200 câu
+  uv run python run_test_v2.py hybrid               HybridRAG (luôn đi nhánh Hybrid)
+  uv run python run_test_v2.py hierarchical         HierarchicalRAG (luôn đi nhánh Hierarchical)
+  uv run python run_test_v2.py hhrag --so-cau 10    chỉ 10 câu, để demo nhanh
 
 Các bước (F69, user 10/12/2026):
   1. Kiểm cấu hình trong .env (Qwen EmpirioLabs, judge DeepSeek, profile phục vụ), không gọi mạng.
@@ -62,7 +62,7 @@ def _in_project_environment() -> bool:
 
 
 def _relaunch_in_project_environment() -> int:
-    """`python chay_test_v2.py` starts the system Python; the project runs in its uv environment."""
+    """`python run_test_v2.py` starts the system Python; the project runs in its uv environment."""
     uv = shutil.which("uv")
     if uv is None:
         print("Không tìm thấy lệnh `uv`. Cài uv (https://docs.astral.sh/uv/) rồi chạy lại.")
@@ -253,7 +253,7 @@ def _start(args: argparse.Namespace, parser: argparse.ArgumentParser
 
 def run(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="uv run python chay_test_v2.py",
+        prog="uv run python run_test_v2.py",
         description="Chạy test-v2 rồi chấm bằng LLM judge (kết quả trong output/test-v2-demo/).")
     parser.add_argument("he_thong", nargs="?", default="hhrag", choices=list(ALIASES),
                         help="hệ thống cần chạy (mặc định hhrag)")
@@ -264,7 +264,7 @@ def run(argv: list[str]) -> int:
                         help="chạy tiếp một lần bị ngắt")
     folder, settings = _start(parser.parse_args(argv), parser)
     system, cases = settings["system"], settings["cases"]
-    resume = f'uv run python chay_test_v2.py --tiep-tuc "{folder}"'
+    resume = f'uv run python run_test_v2.py --tiep-tuc "{folder}"'
     parallel = settings["parallel"]
     print(f"\n=== test-v2 · {NAMES[system]} · {cases} câu · {parallel} câu cùng lúc ===")
     print(f"Thư mục kết quả: {folder}\n")
