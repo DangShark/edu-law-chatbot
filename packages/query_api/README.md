@@ -54,7 +54,8 @@ limiting. Các hướng dẫn release cũ không thay profile hiện hành.
 API:
 
 - `GET /api/v1/health`: READY hoặc NOT_READY, không trả credential.
-- `POST /api/v1/answers`: body `{ "question": "...", "context": {} }`, trả union
+- `POST /api/v1/answers`: body `{ "question": "...", "context": {} }` (câu hỏi tối đa 2.000 ký tự,
+  `MAX_QUESTION_CHARACTERS`; dài hơn trả 422 `VALIDATION_ERROR`), trả union
   `ANSWER`, `CLARIFICATION`, `GENERAL_ANSWER`, `ABSTENTION`, `ERROR`.
 - `POST /api/v1/answer-streams`: SSE `status`, rồi event phù hợp (`route`,
   `clarification`, `citations`, `delta`, `error`), cuối cùng `done`. `delta` hiện

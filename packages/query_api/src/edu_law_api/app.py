@@ -9,7 +9,12 @@ from uuid import uuid4
 from edu_law_rag.retrieval.contracts import ContractModel
 from edu_law_rag.retrieval.sources import CitationMetadata
 from edu_law_rag.retrieval.standard.index import LOCKED_DOCUMENT_IDS
-from edu_law_rag.workflow.contracts import ErrorResponse, QuestionContext, WorkflowResponse
+from edu_law_rag.workflow.contracts import (
+    MAX_QUESTION_CHARACTERS,
+    ErrorResponse,
+    QuestionContext,
+    WorkflowResponse,
+)
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -47,7 +52,8 @@ class HealthResponse(ContractModel):
 
 
 class AnswerRequest(ContractModel):
-    question: str = Field(min_length=1, max_length=4000)
+    # F70: the workflow's own limit, so a request the API accepts never fails inside it.
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARACTERS)
     context: QuestionContext = Field(default_factory=QuestionContext)
 
     @model_validator(mode="after")

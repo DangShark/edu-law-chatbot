@@ -23,7 +23,7 @@ from edu_law_rag.workflow.answer_augmentation import (
     plan_schema,
 )
 from edu_law_rag.workflow.answer_prompt_4b import AnswerPromptProfile, compact_4b_prompt
-from edu_law_rag.workflow.contracts import Citation, QuestionContext
+from edu_law_rag.workflow.contracts import MAX_QUESTION_CHARACTERS, Citation, QuestionContext
 
 if TYPE_CHECKING:
     from edu_law_rag.workflow.answer_requirements import FrozenRequirements
@@ -63,7 +63,7 @@ class GroundedClaim(ContractModel):
 
 class QuestionPart(ContractModel):
     question_id: str = Field(pattern=r"^Q[1-4]$")
-    question: str = Field(min_length=1, max_length=2000)
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARACTERS)
 
 
 class GroundedSectionStatus(StrEnum):

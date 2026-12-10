@@ -234,8 +234,14 @@ class WorkflowTrace(ContractModel):
     final_issues: tuple[str, ...] = ()
 
 
+# F70 (user 10/12/2026): the one length limit of a question, from the API and the web input box
+# to every question part the answer step writes; a longer question once passed the API (4.000) and
+# failed inside the workflow (QuestionPart, 2.000) with an internal error.
+MAX_QUESTION_CHARACTERS = 2000
+
+
 class WorkflowState(ContractModel):
-    question: str = Field(min_length=1, max_length=4000)
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARACTERS)
     context: QuestionContext = Field(default_factory=QuestionContext)
     route: RouteDecision | None = None
     evidence: tuple[Evidence, ...] = ()
@@ -329,6 +335,7 @@ WorkflowResponseAdapter: TypeAdapter[WorkflowResponse] = TypeAdapter(WorkflowRes
 
 
 __all__ = [
+    "MAX_QUESTION_CHARACTERS",
     "AbstentionResponse",
     "AnswerResponse",
     "Citation",

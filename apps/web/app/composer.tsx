@@ -3,7 +3,8 @@
 import { FormEvent, KeyboardEvent, RefObject } from "react";
 import { LOCKED_DOCUMENTS } from "@/lib/document-labels";
 
-export const MAX_LENGTH = 4000;
+/** The API's question limit (edu_law_rag MAX_QUESTION_CHARACTERS, F70); a longer one is refused there. */
+export const MAX_LENGTH = 2000;
 
 type ComposerProps = {
   question: string;
