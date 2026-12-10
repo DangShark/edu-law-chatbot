@@ -18,7 +18,7 @@ import { Turn, TurnView } from "./turn-view";
 
 /** Written for this demo from the regulations' topics; not taken from any benchmark. */
 const SUGGESTIONS = [
-  { text: "Điểm B+ theo Quy chế 2014 tương ứng với bao nhiêu điểm hệ 10?", note: "Tra thang điểm chữ và điểm số" },
+  { text: "Muốn tốt nghiệp loại xuất sắc thì điểm trung bình tích lũy phải đạt bao nhiêu theo Quy chế 2022?", note: "Tra ngưỡng xếp hạng tốt nghiệp" },
   { text: "So sánh điều kiện cảnh báo học vụ giữa Quy chế 2014 và Quy chế 2022.", note: "Đối chiếu hai phiên bản quy chế" },
   { text: "Em khóa 2023, muốn xin nghỉ học tạm thời một học kỳ thì cần điều kiện gì?", note: "Quy chế được suy ra từ khóa tuyển sinh" },
   { text: "Sinh viên khóa nào thì áp dụng Quy chế đào tạo năm 2022?", note: "Phạm vi và hiệu lực của quy chế" },
