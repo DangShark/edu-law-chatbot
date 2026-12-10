@@ -34,6 +34,7 @@ edu-law-chatbot/
 │   ├── benchmarks/          # Commitment benchmark cuối + bộ phát triển dùng trong test
 │   └── processed/, indexes/ # Tree, graph, index (sinh cục bộ, không có trong Git)
 ├── final_result/            # Kết quả chính thức của khóa luận trên test-v2 200 câu
+├── chay_test_v2.py          # Một lệnh: chạy test-v2 + LLM judge trên hệ thống hiện tại (F69)
 ├── conftest.py              # pytest: bỏ qua có lý do các test cần dữ liệu cục bộ khi clone sạch
 ├── pyproject.toml           # Dependency + CLI (edu-law, edu-law-rag, edu-law-eval)
 └── .env.example
@@ -120,6 +121,11 @@ test đều chạy.
 - So sánh AdaptiveRAG với bốn baseline: HybridRAG (luôn đi nhánh Hybrid), HierarchicalRAG (luôn đi nhánh Hierarchical), LightRAG, RAPTOR; tất cả chấm bằng một
   bộ chấm chung `edu_law_eval.capability`.
 - Chỉ số chính: judge DeepSeek chấm citation/reasoning/conclusion (0/1), Overall là trung bình ba tiêu chí.
+- **Chạy lại test-v2 bằng một lệnh:** `uv run python chay_test_v2.py [hhrag|hybrid|hierarchical] [--so-cau N]`.
+  File kiểm `.env` trước khi gọi mạng, chạy hệ thống trên 200 câu (3 câu cùng lúc, HHRAG khoảng 2 giờ), chấm bằng
+  judge DeepSeek như các lần chạy chính thức, rồi lưu `KET-QUA.md` vào `output/test-v2-demo/<thời điểm>-<hệ thống>/`.
+  `--so-cau N` chọn tập con tất định để demo nhanh; `--tiep-tuc <thư mục>` chạy tiếp khi bị ngắt. Lần chạy mới không
+  thay `final_result/`.
 
 ## Mô hình sử dụng
 
