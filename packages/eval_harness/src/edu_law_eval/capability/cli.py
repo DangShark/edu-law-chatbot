@@ -97,6 +97,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     arm.add_argument("--live", action="store_true")
     arm.add_argument("--qwen-cap", type=int, default=0,
                      help="trần số call Qwen của arm, tính cả các lượt đã ghi")
+    arm.add_argument("--parallel", type=int, default=1,
+                     help="số câu chạy cùng lúc (mặc định 1: lần lượt từng câu)")
     _case_ids(arm)
     join = commands.add_parser(
         "merge-runs", help="Ghép các run cùng hệ thống (mỗi run một phần bộ đề) thành một, 0 call.")
@@ -132,12 +134,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "run-adaptive":
         if not args.live or args.qwen_cap <= 0:
             parser.error("run-adaptive cần --live và --qwen-cap > 0")
+        if args.parallel < 1:
+            parser.error("--parallel phải >= 1")
         from dotenv import load_dotenv
 
         load_dotenv(args.repository_root / ".env", override=False)  # never printed
         receipt = asyncio.run(run_adaptive_arm(
             args.repository_root.resolve(), benchmark, SystemId(args.system), args.output,
-            qwen_cap=args.qwen_cap, base_environment=dict(os.environ)))
+            qwen_cap=args.qwen_cap, base_environment=dict(os.environ), parallel=args.parallel))
         print(json.dumps(receipt, ensure_ascii=False))
         return 0 if receipt["complete"] else 2
     runs = [load_run(directory, benchmark) for directory in args.run]

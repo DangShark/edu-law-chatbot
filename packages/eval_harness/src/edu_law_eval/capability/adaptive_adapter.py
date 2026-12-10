@@ -185,9 +185,10 @@ def research_environment(base: Mapping[str, str]) -> dict[str, str]:
 
 
 async def run_adaptive_arm(root: Path, benchmark: Benchmark, system: SystemId, output: Path,
-                           *, qwen_cap: int, base_environment: Mapping[str, str]
-                           ) -> dict[str, Any]:
-    """Build the served runtime (as ``apps/api``) with capped providers and run one arm."""
+                           *, qwen_cap: int, base_environment: Mapping[str, str],
+                           parallel: int = 1) -> dict[str, Any]:
+    """Build the served runtime (as ``apps/api``) with capped providers and run one arm,
+    ``parallel`` cases at a time (F69: the final passes ran 2–4 at a time)."""
     from edu_law_rag.providers.query_factory import build_query_providers, runtime_deep_thinking
     from edu_law_rag.workflow.runtime import build_workflow_runtime
 
@@ -203,7 +204,7 @@ async def run_adaptive_arm(root: Path, benchmark: Benchmark, system: SystemId, o
             arm = AdaptiveRun(benchmark, system, output, environment,
                               answer_model=str(getattr(providers.deep, "model", "unknown")),
                               code_revision=code_revision(root), counter=counter)
-            return await arm.run(runtime.workflow)
+            return await arm.run(runtime.workflow, parallel=parallel)
         finally:
             runtime.close()
 
